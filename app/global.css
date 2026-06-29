@@ -4,76 +4,116 @@
 
 @layer base {
   :root {
-    --color-bg: 255 255 255;
-    --color-bg-muted: 248 249 247;
+    --color-brand-accent: 159 232 112;
+    --color-brand-secondary: 41 102 0;
+    --color-brand-decorative: 62 153 0;
+    --color-brand-tint-light: 232 245 224;
+    --color-brand-tint-border: 26 51 0;
+    --color-brand-icons: 50 51 48;
+    --color-brand-stepper: 159 232 112;
 
-    --color-surface: 243 245 241;
-    --color-surface-muted: 231 235 227;
+    --color-bg-page: 239 245 235;
+    --color-bg-icon-bg: 236 240 232;
+    --color-bg-chip: 237 239 235;
+    --color-bg-elevated: 225 229 222;
+    --color-bg-surface-alt: 249 250 247;
+    --color-bg-nav: 255 255 255;
+    --color-bg-card: 255 255 255;
+    --color-bg-input-field: 255 255 255;
 
-    --color-fg: 38 39 41;
-    --color-fg-muted: 104 112 118;
-    --color-fg-faint: 148 163 184;
+    --color-text-primary: 14 16 13;
+    --color-text-secondary: 90 93 88;
+    --color-text-tertiary: 138 141 136;
+    --color-text-on-accent: 12 31 0;
+    --color-text-link: 41 103 0;
+    --color-text-placeholder: 151 153 149;
+    --color-text-heading: 14 16 13;
+    --color-text-highlighted-text: 41 103 0;
 
-    --color-border: 229 231 235;
-    --color-border-soft: 215 222 209;
-    --color-border-strong: 187 196 179;
+    --color-border-default: 237 241 243;
+    --color-border-subtle: 237 239 235;
+    --color-border-accent: 45 113 0;
+    --color-border-input: 226 229 224;
+    --color-border-focus: 45 113 0;
+    --color-border-strong: 163 163 163;
 
-    --color-primary: 41 102 0;
-    --color-primary-ink: 30 74 0;
-    --color-primary-soft: 234 246 219;
+    --color-semantic-error: 217 45 32;
+    --color-semantic-success: 3 152 85;
+    --color-semantic-warning: 180 126 1;
+    --color-semantic-info: 0 91 217;
+    --color-semantic-error-bg: 254 228 226;
+    --color-semantic-warn-bg: 254 243 199;
+    --color-semantic-succ-bg: 209 250 223;
+    --color-semantic-info-bg: 205 226 255;
 
-    --color-accent: 159 232 112;
-    --color-accent-strong: 13 148 136;
-    --color-accent-soft: 215 226 205;
-    --color-accent-ink: 15 81 50;
+    --color-flow-save-teal: 38 174 149;
+    --color-flow-borrow-slate: 108 77 255;
+    --color-flow-save-tint: 224 240 237;
+    --color-flow-borrow-tint: 227 224 239;
 
-    --color-info: 21 112 239;
-    --color-info-soft: 212 230 255;
+    --color-buttons-primary: 159 232 112;
+    --color-buttons-secondary: 255 255 255;
+    --color-buttons-disabled: 151 153 149;
 
-    --color-success: 5 150 105;
-    --color-success-soft: 236 253 243;
-
-    --color-warning: 251 146 60;
-    --color-warning-soft: 254 243 199;
-
-    --color-danger: 220 38 38;
-    --color-danger-soft: 254 242 242;
+    --color-neutrals-white: 255 255 255;
+    --color-neutrals-black: 13 13 12;
+    --color-neutrals-grey: 126 128 125;
   }
 
   .dark:root {
-    --color-bg: 11 15 10;
-    --color-bg-muted: 16 22 15;
+    --color-brand-accent: 159 232 112;
+    --color-brand-secondary: 41 102 0;
+    --color-brand-decorative: 62 153 0;
+    --color-brand-tint-light: 13 31 0;
+    --color-brand-tint-border: 26 51 0;
+    --color-brand-icons: 247 255 242;
+    --color-brand-stepper: 41 102 0;
 
-    --color-surface: 20 27 19;
-    --color-surface-muted: 27 36 24;
+    --color-bg-page: 12 12 12;
+    --color-bg-icon-bg: 26 26 26;
+    --color-bg-chip: 36 36 36;
+    --color-bg-elevated: 42 42 42;
+    --color-bg-surface-alt: 8 8 8;
+    --color-bg-nav: 10 10 10;
+    --color-bg-card: 20 20 20;
+    --color-bg-input-field: 26 26 26;
 
-    --color-fg: 244 247 240;
-    --color-fg-muted: 184 194 175;
-    --color-fg-faint: 127 139 120;
+    --color-text-primary: 243 243 243;
+    --color-text-secondary: 128 128 128;
+    --color-text-tertiary: 77 77 77;
+    --color-text-on-accent: 12 31 0;
+    --color-text-link: 159 232 112;
+    --color-text-placeholder: 77 77 77;
+    --color-text-heading: 255 255 255;
+    --color-text-highlighted-text: 159 232 112;
 
-    --color-border: 38 48 33;
-    --color-border-soft: 29 38 25;
-    --color-border-strong: 58 71 51;
+    --color-border-default: 38 38 38;
+    --color-border-subtle: 31 31 31;
+    --color-border-accent: 159 232 112;
+    --color-border-input: 51 51 51;
+    --color-border-focus: 159 232 112;
+    --color-border-strong: 64 64 64;
 
-    --color-primary: 127 217 87;
-    --color-primary-ink: 223 255 208;
-    --color-primary-soft: 24 48 15;
+    --color-semantic-error: 249 113 113;
+    --color-semantic-success: 159 232 112;
+    --color-semantic-warning: 245 158 11;
+    --color-semantic-info: 139 188 255;
+    --color-semantic-error-bg: 26 0 0;
+    --color-semantic-warn-bg: 26 10 0;
+    --color-semantic-succ-bg: 0 26 11;
+    --color-semantic-info-bg: 25 36 51;
 
-    --color-accent: 159 232 112;
-    --color-accent-strong: 93 217 193;
-    --color-accent-soft: 34 56 26;
-    --color-accent-ink: 11 31 8;
+    --color-flow-save-teal: 38 174 149;
+    --color-flow-borrow-slate: 108 77 255;
+    --color-flow-save-tint: 7 40 34;
+    --color-flow-borrow-tint: 25 20 51;
 
-    --color-info: 96 165 250;
-    --color-info-soft: 16 36 61;
+    --color-buttons-primary: 159 232 112;
+    --color-buttons-secondary: 38 38 38;
+    --color-buttons-disabled: 101 102 99;
 
-    --color-success: 52 211 153;
-    --color-success-soft: 15 46 34;
-
-    --color-warning: 253 186 116;
-    --color-warning-soft: 58 38 16;
-
-    --color-danger: 248 113 113;
-    --color-danger-soft: 58 21 21;
+    --color-neutrals-white: 255 255 255;
+    --color-neutrals-black: 13 13 12;
+    --color-neutrals-grey: 126 128 125;
   }
 }

@@ -15,33 +15,89 @@ const fontScale = {
 const colorVar = (name) => `rgb(var(--color-${name}) / <alpha-value>)`;
 
 const colors = {
-  bg: { DEFAULT: colorVar('bg'), muted: colorVar('bg-muted') },
-  surface: { DEFAULT: colorVar('surface'), muted: colorVar('surface-muted') },
-  fg: {
-    DEFAULT: colorVar('fg'),
-    muted: colorVar('fg-muted'),
-    faint: colorVar('fg-faint'),
+  brand: {
+    accent: colorVar('brand-accent'),
+    secondary: colorVar('brand-secondary'),
+    decorative: colorVar('brand-decorative'),
+    'tint-light': colorVar('brand-tint-light'),
+    'tint-border': colorVar('brand-tint-border'),
+    icons: colorVar('brand-icons'),
+    stepper: colorVar('brand-stepper'),
+  },
+  bg: {
+    page: colorVar('bg-page'),
+    'icon-bg': colorVar('bg-icon-bg'),
+    chip: colorVar('bg-chip'),
+    elevated: colorVar('bg-elevated'),
+    'surface-alt': colorVar('bg-surface-alt'),
+    nav: colorVar('bg-nav'),
+    card: colorVar('bg-card'),
+    'input-field': colorVar('bg-input-field'),
+  },
+  text: {
+    primary: colorVar('text-primary'),
+    secondary: colorVar('text-secondary'),
+    tertiary: colorVar('text-tertiary'),
+    'on-accent': colorVar('text-on-accent'),
+    link: colorVar('text-link'),
+    placeholder: colorVar('text-placeholder'),
+    heading: colorVar('text-heading'),
+    'highlighted-text': colorVar('text-highlighted-text'),
   },
   border: {
-    DEFAULT: colorVar('border'),
-    soft: colorVar('border-soft'),
+    DEFAULT: colorVar('border-default'),
+    subtle: colorVar('border-subtle'),
+    accent: colorVar('border-accent'),
+    input: colorVar('border-input'),
+    focus: colorVar('border-focus'),
     strong: colorVar('border-strong'),
   },
-  primary: {
-    DEFAULT: colorVar('primary'),
-    ink: colorVar('primary-ink'),
-    soft: colorVar('primary-soft'),
+  semantic: {
+    error: colorVar('semantic-error'),
+    success: colorVar('semantic-success'),
+    warning: colorVar('semantic-warning'),
+    info: colorVar('semantic-info'),
+    'error-bg': colorVar('semantic-error-bg'),
+    'warn-bg': colorVar('semantic-warn-bg'),
+    'succ-bg': colorVar('semantic-succ-bg'),
+    'info-bg': colorVar('semantic-info-bg'),
   },
-  accent: {
-    DEFAULT: colorVar('accent'),
-    strong: colorVar('accent-strong'),
-    soft: colorVar('accent-soft'),
-    ink: colorVar('accent-ink'),
+  flow: {
+    'save-teal': colorVar('flow-save-teal'),
+    'borrow-slate': colorVar('flow-borrow-slate'),
+    'save-tint': colorVar('flow-save-tint'),
+    'borrow-tint': colorVar('flow-borrow-tint'),
   },
-  info: { DEFAULT: colorVar('info'), soft: colorVar('info-soft') },
-  success: { DEFAULT: colorVar('success'), soft: colorVar('success-soft') },
-  warning: { DEFAULT: colorVar('warning'), soft: colorVar('warning-soft') },
-  danger: { DEFAULT: colorVar('danger'), soft: colorVar('danger-soft') },
+  buttons: {
+    primary: colorVar('buttons-primary'),
+    secondary: colorVar('buttons-secondary'),
+    disabled: colorVar('buttons-disabled'),
+  },
+  neutrals: {
+    white: colorVar('neutrals-white'),
+    black: colorVar('neutrals-black'),
+    grey: colorVar('neutrals-grey'),
+  },
+};
+
+const spacing = {
+  'space-4': '0.25rem',
+  'space-8': '0.5rem',
+  'space-12': '0.75rem',
+  'space-16': '1rem',
+  'space-24': '1.5rem',
+  'space-32': '2rem',
+  'space-48': '3rem',
+  'space-64': '4rem',
+  'space-96': '6rem',
+};
+
+const borderRadius = {
+  button: '0.75rem',
+  'small-card': '0.75rem',
+  pill: '6.1875rem',
+  input: '0.5rem',
+  'large-card': '1.5rem',
 };
 
 module.exports = {
@@ -56,6 +112,8 @@ module.exports = {
   theme: {
     extend: {
       colors,
+      spacing,
+      borderRadius,
       fontFamily: {
         sans: ['Mulish-Regular', 'system-ui'],
         mulish: ['Mulish-Regular', 'system-ui'],
