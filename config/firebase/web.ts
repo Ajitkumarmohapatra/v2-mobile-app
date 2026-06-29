@@ -1,25 +1,68 @@
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { getRuntimeConfig } from '@/config/env';
+import { logWarn } from '@/lib/logging';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  getApps,
+  initializeApp,
+  setReactNativeAsyncStorage,
+} from '@react-native-firebase/app';
+import { getApp as getFirebaseApp, type FirebaseApp } from 'firebase/app';
+import { Platform } from 'react-native';
 
 /**
- * Firebase JS SDK config for the web target only.
- *
- * Native platforms use `@react-native-firebase/*` initialized from
- * google-services files. The web build needs an explicit config object — pull
- * these values from the Firebase console (Web app) and inject via
- * `EXPO_PUBLIC_FIREBASE_*` env vars.
+ * Web Firebase bootstrap. Native platforms initialize from google-services
+ * files; the web target needs an explicit JS SDK config (from `config/env.ts`
+ * `firebaseWeb`). Returns whether a usable default app exists (always true on
+ * native).
  */
 
-const firebaseWebConfig = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_SENDER_ID,
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID,
-};
+let initStarted = false;
+let didConfigureStorage = false;
+
+function getFirebaseOptions() {
+  const config = getRuntimeConfig().firebaseWeb;
+  if (!config) return null;
+  const { vapidKey: _vapidKey, ...firebaseOptions } = config;
+  return firebaseOptions;
+}
+
+export function ensureFirebaseWebApp(): boolean {
+  if (Platform.OS !== 'web') return true;
+
+  if (!didConfigureStorage) {
+    didConfigureStorage = true;
+    setReactNativeAsyncStorage(AsyncStorage);
+  }
+
+  if (getApps().some((app) => app.name === '[DEFAULT]')) return true;
+
+  const config = getFirebaseOptions();
+  if (!config) {
+    if (__DEV__) logWarn('[firebase] web config missing (firebaseWeb is null)');
+    return false;
+  }
+
+  if (!initStarted) {
+    initStarted = true;
+    void initializeApp(config, {
+      name: '[DEFAULT]',
+      automaticDataCollectionEnabled: true,
+    }).catch((error) => {
+      initStarted = false;
+      if (__DEV__) logWarn('[firebase] web initializeApp failed', error);
+    });
+  }
+
+  return true;
+}
 
 export function getFirebaseWebApp(): FirebaseApp | null {
-  if (!firebaseWebConfig.apiKey) return null;
-  return getApps().length ? getApps()[0] : initializeApp(firebaseWebConfig);
+  if (Platform.OS !== 'web') return null;
+  if (!ensureFirebaseWebApp()) return null;
+  try {
+    return getFirebaseApp();
+  } catch (error) {
+    if (__DEV__) logWarn('[firebase] web getApp failed', error);
+    return null;
+  }
 }

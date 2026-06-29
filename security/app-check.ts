@@ -1,27 +1,38 @@
-import appCheck from '@react-native-firebase/app-check';
-import { isWeb } from '@/config/env';
-import { logError, logInfo } from '@/lib/logging';
+import { getRuntimeConfig } from '@/config/env';
+import { logWarn } from '@/lib/logging';
+import {
+  initializeAppCheck,
+  type AppCheckOptions,
+} from '@react-native-firebase/app-check';
+import { Platform } from 'react-native';
 
 /**
- * Firebase App Check — attests that requests come from a genuine app binary.
- * Android uses Play Integrity; iOS uses App Attest with a DeviceCheck fallback.
+ * Firebase App Check — attests requests come from a genuine app binary.
+ * Modular API. Android uses Play Integrity in prod, the debug provider
+ * elsewhere; iOS falls back to the default (App Attest / DeviceCheck).
+ * Idempotent.
  */
+let initialized = false;
+
 export async function initAppCheck(): Promise<void> {
-  if (isWeb) return;
+  if (Platform.OS === 'web' || initialized) return;
+  initialized = true;
 
   try {
-    const provider = appCheck().newReactNativeFirebaseAppCheckProvider();
-    provider.configure({
-      android: { provider: 'playIntegrity' },
-      apple: { provider: 'appAttestWithDeviceCheckFallback' },
-    });
+    const { appEnv } = getRuntimeConfig();
+    const provider: AppCheckOptions['provider'] = {
+      providerOptions: {
+        android: {
+          provider: appEnv === 'prod' ? 'playIntegrity' : 'debug',
+        },
+      },
+    };
 
-    await appCheck().initializeAppCheck({
+    await initializeAppCheck(undefined, {
       provider,
       isTokenAutoRefreshEnabled: true,
     });
-    logInfo('App Check initialized');
   } catch (err) {
-    logError('initAppCheck failed', err);
+    if (__DEV__) logWarn('[app-check] init failed', err);
   }
 }

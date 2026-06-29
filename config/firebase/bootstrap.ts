@@ -1,42 +1,57 @@
+import { ensureFirebaseWebApp } from '@/config/firebase/web';
+import { initRemoteConfig } from '@/config/remote-config';
+import { logWarn } from '@/lib/logging';
+import { initAppCheck } from '@/security/app-check';
+import {
+  getAnalytics,
+  setAnalyticsCollectionEnabled,
+} from '@react-native-firebase/analytics';
 import { getApp } from '@react-native-firebase/app';
-import perf from '@react-native-firebase/perf';
-import remoteConfig from '@react-native-firebase/remote-config';
-import { isWeb } from '@/config/env';
-import { REMOTE_CONFIG_DEFAULTS } from '@/config/remote-config';
-import { logError } from '@/lib/logging';
-
-let initialized = false;
+import {
+  getCrashlytics,
+  setCrashlyticsCollectionEnabled,
+} from '@react-native-firebase/crashlytics';
+import { initializePerformance } from '@react-native-firebase/perf';
+import { Platform } from 'react-native';
 
 /**
- * Initialize the native Firebase runtime.
+ * Initialize the Firebase runtime using the modular (v22+) API.
  *
- * The Firebase app itself is auto-initialized from the native
- * `google-services.json` / `GoogleService-Info.plist` baked in at build time
- * (see `credentials/firebase/`). This wires up the pieces that need explicit
- * runtime setup: performance monitoring and remote config defaults.
+ * Native apps auto-initialize the default app from the `google-services` files
+ * baked in at build time (see `credentials/firebase/`). Web initializes from the
+ * JS config in `config/env.ts`. App Check runs first so attestation is in place
+ * before any Firebase service makes a network request.
  *
- * Idempotent — safe to call more than once.
+ * Idempotent — guarded by a shared promise.
  */
-export async function initFirebaseRuntime(): Promise<void> {
-  if (initialized || isWeb) {
-    initialized = true;
-    return;
-  }
+let initPromise: Promise<void> | null = null;
 
-  try {
-    // Touch the default app so a misconfigured credential file fails loudly here.
-    getApp();
+export function initFirebaseRuntime(): Promise<void> {
+  if (initPromise) return initPromise;
 
-    await perf().setPerformanceCollectionEnabled(true);
+  initPromise = (async () => {
+    if (Platform.OS === 'web' && !ensureFirebaseWebApp()) return;
 
-    await remoteConfig().setDefaults(REMOTE_CONFIG_DEFAULTS);
-    await remoteConfig().setConfigSettings({
-      minimumFetchIntervalMillis: 60 * 60 * 1000,
-    });
-    await remoteConfig().fetchAndActivate();
+    await initAppCheck();
 
-    initialized = true;
-  } catch (err) {
-    logError('initFirebaseRuntime failed', err);
-  }
+    try {
+      if (Platform.OS === 'web') {
+        await setAnalyticsCollectionEnabled(getAnalytics(), true);
+        void initRemoteConfig();
+        return;
+      }
+
+      await Promise.all([
+        setCrashlyticsCollectionEnabled(getCrashlytics(), !__DEV__),
+        setAnalyticsCollectionEnabled(getAnalytics(), true),
+        initializePerformance(getApp(), { dataCollectionEnabled: !__DEV__ }),
+      ]);
+    } catch (err) {
+      if (__DEV__) logWarn('[firebase] toggle collection failed', err);
+    }
+
+    void initRemoteConfig();
+  })();
+
+  return initPromise;
 }

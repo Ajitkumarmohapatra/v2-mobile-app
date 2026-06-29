@@ -1,3 +1,79 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: 255 255 255;
+    --color-bg-muted: 248 249 247;
+
+    --color-surface: 243 245 241;
+    --color-surface-muted: 231 235 227;
+
+    --color-fg: 38 39 41;
+    --color-fg-muted: 104 112 118;
+    --color-fg-faint: 148 163 184;
+
+    --color-border: 229 231 235;
+    --color-border-soft: 215 222 209;
+    --color-border-strong: 187 196 179;
+
+    --color-primary: 41 102 0;
+    --color-primary-ink: 30 74 0;
+    --color-primary-soft: 234 246 219;
+
+    --color-accent: 159 232 112;
+    --color-accent-strong: 13 148 136;
+    --color-accent-soft: 215 226 205;
+    --color-accent-ink: 15 81 50;
+
+    --color-info: 21 112 239;
+    --color-info-soft: 212 230 255;
+
+    --color-success: 5 150 105;
+    --color-success-soft: 236 253 243;
+
+    --color-warning: 251 146 60;
+    --color-warning-soft: 254 243 199;
+
+    --color-danger: 220 38 38;
+    --color-danger-soft: 254 242 242;
+  }
+
+  .dark:root {
+    --color-bg: 11 15 10;
+    --color-bg-muted: 16 22 15;
+
+    --color-surface: 20 27 19;
+    --color-surface-muted: 27 36 24;
+
+    --color-fg: 244 247 240;
+    --color-fg-muted: 184 194 175;
+    --color-fg-faint: 127 139 120;
+
+    --color-border: 38 48 33;
+    --color-border-soft: 29 38 25;
+    --color-border-strong: 58 71 51;
+
+    --color-primary: 127 217 87;
+    --color-primary-ink: 223 255 208;
+    --color-primary-soft: 24 48 15;
+
+    --color-accent: 159 232 112;
+    --color-accent-strong: 93 217 193;
+    --color-accent-soft: 34 56 26;
+    --color-accent-ink: 11 31 8;
+
+    --color-info: 96 165 250;
+    --color-info-soft: 16 36 61;
+
+    --color-success: 52 211 153;
+    --color-success-soft: 15 46 34;
+
+    --color-warning: 253 186 116;
+    --color-warning-soft: 58 38 16;
+
+    --color-danger: 248 113 113;
+    --color-danger-soft: 58 21 21;
+  }
+}

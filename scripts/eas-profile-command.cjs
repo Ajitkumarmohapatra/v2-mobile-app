@@ -52,7 +52,11 @@ if (command === 'config') {
   const profile = assertProfile(args[1]);
   const local = args.includes('--local') ? ['--local'] : [];
   if (!['android', 'ios', 'all'].includes(platform)) usage();
-  run('npx', ['eas', 'build', '-p', platform, '--profile', profile, ...local], profile);
+  run(
+    'npx',
+    ['eas', 'build', '-p', platform, '--profile', profile, ...local],
+    profile,
+  );
 } else if (command === 'update') {
   const profile = assertProfile(args[0]);
   run('npx', ['eas', 'update', '--channel', profile], profile);

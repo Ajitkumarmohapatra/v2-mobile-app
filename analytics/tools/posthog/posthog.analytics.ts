@@ -1,5 +1,5 @@
-import { posthog } from '@/lib/posthog';
 import type { AnalyticsProvider, CleanParams } from '@/analytics/types';
+import { posthog } from '@/lib/posthog';
 
 /** PostHog provider backed by the shared client in `lib/posthog`. */
 export const posthogProvider: AnalyticsProvider = {
@@ -10,18 +10,34 @@ export const posthogProvider: AnalyticsProvider = {
   },
 
   track(event, params) {
-    posthog.capture(event, params);
+    try {
+      posthog.capture(event, params);
+    } catch {
+      /* swallow — analytics must never break a flow */
+    }
   },
 
   screen(name, params) {
-    posthog.screen(name, params);
+    try {
+      posthog.screen(name, params);
+    } catch {
+      /* noop */
+    }
   },
 
   identify(userId, traits?: CleanParams) {
-    posthog.identify(userId, traits);
+    try {
+      posthog.identify(userId, traits ? { $set: traits } : undefined);
+    } catch {
+      /* noop */
+    }
   },
 
   reset() {
-    posthog.reset();
+    try {
+      posthog.reset();
+    } catch {
+      /* noop */
+    }
   },
 };

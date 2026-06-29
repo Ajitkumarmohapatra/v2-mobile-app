@@ -37,7 +37,11 @@ function expect(label, actual, expected) {
 }
 
 const expo = appJson.expo;
-expect('ios.bundleIdentifier', expo.ios?.bundleIdentifier, EXPECTED.bundleIdentifier);
+expect(
+  'ios.bundleIdentifier',
+  expo.ios?.bundleIdentifier,
+  EXPECTED.bundleIdentifier,
+);
 expect('android.package', expo.android?.package, EXPECTED.androidPackage);
 expect('slug', expo.slug, EXPECTED.slug);
 expect('owner', expo.owner, EXPECTED.owner);

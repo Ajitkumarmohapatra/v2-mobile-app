@@ -1,28 +1,27 @@
-import axios from 'axios';
+/** Typed API error hierarchy used across the api layer. */
 
-export interface ApiError {
-  status: number | null;
-  code: string;
-  message: string;
-  details?: unknown;
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+    public readonly data?: unknown,
+    public readonly errorCode?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
 }
 
-/** Normalize axios / network errors into a stable ApiError shape. */
-export function normalizeApiError(error: unknown): ApiError {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { code?: string; message?: string }
-      | undefined;
-    return {
-      status: error.response?.status ?? null,
-      code: data?.code ?? error.code ?? 'network_error',
-      message: data?.message ?? error.message,
-      details: error.response?.data,
-    };
+export class AuthError extends ApiError {
+  constructor() {
+    super('Unauthorized', 401);
+    this.name = 'AuthError';
   }
-  return {
-    status: null,
-    code: 'unknown_error',
-    message: error instanceof Error ? error.message : 'Unexpected error',
-  };
+}
+
+export class RateLimitError extends ApiError {
+  constructor(public readonly retryAfter: number) {
+    super('Too many requests. Please try again later.', 429);
+    this.name = 'RateLimitError';
+  }
 }

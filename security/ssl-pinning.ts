@@ -1,6 +1,6 @@
-import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
 import { getRuntimeConfig } from '@/config/env';
 import { logError, logInfo } from '@/lib/logging';
+import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
 
 /**
  * Configure SSL public-key pinning from the per-env pin map in `config/env.ts`.

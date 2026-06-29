@@ -1,6 +1,6 @@
+import { persistStorage } from '@/store/storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { persistStorage } from '@/store/storage';
 
 export interface AuthUser {
   id: string;

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { applyShieldPolicy } from '@/security/privacy-shield';
+import { useEffect } from 'react';
 
 /**
  * Applies the screen-capture shield per env policy while mounted.

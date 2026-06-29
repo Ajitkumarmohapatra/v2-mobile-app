@@ -1,6 +1,3 @@
-import messaging from '@react-native-firebase/messaging';
-import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 import { isWeb } from '@/config/env';
 import { logError, logInfo } from '@/lib/logging';
 import {
@@ -8,8 +5,14 @@ import {
   ANDROID_DEFAULT_CHANNEL_ID,
 } from '@/lib/notifications/constants';
 import type { PushRegistration } from '@/lib/notifications/types';
+import messaging from '@react-native-firebase/messaging';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
-export type { PushRegistration, NotificationData } from '@/lib/notifications/types';
+export type {
+  NotificationData,
+  PushRegistration,
+} from '@/lib/notifications/types';
 
 // Foreground presentation behaviour for incoming notifications.
 Notifications.setNotificationHandler({

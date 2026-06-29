@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-import * as SplashScreen from 'expo-splash-screen';
 import { initAnalytics, logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
@@ -7,6 +5,8 @@ import { getErrorMessage } from '@/lib/errors';
 import { logError } from '@/lib/logging';
 import { initNotifications } from '@/lib/notifications';
 import { initializeSecurity, type SecurityResult } from '@/security/security';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useState } from 'react';
 
 export interface BootstrapState {
   ready: boolean;
@@ -41,7 +41,11 @@ export function useAppBootstrap(): BootstrapState {
       } catch (err) {
         logError('App bootstrap failed', err);
         if (!cancelled)
-          setState({ ready: true, error: getErrorMessage(err), security: null });
+          setState({
+            ready: true,
+            error: getErrorMessage(err),
+            security: null,
+          });
       } finally {
         await SplashScreen.hideAsync().catch(() => undefined);
       }

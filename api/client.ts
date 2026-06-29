@@ -1,37 +1,177 @@
-import axios, { type AxiosInstance } from 'axios';
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { getApiClientHeaders } from '@/api/client-runtime-headers';
+import {
+  encryptJsonBody,
+  isPayloadEncryptionConfigured,
+} from '@/api/crypto/payload-envelope';
+import { ApiError, AuthError, RateLimitError } from '@/api/errors';
 import { getRuntimeConfig } from '@/config/env';
+import { recordCrashError } from '@/lib/crash';
+import { logWarn } from '@/lib/logging';
+import { useAuthRequiredStore } from '@/store/authRequired.store';
 import { useAuthStore } from '@/store/useAuthStore';
-import { buildRuntimeHeaders } from '@/api/client-runtime-headers';
-import { normalizeApiError } from '@/api/errors';
+import axios, {
+  type AxiosError,
+  type AxiosRequestConfig,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+  type Method,
+} from 'axios';
+import { Platform } from 'react-native';
 
-/**
- * Shared axios instance.
- *
- * - Request interceptor injects runtime headers + bearer token from the auth
- *   store.
- * - Response interceptor normalizes every failure into an `ApiError`.
- *
- * Build per-domain service functions and TanStack Query hooks on top of this —
- * never call axios directly from feature code.
- */
-export const apiClient: AxiosInstance = axios.create({
-  baseURL: getRuntimeConfig().apiBaseUrl,
-  timeout: 30_000,
-});
+export { ApiError, AuthError, RateLimitError } from '@/api/errors';
 
-apiClient.interceptors.request.use((config) => {
-  const headers = buildRuntimeHeaders();
-  for (const [key, value] of Object.entries(headers)) {
-    config.headers.set(key, value);
+/** Per-request options layered on top of axios config. */
+export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
+  /** Attach the bearer token. Default true. */
+  requiresAuth?: boolean;
+  /** Encrypt the JSON body with the hybrid envelope. Default true. */
+  encryptPayload?: boolean;
+  /** How to handle a 401. `default` clears session + opens login. */
+  unauthorizedHandling?: 'default' | 'passthrough';
+}
+
+interface CustomInternalConfig extends InternalAxiosRequestConfig {
+  requiresAuth?: boolean;
+  encryptPayload?: boolean;
+  unauthorizedHandling?: 'default' | 'passthrough';
+}
+
+const METHODS_WITH_BODY = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+async function maybeEncryptRequestBody(
+  config: CustomInternalConfig,
+): Promise<void> {
+  if (config.encryptPayload === false) return;
+
+  const method = (config.method ?? 'GET').toUpperCase();
+  if (!METHODS_WITH_BODY.has(method)) return;
+
+  const { data } = config;
+  if (data == null || data === '' || typeof data === 'string') return;
+  if (typeof FormData !== 'undefined' && data instanceof FormData) return;
+
+  if (!isPayloadEncryptionConfigured()) {
+    if (__DEV__) return; // allow plaintext in dev when no key is set
+    throw new ApiError(
+      'Payload encryption is required in release builds. Configure payloadEncKey, or pass encryptPayload: false for plaintext endpoints.',
+    );
   }
 
-  const token = useAuthStore.getState().token;
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  config.data = await encryptJsonBody(data);
+}
+
+function applyHeaders(config: CustomInternalConfig): void {
+  for (const [key, value] of Object.entries(getApiClientHeaders())) {
+    config.headers.set(key, value);
+  }
+}
+
+// ── Instance ────────────────────────────────────────────────────────────────
+const { apiUrl } = getRuntimeConfig();
+
+export const apiClient = axios.create({
+  baseURL: apiUrl,
+  adapter: Platform.OS === 'web' ? undefined : 'fetch',
+  timeout: 30_000,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+// ── Request interceptor ───────────────────────────────────────────────────────
+apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
+  await maybeEncryptRequestBody(config);
+  applyHeaders(config);
+
+  if (config.requiresAuth !== false) {
+    const token = useAuthStore.getState().token;
+    if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  }
 
   return config;
 });
 
+// ── Response interceptor ──────────────────────────────────────────────────────
+function getErrorMessage(
+  error: AxiosError<{ message?: string; errors?: Record<string, string> }>,
+): string {
+  const data = error.response?.data;
+  if (data?.message) return data.message;
+  if (data?.errors) {
+    const first = Object.values(data.errors)[0];
+    if (first) return first;
+  }
+  return error.message || 'An unexpected error occurred';
+}
+
 apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(normalizeApiError(error)),
+  (response: AxiosResponse) => response,
+  (error: AxiosError<{ message?: string; error?: string }>) => {
+    const status = error.response?.status;
+    const config = error.config as CustomInternalConfig | undefined;
+    const data = error.response?.data as Record<string, unknown> | undefined;
+
+    if (status === 401) {
+      if (config?.unauthorizedHandling !== 'passthrough') {
+        useAuthStore.getState().clearAuth();
+        useAuthRequiredStore.getState().setShowAuthDrawer(true);
+      }
+      return Promise.reject(new AuthError());
+    }
+
+    if (status === 429) {
+      const header = error.response?.headers?.['retry-after'];
+      const retryAfter = header ? parseInt(String(header), 10) : 60;
+      return Promise.reject(
+        new RateLimitError(Number.isFinite(retryAfter) ? retryAfter : 60),
+      );
+    }
+
+    const message = getErrorMessage(error);
+
+    recordCrashError(error, {
+      source: 'api_client',
+      method: error.config?.method?.toUpperCase(),
+      url: error.config?.url,
+      status,
+      code: error.code,
+    });
+
+    const timeout =
+      error.code === 'ECONNABORTED' || /timeout/i.test(error.message ?? '');
+    logEvent(
+      timeout
+        ? ANALYTICS_EVENT_NAMES.EXTERNAL_API_TIMEOUT
+        : ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED,
+      {
+        method: error.config?.method?.toUpperCase(),
+        status: status ?? 0,
+        has_response: Boolean(error.response),
+      },
+    );
+
+    if (__DEV__) logWarn(`[api] ${error.config?.url}`, message);
+
+    const errorCode =
+      data && typeof data.error === 'string' ? data.error : undefined;
+
+    return Promise.reject(
+      new ApiError(message, status, error.response?.data, errorCode),
+    );
+  },
 );
+
+// ── Typed request helper ──────────────────────────────────────────────────────
+export function apiRequest<TResponse, TPayload = undefined>(
+  endpoint: string,
+  method: Method,
+  payload?: TPayload,
+  config?: CustomAxiosRequestConfig,
+): Promise<TResponse> {
+  if (!apiClient.defaults.baseURL) {
+    return Promise.reject(new ApiError('Missing API URL in configuration.'));
+  }
+  return apiClient
+    .request<TResponse>({ ...config, url: endpoint, method, data: payload })
+    .then((res) => res.data);
+}

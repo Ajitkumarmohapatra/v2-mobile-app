@@ -1,9 +1,9 @@
-import { Platform } from 'react-native';
-import { getAppVersion } from '@/config/env';
 import { shouldDedupe } from '@/analytics/dedupe';
 import { firebaseProvider } from '@/analytics/tools/firebase/firebase.analytics';
 import { posthogProvider } from '@/analytics/tools/posthog/posthog.analytics';
 import type { AnalyticsParams, CleanParams } from '@/analytics/types';
+import { getAppVersion } from '@/config/env';
+import { Platform } from 'react-native';
 
 /**
  * Analytics facade — the single entry point the app uses for all event

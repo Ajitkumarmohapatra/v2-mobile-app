@@ -1,6 +1,6 @@
-import * as ScreenCapture from 'expo-screen-capture';
 import { getRuntimeConfig, isWeb } from '@/config/env';
 import { logError } from '@/lib/logging';
+import * as ScreenCapture from 'expo-screen-capture';
 
 /**
  * Screen-capture protection. Backed by `expo-screen-capture`.

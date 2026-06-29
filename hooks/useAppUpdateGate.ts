@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import * as InAppUpdates from 'expo-in-app-updates';
 import { isWeb } from '@/config/env';
 import { logError } from '@/lib/logging';
+import * as InAppUpdates from 'expo-in-app-updates';
+import { useEffect } from 'react';
 
 /**
  * Prompts for native store updates on launch (Play in-app updates / App Store

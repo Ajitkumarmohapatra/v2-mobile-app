@@ -9,4 +9,4 @@ Expo Router routes. File-based routing — every file here is a screen or layout
   UI** — build real screens here per the design system.
 - `global.css` — NativeWind/Tailwind entry (imported by `_layout.tsx`).
 
-Keep route files thin: fetch via `api/` query hooks, render `components/`.
+Keep route files thin: fetch via `api/` query hooks, render `components/app`.

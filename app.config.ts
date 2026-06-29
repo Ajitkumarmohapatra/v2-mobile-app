@@ -1,6 +1,6 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Dynamic Expo config.

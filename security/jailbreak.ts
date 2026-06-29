@@ -1,5 +1,5 @@
-import JailMonkey from 'jail-monkey';
 import { isWeb } from '@/config/env';
+import JailMonkey from 'jail-monkey';
 
 export interface DeviceIntegrity {
   isCompromised: boolean;

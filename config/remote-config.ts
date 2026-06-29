@@ -1,32 +1,93 @@
-import remoteConfig from '@react-native-firebase/remote-config';
-import { isWeb } from '@/config/env';
+import { ensureFirebaseWebApp } from '@/config/firebase/web';
+import { logWarn } from '@/lib/logging';
+import {
+  fetchAndActivate,
+  getRemoteConfig,
+  getValue,
+  setConfigSettings,
+  setDefaults,
+} from '@react-native-firebase/remote-config';
+import { Platform } from 'react-native';
 
 /**
- * Firebase Remote Config wrapper.
- *
- * Declare every flag's default here. Typed getters read the activated value and
- * fall back to the default. Keep keys in sync with the Remote Config console.
+ * Firebase Remote Config (modular API). Declare every flag default here; typed
+ * getters read the activated value and fall back to the default.
  */
 
-export const REMOTE_CONFIG_DEFAULTS = {
-  min_supported_app_version: '1.7.0',
-  force_update: false,
-  maintenance_mode: false,
+export const REMOTE_CONFIG_KEYS = {
+  minVersionRequired: 'min_version_required',
+  forceUpdate: 'force_update',
+  maintenanceMode: 'maintenance_mode',
+  firebaseNotificationsEnabled: 'firebase_push_enabled',
 } as const;
 
-export type RemoteConfigKey = keyof typeof REMOTE_CONFIG_DEFAULTS;
+const DEFAULTS: Record<string, string | number | boolean> = {
+  [REMOTE_CONFIG_KEYS.minVersionRequired]: '1.7.0',
+  [REMOTE_CONFIG_KEYS.forceUpdate]: false,
+  [REMOTE_CONFIG_KEYS.maintenanceMode]: false,
+  [REMOTE_CONFIG_KEYS.firebaseNotificationsEnabled]: true,
+};
 
-export function getBool(key: RemoteConfigKey): boolean {
-  if (isWeb) return Boolean(REMOTE_CONFIG_DEFAULTS[key]);
-  return remoteConfig().getValue(key).asBoolean();
+let initPromise: Promise<void> | null = null;
+
+export function initRemoteConfig(): Promise<void> {
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    if (Platform.OS === 'web') return;
+    if (!ensureFirebaseWebApp()) return;
+    try {
+      const rc = getRemoteConfig();
+      await setConfigSettings(rc, {
+        minimumFetchIntervalMillis: __DEV__ ? 0 : 60 * 60 * 1000,
+        fetchTimeMillis: 10_000,
+      });
+      await setDefaults(rc, DEFAULTS);
+      await fetchAndActivate(rc);
+    } catch (err) {
+      if (__DEV__) logWarn('[remote-config] init failed', err);
+    }
+  })();
+
+  return initPromise;
 }
 
-export function getString(key: RemoteConfigKey): string {
-  if (isWeb) return String(REMOTE_CONFIG_DEFAULTS[key]);
-  return remoteConfig().getValue(key).asString();
+function defaultValue(key: string) {
+  return DEFAULTS[key];
 }
 
-export async function refreshRemoteConfig(): Promise<void> {
-  if (isWeb) return;
-  await remoteConfig().fetchAndActivate();
+export function getRemoteString(key: string, fallback = ''): string {
+  if (Platform.OS === 'web' || !ensureFirebaseWebApp()) {
+    const v = defaultValue(key);
+    return typeof v === 'string' ? v : fallback;
+  }
+  try {
+    return getValue(getRemoteConfig(), key).asString() || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function getRemoteBoolean(key: string, fallback = false): boolean {
+  if (Platform.OS === 'web' || !ensureFirebaseWebApp()) {
+    const v = defaultValue(key);
+    return typeof v === 'boolean' ? v : fallback;
+  }
+  try {
+    return getValue(getRemoteConfig(), key).asBoolean();
+  } catch {
+    return fallback;
+  }
+}
+
+export function getRemoteNumber(key: string, fallback = 0): number {
+  if (Platform.OS === 'web' || !ensureFirebaseWebApp()) {
+    const v = defaultValue(key);
+    return typeof v === 'number' ? v : fallback;
+  }
+  try {
+    return getValue(getRemoteConfig(), key).asNumber();
+  } catch {
+    return fallback;
+  }
 }
