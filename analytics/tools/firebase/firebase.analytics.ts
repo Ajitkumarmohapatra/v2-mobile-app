@@ -7,6 +7,7 @@ import {
   setUserId,
   setUserProperty,
 } from '@react-native-firebase/analytics';
+import { getApps } from '@react-native-firebase/app';
 import { Platform } from 'react-native';
 
 /**
@@ -16,9 +17,33 @@ import { Platform } from 'react-native';
 
 const FIREBASE_EVENT_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 
+/**
+ * Resolve the analytics instance only when a Firebase default app actually
+ * exists. This is called from render (screen_view) which can run before the
+ * async web init finishes — and on native it must no-op gracefully when the
+ * native Firebase module is absent (e.g. Expo Go). Never throws.
+ */
+function firebaseAppReady(): boolean {
+  try {
+    return getApps().length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function analyticsInstance() {
-  if (Platform.OS === 'web' && !ensureFirebaseWebApp()) return null;
-  return getAnalytics();
+  if (Platform.OS === 'web') {
+    // Web init is synchronous; `true` means the default app exists.
+    if (!ensureFirebaseWebApp()) return null;
+  } else if (!firebaseAppReady()) {
+    // Native default app absent (e.g. Expo Go) — no-op instead of crashing.
+    return null;
+  }
+  try {
+    return getAnalytics();
+  } catch {
+    return null;
+  }
 }
 
 export const firebaseProvider: AnalyticsProvider = {
