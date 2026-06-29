@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { logWarn } from '@/lib/logging';
 import { initAppCheck } from '@/security/app-check';
 import { detectDeviceIntegrity } from '@/security/jailbreak';
@@ -18,7 +18,10 @@ export interface SecurityResult {
  * enforces it). The caller decides how to surface the block.
  */
 export async function initializeSecurity(): Promise<SecurityResult> {
-  const { enforceJailbreakBlock } = getRuntimeConfig();
+  const enforceJailbreakBlock = ConfigService.getBool(
+    CONFIG_KEYS.enforceJailbreakBlock,
+    false,
+  );
 
   await initSslPinning();
   await initAppCheck();

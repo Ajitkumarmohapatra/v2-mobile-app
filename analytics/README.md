@@ -16,5 +16,5 @@ Single entry point for **all** event tracking. Feature code calls
 **Add a provider:** create `tools/<vendor>/<vendor>.analytics.ts` exporting an
 `AnalyticsProvider`, then add it to the `providers` array in `analytics.ts`.
 
-Note: the SDK *clients* are initialized in `config/`/`lib/`; this folder only
+Note: the SDK _clients_ are initialized in `config/`/`lib/`; this folder only
 routes events to them.

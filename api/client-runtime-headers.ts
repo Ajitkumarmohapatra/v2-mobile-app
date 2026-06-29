@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { getAppEnv } from '@/config/env';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -21,7 +21,7 @@ export function getApiClientHeaders(): Record<string, string> {
     'build-number': norm(Constants.nativeBuildVersion),
     'os-version': norm(Platform.Version),
     'device-name': norm(Constants.deviceName),
-    'app-env': norm(getRuntimeConfig().appEnv),
+    'app-env': norm(getAppEnv()),
     client: 'blinkmoney-mobile',
   };
 }

@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { SecretsService } from '@/config/services/SecretsService';
 
 export interface HybridPayloadCipher {
   encryptedKey: string;
@@ -64,7 +64,7 @@ function normalizeKeyFromEnv(raw: string): string {
 }
 
 function getPayloadEncKey(): string {
-  return normalizeKeyFromEnv(getRuntimeConfig().payloadEncKey ?? '');
+  return normalizeKeyFromEnv(SecretsService.get('payloadEncKey') ?? '');
 }
 
 function looksLikeRsaSpkiBase64(s: string): boolean {

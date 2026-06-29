@@ -1,4 +1,5 @@
-import { getRuntimeConfig, isWeb } from '@/config/env';
+import { isWeb } from '@/config/env';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { logError } from '@/lib/logging';
 import * as ScreenCapture from 'expo-screen-capture';
 
@@ -27,7 +28,10 @@ export async function disableShield(): Promise<void> {
 
 /** Apply the shield according to the current env policy. */
 export async function applyShieldPolicy(): Promise<void> {
-  const { allowScreenCapture } = getRuntimeConfig();
+  const allowScreenCapture = ConfigService.getBool(
+    CONFIG_KEYS.allowScreenCapture,
+    true,
+  );
   if (allowScreenCapture) await disableShield();
   else await enableShield();
 }

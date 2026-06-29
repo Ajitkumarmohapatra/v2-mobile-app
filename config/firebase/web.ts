@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { SecretsService } from '@/config/services/SecretsService';
 import { logWarn } from '@/lib/logging';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -20,7 +20,7 @@ let initStarted = false;
 let didConfigureStorage = false;
 
 function getFirebaseOptions() {
-  const config = getRuntimeConfig().firebaseWeb;
+  const config = SecretsService.get('firebaseWeb');
   if (!config) return null;
   const { vapidKey: _vapidKey, ...firebaseOptions } = config;
   return firebaseOptions;

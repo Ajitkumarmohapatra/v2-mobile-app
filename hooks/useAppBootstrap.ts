@@ -1,6 +1,8 @@
 import { initAnalytics, logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
+import { ConfigService } from '@/config/services/ConfigService';
+import { SecretsService } from '@/config/services/SecretsService';
 import { initCleverTap, installCleverTapCrashHandler } from '@/lib/clevertap';
 import { getErrorMessage } from '@/lib/errors';
 import { logError } from '@/lib/logging';
@@ -31,7 +33,13 @@ export function useAppBootstrap(): BootstrapState {
 
     (async () => {
       try {
+        // 1. Build-time secrets (sync, no network) before anything reads them.
+        await SecretsService.load();
+        // 2. Firebase (needs firebaseWeb secret on web) — hosts Remote Config.
         await initFirebaseRuntime();
+        // 3. Dynamic config: first fetch + start the real-time listener.
+        await ConfigService.init();
+        // 4. The rest read live config / secrets.
         const security = await initializeSecurity();
         await initAnalytics();
         await initNotifications();

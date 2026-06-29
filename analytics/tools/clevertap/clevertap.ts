@@ -1,4 +1,6 @@
-import { getRuntimeConfig, isWeb } from '@/config/env';
+import { isWeb } from '@/config/env';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
+import { SecretsService } from '@/config/services/SecretsService';
 import { getHardwareDeviceName } from '@/lib/device-info';
 import { formatMobileE164 } from '@/lib/format-mobile';
 import { getCurrentLocation } from '@/lib/location-context';
@@ -67,8 +69,9 @@ let lastIdentity: string | null = null;
 
 function isActive(): boolean {
   if (isWeb || disabled) return false;
-  const { clevertapEnabled, clevertapAccountId } = getRuntimeConfig();
-  return clevertapEnabled && Boolean(clevertapAccountId);
+  const enabled = ConfigService.getBool(CONFIG_KEYS.clevertapEnabled, false);
+  const accountId = SecretsService.get('clevertapAccountId');
+  return enabled && Boolean(accountId);
 }
 
 export async function initCleverTap(): Promise<void> {

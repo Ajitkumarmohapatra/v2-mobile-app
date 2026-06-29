@@ -5,11 +5,11 @@ time. These are NOT the same as `deployment/firebase/` (which is web hosting).
 
 `app.config.ts` selects the file per `APP_ENV`:
 
-| APP_ENV | Android | iOS |
-|---|---|---|
-| dev | `google-services.dev.json` | `GoogleService-Info.dev.plist` |
-| uat | `google-services.uat.json` | `GoogleService-Info.uat.plist` |
-| prod | `google-services.prod.json` | `GoogleService-Info.prod.plist` |
+| APP_ENV | Android                     | iOS                             |
+| ------- | --------------------------- | ------------------------------- |
+| dev     | `google-services.dev.json`  | `GoogleService-Info.dev.plist`  |
+| uat     | `google-services.uat.json`  | `GoogleService-Info.uat.plist`  |
+| prod    | `google-services.prod.json` | `GoogleService-Info.prod.plist` |
 
 ## Setup
 

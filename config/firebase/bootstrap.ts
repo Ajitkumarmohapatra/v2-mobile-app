@@ -1,5 +1,4 @@
 import { ensureFirebaseWebApp } from '@/config/firebase/web';
-import { initRemoteConfig } from '@/config/remote-config';
 import { logWarn } from '@/lib/logging';
 import { initAppCheck } from '@/security/app-check';
 import {
@@ -37,7 +36,6 @@ export function initFirebaseRuntime(): Promise<void> {
     try {
       if (Platform.OS === 'web') {
         await setAnalyticsCollectionEnabled(getAnalytics(), true);
-        void initRemoteConfig();
         return;
       }
 
@@ -49,8 +47,8 @@ export function initFirebaseRuntime(): Promise<void> {
     } catch (err) {
       if (__DEV__) logWarn('[firebase] toggle collection failed', err);
     }
-
-    void initRemoteConfig();
+    // Remote Config is started by ConfigService.init() from useAppBootstrap,
+    // after Firebase is ready.
   })();
 
   return initPromise;

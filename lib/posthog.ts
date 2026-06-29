@@ -1,4 +1,5 @@
-import { getRuntimeConfig } from '@/config/env';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
+import { SecretsService } from '@/config/services/SecretsService';
 import PostHog from 'posthog-react-native';
 
 /**
@@ -6,14 +7,15 @@ import PostHog from 'posthog-react-native';
  *
  * The React context provider is mounted in `app/_layout.tsx`. The analytics
  * facade (`analytics/tools/posthog`) sends events through this same client.
- * Disabled (events dropped) when no key is configured or `posthogEnabled` is
- * false, so dev builds never ship junk to the project.
+ *
+ * Key/host are build-time (SecretsService — publishable, baked). The on/off
+ * gate (`posthog_enabled`) is operational config; it is read once here at
+ * construct time because the PostHog client cannot be re-keyed after creation.
  */
 
-const { posthogProjectKey, posthogUrl, posthogEnabled } = getRuntimeConfig();
-
-const apiKey = posthogProjectKey || undefined;
-const host = posthogUrl || undefined;
+const apiKey = SecretsService.get('posthogProjectKey') || undefined;
+const host = SecretsService.get('posthogUrl') || undefined;
+const posthogEnabled = ConfigService.getBool(CONFIG_KEYS.posthogEnabled, true);
 
 export const isPostHogConfigured = Boolean(apiKey) && posthogEnabled;
 

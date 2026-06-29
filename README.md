@@ -19,23 +19,28 @@ top of this foundation.
 
 ## Architecture
 
-| Folder | Responsibility |
-|---|---|
-| `app/` | Expo Router routes. `_layout.tsx` boots integrations + providers. |
-| `api/` | Axios client + interceptors; `services/` `queries/` `types/` per domain. |
-| `analytics/` | Event-tracking facade → per-vendor providers (`tools/`). Common entry: `analytics.ts`. |
-| `security/` | SSL pinning, jailbreak, App Check, privacy shield (`initializeSecurity`). |
-| `config/` | Typed env, Firebase bootstrap, remote-config. |
-| `lib/` | SDK clients (posthog, crash, query-client), notifications, utils. |
-| `store/` | Zustand stores + MMKV/localStorage persistence. |
-| `hooks/` | `useAppBootstrap`, `usePrivacyShield`, `useAppUpdateGate`. |
-| `components/` | UI components (none shipped — add per design system). |
-| `credentials/firebase/` | Native Firebase config files (git-ignored). |
-| `deployment/` | Web hosting: Firebase + Amplify configs. |
-| `plugins/` | Local Expo config plugins. |
-| `scripts/` | EAS profile wrapper + env check. |
+| Folder                  | Responsibility                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `app/`                  | Expo Router routes. `_layout.tsx` boots integrations + providers.                      |
+| `api/`                  | Axios client + interceptors; `services/` `queries/` `types/` per domain.               |
+| `analytics/`            | Event-tracking facade → per-vendor providers (`tools/`). Common entry: `analytics.ts`. |
+| `security/`             | SSL pinning, jailbreak, App Check, privacy shield (`initializeSecurity`).              |
+| `config/`               | Env identity + `services/` (SecretsService build-time, ConfigService remote) + Firebase bootstrap. |
+| `lib/`                  | SDK clients (posthog, crash, query-client), notifications, utils.                      |
+| `store/`                | Zustand stores + MMKV/localStorage persistence.                                        |
+| `hooks/`                | `useAppBootstrap`, `usePrivacyShield`, `useAppUpdateGate`.                             |
+| `components/`           | UI components (none shipped — add per design system).                                  |
+| `credentials/firebase/` | Native Firebase config files (git-ignored).                                            |
+| `deployment/`           | Web hosting: Firebase + Amplify configs.                                               |
+| `plugins/`              | Local Expo config plugins.                                                             |
+| `scripts/`              | EAS profile wrapper + env check.                                                       |
 
-Boot order (`useAppBootstrap`): Firebase → security → analytics → notifications.
+Boot order (`useAppBootstrap`): Secrets → Firebase → Config → security → analytics → notifications.
+
+Config & secrets: build-time client secrets (EAS env → `Constants.extra`) via
+`config/services/SecretsService`; dynamic zero-rebuild flags/URLs via
+`config/services/ConfigService` (Firebase Remote Config, real-time + fallback).
+`.env` holds only `APP_ENV`/`NODE_ENV`.
 
 ## Getting started
 

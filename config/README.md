@@ -1,12 +1,19 @@
 # config
 
-Environment + native SDK bootstrap.
+Environment identity + the configuration/secret services + Firebase bootstrap.
 
-- `env.ts` — typed runtime config keyed by `APP_ENV` (dev/uat/prod):
-  `apiBaseUrl`, `allowScreenCapture`, `enforceJailbreakBlock`, `sslPins`,
-  PostHog keys. **Read config from here, never `process.env` directly.**
-- `remote-config.ts` — Firebase Remote Config defaults + typed getters.
-- `firebase/bootstrap.ts` — `initFirebaseRuntime()` (perf + remote config).
-- `firebase/web.ts` — Firebase JS SDK config for the web target only.
+- `env.ts` — environment **identity only**: `getAppEnv()` (from `APP_ENV`),
+  `getAppVersion()`, `isWeb`/`isNative`. No business values here.
+- `services/SecretsService.ts` — build-time client secrets (EAS → `Constants.extra`),
+  cached, per-env defaults. See `services/README.md`.
+- `services/ConfigService.ts` — dynamic, zero-rebuild operational config via
+  Firebase Remote Config with a real-time listener, cache, and fallback chain.
+- `firebase/bootstrap.ts` — `initFirebaseRuntime()` (App Check, perf, analytics).
+- `firebase/web.ts` — Firebase JS SDK init for the web target (reads `firebaseWeb`
+  from SecretsService).
+
+**Where does a value go?** Needed before Remote Config / baked into the binary /
+crypto material → SecretsService. Public + operational + may change mid-flight →
+ConfigService. Secrets never go in Remote Config.
 
 Native Firebase credential files live in `credentials/firebase/`, not here.

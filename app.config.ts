@@ -39,9 +39,33 @@ const IOS_PLIST = './credentials/firebase/GoogleService-Info.prod.plist';
 
 // CleverTap native SDK is configured for prod only (same creds as before).
 // Identification + communication + system events only — see analytics/tools/clevertap.
+// Creds are EAS-overridable at build (Expo's secret config); fall back to the
+// known prod values for local builds.
 const CLEVERTAP_PLUGIN = '@clevertap/clevertap-expo-plugin';
-const CLEVERTAP_ACCOUNT_ID = '4WZ-Z78-Z77Z';
-const CLEVERTAP_ACCOUNT_TOKEN = 'ba1-104';
+const CLEVERTAP_ACCOUNT_ID = process.env.CLEVERTAP_ACCOUNT_ID || '4WZ-Z78-Z77Z';
+const CLEVERTAP_ACCOUNT_TOKEN = process.env.CLEVERTAP_TOKEN || 'ba1-104';
+
+/**
+ * Secret-bucket overrides injected at BUILD time from EAS Environment Variables
+ * (Node tooling context — reading process.env here is allowed; the app runtime
+ * never does). Surfaced as `extra.secrets` and consumed by SecretsService.
+ * Only defined values are included; everything else uses SecretsService's baked
+ * per-env defaults. Keep these in sync with the AppSecrets scalar keys.
+ */
+function buildSecretsExtra(): Record<string, string> {
+  const pick: Record<string, string | undefined> = {
+    apiUrl: process.env.API_URL,
+    payloadEncKey: process.env.PAYLOAD_ENC_KEY,
+    posthogProjectKey: process.env.POSTHOG_KEY,
+    posthogUrl: process.env.POSTHOG_URL,
+    clevertapAccountId: process.env.CLEVERTAP_ACCOUNT_ID,
+    clevertapToken: process.env.CLEVERTAP_TOKEN,
+    clevertapRegion: process.env.CLEVERTAP_REGION,
+  };
+  return Object.fromEntries(
+    Object.entries(pick).filter(([, v]) => v && v.trim() !== ''),
+  ) as Record<string, string>;
+}
 
 function cleverTapPlugin(
   appEnv: AppEnv,
@@ -119,6 +143,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     extra: {
       ...base.extra,
       appEnv: APP_ENV,
+      // Build-time secret overrides → SecretsService (empty in local builds).
+      secrets: buildSecretsExtra(),
     },
   };
 };

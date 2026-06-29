@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { getAppEnv } from '@/config/env';
 import { logWarn } from '@/lib/logging';
 import {
   initializeAppCheck,
@@ -19,7 +19,7 @@ export async function initAppCheck(): Promise<void> {
   initialized = true;
 
   try {
-    const { appEnv } = getRuntimeConfig();
+    const appEnv = getAppEnv();
     const provider: AppCheckOptions['provider'] = {
       providerOptions: {
         android: {

@@ -6,7 +6,8 @@ import {
   isPayloadEncryptionConfigured,
 } from '@/api/crypto/payload-envelope';
 import { ApiError, AuthError, RateLimitError } from '@/api/errors';
-import { getRuntimeConfig } from '@/config/env';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
+import { SecretsService } from '@/config/services/SecretsService';
 import { recordCrashError } from '@/lib/crash';
 import { logWarn } from '@/lib/logging';
 import { useAuthRequiredStore } from '@/store/authRequired.store';
@@ -69,10 +70,10 @@ function applyHeaders(config: CustomInternalConfig): void {
 }
 
 // ── Instance ────────────────────────────────────────────────────────────────
-const { apiUrl } = getRuntimeConfig();
-
+// Bootstrap base URL is a build-time secret default; ConfigService may supply a
+// live override (`api_url_override`) applied per request below — zero rebuild.
 export const apiClient = axios.create({
-  baseURL: apiUrl,
+  baseURL: SecretsService.get('apiUrl'),
   adapter: Platform.OS === 'web' ? undefined : 'fetch',
   timeout: 30_000,
   headers: { 'Content-Type': 'application/json' },
@@ -80,6 +81,10 @@ export const apiClient = axios.create({
 
 // ── Request interceptor ───────────────────────────────────────────────────────
 apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
+  // Live base-URL override from Remote Config (empty = keep build default).
+  const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
+  if (override) config.baseURL = override;
+
   await maybeEncryptRequestBody(config);
   applyHeaders(config);
 

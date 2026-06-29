@@ -1,4 +1,4 @@
-import { getRuntimeConfig } from '@/config/env';
+import { SecretsService } from '@/config/services/SecretsService';
 import { logError, logInfo } from '@/lib/logging';
 import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
 
@@ -7,7 +7,7 @@ import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
  * An empty pin map (e.g. dev) is a no-op so local proxies keep working.
  */
 export async function initSslPinning(): Promise<void> {
-  const { sslPins } = getRuntimeConfig();
+  const sslPins = SecretsService.get('sslPins');
   const hosts = Object.keys(sslPins);
   if (hosts.length === 0) {
     logInfo('SSL pinning skipped (no pins configured)');
