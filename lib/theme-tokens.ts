@@ -65,3 +65,27 @@ export function useThemeColors(): ThemeColors {
   const { colorScheme } = useColorScheme();
   return getThemeColors(colorScheme);
 }
+
+/**
+ * Font size tokens for imperative RN style props (numeric, not classes).
+ * Mirrors the `fontScale` in `tailwind.config.js`. Fonts (family) are not
+ * defined here.
+ */
+export interface FontToken {
+  fontSize: number;
+  lineHeight: number;
+}
+
+export const fontSizes = {
+  'display-lg': { fontSize: 27, lineHeight: 29.7 },
+  'display-md': { fontSize: 23, lineHeight: 25.3 },
+  'title-lg': { fontSize: 17, lineHeight: 21.25 },
+  'title-md': { fontSize: 15, lineHeight: 18.75 },
+  'body-lg': { fontSize: 13, lineHeight: 16.25 },
+  'body-md': { fontSize: 12, lineHeight: 15 },
+  'body-sm': { fontSize: 11, lineHeight: 13.75 },
+  'label-md': { fontSize: 10, lineHeight: 13 },
+  micro: { fontSize: 9, lineHeight: 11.5 },
+} as const satisfies Record<string, FontToken>;
+
+export type FontSizeToken = keyof typeof fontSizes;
