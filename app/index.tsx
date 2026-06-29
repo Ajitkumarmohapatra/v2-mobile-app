@@ -3,14 +3,17 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { ConsentText } from '@/components/ui/ConsentText';
 import { InviteCard } from '@/components/ui/InviteCard';
 import { MobileNumberInput } from '@/components/ui/MobileNumberInput';
+import { OtpInput } from '@/components/ui/OtpInput';
 import { PopupNotification } from '@/components/ui/PopupNotification';
+import { ResendOtp } from '@/components/ui/ResendOtp';
 import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
 import { Stepper } from '@/components/ui/Stepper';
 import { Tag } from '@/components/ui/Tag';
 import { TextLink } from '@/components/ui/TextLink';
 import { Toast } from '@/components/ui/Toast';
+import { TrustStrip } from '@/components/ui/TrustStrip';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 function isValidIndianMobile(digits: string): boolean {
@@ -61,6 +64,17 @@ export default function Index() {
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState<string | undefined>();
+  const [resendSeconds, setResendSeconds] = useState(28);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setResendSeconds((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendSeconds]);
 
   const error = useMemo(() => {
     if (!touched || mobile.length === 0) return undefined;
@@ -149,6 +163,43 @@ export default function Index() {
             referredByName="Rishabh Roy"
             referredByInitial="R"
           />
+        </PreviewSection>
+
+        <PreviewSection
+          title="OtpInput"
+          description="6-digit OTP — tap cells to focus, paste supported"
+        >
+          <Stepper currentStep={2} />
+          <OtpInput value={otp} onChangeValue={setOtp} />
+          <OtpInput
+            value="482910"
+            onChangeValue={() => {}}
+            error="Incorrect code: Double-check the SMS and re-enter."
+          />
+          <OtpInput
+            value={otp}
+            onChangeValue={(digits) => {
+              setOtp(digits);
+              if (digits.length === 6 && digits !== '482910') {
+                setOtpError('Incorrect code: Double-check the SMS and re-enter.');
+              } else {
+                setOtpError(undefined);
+              }
+            }}
+            error={otpError}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="ResendOtp" description="Countdown then active link">
+          <ResendOtp
+            secondsRemaining={resendSeconds}
+            onResend={() => setResendSeconds(28)}
+          />
+          <ResendOtp secondsRemaining={0} onResend={() => {}} />
+        </PreviewSection>
+
+        <PreviewSection title="TrustStrip" description="Social proof + compliance">
+          <TrustStrip />
         </PreviewSection>
 
         <PreviewSection title="Tag">
