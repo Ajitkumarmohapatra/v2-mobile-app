@@ -1,14 +1,5 @@
 import { getRuntimeConfig } from '@/config/env';
 
-/**
- * Hybrid request-body encryption — identical envelope to the web client.
- *
- * AES-256-CBC encrypts the JSON body; the AES key is wrapped with the backend's
- * RSA-OAEP (SHA-256) public key. Runs on Web Crypto (`crypto.subtle`), which on
- * native is provided by `react-native-quick-crypto` (installed in `index.js`
- * before any API call).
- */
-
 export interface HybridPayloadCipher {
   encryptedKey: string;
   iv: string;
