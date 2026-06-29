@@ -1,11 +1,19 @@
 import { AppButton } from '@/components/ui/AppButton';
+import { CarouselPagination } from '@/components/ui/CarouselPagination';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ConsentText } from '@/components/ui/ConsentText';
+import { FaqList } from '@/components/ui/FaqList';
+import { FaqRow } from '@/components/ui/FaqRow';
+import { FlowCalculatorCard } from '@/components/ui/FlowCalculatorCard';
+import { IntentCard } from '@/components/ui/IntentCard';
 import { InviteCard } from '@/components/ui/InviteCard';
 import { MobileNumberInput } from '@/components/ui/MobileNumberInput';
 import { OtpInput } from '@/components/ui/OtpInput';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { PopupNotification } from '@/components/ui/PopupNotification';
+import { RadioButton } from '@/components/ui/RadioButton';
 import { ResendOtp } from '@/components/ui/ResendOtp';
+import { Slider } from '@/components/ui/Slider';
 import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
 import { Stepper } from '@/components/ui/Stepper';
 import { Tag } from '@/components/ui/Tag';
@@ -67,6 +75,9 @@ export default function Index() {
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState<string | undefined>();
   const [resendSeconds, setResendSeconds] = useState(28);
+  const [intent, setIntent] = useState<'save' | 'borrow'>('save');
+  const [dailyAmount, setDailyAmount] = useState(100);
+  const [portfolioAmount, setPortfolioAmount] = useState(500000);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -83,6 +94,24 @@ export default function Index() {
     }
     return undefined;
   }, [mobile, touched]);
+
+  const saveInvested = useMemo(() => {
+    const principal = dailyAmount * 365 * 5;
+    if (principal >= 100000) return `₹${(principal / 100000).toFixed(1)}L`;
+    return `₹${Math.round(principal / 1000)}K`;
+  }, [dailyAmount]);
+
+  const saveProjection = useMemo(() => {
+    const base = 2.69;
+    const factor = 0.5 + dailyAmount / 200;
+    return `₹${(base * factor).toFixed(2)}L`;
+  }, [dailyAmount]);
+
+  const borrowProjection = useMemo(() => {
+    const amount = portfolioAmount * 0.45;
+    if (amount >= 100000) return `₹${(amount / 100000).toFixed(2)}L`;
+    return `₹${Math.round(amount / 1000)}K`;
+  }, [portfolioAmount]);
 
   return (
     <>
@@ -106,6 +135,120 @@ export default function Index() {
             Component gallery — compare against Figma
           </Text>
         </View>
+
+        <PreviewSection title="PageHeader">
+          <PageHeader title="Your goal" onHelpPress={() => {}} />
+          <PageHeader showBack title="Your goal" onBackPress={() => {}} onHelpPress={() => {}} />
+        </PreviewSection>
+
+        <PreviewSection title="RadioButton">
+          <View className="flex-row gap-space-16">
+            <RadioButton selected accent="save" />
+            <RadioButton accent="save" />
+            <RadioButton selected accent="borrow" />
+            <RadioButton accent="borrow" />
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="Slider" description="Drag to adjust — save & borrow variants">
+          <Slider
+            max={500}
+            min={21}
+            minLabel="₹21/day"
+            maxLabel="₹500/day"
+            step={1}
+            value={dailyAmount}
+            variant="save"
+            onValueChange={setDailyAmount}
+          />
+          <Slider
+            max={5000000}
+            min={10000}
+            minLabel="₹10K"
+            maxLabel="₹50L"
+            step={10000}
+            value={portfolioAmount}
+            variant="borrow"
+            onValueChange={setPortfolioAmount}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="IntentCard" description="Tap to select Grow or Borrow">
+          <Stepper currentStep={3} />
+          <View className="flex-row gap-space-16">
+            <IntentCard
+              description="Daily savings in Stocks + FD + Gold, from ₹21/day"
+              flow="save"
+              selected={intent === 'save'}
+              title="I want to start building wealth"
+              onPress={() => setIntent('save')}
+            />
+            <IntentCard
+              description="Quick cash without selling your mutual funds"
+              flow="borrow"
+              selected={intent === 'borrow'}
+              title="I want cash against my funds"
+              onPress={() => setIntent('borrow')}
+            />
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="FlowCalculatorCard" description="Collapsible — save & borrow variants">
+          <FlowCalculatorCard
+            description={`Invest ₹${dailyAmount} daily, you'd put in ${saveInvested}, the rest is potential growth.`}
+            disclaimer="*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed."
+            projectionAmount={saveProjection}
+            projectionSuffix="in 5 years*"
+            sliderMax={500}
+            sliderMaxLabel="₹500/day"
+            sliderMin={21}
+            sliderMinLabel="₹21/day"
+            sliderValue={dailyAmount}
+            variant="save"
+            onSliderValueChange={setDailyAmount}
+          />
+          <FlowCalculatorCard
+            description={`On a ₹${(portfolioAmount / 100000).toFixed(2)}L portfolio · approx ₹${Math.round((portfolioAmount * 0.45 * 0.0999) / 12 / 1000)}K/month interest at 9.99% p.a.*`}
+            disclaimer="Estimate based on ~45% of equity MF value. Final eligibility depends on fund type and lender approval."
+            projectionAmount={borrowProjection}
+            projectionSuffix="you could borrow against your mutual funds"
+            sliderMax={5000000}
+            sliderMaxLabel="₹50L"
+            sliderMin={10000}
+            sliderMinLabel="₹10K"
+            sliderStep={10000}
+            sliderValue={portfolioAmount}
+            variant="borrow"
+            onSliderValueChange={setPortfolioAmount}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="FaqRow & FaqList" description="Tap a row to expand the answer">
+          <FaqRow
+            answer="Yes. Your money is invested through SEBI-regulated mutual fund platforms with bank-grade security."
+            question="Is my money safe?"
+          />
+          <FaqList
+            items={[
+              {
+                question: 'Is my money safe?',
+                answer:
+                  'Yes. Your money is invested through SEBI-regulated mutual fund platforms with bank-grade security.',
+              },
+              {
+                question: 'How does daily savings work?',
+                answer:
+                  'You pick a daily amount, and we auto-invest it into a diversified basket of stocks, FD, and gold.',
+              },
+              {
+                question: 'Can I do both - grow & borrow?',
+                answer:
+                  'Yes. You can build wealth with daily savings and later borrow against your mutual funds without selling them.',
+              },
+            ]}
+            onMorePress={() => {}}
+          />
+        </PreviewSection>
 
         <PreviewSection title="Stepper" description="Steps 1–4 of onboarding">
           <View className="gap-space-8">
@@ -211,6 +354,13 @@ export default function Index() {
 
         <PreviewSection title="PromoBannerCarousel" description="Swipe horizontally">
           <PromoBannerCarousel contentWidth={contentWidth} />
+        </PreviewSection>
+
+        <PreviewSection
+          title="CarouselPagination"
+          description="Intent-screen style — wide active pill (used below banners on Intent screen)"
+        >
+          <CarouselPagination activeIndex={1} count={3} />
         </PreviewSection>
 
         <PreviewSection title="Toast">
