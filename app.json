@@ -91,6 +91,12 @@
           "imageWidth": 250
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow BlinkMoney to use your location to personalize service relevance and communication."
+        }
+      ],
       "./plugins/withNonModularHeaders",
       "react-native-quick-crypto",
       "@react-native-firebase/app",

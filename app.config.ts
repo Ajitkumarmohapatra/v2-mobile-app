@@ -37,6 +37,57 @@ const GOOGLE_SERVICES: Record<AppEnv, string> = {
 // Only a prod iOS plist exists; all channels use it (bundle app.blinkmoney.in).
 const IOS_PLIST = './credentials/firebase/GoogleService-Info.prod.plist';
 
+// CleverTap native SDK is configured for prod only (same creds as before).
+// Identification + communication + system events only — see analytics/tools/clevertap.
+const CLEVERTAP_PLUGIN = '@clevertap/clevertap-expo-plugin';
+const CLEVERTAP_ACCOUNT_ID = '4WZ-Z78-Z77Z';
+const CLEVERTAP_ACCOUNT_TOKEN = 'ba1-104';
+
+function cleverTapPlugin(
+  appEnv: AppEnv,
+): [string, Record<string, unknown>] | null {
+  if (appEnv !== 'prod') return null;
+  return [
+    CLEVERTAP_PLUGIN,
+    {
+      accountId: CLEVERTAP_ACCOUNT_ID,
+      accountToken: CLEVERTAP_ACCOUNT_TOKEN,
+      // Suppress the auto "App Launched" event; "App Installed" still fires
+      // natively on first launch (an allowed system event).
+      disableAppLaunchedEvent: true,
+      logLevel: 0,
+      encryptionLevel: 1,
+      encryptionInTransit: true,
+      customIdentifiers: 'Identity,Phone',
+      android: {
+        features: {
+          enablePush: true,
+          enablePushTemplates: false,
+          enableInApp: true,
+          enableInbox: false,
+          enableMediaForInAppsInbox: false,
+          enableInstallReferrer: true,
+          enableHmsPush: false,
+          enableGoogleAdId: false,
+          enablePlayReview: false,
+        },
+        notificationIcon: './assets/images/adaptive-icon.png',
+        defaultNotificationChannelId: 'blinkmoney_updates',
+        registerActivityLifecycleCallbacks: true,
+      },
+      ios: {
+        mode: 'production',
+        notifications: {
+          enableRichMedia: false,
+          enablePushImpression: false,
+          enablePushTemplate: false,
+          enablePushInForeground: false,
+        },
+      },
+    },
+  ];
+}
+
 function warnIfMissing(relPath: string): string {
   if (!existsSync(resolve(__dirname, relPath))) {
     console.warn(
@@ -50,8 +101,12 @@ function warnIfMissing(relPath: string): string {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
 
+  const ctPlugin = cleverTapPlugin(APP_ENV);
+  const plugins = ctPlugin ? [...(base.plugins ?? []), ctPlugin] : base.plugins;
+
   return {
     ...base,
+    plugins,
     android: {
       ...base.android,
       package: ANDROID_PACKAGE[APP_ENV],

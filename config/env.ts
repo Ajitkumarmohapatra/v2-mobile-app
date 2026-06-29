@@ -44,6 +44,11 @@ export interface RuntimeConfig {
   posthogEnabled: boolean;
   /** Firebase JS SDK config for the web target (native uses google-services). */
   firebaseWeb: FirebaseWebConfig | null;
+  /** CleverTap — identification + communication only (see analytics/tools/clevertap). */
+  clevertapAccountId: string;
+  clevertapToken: string;
+  clevertapRegion: string;
+  clevertapEnabled: boolean;
 }
 
 const APP_ENV: AppEnv =
@@ -82,6 +87,10 @@ const BY_ENV: Record<AppEnv, RuntimeConfig> = {
     posthogUrl: POSTHOG_URL,
     posthogEnabled: true,
     firebaseWeb: null,
+    clevertapAccountId: '',
+    clevertapToken: '',
+    clevertapRegion: '',
+    clevertapEnabled: false,
   },
   uat: {
     appEnv: 'uat',
@@ -95,6 +104,10 @@ const BY_ENV: Record<AppEnv, RuntimeConfig> = {
     posthogUrl: POSTHOG_URL,
     posthogEnabled: true,
     firebaseWeb: null,
+    clevertapAccountId: '',
+    clevertapToken: '',
+    clevertapRegion: '',
+    clevertapEnabled: false,
   },
   prod: {
     appEnv: 'prod',
@@ -112,6 +125,10 @@ const BY_ENV: Record<AppEnv, RuntimeConfig> = {
     posthogUrl: POSTHOG_URL,
     posthogEnabled: true,
     firebaseWeb: FIREBASE_WEB_PROD,
+    clevertapAccountId: '4WZ-Z78-Z77Z',
+    clevertapToken: 'ba1-104',
+    clevertapRegion: '',
+    clevertapEnabled: true,
   },
 };
 

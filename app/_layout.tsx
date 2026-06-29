@@ -4,6 +4,7 @@ import { logScreenView, setAnalyticsUserId } from '@/analytics/analytics';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
+import { identifyCleverTapUser } from '@/lib/clevertap';
 import { setCrashUserId } from '@/lib/crash';
 import { posthog } from '@/lib/posthog';
 import { queryClient } from '@/lib/query-client';
@@ -25,13 +26,17 @@ export default function RootLayout() {
 
   const pathname = usePathname();
   const userId = useAuthStore((s) => s.user?.id ?? null);
+  const userPhone = useAuthStore((s) => s.user?.phone ?? null);
   const prevPath = useRef<string | null>(null);
 
   // Identify analytics + crash reporting with the current user.
   useEffect(() => {
     setAnalyticsUserId(userId);
     setCrashUserId(userId);
-  }, [userId]);
+    // CleverTap identification + channel opt-ins (location/mobile/device only).
+    if (userId)
+      void identifyCleverTapUser({ identity: userId, mobile: userPhone });
+  }, [userId, userPhone]);
 
   // Emit a screen_view whenever the route changes.
   useEffect(() => {

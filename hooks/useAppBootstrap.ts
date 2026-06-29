@@ -1,6 +1,7 @@
 import { initAnalytics, logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
+import { initCleverTap, installCleverTapCrashHandler } from '@/lib/clevertap';
 import { getErrorMessage } from '@/lib/errors';
 import { logError } from '@/lib/logging';
 import { initNotifications } from '@/lib/notifications';
@@ -34,6 +35,11 @@ export function useAppBootstrap(): BootstrapState {
         const security = await initializeSecurity();
         await initAnalytics();
         await initNotifications();
+
+        // CleverTap: init (App Installed is emitted natively on first launch),
+        // then route fatal crashes / app faults to the allowed system events.
+        await initCleverTap();
+        installCleverTapCrashHandler();
 
         logEvent(ANALYTICS_EVENT_NAMES.APP_OPEN);
 
