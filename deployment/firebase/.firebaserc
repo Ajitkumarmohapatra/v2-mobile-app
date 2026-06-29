@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "blinkmoney-prod",
+    "dev": "blinkmoney-dev",
+    "uat": "blinkmoney-uat",
+    "prod": "blinkmoney-prod"
+  }
+}

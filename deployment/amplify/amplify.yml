@@ -1,0 +1,17 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 24.15.0 && nvm use 24.15.0
+        - npm ci --include=dev
+    build:
+      commands:
+        - APP_ENV=${APP_ENV:-prod} EXPO_NO_DOTENV=1 npm run web:export
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

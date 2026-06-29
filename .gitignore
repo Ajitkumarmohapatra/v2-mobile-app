@@ -141,3 +141,27 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native builds (CNG-generated; run `expo prebuild` to recreate)
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# macOS
+.DS_Store
+
+# Firebase native credentials — never commit real values (see credentials/firebase/README.md)
+credentials/firebase/google-services.dev.json
+credentials/firebase/google-services.uat.json
+credentials/firebase/google-services.prod.json
+credentials/firebase/GoogleService-Info.dev.plist
+credentials/firebase/GoogleService-Info.uat.plist
+credentials/firebase/GoogleService-Info.prod.plist

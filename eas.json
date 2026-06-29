@@ -1,0 +1,53 @@
+{
+  "cli": {
+    "version": ">= 16.3.0",
+    "requireCommit": true,
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "dev": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "channel": "dev",
+      "ios": { "simulator": true },
+      "android": { "buildType": "apk" },
+      "env": {
+        "NODE_ENV": "development",
+        "APP_ENV": "dev"
+      }
+    },
+    "uat": {
+      "distribution": "internal",
+      "environment": "preview",
+      "channel": "uat",
+      "android": { "buildType": "apk" },
+      "ios": { "simulator": false },
+      "env": {
+        "NODE_ENV": "production",
+        "APP_ENV": "uat"
+      }
+    },
+    "prod": {
+      "autoIncrement": true,
+      "environment": "production",
+      "channel": "prod",
+      "android": { "buildType": "app-bundle" },
+      "ios": { "simulator": false },
+      "env": {
+        "NODE_ENV": "production",
+        "APP_ENV": "prod"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": { "track": "internal" },
+      "ios": {
+        "appleId": "varun.bhandia@blinkmoney.in",
+        "ascAppId": "6784565367",
+        "appleTeamId": "Y9CVT23V8H"
+      }
+    }
+  }
+}
