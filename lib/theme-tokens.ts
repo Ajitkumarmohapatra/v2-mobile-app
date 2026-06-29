@@ -238,27 +238,304 @@ export const radius = {
 } as const;
 
 /**
- * Font size tokens for imperative RN style props (numeric, not classes).
- * Mirrors the `fontScale` in `tailwind.config.js`. Fonts (family) are not
- * defined here.
+ * Font families from BM Design (Figma library: BM Design).
+ * PostScript names must match bundled `.ttf` / `.otf` files loaded via expo-font.
  */
-export interface FontToken {
+export const fontFamilies = {
+  mulish: {
+    regular: 'Mulish-Regular',
+    bold: 'Mulish-Bold',
+    extrabold: 'Mulish-ExtraBold',
+  },
+  denton: {
+    medium: 'DentonTest-Medium',
+    bold: 'DentonTest-Bold',
+  },
+} as const;
+
+/** Maps Figma `family + style` to RN font family + NativeWind class. */
+export const figmaFontMap = {
+  'Mulish::Regular': {
+    fontFamily: fontFamilies.mulish.regular,
+    className: 'font-mulish',
+  },
+  'Mulish::Bold': {
+    fontFamily: fontFamilies.mulish.bold,
+    className: 'font-mulish-bold',
+  },
+  'Mulish::ExtraBold': {
+    fontFamily: fontFamilies.mulish.extrabold,
+    className: 'font-mulish-extrabold',
+  },
+  'Denton Test::Medium': {
+    fontFamily: fontFamilies.denton.medium,
+    className: 'font-denton-medium',
+  },
+  'Denton Test::Bold': {
+    fontFamily: fontFamilies.denton.bold,
+    className: 'font-denton-bold',
+  },
+} as const;
+
+export type FigmaFontKey = keyof typeof figmaFontMap;
+
+/**
+ * Text styles extracted from BM Design Figma (`cF1zkB0kTAx6AjdnQooq0e`).
+ * Names mirror Figma paths in kebab-case (`Mobile/Body Text` → `mobile-body-text`).
+ */
+export interface TextStyleToken {
+  /** Figma style path, e.g. `Mobile/Body Text` */
+  figmaName: string;
+  fontFamily: string;
   fontSize: number;
   lineHeight: number;
+  letterSpacing: number;
+  textTransform?: 'uppercase';
+  textDecorationLine?: 'underline';
+  /** NativeWind font-family utility */
+  fontClassName: string;
+  /** NativeWind text size utility */
+  sizeClassName: string;
 }
 
-export const fontSizes = {
-  'display-lg': { fontSize: 27, lineHeight: 29.7 },
-  'display-md': { fontSize: 23, lineHeight: 25.3 },
-  'title-lg': { fontSize: 17, lineHeight: 21.25 },
-  'title-md': { fontSize: 15, lineHeight: 18.75 },
-  'body-lg': { fontSize: 13, lineHeight: 16.25 },
-  'body-md': { fontSize: 12, lineHeight: 15 },
-  'body-sm': { fontSize: 11, lineHeight: 13.75 },
-  'label-md': { fontSize: 10, lineHeight: 13 },
-  micro: { fontSize: 9, lineHeight: 11.5 },
-} as const satisfies Record<string, FontToken>;
+export const textStyles = {
+  'desktop-body-text': {
+    figmaName: 'Desktop/Body text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-desktop-body-text',
+  },
+  'desktop-button-text': {
+    figmaName: 'Desktop/Button text',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 18,
+    lineHeight: 27,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-desktop-button-text',
+  },
+  'desktop-eyebrow-text': {
+    figmaName: 'Desktop/Eyebrow text',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 1.28,
+    textTransform: 'uppercase',
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-desktop-eyebrow-text',
+  },
+  'desktop-heading-1': {
+    figmaName: 'Desktop/Heading 1',
+    fontFamily: fontFamilies.denton.bold,
+    fontSize: 48,
+    lineHeight: 57.6,
+    letterSpacing: 0,
+    fontClassName: 'font-denton-bold',
+    sizeClassName: 'text-desktop-heading-1',
+  },
+  'desktop-heading-2': {
+    figmaName: 'Desktop/Heading 2',
+    fontFamily: fontFamilies.denton.medium,
+    fontSize: 40,
+    lineHeight: 48,
+    letterSpacing: 0,
+    fontClassName: 'font-denton-medium',
+    sizeClassName: 'text-desktop-heading-2',
+  },
+  'desktop-heading-3': {
+    figmaName: 'Desktop/Heading 3',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-desktop-heading-3',
+  },
+  'desktop-hyperlinks': {
+    figmaName: 'Desktop/Hyperlinks',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0,
+    textDecorationLine: 'underline',
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-desktop-hyperlinks',
+  },
+  'desktop-secondary-text': {
+    figmaName: 'Desktop/Secondary text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-desktop-secondary-text',
+  },
+  'desktop-tertiary-text': {
+    figmaName: 'Desktop/Tertiary text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-desktop-tertiary-text',
+  },
+  'mobile-body-text': {
+    figmaName: 'Mobile/Body Text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-mobile-body-text',
+  },
+  'mobile-button-text': {
+    figmaName: 'Mobile/Button Text',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-mobile-button-text',
+  },
+  'mobile-chip-text': {
+    figmaName: 'Mobile/Chip Text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 8,
+    lineHeight: 10,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-mobile-chip-text',
+  },
+  'mobile-eyebrow-text': {
+    figmaName: 'Mobile/Eyebrow text',
+    fontFamily: fontFamilies.mulish.extrabold,
+    fontSize: 10,
+    lineHeight: 15,
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
+    fontClassName: 'font-mulish-extrabold',
+    sizeClassName: 'text-mobile-eyebrow-text',
+  },
+  'mobile-h1-nos-only': {
+    figmaName: 'Mobile/H1 No.s only',
+    fontFamily: fontFamilies.denton.bold,
+    fontSize: 32,
+    lineHeight: 38.4,
+    letterSpacing: 0,
+    fontClassName: 'font-denton-bold',
+    sizeClassName: 'text-mobile-h1-nos-only',
+  },
+  'mobile-heading-1': {
+    figmaName: 'Mobile/Heading 1',
+    fontFamily: fontFamilies.denton.medium,
+    fontSize: 32,
+    lineHeight: 38.4,
+    letterSpacing: 0,
+    fontClassName: 'font-denton-medium',
+    sizeClassName: 'text-mobile-heading-1',
+  },
+  'mobile-heading-2': {
+    figmaName: 'Mobile/Heading 2',
+    fontFamily: fontFamilies.denton.medium,
+    fontSize: 24,
+    lineHeight: 31.2,
+    letterSpacing: 0,
+    fontClassName: 'font-denton-medium',
+    sizeClassName: 'text-mobile-heading-2',
+  },
+  'mobile-heading-3': {
+    figmaName: 'Mobile/Heading 3',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-mobile-heading-3',
+  },
+  'mobile-hyperlinks': {
+    figmaName: 'Mobile/Hyperlinks',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 14,
+    lineHeight: 21,
+    letterSpacing: 0,
+    textDecorationLine: 'underline',
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-mobile-hyperlinks',
+  },
+  'mobile-large-nos': {
+    figmaName: 'Mobile/Large No.s',
+    fontFamily: fontFamilies.mulish.bold,
+    fontSize: 30,
+    lineHeight: 45,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish-bold',
+    sizeClassName: 'text-mobile-large-nos',
+  },
+  'mobile-secondary-text': {
+    figmaName: 'Mobile/Secondary text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-mobile-secondary-text',
+  },
+  'mobile-tertiary-text': {
+    figmaName: 'Mobile/Tertiary text',
+    fontFamily: fontFamilies.mulish.regular,
+    fontSize: 10,
+    lineHeight: 15,
+    letterSpacing: 0,
+    fontClassName: 'font-mulish',
+    sizeClassName: 'text-mobile-tertiary-text',
+  },
+} as const satisfies Record<string, TextStyleToken>;
 
-export type FontSizeToken = keyof typeof fontSizes;
+/** Shorthand: mobile text styles used in the native app. */
+export const mobileTextStyles = {
+  body: textStyles['mobile-body-text'],
+  button: textStyles['mobile-button-text'],
+  chip: textStyles['mobile-chip-text'],
+  eyebrow: textStyles['mobile-eyebrow-text'],
+  h1Numbers: textStyles['mobile-h1-nos-only'],
+  h1: textStyles['mobile-heading-1'],
+  h2: textStyles['mobile-heading-2'],
+  h3: textStyles['mobile-heading-3'],
+  hyperlink: textStyles['mobile-hyperlinks'],
+  largeNumbers: textStyles['mobile-large-nos'],
+  secondary: textStyles['mobile-secondary-text'],
+  tertiary: textStyles['mobile-tertiary-text'],
+} as const;
+
+/** Build a NativeWind class string for a text style token. */
+export function textStyleClassName(
+  token: TextStyleToken,
+  options?: { colorClass?: string },
+): string {
+  const parts = [token.fontClassName, token.sizeClassName];
+  if (token.textTransform === 'uppercase') parts.push('uppercase');
+  if (token.textDecorationLine === 'underline') parts.push('underline');
+  if (options?.colorClass) parts.push(options.colorClass);
+  return parts.join(' ');
+}
+
+/** Imperative RN `TextStyle` from a token (excludes color). */
+export function textStyleProps(token: TextStyleToken) {
+  return {
+    fontFamily: token.fontFamily,
+    fontSize: token.fontSize,
+    lineHeight: token.lineHeight,
+    letterSpacing: token.letterSpacing,
+    ...(token.textTransform ? { textTransform: token.textTransform } : {}),
+    ...(token.textDecorationLine
+      ? { textDecorationLine: token.textDecorationLine }
+      : {}),
+  };
+}
+
+export type TextStyleTokenName = keyof typeof textStyles;
 export type SpaceToken = keyof typeof space;
 export type RadiusToken = keyof typeof radius;
