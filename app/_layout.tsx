@@ -9,11 +9,14 @@ import { setCrashUserId } from '@/lib/crash';
 import { posthog } from '@/lib/posthog';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useThemeStore } from '@/store/useThemeStore';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 import * as SplashScreen from 'expo-splash-screen';
 import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, useRef } from 'react';
+import { useColorScheme as useSystemColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -27,7 +30,21 @@ export default function RootLayout() {
   const pathname = usePathname();
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const userPhone = useAuthStore((s) => s.user?.phone ?? null);
+  const themePreference = useThemeStore((s) => s.themePreference);
+  const systemScheme = useSystemColorScheme();
+  const { setColorScheme } = useColorScheme();
   const prevPath = useRef<string | null>(null);
+
+  // Apply light/dark so `global.css` token variables resolve correctly.
+  useEffect(() => {
+    const resolvedSystem =
+      systemScheme === 'dark' || systemScheme === 'light'
+        ? systemScheme
+        : 'light';
+    const scheme =
+      themePreference === 'system' ? resolvedSystem : themePreference;
+    setColorScheme(scheme);
+  }, [themePreference, systemScheme, setColorScheme]);
 
   // Identify analytics + crash reporting with the current user.
   useEffect(() => {

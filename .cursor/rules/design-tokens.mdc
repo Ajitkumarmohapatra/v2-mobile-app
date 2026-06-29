@@ -1,0 +1,73 @@
+---
+description: Always use BM Design theme tokens (colors, typography, spacing, radius) — never hardcoded values.
+alwaysApply: true
+---
+
+# Design tokens (BM Design)
+
+All UI must use the synced token system. Source of truth:
+
+- `app/global.css` — CSS variables (`:root` light, `.dark:root` dark)
+- `tailwind.config.js` — Tailwind class names
+- `lib/theme-tokens.ts` — imperative values (`useThemeColors`, `textStyles`, `space`, `radius`)
+
+## Colors
+
+Use semantic Tailwind classes, not hex/rgb literals.
+
+```tsx
+// ❌ BAD
+<View className="bg-white" />
+<Text className="text-[#296600]" />
+<Text style={{ color: '#5A5D58' }} />
+
+// ✅ GOOD
+<View className="bg-bg-page" />
+<Text className="text-text-heading" />
+<Text className="text-brand-secondary" />
+```
+
+Imperative props (placeholder, ActivityIndicator, SVG):
+
+```tsx
+const colors = useThemeColors();
+placeholderTextColor={colors.text.placeholder}
+```
+
+## Typography
+
+Use BM Design text styles from `textStyles` / `mobileTextStyles`, not ad-hoc sizes.
+
+```tsx
+// ❌ BAD
+<Text className="text-lg font-semibold" />
+
+// ✅ GOOD
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+<Text className={textStyleClassName(mobileTextStyles.body, { colorClass: 'text-text-primary' })} />
+```
+
+Mobile app default: `mobile-*` tokens. Desktop `desktop-*` for web-only layouts.
+
+## Spacing & radius
+
+```tsx
+// ❌ BAD
+<View className="p-4 m-2 rounded-xl" />  // generic Tailwind scale
+
+// ✅ GOOD
+<View className="p-space-16 gap-space-8 rounded-button" />
+<View className="rounded-large-card" />
+```
+
+Use `space` / `radius` from `theme-tokens.ts` for style props.
+
+## Light / dark
+
+- Tokens auto-switch via CSS variables when `dark` class is active.
+- Do not branch colors manually unless using `useThemeColors()` for non-class props.
+- Never hardcode separate light/dark hex in components.
+
+## Adding tokens
+
+If Figma adds a new token, update all three files together (`global.css`, `tailwind.config.js`, `theme-tokens.ts`).
