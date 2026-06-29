@@ -1,0 +1,46 @@
+import { Checkbox } from '@/components/ui/Checkbox';
+import { InlineTextLink } from '@/components/ui/TextLink';
+import { cn } from '@/lib/cn';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { Text, View } from 'react-native';
+
+const bodyClassName = textStyleClassName(mobileTextStyles.body, {
+  colorClass: 'text-text-primary',
+});
+
+export interface ConsentTextProps {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  onTermsPress?: () => void;
+  onPrivacyPress?: () => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+/** BM Design consent row — checkbox + legal copy with inline links. */
+export function ConsentText({
+  checked,
+  onCheckedChange,
+  onTermsPress,
+  onPrivacyPress,
+  disabled = false,
+  className,
+}: ConsentTextProps) {
+  return (
+    <View className={cn('flex-row items-start gap-space-8', className)}>
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      />
+      <Text className={cn(bodyClassName, 'flex-1')} style={{ flex: 1 }}>
+        I agree to the{' '}
+        <InlineTextLink onPress={onTermsPress}>Terms &amp; Conditions</InlineTextLink>{' '}
+        and{' '}
+        <InlineTextLink onPress={onPrivacyPress}>Privacy Policy</InlineTextLink>, and
+        consent to receive relevant marketing and informational communications via
+        WhatsApp, RCS, SMS, &amp; email.
+      </Text>
+    </View>
+  );
+}
