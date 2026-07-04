@@ -68,11 +68,11 @@ export function RadioButton({
           'size-5 items-center justify-center rounded-full border-2',
           selected
             ? accentRingClasses[accent]
-            : 'border-border-input bg-bg-card',
+            : accentRingClasses[accent],
         )}
       >
         {selected ? (
-          <View className={cn('size-3 rounded-full', accentDotClasses[accent])} />
+          <View className={cn('size-2.5 rounded-full', accentDotClasses[accent])} />
         ) : null}
       </View>
     </Pressable>

@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 export type ToastVariant = 'warning' | 'success' | 'error' | 'info';
+export type ToastTone = 'banner' | 'inline';
 
 const containerVariants: Record<ToastVariant, string> = {
   warning: 'border-semantic-warning bg-semantic-warn-bg',
@@ -36,22 +37,61 @@ const iconNames: Record<
 
 export interface ToastProps {
   variant?: ToastVariant;
+  /** `inline` — Intent info row (10px, no bordered box). */
+  tone?: ToastTone;
   title: string;
   description?: string;
+  /** Bold segment inside inline title (Figma: “can do both”). */
+  highlight?: string;
   icon?: ReactNode;
   className?: string;
 }
 
-/** BM Design `Toasts` — inline feedback banner. */
+/** BM Design `Toasts` — banner alert or inline info row. */
 export function Toast({
   variant = 'warning',
+  tone = 'banner',
   title,
   description,
+  highlight,
   icon,
   className,
 }: ToastProps) {
   const colors = useThemeColors();
   const iconColor = colors.semantic[variant];
+
+  if (tone === 'inline') {
+    return (
+      <View
+        accessibilityRole="text"
+        className={cn('w-full flex-row items-center gap-space-12', className)}
+      >
+        <View className="size-6 items-center justify-center rounded-md bg-text-primary/10">
+          {icon ?? (
+            <Ionicons color={colors.text.primary} name="information-circle" size={16} />
+          )}
+        </View>
+        <Text
+          className={cn(
+            'min-w-0 flex-1',
+            textStyleClassName(mobileTextStyles.tertiary, {
+              colorClass: 'text-text-primary',
+            }),
+          )}
+        >
+          {highlight ? (
+            <>
+              {title}
+              <Text className="font-mulish-bold">{highlight}</Text>
+            </>
+          ) : (
+            title
+          )}
+          {description}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View

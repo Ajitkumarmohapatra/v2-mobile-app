@@ -34,9 +34,16 @@ export default function RootLayout() {
   const systemScheme = useSystemColorScheme();
   const { setColorScheme } = useColorScheme();
   const prevPath = useRef<string | null>(null);
+  const isComponentGallery =
+    pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
 
   // Apply light/dark so `global.css` token variables resolve correctly.
   useEffect(() => {
+    if (isComponentGallery) {
+      setColorScheme('light');
+      return;
+    }
+
     const resolvedSystem =
       systemScheme === 'dark' || systemScheme === 'light'
         ? systemScheme
@@ -44,7 +51,7 @@ export default function RootLayout() {
     const scheme =
       themePreference === 'system' ? resolvedSystem : themePreference;
     setColorScheme(scheme);
-  }, [themePreference, systemScheme, setColorScheme]);
+  }, [isComponentGallery, themePreference, systemScheme, setColorScheme]);
 
   // Identify analytics + crash reporting with the current user.
   useEffect(() => {

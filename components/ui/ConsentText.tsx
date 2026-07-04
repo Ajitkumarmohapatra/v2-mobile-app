@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
 import { Text, View } from 'react-native';
 
-const bodyClassName = textStyleClassName(mobileTextStyles.body, {
+const bodyClassName = textStyleClassName(mobileTextStyles.secondary, {
   colorClass: 'text-text-primary',
 });
 

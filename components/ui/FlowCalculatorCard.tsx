@@ -86,7 +86,7 @@ export function FlowCalculatorCard({
             iconBgClasses[variant],
           )}
         >
-          <Ionicons color={colors.neutrals.white} name={headerIcon} size={16} />
+          <Ionicons color={colors.neutrals.white} name={headerIcon} size={14} />
         </View>
         <Text
           className={cn(

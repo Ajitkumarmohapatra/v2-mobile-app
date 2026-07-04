@@ -1,26 +1,36 @@
 import { AppButton } from '@/components/ui/AppButton';
+import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
+import { BmNavHeader } from '@/components/ui/BmNavHeader';
 import { CarouselPagination } from '@/components/ui/CarouselPagination';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ConsentText } from '@/components/ui/ConsentText';
 import { FaqList } from '@/components/ui/FaqList';
 import { FaqRow } from '@/components/ui/FaqRow';
 import { FlowCalculatorCard } from '@/components/ui/FlowCalculatorCard';
+import { IconButton } from '@/components/ui/IconButton';
+import { InputField, InputFieldIcon } from '@/components/ui/InputField';
 import { IntentCard } from '@/components/ui/IntentCard';
 import { InviteCard } from '@/components/ui/InviteCard';
+import { McqButton } from '@/components/ui/McqButton';
 import { MobileNumberInput } from '@/components/ui/MobileNumberInput';
+import { NumberKeypad } from '@/components/ui/NumberKeypad';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PopupNotification } from '@/components/ui/PopupNotification';
 import { RadioButton } from '@/components/ui/RadioButton';
 import { ResendOtp } from '@/components/ui/ResendOtp';
+import { SipFrequencyCard } from '@/components/ui/SipFrequencyCard';
 import { Slider } from '@/components/ui/Slider';
 import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
 import { Stepper } from '@/components/ui/Stepper';
 import { Tag } from '@/components/ui/Tag';
+import { TagPopular } from '@/components/ui/TagPopular';
 import { TextLink } from '@/components/ui/TextLink';
 import { Toast } from '@/components/ui/Toast';
-import { TrustStrip } from '@/components/ui/TrustStrip';
+import { SocialProofRow } from '@/components/ui/SocialProofRow';
+import { TrustFooter } from '@/components/ui/TrustFooter';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -76,8 +86,16 @@ export default function Index() {
   const [otpError, setOtpError] = useState<string | undefined>();
   const [resendSeconds, setResendSeconds] = useState(28);
   const [intent, setIntent] = useState<'save' | 'borrow'>('save');
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [dailyAmount, setDailyAmount] = useState(100);
   const [portfolioAmount, setPortfolioAmount] = useState(500000);
+  const [fullName, setFullName] = useState('Bikram Nath');
+  const [pan, setPan] = useState('ABCD1234F');
+  const [panTouched, setPanTouched] = useState(false);
+  const [mcq, setMcq] = useState<'curated' | 'individual'>('curated');
+  const [keypadValue, setKeypadValue] = useState('100');
+  const [sipSelected, setSipSelected] = useState(false);
+  const [sipExpanded, setSipExpanded] = useState(false);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -113,6 +131,14 @@ export default function Index() {
     return `₹${Math.round(amount / 1000)}K`;
   }, [portfolioAmount]);
 
+  const panError = useMemo(() => {
+    if (!panTouched) return undefined;
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan.toUpperCase())) {
+      return 'Enter a valid PAN number';
+    }
+    return undefined;
+  }, [pan, panTouched]);
+
   return (
     <>
       <ScrollView
@@ -134,11 +160,115 @@ export default function Index() {
           >
             Component gallery — compare against Figma
           </Text>
+          <TextLink onPress={() => router.push('/onboarding/mobile')}>
+            Open Enter Mobile screen →
+          </TextLink>
         </View>
 
-        <PreviewSection title="PageHeader">
+        <PreviewSection title="PageHeader & Nav">
           <PageHeader title="Your goal" onHelpPress={() => {}} />
           <PageHeader showBack title="Your goal" onBackPress={() => {}} onHelpPress={() => {}} />
+          <BmNavHeader onHelpPress={() => {}} />
+          <BmNavHeader showBack onBackPress={() => {}} onHelpPress={() => {}} />
+        </PreviewSection>
+
+        <PreviewSection title="BmHeaderLogo & IconButton">
+          <BmHeaderLogo />
+          <BmHeaderLogo size="mark" />
+          <View className="flex-row flex-wrap gap-space-8">
+            <IconButton variant="back" onPress={() => {}} />
+            <IconButton variant="help" onPress={() => {}} />
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="InputField" description="PAN, name, email — 48px field">
+          <InputField
+            hint="As it appears on your PAN card. Mention your middle-name if applies."
+            label="Full name"
+            required
+            value={fullName}
+            onChangeValue={setFullName}
+          />
+          <InputField
+            autoCapitalize="characters"
+            error={panError}
+            hint="Example: ABCDE1234F"
+            label="PAN"
+            required
+            value={pan}
+            onBlur={() => setPanTouched(true)}
+            onChangeValue={setPan}
+          />
+          <InputField
+            editable={false}
+            label="Email"
+            value="user@example.com"
+            onChangeValue={() => {}}
+          />
+          <InputField
+            label="Search funds"
+            leading={<InputFieldIcon name="search-outline" />}
+            placeholder="Type to search"
+            trailing={<InputFieldIcon name="close-circle-outline" />}
+            value=""
+            onChangeValue={() => {}}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="McqButton">
+          <View className="flex-row flex-wrap gap-space-8">
+            <McqButton
+              selected={mcq === 'curated'}
+              onPress={() => setMcq('curated')}
+            >
+              Curated baskets
+            </McqButton>
+            <McqButton
+              selected={mcq === 'individual'}
+              onPress={() => setMcq('individual')}
+            >
+              Individual funds
+            </McqButton>
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="NumberKeypad">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-heading',
+            })}
+          >
+            ₹{keypadValue || '0'}
+          </Text>
+          <NumberKeypad
+            footer={
+              <AppButton onPress={() => {}}>Continue</AppButton>
+            }
+            onBackspace={() => setKeypadValue((v) => v.slice(0, -1))}
+            onKeyPress={(key) => {
+              if (key === '.' && keypadValue.includes('.')) return;
+              setKeypadValue((v) => `${v}${key}`);
+            }}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="SipFrequencyCard">
+          <SipFrequencyCard
+            description="Short-term cash crunch or urgent expense"
+            expanded={sipExpanded}
+            selected={sipSelected}
+            title="I need the money right now"
+            onPress={() => setSipExpanded((open) => !open)}
+            onSelectedChange={setSipSelected}
+          >
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              Expanded frequency options go here.
+            </Text>
+          </SipFrequencyCard>
         </PreviewSection>
 
         <PreviewSection title="RadioButton">
@@ -174,23 +304,50 @@ export default function Index() {
         </PreviewSection>
 
         <PreviewSection title="IntentCard" description="Tap to select Grow or Borrow">
+          <Toast
+            highlight="can do both"
+            title="You "
+            tone="inline"
+            description=" on BlinkMoney. This just sets up your first experience."
+          />
           <Stepper currentStep={3} />
-          <View className="flex-row gap-space-16">
+          <View className="w-full max-w-[358px] gap-space-16 self-center">
             <IntentCard
+              badges={['SEBI compliant', 'Zero Lock-IN']}
               description="Daily savings in Stocks + FD + Gold, from ₹21/day"
+              detailLine="Daily **************  ay"
               flow="save"
               selected={intent === 'save'}
+              showPopularTag
               title="I want to start building wealth"
+              onCalculatorPress={() => setCalculatorOpen(true)}
               onPress={() => setIntent('save')}
             />
             <IntentCard
+              badges={['RBI Compliant', '9.99%  p.a*']}
               description="Quick cash without selling your mutual funds"
+              detailLine="Daily **************  ay"
               flow="borrow"
               selected={intent === 'borrow'}
-              title="I want cash against my funds"
+              title="I want Loan against my funds"
               onPress={() => setIntent('borrow')}
             />
           </View>
+          {calculatorOpen ? (
+            <FlowCalculatorCard
+              description={`Invest ₹${dailyAmount} daily, you'd put in ${saveInvested}, the rest is potential growth.`}
+              disclaimer="*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed."
+              projectionAmount={saveProjection}
+              projectionSuffix="in 5 years*"
+              sliderMax={500}
+              sliderMaxLabel="₹500/day"
+              sliderMin={21}
+              sliderMinLabel="₹21/day"
+              sliderValue={dailyAmount}
+              variant="save"
+              onSliderValueChange={setDailyAmount}
+            />
+          ) : null}
         </PreviewSection>
 
         <PreviewSection title="FlowCalculatorCard" description="Collapsible — save & borrow variants">
@@ -278,6 +435,7 @@ export default function Index() {
             onBlur={() => setTouched(true)}
             error={error}
           />
+          <SocialProofRow />
           <MobileNumberInput
             editable={false}
             value="123456789"
@@ -341,14 +499,23 @@ export default function Index() {
           <ResendOtp secondsRemaining={0} onResend={() => {}} />
         </PreviewSection>
 
-        <PreviewSection title="TrustStrip" description="Social proof + compliance">
-          <TrustStrip />
+        <PreviewSection title="SocialProofRow & TrustFooter">
+          <SocialProofRow />
+          <TrustFooter />
         </PreviewSection>
 
-        <PreviewSection title="Tag">
-          <View className="flex-row flex-wrap gap-space-8">
-            <Tag icon={<Text className="text-brand-icons">✦</Text>}>Most Popular</Tag>
-            <Tag>SEBI compliant</Tag>
+        <PreviewSection title="Tag & TagPopular">
+          <View className="flex-row flex-wrap items-end gap-space-8">
+            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
+              SEBI compliant
+            </Tag>
+            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="flow-save">
+              Zero Lock-IN
+            </Tag>
+            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="flow-borrow">
+              9.99% p.a*
+            </Tag>
+            <TagPopular />
           </View>
         </PreviewSection>
 
@@ -380,6 +547,12 @@ export default function Index() {
         </PreviewSection>
 
         <PreviewSection title="App Button">
+          <AppButton showTrailingArrow size="large" onPress={() => {}}>
+            Send OTP
+          </AppButton>
+          <AppButton disabled showTrailingArrow size="large">
+            Send OTP
+          </AppButton>
           <AppButton variant="primary" onPress={() => {}}>
             Send OTP
           </AppButton>

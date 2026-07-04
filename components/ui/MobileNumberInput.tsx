@@ -22,37 +22,29 @@ export function sanitizeMobileDigits(value: string): string {
   return value.replace(/\D/g, '').slice(0, MAX_DIGITS);
 }
 
-/** Display format: `987-654-3210` */
-export function formatMobileDigits(digits: string): string {
-  const d = sanitizeMobileDigits(digits);
-  if (d.length <= 3) return d;
-  if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
-  return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
-}
-
 function isValidIndianMobile(digits: string): boolean {
   return /^[6-9]\d{9}$/.test(digits);
 }
 
 export interface MobileNumberInputProps
   extends Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> {
-  /** Field label — Figma: “Aadhar-linked mobile number”. */
-  label?: string;
+  /** Placeholder inside the unified field — Figma: “Aadhaar-linked mobile”. */
+  placeholder?: string;
   /** Raw digits only (max 10). */
   value: string;
   onChangeValue: (digits: string) => void;
-  /** Error message — triggers error state (Figma `State=State4`). */
+  /** Error message — triggers error state. */
   error?: string;
   className?: string;
   inputClassName?: string;
 }
 
 /**
- * BM Design `Mobile Number` — +91 prefix, digit counter, valid/error icons.
- * States: Default, Selected (focus), Filled (valid), Error.
+ * BM Design `mobile input` — unified 56px field with +91 prefix, divider, counter.
+ * States: default, focused, filled, valid, error.
  */
 export function MobileNumberInput({
-  label = 'Aadhar-linked mobile number',
+  placeholder = 'Aadhaar-linked mobile',
   value,
   onChangeValue,
   error,
@@ -69,11 +61,10 @@ export function MobileNumberInput({
   const digits = sanitizeMobileDigits(value);
   const isValid = isValidIndianMobile(digits);
   const hasError = Boolean(error);
-  const showCheck = isValid && !hasError;
+  const showCheck = isValid && !hasError && digits.length > 0;
   const showCounter = !showCheck && !hasError;
-  const displayValue = formatMobileDigits(digits);
 
-  const mainFieldClasses = hasError
+  const fieldClasses = hasError
     ? 'border-semantic-error bg-semantic-error-bg'
     : isFocused
       ? 'border-border-focus bg-bg-input-field'
@@ -87,17 +78,14 @@ export function MobileNumberInput({
   );
 
   return (
-    <View className={cn('w-full gap-0.5', className)}>
-      <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-secondary',
-        })}
+    <View className={cn('w-full gap-space-8', className)}>
+      <View
+        className={cn(
+          'h-14 w-full flex-row items-center overflow-hidden rounded-small-card border',
+          fieldClasses,
+        )}
       >
-        {label}
-      </Text>
-
-      <View className="w-full flex-row gap-space-8">
-        <View className="h-12 flex-row items-center gap-space-8 rounded-small-card border border-border-input bg-bg-input-field px-space-12">
+        <View className="flex-row items-center gap-1 px-space-12 py-space-16">
           <View className="size-4 overflow-hidden rounded-full border border-neutrals-white">
             <Image
               accessibilityIgnoresInvertColors
@@ -116,12 +104,9 @@ export function MobileNumberInput({
           </Text>
         </View>
 
-        <View
-          className={cn(
-            'h-12 min-w-0 flex-1 flex-row items-center rounded-small-card border px-space-12',
-            mainFieldClasses,
-          )}
-        >
+        <View className="h-9 w-px bg-border-input" />
+
+        <View className="min-w-0 flex-1 flex-row items-center gap-space-8 px-space-12 py-space-16">
           <TextInput
             className={cn(
               'min-w-0 flex-1 p-0',
@@ -132,10 +117,10 @@ export function MobileNumberInput({
             )}
             editable={editable}
             keyboardType="phone-pad"
-            maxLength={12}
-            placeholder=""
-            placeholderTextColor={colors.text.placeholder}
-            value={displayValue}
+            maxLength={MAX_DIGITS}
+            placeholder={placeholder}
+            placeholderTextColor={colors.text.tertiary}
+            value={digits}
             onBlur={(event) => {
               setIsFocused(false);
               onBlur?.(event);

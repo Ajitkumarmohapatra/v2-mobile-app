@@ -1,71 +1,72 @@
 import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
-import { Ionicons } from '@expo/vector-icons';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
+import { FlowChip } from './FlowChip';
+import { IntentCalculatorButton } from './IntentCalculatorButton';
+import { IntentCardBackground } from './IntentCardBackground';
 import { RadioButton, type RadioAccent } from './RadioButton';
+import { Tag, type TagVariant } from './Tag';
+import { TagPopular } from './TagPopular';
 import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from './TrustBankLogos';
 
 export type IntentFlow = 'save' | 'borrow';
 
-const flowChipLabels: Record<IntentFlow, string> = {
-  save: 'Grow',
-  borrow: 'Borrow',
+const CARD_HEIGHT: Record<IntentFlow, number> = {
+  save: 198,
+  borrow: 208,
 };
+
+/** Figma absolute Y positions from card top. */
+const layout = {
+  save: {
+    headerTop: 16,
+    titleTop: 44,
+    poweredByTop: 134,
+    tagTop: 162,
+    tagLeft: [10, 117] as const,
+  },
+  borrow: {
+    headerTop: 26,
+    titleTop: 54,
+    poweredByTop: 144,
+    tagTop: 172,
+    tagLeft: [10, 117] as const,
+  },
+} as const;
 
 const flowAccent: Record<IntentFlow, RadioAccent> = {
   save: 'save',
   borrow: 'borrow',
 };
 
-function FlowChip({
-  flow,
-  active,
-}: {
-  flow: IntentFlow;
-  active: boolean;
-}) {
-  const colors = useThemeColors();
-  const iconName = flow === 'save' ? 'trending-up' : 'flash';
+const tagVariant: Record<IntentFlow, TagVariant> = {
+  save: 'flow-save',
+  borrow: 'flow-borrow',
+};
 
+function PoweredByRow() {
   return (
-    <View
-      className={cn(
-        'flex-row items-center gap-1 rounded-2xl px-space-8 py-0.5',
-        active && flow === 'save' && 'bg-flow-save-teal',
-        active && flow === 'borrow' && 'bg-flow-borrow-slate',
-        !active && 'bg-bg-elevated',
-      )}
-    >
-      <Ionicons
-        color={active ? colors.neutrals.black : colors.neutrals.grey}
-        name={iconName}
-        size={12}
-      />
+    <>
+      <View className="flex-row items-center">
+        <View className="-mr-[4.5px] z-[3]">
+          <IciciTrustLogo />
+        </View>
+        <View className="-mr-[4.5px] z-[2]">
+          <SbiTrustLogo />
+        </View>
+        <View className="z-[1]">
+          <AxisTrustLogo />
+        </View>
+      </View>
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: active ? 'text-neutrals-black' : 'text-neutrals-grey',
+          colorClass: 'text-neutrals-grey',
         })}
       >
-        {flowChipLabels[flow]}
+        Powered by
       </Text>
-    </View>
-  );
-}
-
-function PoweredByLogos({ muted }: { muted?: boolean }) {
-  return (
-    <View className={cn('flex-row items-center', muted && 'opacity-60')}>
-      <View className="-mr-[4.5px] z-[3]">
-        <IciciTrustLogo />
-      </View>
-      <View className="-mr-[4.5px] z-[2]">
-        <SbiTrustLogo />
-      </View>
-      <View className="z-[1]">
-        <AxisTrustLogo />
-      </View>
-    </View>
+    </>
   );
 }
 
@@ -74,70 +75,130 @@ export interface IntentCardProps extends Omit<PressableProps, 'children'> {
   selected?: boolean;
   title: string;
   description: string;
+  detailLine?: string;
+  badges?: [string, string];
+  showPopularTag?: boolean;
+  onCalculatorPress?: () => void;
   className?: string;
 }
 
-/** BM Design intent picker card — Grow / Borrow with radio, copy, powered-by logos. */
+/** BM Design intent picker card — Figma `4961:164812` / `4961:235972`. */
 export function IntentCard({
   flow,
   selected = false,
   title,
   description,
+  detailLine,
+  badges,
+  showPopularTag = false,
+  onCalculatorPress,
   className,
   accessibilityRole = 'radio',
   onPress,
   ...pressableProps
 }: IntentCardProps) {
+  const coords = layout[flow];
+  const flowTagVariant = tagVariant[flow];
+  const defaultBadges: [string, string] =
+    flow === 'save'
+      ? ['SEBI compliant', 'Zero Lock-IN']
+      : ['RBI Compliant', '9.99%  p.a*'];
+  const [badgeStart, badgeEnd] = badges ?? defaultBadges;
+  const tagIcon = <Text className="text-brand-icons">✦</Text>;
+
   return (
-    <Pressable
-      accessibilityRole={accessibilityRole}
-      accessibilityState={{ selected }}
-      className={cn(
-        'min-w-0 flex-1 gap-space-16 rounded-small-card px-space-12 py-space-16',
-        selected && flow === 'save' && 'border border-flow-save-teal bg-flow-save-tint',
-        selected && flow === 'borrow' && 'border border-flow-borrow-slate bg-flow-borrow-tint',
-        !selected && 'bg-bg-card',
-        className,
-      )}
-      onPress={onPress}
-      {...pressableProps}
+    <View
+      className={cn('relative w-full max-w-[358px]', className)}
+      style={{ height: CARD_HEIGHT[flow] }}
     >
-      <View className="flex-row items-start justify-between">
-        <FlowChip active={selected} flow={flow} />
-        <View pointerEvents="none">
-          <RadioButton accent={flowAccent[flow]} selected={selected} />
+      <View className="absolute inset-0">
+        <IntentCardBackground flow={flow} />
+      </View>
+
+      {showPopularTag && flow === 'save' ? (
+        <View className="absolute right-[16px] top-[-4px] z-10">
+          <TagPopular />
         </View>
-      </View>
+      ) : null}
 
-      <View className="gap-1">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: selected ? 'text-text-primary' : 'text-text-secondary',
-          })}
+      <Pressable
+        accessibilityRole={accessibilityRole}
+        accessibilityState={{ selected }}
+        className={cn('absolute inset-0', !selected && 'opacity-50')}
+        onPress={onPress}
+        {...pressableProps}
+      >
+        <View
+          className="absolute left-[10px] right-[14px] flex-row items-start justify-between"
+          style={{ top: coords.headerTop }}
         >
-          {title}
-        </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: selected ? 'text-text-secondary' : 'text-text-tertiary',
-          })}
-        >
-          {description}
-        </Text>
-      </View>
+          <FlowChip active variant={flow} />
+          <View pointerEvents="none">
+            <RadioButton accent={flowAccent[flow]} selected={selected} />
+          </View>
+        </View>
 
-      <View className="h-px bg-border-subtle" />
-
-      <View className="flex-row items-center justify-between">
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: selected ? 'text-text-secondary' : 'text-text-tertiary',
-          })}
+        <View
+          className="absolute left-[10px] right-[14px] flex-col gap-1"
+          style={{ top: coords.titleTop }}
         >
-          Powered by
-        </Text>
-        <PoweredByLogos muted={!selected} />
-      </View>
-    </Pressable>
+          <Text
+            className={textStyleClassName(mobileTextStyles.h2, {
+              colorClass: 'text-neutrals-black',
+            })}
+          >
+            {title}
+          </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-neutrals-grey',
+            })}
+          >
+            {description}
+          </Text>
+          {detailLine ? (
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-neutrals-grey',
+              })}
+            >
+              {detailLine}
+            </Text>
+          ) : null}
+        </View>
+
+        <View
+          className="absolute left-[10px] right-[236px] flex-row items-center justify-between"
+          style={{ top: coords.poweredByTop }}
+        >
+          <PoweredByRow />
+        </View>
+
+        <Tag
+          className="absolute"
+          icon={tagIcon}
+          onLightSurface
+          style={{ top: coords.tagTop, left: coords.tagLeft[0] }}
+          variant={flowTagVariant}
+        >
+          {badgeStart}
+        </Tag>
+        <Tag
+          className="absolute"
+          icon={tagIcon}
+          onLightSurface
+          style={{ top: coords.tagTop, left: coords.tagLeft[1] }}
+          variant={flowTagVariant}
+        >
+          {badgeEnd}
+        </Tag>
+      </Pressable>
+
+      <IntentCalculatorButton
+        className="absolute bottom-0 right-0"
+        flow={flow}
+        onPress={onCalculatorPress}
+      />
+    </View>
   );
 }

@@ -1,5 +1,11 @@
 import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyles,
+  useThemeColors,
+} from '@/lib/theme-tokens';
+import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -27,27 +33,29 @@ const labelColorVariants: Record<AppButtonVariant, string> = {
 };
 
 const buttonTextClassName = textStyleClassName(mobileTextStyles.button);
+const largeButtonTextClassName = textStyleClassName(textStyles['desktop-button-text']);
+
+export type AppButtonSize = 'default' | 'large';
 
 export interface AppButtonProps extends Omit<PressableProps, 'children' | 'disabled'> {
-  /** Visual style from BM Design `App Button` component set. */
   variant?: AppButtonVariant;
-  /** When true, applies the Disabled variant and blocks presses. */
+  /** `large` — 63px onboarding CTA with optional trailing arrow. */
+  size?: AppButtonSize;
+  showTrailingArrow?: boolean;
   disabled?: boolean;
-  /** Shows a spinner and blocks presses. */
   loading?: boolean;
   children: ReactNode;
-  /** Optional leading icon slot (Figma: `Icon`). */
   leftIcon?: ReactNode;
-  /** Optional trailing icon slot (Figma: `Icon2`). */
   rightIcon?: ReactNode;
   className?: string;
   textClassName?: string;
-  /** Stretch to parent width — default `true` (matches onboarding CTAs). */
   fullWidth?: boolean;
 }
 
 export function AppButton({
   variant = 'primary',
+  size = 'default',
+  showTrailingArrow = false,
   disabled = false,
   loading = false,
   children,
@@ -61,14 +69,40 @@ export function AppButton({
 }: AppButtonProps) {
   const colors = useThemeColors();
   const isDisabled = disabled || loading || variant === 'disabled';
-  const resolvedVariant: AppButtonVariant = isDisabled ? 'disabled' : variant;
+  const useDisabledVariant = variant === 'disabled';
+  const isLarge = size === 'large';
+  /** Large onboarding CTA stays green when disabled; default 48px uses gray. */
+  const isPrimaryMuted =
+    isDisabled && !useDisabledVariant && variant === 'primary' && isLarge;
+  const resolvedVariant: AppButtonVariant =
+    useDisabledVariant || (isDisabled && !isPrimaryMuted) ? 'disabled' : variant;
+  const labelVariant: AppButtonVariant = isPrimaryMuted ? 'primary' : resolvedVariant;
+
+  const labelClassName = isLarge ? largeButtonTextClassName : buttonTextClassName;
+  const primaryLabelClass =
+    isLarge && labelVariant === 'primary' ? 'text-text-primary' : labelColorVariants[labelVariant];
 
   const spinnerColor =
-    resolvedVariant === 'primary'
+    labelVariant === 'primary'
       ? colors.text.onAccent
       : resolvedVariant === 'ghost'
         ? colors.text.highlightedText
         : colors.text.primary;
+
+  const trailingArrow =
+    showTrailingArrow && !loading ? (
+      <Ionicons
+        color={
+          labelVariant === 'primary' && isLarge
+            ? colors.text.primary
+            : labelVariant === 'primary'
+              ? colors.text.onAccent
+              : colors.text.primary
+        }
+        name="arrow-forward"
+        size={14}
+      />
+    ) : null;
 
   return (
     <Pressable
@@ -76,8 +110,10 @@ export function AppButton({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       className={cn(
-        'h-12 flex-row items-center justify-center gap-space-8 rounded-button px-space-24',
+        'flex-row items-center justify-center gap-space-8 rounded-button px-space-24',
+        isLarge ? 'py-[18px]' : 'h-12',
         containerVariants[resolvedVariant],
+        isPrimaryMuted && 'border border-border opacity-50',
         fullWidth && 'w-full',
         !isDisabled && 'active:opacity-90',
         className,
@@ -92,8 +128,8 @@ export function AppButton({
           {typeof children === 'string' ? (
             <Text
               className={cn(
-                buttonTextClassName,
-                labelColorVariants[resolvedVariant],
+                labelClassName,
+                primaryLabelClass,
                 textClassName,
               )}
               numberOfLines={1}
@@ -104,6 +140,7 @@ export function AppButton({
             children
           )}
           {rightIcon ? <View className="shrink-0">{rightIcon}</View> : null}
+          {trailingArrow}
         </>
       )}
     </Pressable>

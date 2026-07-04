@@ -1,27 +1,54 @@
 import { cn } from '@/lib/cn';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, type ViewStyle } from 'react-native';
+
+export type TagVariant = 'compliance' | 'flow-save' | 'flow-borrow';
+
+const variantClasses: Record<TagVariant, string> = {
+  compliance: 'border-[0.5px] border-brand-accent bg-semantic-succ-bg',
+  'flow-save': 'border-[0.5px] border-flow-save-teal',
+  'flow-borrow': 'border-[0.5px] border-flow-borrow-slate',
+};
+
+const variantBgStyle: Record<TagVariant, ViewStyle | undefined> = {
+  compliance: undefined,
+  'flow-save': { backgroundColor: 'rgba(38, 174, 149, 0.25)' },
+  'flow-borrow': { backgroundColor: 'rgba(108, 77, 255, 0.25)' },
+};
 
 export interface TagProps {
   children: string;
   icon?: ReactNode;
+  variant?: TagVariant;
+  /** Light card surfaces (intent cards) need dark ink in dark app theme. */
+  onLightSurface?: boolean;
   className?: string;
+  style?: ViewStyle;
 }
 
 /** BM Design `Tags` — pill chip with optional icon slot. */
-export function Tag({ children, icon, className }: TagProps) {
+export function Tag({
+  children,
+  icon,
+  variant = 'compliance',
+  onLightSurface = false,
+  className,
+  style,
+}: TagProps) {
   return (
     <View
       className={cn(
-        'flex-row items-center gap-0.5 rounded-pill border border-brand-accent bg-brand-stepper px-space-4 py-0.5',
+        'flex-row items-center gap-0.5 rounded-pill px-space-4 py-0.5',
+        variantClasses[variant],
         className,
       )}
+      style={[variantBgStyle[variant], style]}
     >
       {icon ? <View className="size-4 items-center justify-center">{icon}</View> : null}
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: 'text-text-primary',
+          colorClass: onLightSurface ? 'text-neutrals-black' : 'text-text-primary',
         })}
       >
         {children}

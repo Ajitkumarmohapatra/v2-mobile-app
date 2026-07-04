@@ -1,0 +1,34 @@
+import { cn } from '@/lib/cn';
+import { Text, View } from 'react-native';
+
+import { Tag } from './Tag';
+import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from './TrustBankLogos';
+
+export interface TrustFooterProps {
+  className?: string;
+}
+
+/** Enter Mobile / OTP footer — partner logos + SEBI/RBI compliance tags. */
+export function TrustFooter({ className }: TrustFooterProps) {
+  return (
+    <View className={cn('w-full flex-row flex-wrap items-center gap-space-8', className)}>
+      <View className="flex-row items-center">
+        <View className="-mr-[4.5px] z-[3]">
+          <IciciTrustLogo />
+        </View>
+        <View className="-mr-[4.5px] z-[2]">
+          <SbiTrustLogo />
+        </View>
+        <View className="z-[1]">
+          <AxisTrustLogo />
+        </View>
+      </View>
+      <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
+        SEBI compliant
+      </Tag>
+      <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
+        RBI compliant
+      </Tag>
+    </View>
+  );
+}
