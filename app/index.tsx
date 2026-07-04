@@ -1,4 +1,23 @@
 import { AppButton } from '@/components/ui/AppButton';
+import { BankAccountCard } from '@/components/ui/BankAccountCard';
+import { BankCard } from '@/components/ui/BankCard';
+import { BasketCard } from '@/components/ui/BasketCard';
+import { BottomNavBar, type BottomNavItem } from '@/components/ui/BottomNavBar';
+import { Calendar } from '@/components/ui/Calendar';
+import { CalendarDrawer } from '@/components/ui/CalendarDrawer';
+import { Chip } from '@/components/ui/Chip';
+import { EnterAmountCard } from '@/components/ui/EnterAmountCard';
+import { DobInput } from '@/components/ui/DobInput';
+import { DrawerSheet, HelpDrawer } from '@/components/ui/DrawerSheet';
+import { HeroCard, StatCard, SummaryCard } from '@/components/ui/DashboardCards';
+import { GoalsPicker } from '@/components/ui/GoalsPicker';
+import { OrderCard } from '@/components/ui/OrderCard';
+import { ProfileListRow } from '@/components/ui/ProfileListRow';
+import { RiskBadge, RiskMeter } from '@/components/ui/RiskMeter';
+import { SplashScreen } from '@/components/ui/SplashScreen';
+import { StreakCard } from '@/components/ui/StreakCard';
+import { TopSelection } from '@/components/ui/TopSelection';
+import { WelcomeVideo } from '@/components/ui/WelcomeVideo';
 import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
 import { BmNavHeader } from '@/components/ui/BmNavHeader';
 import { CarouselPagination } from '@/components/ui/CarouselPagination';
@@ -96,6 +115,17 @@ export default function Index() {
   const [keypadValue, setKeypadValue] = useState('100');
   const [sipSelected, setSipSelected] = useState(false);
   const [sipExpanded, setSipExpanded] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [dob, setDob] = useState({ day: '18', month: '01', year: '2004' });
+  const [frequency, setFrequency] = useState<'daily' | 'monthly' | 'onetime'>('monthly');
+  const [selectedGoal, setSelectedGoal] = useState('freedom');
+  const [navItem, setNavItem] = useState<BottomNavItem>('grow');
+  const [selectedBank, setSelectedBank] = useState('sbi');
+  const [enterAmount, setEnterAmount] = useState(151);
+  const [amountExpanded, setAmountExpanded] = useState(false);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -230,6 +260,25 @@ export default function Index() {
               Individual funds
             </McqButton>
           </View>
+          <View className="flex-row gap-space-8">
+            <McqButton size="compact">₹51</McqButton>
+            <McqButton selected size="compact">
+              ₹151
+            </McqButton>
+            <McqButton size="compact">₹250</McqButton>
+          </View>
+        </PreviewSection>
+
+        <PreviewSection
+          title="EnterAmountCard (SIP page)"
+          description="Figma 5126:29821 — collapsed & expanded"
+        >
+          <EnterAmountCard
+            amount={enterAmount}
+            expanded={amountExpanded}
+            onAmountChange={setEnterAmount}
+            onExpandedChange={setAmountExpanded}
+          />
         </PreviewSection>
 
         <PreviewSection title="NumberKeypad">
@@ -516,6 +565,7 @@ export default function Index() {
               9.99% p.a*
             </Tag>
             <TagPopular />
+            <TagPopular variant="compact" />
           </View>
         </PreviewSection>
 
@@ -607,7 +657,192 @@ export default function Index() {
             </Text>
           </View>
         </PreviewSection>
+
+        <PreviewSection title="DrawerSheet & HelpDrawer">
+          <AppButton onPress={() => setDrawerOpen(true)}>Open drawer</AppButton>
+          <AppButton variant="secondary" onPress={() => setHelpOpen(true)}>
+            Open help drawer
+          </AppButton>
+        </PreviewSection>
+
+        <PreviewSection title="DobInput">
+          <DobInput value={dob} onChangeValue={setDob} />
+        </PreviewSection>
+
+        <PreviewSection title="Chip">
+          <View className="flex-row flex-wrap gap-space-8">
+            <Chip selected>Freedom</Chip>
+            <Chip>Startup</Chip>
+            <Chip placeholder>Add goal</Chip>
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="BankAccountCard & BankCard">
+          <BankAccountCard
+            accountHolderName="Surbhi Roy"
+            bankLabel="State Bank of India- 4567"
+            selected={selectedBank === 'sbi'}
+            onPress={() => setSelectedBank('sbi')}
+          />
+          <BankAccountCard
+            accountHolderName="Rishabh Roy"
+            bankLabel="ICICI Bank- 1234"
+            selected={selectedBank === 'icici'}
+            onPress={() => setSelectedBank('icici')}
+          />
+          <BankCard
+            hint="Select the same bank in the UPI app"
+            title="Select a bank account"
+          />
+        </PreviewSection>
+
+        <PreviewSection title="TopSelection & GoalsPicker">
+          <TopSelection
+            options={[
+              { value: 'daily', label: 'Daily' },
+              { value: 'monthly', label: 'Monthly' },
+              { value: 'onetime', label: 'One time' },
+            ]}
+            value={frequency}
+            onValueChange={setFrequency}
+          />
+          <GoalsPicker
+            goals={[
+              { id: 'freedom', label: 'Freedom', icon: '✨' },
+              { id: 'startup', label: 'Startup', icon: '🚀' },
+              { id: 'travel', label: 'Travel', icon: '✈️' },
+            ]}
+            selectedId={selectedGoal}
+            onSelect={setSelectedGoal}
+          />
+        </PreviewSection>
+
+        <PreviewSection title="BasketCard">
+          <BasketCard
+            allocations={[
+              { label: 'Stocks · 65%' },
+              { label: 'FD · 15%' },
+              { label: 'Gold · 10%' },
+            ]}
+            disclaimer="Asset allocation is indicative & may include other asset classes too"
+            returns="~14-15%"
+            showPopularTag
+            title="InstaGrowth"
+            onExplorePress={() => {}}
+          />
+          <BasketCard
+            returns="~15%"
+            subtitle="Large cap equity"
+            title="InstaGrowth"
+            variant="compact"
+          />
+          <BasketCard
+            returns="15% p.a.*"
+            title="InstaGrowth Fund Basket"
+            variant="sip"
+          />
+        </PreviewSection>
+
+        <PreviewSection title="RiskMeter & RiskBadge">
+          <RiskMeter level="moderate" />
+          <View className="flex-row gap-space-8">
+            <RiskBadge level="low" />
+            <RiskBadge level="moderate" />
+            <RiskBadge level="high" />
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="Calendar & CalendarDrawer">
+          <Calendar value={selectedDate} onChange={setSelectedDate} />
+          <AppButton variant="secondary" onPress={() => setCalendarOpen(true)}>
+            Open calendar drawer
+          </AppButton>
+        </PreviewSection>
+
+        <PreviewSection title="BottomNavBar">
+          <BottomNavBar active={navItem} onChange={setNavItem} />
+        </PreviewSection>
+
+        <PreviewSection title="ProfileListRow">
+          <ProfileListRow
+            leading={<Text>👤</Text>}
+            subtitle="Edit your profile details"
+            title="Personal details"
+          />
+          <ProfileListRow destructive title="Log out" />
+        </PreviewSection>
+
+        <PreviewSection title="Splash & Welcome">
+          <View className="h-48 overflow-hidden rounded-large-card">
+            <SplashScreen />
+          </View>
+          <WelcomeVideo onCtaPress={() => {}} />
+        </PreviewSection>
+
+        <PreviewSection title="Dashboard cards">
+          <HeroCard
+            subtitle="+12.4% this year"
+            title="Total portfolio value"
+            value="₹2,45,000"
+          />
+          <View className="flex-row gap-space-8">
+            <StatCard helper="+₹1,200" label="Today" value="₹245" />
+            <StatCard label="SIP streak" value="24 days" />
+          </View>
+          <SummaryCard
+            rows={[
+              { label: 'Invested', value: '₹1,80,000' },
+              { label: 'Returns', value: '₹65,000' },
+            ]}
+            title="Portfolio summary"
+          />
+          <StreakCard days={24} message="Keep it going — no missed SIPs this month." />
+          <OrderCard
+            amount="₹100"
+            status="Completed"
+            subtitle="InstaGrowth · Daily SIP"
+            title="SIP debit"
+          />
+        </PreviewSection>
       </ScrollView>
+
+      <DrawerSheet
+        subtitle="Generic bottom sheet"
+        title="Drawer title"
+        visible={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+      >
+        <Text
+          className={textStyleClassName(mobileTextStyles.body, {
+            colorClass: 'text-text-primary',
+          })}
+        >
+          Drawer body content goes here.
+        </Text>
+      </DrawerSheet>
+
+      <HelpDrawer
+        items={[
+          {
+            question: 'Can I pause or stop anytime?',
+            answer: "Yes, there's Zero lock-in. Pause, stop, or withdraw whenever you want.",
+          },
+          {
+            question: 'What if I miss a day?',
+            answer: 'No penalty. Your SIP simply skips that day and resumes the next.',
+          },
+        ]}
+        visible={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
+
+      <CalendarDrawer
+        value={selectedDate}
+        visible={calendarOpen}
+        onChange={setSelectedDate}
+        onClose={() => setCalendarOpen(false)}
+        onConfirm={() => setCalendarOpen(false)}
+      />
 
       <PopupNotification
         actionLabel="Try again"

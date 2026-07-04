@@ -37,16 +37,20 @@ function pillGradientEndpoints(width: number, height: number) {
 
 export interface TagPopularProps {
   children?: string;
+  /** `ribbon` — intent/basket cards. `compact` — amount preset chip. */
+  variant?: 'ribbon' | 'compact';
   className?: string;
 }
 
 /** BM Design `Tags - Popular` — ribbon badge (“Best for you”). */
 export function TagPopular({
   children = 'Best for you',
+  variant = 'ribbon',
   className,
 }: TagPopularProps) {
   const colors = useThemeColors();
   const topGradId = useId().replace(/:/g, '');
+  const compactGradId = useId().replace(/:/g, '');
   const pillGradId = useId().replace(/:/g, '');
   const [pillSize, setPillSize] = useState({ width: 49, height: 15 });
 
@@ -61,6 +65,53 @@ export function TagPopular({
     pillSize.width > 0
       ? pillGradientEndpoints(pillSize.width, pillSize.height)
       : null;
+
+  if (variant === 'compact') {
+    return (
+      <View className={cn('items-center', className)}>
+        <Svg
+          height={5}
+          style={{ marginBottom: -5 }}
+          viewBox="0 0 62 5"
+          width={62}
+        >
+          <Defs>
+            <LinearGradient
+              gradientUnits="userSpaceOnUse"
+              id={compactGradId}
+              x1={-1.32}
+              x2={63.32}
+              y1={2.5}
+              y2={2.5}
+            >
+              <Stop offset="0" stopColor={colors.brand.secondary} />
+              <Stop offset="1" stopColor={colors.text.onAccent} />
+            </LinearGradient>
+          </Defs>
+          <Path d="M3 0H59L62 5H0L3 0Z" fill={`url(#${compactGradId})`} />
+        </Svg>
+        <View
+          className="w-14 items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1 shadow-sm"
+          style={{
+            shadowColor: '#000000',
+            shadowOffset: { width: 2, height: 2 },
+            shadowOpacity: 0.2,
+            shadowRadius: 2,
+            elevation: 2,
+          }}
+        >
+          <Text
+            className={textStyleClassName(mobileTextStyles.tertiary, {
+              colorClass: 'text-bg-card',
+            })}
+            style={{ fontWeight: '700', fontSize: 7, lineHeight: 11 }}
+          >
+            {children}
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View className={cn('h-[15px] items-center', className)}>
