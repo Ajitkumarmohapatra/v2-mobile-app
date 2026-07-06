@@ -134,15 +134,15 @@ module.exports = {
       spacing,
       borderRadius,
       fontFamily: {
-        sans: ['Mulish-Regular', 'system-ui'],
+        sans: ['Mulish-Regular', 'system-ui', 'sans-serif'],
+        serif: ['DentonTest-Medium', 'Georgia', 'serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
         mulish: ['Mulish-Regular', 'system-ui'],
         'mulish-bold': ['Mulish-Bold', 'system-ui'],
         'mulish-extrabold': ['Mulish-ExtraBold', 'system-ui'],
         'denton-medium': ['DentonTest-Medium', 'serif'],
         'denton-bold': ['DentonTest-Bold', 'serif'],
-        serif: ['DentonTest-Medium', 'serif'],
         rounded: ['ui-rounded', 'system-ui'],
-        mono: ['ui-monospace', 'monospace'],
       },
       fontSize: {
         ...fontScale,

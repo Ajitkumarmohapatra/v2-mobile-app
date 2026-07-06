@@ -2,6 +2,7 @@ import '@/app/global.css';
 
 import { logScreenView, setAnalyticsUserId } from '@/analytics/analytics';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
+import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
 import { identifyCleverTapUser } from '@/lib/clevertap';
@@ -26,6 +27,7 @@ export default function RootLayout() {
   useAppBootstrap();
   usePrivacyShield();
   useAppUpdateGate();
+  const fontsLoaded = useAppFonts();
 
   const pathname = usePathname();
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -36,10 +38,11 @@ export default function RootLayout() {
   const prevPath = useRef<string | null>(null);
   const isComponentGallery =
     pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
+  const isOnboarding = pathname.startsWith('/onboarding');
 
   // Apply light/dark so `global.css` token variables resolve correctly.
   useEffect(() => {
-    if (isComponentGallery) {
+    if (isComponentGallery || isOnboarding) {
       setColorScheme('light');
       return;
     }
@@ -51,7 +54,7 @@ export default function RootLayout() {
     const scheme =
       themePreference === 'system' ? resolvedSystem : themePreference;
     setColorScheme(scheme);
-  }, [isComponentGallery, themePreference, systemScheme, setColorScheme]);
+  }, [isComponentGallery, isOnboarding, themePreference, systemScheme, setColorScheme]);
 
   // Identify analytics + crash reporting with the current user.
   useEffect(() => {
@@ -69,6 +72,10 @@ export default function RootLayout() {
       logScreenView(pathname);
     }
   }, [pathname]);
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

@@ -87,9 +87,9 @@ export function OtpInput({
       return 'border-semantic-error bg-semantic-error-bg';
     }
     if (isFocused && index === activeIndex && digits.length <= index) {
-      return 'border-border-focus bg-bg-input-field';
+      return 'border-border-focus bg-bg-card';
     }
-    return 'border-border-input bg-bg-input-field';
+    return 'border-border-input bg-bg-card';
   };
 
   return (

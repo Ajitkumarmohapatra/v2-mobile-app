@@ -80,7 +80,7 @@ export function AppButton({
 
   const labelClassName = isLarge ? largeButtonTextClassName : buttonTextClassName;
   const primaryLabelClass =
-    isLarge && labelVariant === 'primary' ? 'text-text-primary' : labelColorVariants[labelVariant];
+    labelVariant === 'primary' ? 'text-text-on-accent' : labelColorVariants[labelVariant];
 
   const spinnerColor =
     labelVariant === 'primary'
@@ -93,11 +93,7 @@ export function AppButton({
     showTrailingArrow && !loading ? (
       <Ionicons
         color={
-          labelVariant === 'primary' && isLarge
-            ? colors.text.primary
-            : labelVariant === 'primary'
-              ? colors.text.onAccent
-              : colors.text.primary
+          labelVariant === 'primary' ? colors.text.onAccent : colors.text.primary
         }
         name="arrow-forward"
         size={14}

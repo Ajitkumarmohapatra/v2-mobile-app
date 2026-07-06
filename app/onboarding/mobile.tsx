@@ -1,6 +1,7 @@
 import { AppButton } from '@/components/ui/AppButton';
 import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
 import { ConsentText } from '@/components/ui/ConsentText';
+import { EnterMobileHeading } from '@/components/ui/EnterMobileHeading';
 import { InviteCard } from '@/components/ui/InviteCard';
 import {
   MobileNumberInput,
@@ -9,23 +10,16 @@ import {
 import { SocialProofRow } from '@/components/ui/SocialProofRow';
 import { TextLink } from '@/components/ui/TextLink';
 import { TrustFooter } from '@/components/ui/TrustFooter';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function isValidIndianMobile(digits: string): boolean {
   return /^[6-9]\d{9}$/.test(digits);
 }
 
-/** BM Design `Enter Mobile Number` — `4960:19840`. */
+/** BM Design `Enter Mobile No. 25` — `4960:20722`. */
 export default function EnterMobileScreen() {
   const insets = useSafeAreaInsets();
   const [mobile, setMobile] = useState('');
@@ -62,25 +56,16 @@ export default function EnterMobileScreen() {
       className="flex-1 bg-bg-page"
     >
       <View
-        className="flex-1"
+        className="mx-auto w-full max-w-[390px] flex-1"
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
       >
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="grow px-space-16"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View className="gap-space-24 pb-space-24 pt-space-8">
-            <BmHeaderLogo />
+        <View className="px-space-16 pt-space-8">
+          <BmHeaderLogo />
+        </View>
 
-            <Text
-              className={textStyleClassName(mobileTextStyles.h2, {
-                colorClass: 'text-text-heading',
-              })}
-            >
-              Enter aadhar-linked mobile number
-            </Text>
+        <View className="flex-1 px-space-16 pt-space-24">
+          <View className="gap-space-24">
+            <EnterMobileHeading />
 
             <View className="gap-space-8">
               <MobileNumberInput
@@ -97,17 +82,13 @@ export default function EnterMobileScreen() {
                 Have a referral code?
               </TextLink>
               {referralOpen ? (
-                <InviteCard
-                  code="ABC123"
-                  referredByInitial="R"
-                  referredByName="Rishabh Roy"
-                />
+                <InviteCard code="ABC123" referredByName="Rishabh Roy" />
               ) : null}
             </View>
           </View>
-        </ScrollView>
+        </View>
 
-        <View className="gap-space-16 px-space-16 pb-space-16 pt-space-8">
+        <View className="gap-space-16 px-space-16 pb-space-32 pt-space-16">
           <TrustFooter />
           <ConsentText
             checked={consent}

@@ -11,7 +11,7 @@ export interface TrustFooterProps {
 /** Enter Mobile / OTP footer — partner logos + SEBI/RBI compliance tags. */
 export function TrustFooter({ className }: TrustFooterProps) {
   return (
-    <View className={cn('w-full flex-row flex-wrap items-center gap-space-8', className)}>
+    <View className={cn('w-full flex-row flex-nowrap items-center gap-space-8', className)}>
       <View className="flex-row items-center">
         <View className="-mr-[4.5px] z-[3]">
           <IciciTrustLogo />
@@ -28,6 +28,9 @@ export function TrustFooter({ className }: TrustFooterProps) {
       </Tag>
       <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
         RBI compliant
+      </Tag>
+      <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
+        100% secure
       </Tag>
     </View>
   );

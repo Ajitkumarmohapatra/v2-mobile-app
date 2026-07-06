@@ -4,6 +4,10 @@
 
 @layer base {
   :root {
+    --font-family-sans: Mulish-Regular, system-ui, sans-serif;
+    --font-family-serif: DentonTest-Medium, Georgia, serif;
+    --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
     --color-brand-accent: 159 232 112;
     --color-brand-secondary: 41 102 0;
     --color-brand-decorative: 62 153 0;

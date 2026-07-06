@@ -28,17 +28,23 @@ export function ConsentText({
 }: ConsentTextProps) {
   return (
     <View className={cn('flex-row items-start gap-space-8', className)}>
-      <Checkbox
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-      />
+      <View className="pt-[3px]">
+        <Checkbox
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onCheckedChange}
+        />
+      </View>
       <Text className={cn(bodyClassName, 'flex-1')} style={{ flex: 1 }}>
         I agree to the{' '}
-        <InlineTextLink onPress={onTermsPress}>Terms &amp; Conditions</InlineTextLink>{' '}
+        <InlineTextLink className="font-mulish-bold underline" onPress={onTermsPress}>
+          Terms &amp; Conditions
+        </InlineTextLink>{' '}
         and{' '}
-        <InlineTextLink onPress={onPrivacyPress}>Privacy Policy</InlineTextLink>, and
-        consent to receive relevant marketing and informational communications via
+        <InlineTextLink className="font-mulish-bold underline" onPress={onPrivacyPress}>
+          Privacy Policy
+        </InlineTextLink>
+        , and consent to receive relevant marketing and informational communications via
         WhatsApp, RCS, SMS, &amp; email.
       </Text>
     </View>

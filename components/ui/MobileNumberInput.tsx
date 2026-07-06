@@ -96,7 +96,7 @@ export function MobileNumberInput({
             />
           </View>
           <Text
-            className={textStyleClassName(mobileTextStyles.body, {
+            className={textStyleClassName(mobileTextStyles.h3, {
               colorClass: 'text-text-primary',
             })}
           >
@@ -110,9 +110,10 @@ export function MobileNumberInput({
           <TextInput
             className={cn(
               'min-w-0 flex-1 p-0',
-              textStyleClassName(mobileTextStyles.body, {
+              textStyleClassName(mobileTextStyles.h3, {
                 colorClass: 'text-text-primary',
               }),
+              digits.length > 0 && 'font-mono',
               inputClassName,
             )}
             editable={editable}
@@ -120,6 +121,7 @@ export function MobileNumberInput({
             maxLength={MAX_DIGITS}
             placeholder={placeholder}
             placeholderTextColor={colors.text.tertiary}
+            style={digits.length === 0 ? { letterSpacing: 1.28 } : undefined}
             value={digits}
             onBlur={(event) => {
               setIsFocused(false);
@@ -147,7 +149,7 @@ export function MobileNumberInput({
 
           {showCounter ? (
             <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
+              className={textStyleClassName(mobileTextStyles.body, {
                 colorClass: 'text-text-secondary',
               })}
             >

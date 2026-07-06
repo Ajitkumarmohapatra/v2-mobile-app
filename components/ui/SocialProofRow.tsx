@@ -5,6 +5,8 @@ import { Text, View } from 'react-native';
 export interface SocialProofRowProps {
   className?: string;
   avatars?: [string, string];
+  avatarColors?: [string, string];
+  names?: string;
   highlight?: string;
   message?: string;
 }
@@ -12,9 +14,11 @@ export interface SocialProofRowProps {
 function AvatarInitial({
   initial,
   className,
+  style,
 }: {
   initial: string;
   className?: string;
+  style?: { backgroundColor?: string };
 }) {
   return (
     <View
@@ -22,6 +26,7 @@ function AvatarInitial({
         'size-5 items-center justify-center rounded-full border border-text-secondary',
         className,
       )}
+      style={style}
     >
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {
@@ -35,10 +40,12 @@ function AvatarInitial({
   );
 }
 
-/** Plain social proof row below mobile input — Figma `Frame 2121453738`. */
+/** Plain social proof row below mobile input — Figma `4960:20745`. */
 export function SocialProofRow({
   className,
   avatars = ['N', 'V'],
+  avatarColors = ['#7c5cbf', '#c9a84c'],
+  names,
   highlight = '5Cr+',
   message = 'Indians already growing wealth',
 }: SocialProofRowProps) {
@@ -51,12 +58,28 @@ export function SocialProofRow({
     >
       <View className="flex-row items-center">
         <AvatarInitial
-          className="-mr-space-8 bg-flow-borrow-slate"
+          className="-mr-space-8"
           initial={avatars[0]}
+          style={{ backgroundColor: avatarColors[0] }}
         />
-        <AvatarInitial className="bg-semantic-warning" initial={avatars[1]} />
+        <AvatarInitial
+          initial={avatars[1]}
+          style={{ backgroundColor: avatarColors[1] }}
+        />
       </View>
       <Text className="min-w-0 flex-1">
+        {names ? (
+          <Text
+            className={cn(
+              'font-mulish-bold',
+              textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-brand-secondary',
+              }),
+            )}
+          >
+            {names}
+          </Text>
+        ) : null}
         <Text
           className={cn(
             'font-mulish-bold',
@@ -65,14 +88,13 @@ export function SocialProofRow({
             }),
           )}
         >
-          {highlight}
+          {highlight}{' '}
         </Text>
         <Text
           className={textStyleClassName(mobileTextStyles.secondary, {
             colorClass: 'text-text-secondary',
           })}
         >
-          {' '}
           {message}
         </Text>
       </Text>

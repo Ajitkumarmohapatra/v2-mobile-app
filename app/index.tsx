@@ -508,11 +508,7 @@ export default function Index() {
         </PreviewSection>
 
         <PreviewSection title="InviteCard">
-          <InviteCard
-            code="ABC123"
-            referredByName="Rishabh Roy"
-            referredByInitial="R"
-          />
+          <InviteCard code="ABC123" referredByName="Rishabh Roy" />
         </PreviewSection>
 
         <PreviewSection

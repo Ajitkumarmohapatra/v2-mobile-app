@@ -240,8 +240,13 @@ export const radius = {
 /**
  * Font families from BM Design (Figma library: BM Design).
  * PostScript names must match bundled `.ttf` / `.otf` files loaded via expo-font.
+ *
+ * First three tokens map to NativeWind utilities: `font-sans`, `font-serif`, `font-mono`.
  */
 export const fontFamilies = {
+  sans: 'Mulish-Regular',
+  serif: 'DentonTest-Medium',
+  mono: 'ui-monospace',
   mulish: {
     regular: 'Mulish-Regular',
     bold: 'Mulish-Bold',
@@ -251,6 +256,13 @@ export const fontFamilies = {
     medium: 'DentonTest-Medium',
     bold: 'DentonTest-Bold',
   },
+} as const;
+
+/** Stack-level font tokens — prefer these class names for family selection. */
+export const fontTokens = {
+  sans: { fontFamily: fontFamilies.sans, className: 'font-sans' },
+  serif: { fontFamily: fontFamilies.serif, className: 'font-serif' },
+  mono: { fontFamily: fontFamilies.mono, className: 'font-mono' },
 } as const;
 
 /** Maps Figma `family + style` to RN font family + NativeWind class. */
