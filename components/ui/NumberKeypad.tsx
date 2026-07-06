@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -40,15 +44,17 @@ function KeyCell({
       className={cn(
         'h-12 items-center justify-center rounded-small-card',
         columnIndex === 0 ? 'min-w-0 flex-1' : 'w-[114px] shrink-0',
-        isUtility
-          ? 'bg-bg-chip'
-          : 'border border-border-subtle bg-bg-elevated',
+        isUtility ? 'bg-bg-chip' : 'border border-border-subtle bg-bg-elevated',
       )}
       style={columnIndex > 0 ? { width: SIDE_KEY_WIDTH } : undefined}
       onPress={onPress}
     >
       {keyId === 'backspace' ? (
-        <Ionicons color={colors.text.secondary} name="backspace-outline" size={24} />
+        <Ionicons
+          color={colors.text.secondary}
+          name="backspace-outline"
+          size={24}
+        />
       ) : (
         <Text
           className={textStyleClassName(mobileTextStyles.h1Numbers, {

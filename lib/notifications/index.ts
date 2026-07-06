@@ -1,10 +1,10 @@
 import { isWeb } from '@/config/env';
-import { logError, logInfo } from '@/lib/logging';
 import {
   ANDROID_DEFAULT_CHANNEL,
   ANDROID_DEFAULT_CHANNEL_ID,
 } from '@/lib/notifications/constants';
 import type { PushRegistration } from '@/lib/notifications/types';
+import { logError, logInfo } from '@/lib/observability';
 import messaging from '@react-native-firebase/messaging';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -14,7 +14,6 @@ export type {
   PushRegistration,
 } from '@/lib/notifications/types';
 
-// Foreground presentation behaviour for incoming notifications.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -24,10 +23,6 @@ Notifications.setNotificationHandler({
   }),
 });
 
-/**
- * Registered from `index.js` BEFORE the React tree mounts so data-only messages
- * are handled when the app is backgrounded or killed. Keep it side-effect light.
- */
 export function installNotificationBackgroundHandlers(): void {
   if (isWeb) return;
   messaging().setBackgroundMessageHandler(async (remoteMessage) => {
@@ -43,10 +38,6 @@ async function ensureAndroidChannel(): Promise<void> {
   });
 }
 
-/**
- * Request permission, create channels, and fetch the FCM token.
- * Called from `useAppBootstrap`. Safe to call once per launch.
- */
 export async function initNotifications(): Promise<PushRegistration> {
   if (isWeb) return { fcmToken: null, granted: false };
 

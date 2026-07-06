@@ -1,15 +1,13 @@
 import { AppButton } from '@/components/ui/AppButton';
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import {
-  Modal,
-  Pressable,
-  Text,
-  View,
-  type ModalProps,
-} from 'react-native';
+import { Modal, Pressable, Text, View, type ModalProps } from 'react-native';
 
 export interface PopupNotificationProps extends Omit<ModalProps, 'children'> {
   visible: boolean;
@@ -58,7 +56,9 @@ export function PopupNotification({
           </Pressable>
 
           {image ? (
-            <View className="h-40 w-full items-center justify-center">{image}</View>
+            <View className="h-40 w-full items-center justify-center">
+              {image}
+            </View>
           ) : null}
 
           <View className="gap-space-4">

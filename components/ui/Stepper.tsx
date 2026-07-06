@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { View } from 'react-native';
 
 /** BM Design `Stepper` — 4-segment progress bar (`Step no.` 1–4). */

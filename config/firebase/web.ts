@@ -1,5 +1,5 @@
 import { SecretsService } from '@/config/services/SecretsService';
-import { logWarn } from '@/lib/logging';
+import { logWarn } from '@/lib/observability';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setReactNativeAsyncStorage } from '@react-native-firebase/app';
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';

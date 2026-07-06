@@ -8,11 +8,10 @@ import {
 import { ApiError, AuthError, RateLimitError } from '@/api/errors';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
-import { recordCrashError } from '@/lib/crash';
-import { logWarn } from '@/lib/logging';
-import { useAuthRequiredStore } from '@/store/authRequired.store';
-import { useAuthStore } from '@/store/useAuthStore';
-import axios, {
+import { logWarn, recordCrashError } from '@/lib/observability';
+import { useAuthRequiredStore, useAuthStore } from '@/store/auth';
+import {
+  create,
   type AxiosError,
   type AxiosRequestConfig,
   type AxiosResponse,
@@ -72,7 +71,7 @@ function applyHeaders(config: CustomInternalConfig): void {
 // ── Instance ────────────────────────────────────────────────────────────────
 // Bootstrap base URL is a build-time secret default; ConfigService may supply a
 // live override (`api_url_override`) applied per request below — zero rebuild.
-export const apiClient = axios.create({
+export const apiClient = create({
   baseURL: SecretsService.get('apiUrl'),
   adapter: Platform.OS === 'web' ? undefined : 'fetch',
   timeout: 30_000,

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { useCallback, useState } from 'react';
 import { Pressable, View, type PressableProps } from 'react-native';
 
@@ -36,7 +36,8 @@ export function RadioButton({
   onPress,
   ...pressableProps
 }: RadioButtonProps) {
-  const [uncontrolledSelected, setUncontrolledSelected] = useState(defaultSelected);
+  const [uncontrolledSelected, setUncontrolledSelected] =
+    useState(defaultSelected);
   const isControlled = selectedProp !== undefined;
   const selected = isControlled ? selectedProp : uncontrolledSelected;
 
@@ -66,13 +67,13 @@ export function RadioButton({
       <View
         className={cn(
           'size-5 items-center justify-center rounded-full border-2',
-          selected
-            ? accentRingClasses[accent]
-            : accentRingClasses[accent],
+          selected ? accentRingClasses[accent] : accentRingClasses[accent],
         )}
       >
         {selected ? (
-          <View className={cn('size-2.5 rounded-full', accentDotClasses[accent])} />
+          <View
+            className={cn('size-2.5 rounded-full', accentDotClasses[accent])}
+          />
         ) : null}
       </View>
     </Pressable>

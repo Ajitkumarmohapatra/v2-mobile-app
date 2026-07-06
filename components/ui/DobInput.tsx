@@ -1,9 +1,9 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useCallback } from 'react';
 import { Text, TextInput, View } from 'react-native';
 

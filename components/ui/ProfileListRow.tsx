@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -30,7 +34,7 @@ export function ProfileListRow({
     <Pressable
       accessibilityRole={accessibilityRole}
       className={cn(
-        'w-full flex-row items-center gap-space-12 border-b border-border-default py-space-16',
+        'border-border-default w-full flex-row items-center gap-space-12 border-b py-space-16',
         className,
       )}
       {...pressableProps}
@@ -44,7 +48,9 @@ export function ProfileListRow({
       <View className="min-w-0 flex-1 gap-0.5">
         <Text
           className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: destructive ? 'text-semantic-error' : 'text-text-primary',
+            colorClass: destructive
+              ? 'text-semantic-error'
+              : 'text-text-primary',
           })}
         >
           {title}
@@ -61,7 +67,11 @@ export function ProfileListRow({
       </View>
 
       {showChevron ? (
-        <Ionicons color={colors.text.secondary} name="chevron-forward" size={18} />
+        <Ionicons
+          color={colors.text.secondary}
+          name="chevron-forward"
+          size={18}
+        />
       ) : null}
     </Pressable>
   );

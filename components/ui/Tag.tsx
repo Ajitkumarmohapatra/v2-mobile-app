@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
 
@@ -45,10 +45,14 @@ export function Tag({
       )}
       style={[variantBgStyle[variant], style]}
     >
-      {icon ? <View className="size-4 items-center justify-center">{icon}</View> : null}
+      {icon ? (
+        <View className="size-4 items-center justify-center">{icon}</View>
+      ) : null}
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: onLightSurface ? 'text-neutrals-black' : 'text-text-primary',
+          colorClass: onLightSurface
+            ? 'text-neutrals-black'
+            : 'text-text-primary',
         })}
       >
         {children}

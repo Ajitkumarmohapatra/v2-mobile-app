@@ -1,0 +1,147 @@
+import type {
+  CancelInvestmentOrderPayload,
+  CancelInvestmentOrderResponse,
+  InvestmentOrderDetailsResponse,
+  InvestmentOrderListResponse,
+  MandateStatusResponse,
+  MandateUrlResponse,
+  PauseSipConfirmPayload,
+  PauseSipConfirmResponse,
+  PauseSipInitiateResponse,
+  PaymentStatusResponse,
+  PaymentUrlResponse,
+  ResumeSipResponse,
+  TriggerSipConsentOtpPayload,
+  TriggerSipConsentOtpResponse,
+  UpsertInvestmentOrderPayload,
+  UpsertInvestmentOrderResponse,
+  VerifySipConsentOtpPayload,
+  VerifySipConsentOtpResponse,
+} from '@/api/types/wealth';
+
+import {
+  normalizeInvestmentOrderDetailsResponse,
+  normalizeInvestmentOrderListResponse,
+  normalizeResumeSipResponse,
+  normalizeUpsertInvestmentOrderResponse,
+} from './normalizers';
+import {
+  investmentOrderPath,
+  wealthGet,
+  wealthPath,
+  wealthPost,
+} from './wealth-http';
+
+export async function getAllSipsApi(): Promise<InvestmentOrderListResponse> {
+  const response = await wealthGet<unknown>(investmentOrderPath());
+  return normalizeInvestmentOrderListResponse(response);
+}
+
+export async function getSipDetailsApi(
+  investmentOrderId: string,
+): Promise<InvestmentOrderDetailsResponse> {
+  const response = await wealthGet<unknown>(
+    investmentOrderPath(`/${investmentOrderId}`),
+  );
+  return normalizeInvestmentOrderDetailsResponse(response);
+}
+
+export async function upsertSipApi(
+  payload: UpsertInvestmentOrderPayload,
+): Promise<UpsertInvestmentOrderResponse> {
+  const response = await wealthPost<
+    Record<string, unknown>,
+    UpsertInvestmentOrderPayload
+  >(investmentOrderPath(), payload);
+
+  return normalizeUpsertInvestmentOrderResponse(response);
+}
+
+export function triggerSipConsentOtpApi(
+  investmentOrderId: string,
+  payload: TriggerSipConsentOtpPayload,
+): Promise<TriggerSipConsentOtpResponse> {
+  return wealthPost<TriggerSipConsentOtpResponse, TriggerSipConsentOtpPayload>(
+    investmentOrderPath(`/${investmentOrderId}/consent/otp-trigger`),
+    payload,
+  );
+}
+
+export function verifySipConsentOtpApi(
+  investmentOrderId: string,
+  payload: VerifySipConsentOtpPayload,
+): Promise<VerifySipConsentOtpResponse> {
+  return wealthPost<VerifySipConsentOtpResponse, VerifySipConsentOtpPayload>(
+    investmentOrderPath(`/${investmentOrderId}/consent/verify`),
+    payload,
+  );
+}
+
+export function getMandateUrlApi(
+  investmentOrderId: string,
+): Promise<MandateUrlResponse> {
+  return wealthGet<MandateUrlResponse>(
+    investmentOrderPath(`/${investmentOrderId}/mandate/url`),
+  );
+}
+
+export function getMandateStatusApi(
+  investmentOrderId: string,
+): Promise<MandateStatusResponse> {
+  return wealthGet<MandateStatusResponse>(
+    investmentOrderPath(`/${investmentOrderId}/mandate/status`),
+  );
+}
+
+export function getPaymentStatusApi(
+  investmentOrderId: string,
+): Promise<PaymentStatusResponse> {
+  return wealthGet<PaymentStatusResponse>(
+    investmentOrderPath(`/${investmentOrderId}/payment-status`),
+  );
+}
+
+export function getPaymentUrlApi(
+  investmentOrderId: string,
+): Promise<PaymentUrlResponse> {
+  return wealthGet<PaymentUrlResponse>(
+    wealthPath(`/payment-url/${investmentOrderId}`),
+  );
+}
+
+export function pauseSipInitApi(
+  investmentOrderId: string,
+): Promise<PauseSipInitiateResponse> {
+  return wealthPost<PauseSipInitiateResponse>(
+    investmentOrderPath(`/${investmentOrderId}/pause/initiate`),
+  );
+}
+
+export function pauseSipConfirmApi(
+  investmentOrderId: string,
+  payload: PauseSipConfirmPayload,
+): Promise<PauseSipConfirmResponse> {
+  return wealthPost<PauseSipConfirmResponse, PauseSipConfirmPayload>(
+    investmentOrderPath(`/${investmentOrderId}/pause/confirm`),
+    payload,
+  );
+}
+
+export async function resumeSipApi(
+  investmentOrderId: string,
+): Promise<ResumeSipResponse> {
+  const response = await wealthPost<Record<string, unknown>>(
+    investmentOrderPath(`/${investmentOrderId}/resume`),
+  );
+  return normalizeResumeSipResponse(response);
+}
+
+export function cancelSipApi(
+  investmentOrderId: string,
+  payload?: CancelInvestmentOrderPayload,
+): Promise<CancelInvestmentOrderResponse> {
+  return wealthPost<
+    CancelInvestmentOrderResponse,
+    CancelInvestmentOrderPayload
+  >(investmentOrderPath(`/${investmentOrderId}/cancel`), payload);
+}

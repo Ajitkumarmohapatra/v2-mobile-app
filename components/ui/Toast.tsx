@@ -1,9 +1,9 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -25,10 +25,7 @@ const textVariants: Record<ToastVariant, string> = {
   info: 'text-semantic-info',
 };
 
-const iconNames: Record<
-  ToastVariant,
-  keyof typeof Ionicons.glyphMap
-> = {
+const iconNames: Record<ToastVariant, keyof typeof Ionicons.glyphMap> = {
   warning: 'warning',
   success: 'checkmark-circle',
   error: 'close-circle',
@@ -68,7 +65,11 @@ export function Toast({
       >
         <View className="size-6 items-center justify-center rounded-md bg-text-primary/10">
           {icon ?? (
-            <Ionicons color={colors.text.primary} name="information-circle" size={16} />
+            <Ionicons
+              color={colors.text.primary}
+              name="information-circle"
+              size={16}
+            />
           )}
         </View>
         <Text

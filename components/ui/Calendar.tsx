@@ -1,4 +1,11 @@
 import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { Ionicons } from '@expo/vector-icons';
+import {
   addMonths,
   eachDayOfInterval,
   endOfMonth,
@@ -9,9 +16,6 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
-import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -32,7 +36,9 @@ export function Calendar({
   className,
 }: CalendarProps) {
   const colors = useThemeColors();
-  const [internalMonth, setInternalMonth] = useState(() => startOfMonth(new Date()));
+  const [internalMonth, setInternalMonth] = useState(() =>
+    startOfMonth(new Date()),
+  );
   const visibleMonth = monthProp ?? internalMonth;
 
   const weeks = useMemo(() => {
@@ -77,14 +83,18 @@ export function Calendar({
           className="rounded-pill bg-bg-icon-bg p-1"
           onPress={() => setMonth(addMonths(visibleMonth, 1))}
         >
-          <Ionicons color={colors.text.primary} name="chevron-forward" size={20} />
+          <Ionicons
+            color={colors.text.primary}
+            name="chevron-forward"
+            size={20}
+          />
         </Pressable>
       </View>
 
       <View className="flex-row justify-between px-1">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label) => (
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => (
           <Text
-            key={label}
+            key={index}
             className={cn(
               'w-8 text-center',
               textStyleClassName(mobileTextStyles.tertiary, {
@@ -99,7 +109,10 @@ export function Calendar({
 
       <View className="gap-1">
         {weeks.map((week) => (
-          <View key={week[0].toISOString()} className="flex-row justify-between">
+          <View
+            key={week[0].toISOString()}
+            className="flex-row justify-between"
+          >
             {week.map((day) => (
               <CalendarDay
                 key={day.toISOString()}

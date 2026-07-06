@@ -1,6 +1,6 @@
 import { AppButton } from '@/components/ui/AppButton';
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export interface WelcomeVideoProps {
@@ -20,7 +20,12 @@ export function WelcomeVideo({
   className,
 }: WelcomeVideoProps) {
   return (
-    <View className={cn('flex-1 justify-end bg-bg-page px-space-16 pb-space-24', className)}>
+    <View
+      className={cn(
+        'flex-1 justify-end bg-bg-page px-space-16 pb-space-24',
+        className,
+      )}
+    >
       <View className="mb-space-24 aspect-video w-full items-center justify-center rounded-large-card bg-bg-elevated">
         <Text
           className={textStyleClassName(mobileTextStyles.secondary, {

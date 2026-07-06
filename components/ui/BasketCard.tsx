@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -80,10 +84,10 @@ const defaultSipHoldings: BasketHolding[] = [
 function PartnerLogos() {
   return (
     <View className="flex-row items-center">
-      <View className="-mr-[6px] z-[3]">
+      <View className="z-[3] -mr-[6px]">
         <IciciTrustLogo size={28} />
       </View>
-      <View className="-mr-[6px] z-[2]">
+      <View className="z-[2] -mr-[6px]">
         <SbiTrustLogo size={28} />
       </View>
       <View className="z-[1]">
@@ -201,7 +205,11 @@ export function BasketCard({
               </Text>
             </View>
           </View>
-          <Ionicons color={colors.brand.secondary} name="chevron-forward" size={24} />
+          <Ionicons
+            color={colors.brand.secondary}
+            name="chevron-forward"
+            size={24}
+          />
         </View>
 
         <View className="w-full flex-row items-center justify-between rounded-[8px] bg-bg-page px-space-12 py-1">
@@ -297,7 +305,7 @@ export function BasketCard({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'relative w-full overflow-hidden rounded-small-card border border-border-default bg-bg-card',
+        'border-border-default relative w-full overflow-hidden rounded-small-card border bg-bg-card',
         isCompact ? 'p-space-12' : 'gap-space-16 p-space-16',
         className,
       )}
@@ -358,12 +366,16 @@ export function BasketCard({
             {returnsSuffix}
           </Text>
         </View>
-        <Ionicons color={colors.text.secondary} name="chevron-forward" size={20} />
+        <Ionicons
+          color={colors.text.secondary}
+          name="chevron-forward"
+          size={20}
+        />
       </View>
 
       {!isCompact && allocations.length > 0 ? (
         <>
-          <View className="h-px bg-border-default" />
+          <View className="bg-border-default h-px" />
           <View className="flex-row gap-space-8">
             {allocations.map((item) => (
               <View
@@ -410,7 +422,11 @@ export function BasketCard({
             >
               {exploreLabel}
             </Text>
-            <Ionicons color={colors.text.primary} name="arrow-forward" size={10} />
+            <Ionicons
+              color={colors.text.primary}
+              name="arrow-forward"
+              size={10}
+            />
           </View>
         </Pressable>
       ) : null}

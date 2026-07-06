@@ -1,6 +1,6 @@
 import { isWeb } from '@/config/env';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
-import { logError } from '@/lib/logging';
+import { logError } from '@/lib/observability/logging';
 import * as ScreenCapture from 'expo-screen-capture';
 
 /**

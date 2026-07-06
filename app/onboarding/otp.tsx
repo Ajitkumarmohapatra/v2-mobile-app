@@ -1,13 +1,17 @@
 import { AppButton } from '@/components/ui/AppButton';
 import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
-import { OtpInput, OTP_LENGTH, sanitizeOtpDigits } from '@/components/ui/OtpInput';
+import {
+  OTP_LENGTH,
+  OtpInput,
+  sanitizeOtpDigits,
+} from '@/components/ui/OtpInput';
 import { OtpSuccessView } from '@/components/ui/OtpSuccessView';
 import { ResendOtp } from '@/components/ui/ResendOtp';
 import { InlineTextLink } from '@/components/ui/TextLink';
 import { VerifyMobileHeading } from '@/components/ui/VerifyMobileHeading';
-import { formatMobileDisplay } from '@/lib/format-mobile';
 import { MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { formatMobileDisplay } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
@@ -17,8 +21,7 @@ const RESEND_SECONDS = 28;
 
 const OTP_ERROR_INCORRECT =
   'Incorrect code: Double-check the SMS and re-enter.';
-const OTP_ERROR_EXPIRED =
-  'Code expired. Tap resend below to get a fresh one.';
+const OTP_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
 
 /** BM Design `Mobile number OTP` — `4960:19406`. */
 export default function MobileOtpScreen() {

@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
 import { FlowChip } from './FlowChip';
@@ -49,10 +49,10 @@ function PoweredByRow() {
   return (
     <>
       <View className="flex-row items-center">
-        <View className="-mr-[4.5px] z-[3]">
+        <View className="z-[3] -mr-[4.5px]">
           <IciciTrustLogo />
         </View>
-        <View className="-mr-[4.5px] z-[2]">
+        <View className="z-[2] -mr-[4.5px]">
           <SbiTrustLogo />
         </View>
         <View className="z-[1]">
@@ -133,7 +133,7 @@ export function IntentCard({
           style={{ top: coords.headerTop }}
         >
           <FlowChip active variant={flow} />
-          <View pointerEvents="none">
+          <View>
             <RadioButton accent={flowAccent[flow]} selected={selected} />
           </View>
         </View>

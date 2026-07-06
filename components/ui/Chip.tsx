@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
@@ -37,7 +37,9 @@ export function Chip({
       )}
       {...pressableProps}
     >
-      {icon ? <View className="size-3 items-center justify-center">{icon}</View> : null}
+      {icon ? (
+        <View className="size-3 items-center justify-center">{icon}</View>
+      ) : null}
       <Text
         className={textStyleClassName(mobileTextStyles.secondary, {
           colorClass: placeholder

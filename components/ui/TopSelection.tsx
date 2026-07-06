@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
 export interface TopSelectionOption<T extends string> {

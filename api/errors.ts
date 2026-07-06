@@ -1,5 +1,3 @@
-/** Typed API error hierarchy used across the api layer. */
-
 export class ApiError extends Error {
   constructor(
     message: string,

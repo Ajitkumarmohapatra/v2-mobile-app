@@ -1,10 +1,10 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyles,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import {
@@ -33,11 +33,16 @@ const labelColorVariants: Record<AppButtonVariant, string> = {
 };
 
 const buttonTextClassName = textStyleClassName(mobileTextStyles.button);
-const largeButtonTextClassName = textStyleClassName(textStyles['desktop-button-text']);
+const largeButtonTextClassName = textStyleClassName(
+  textStyles['desktop-button-text'],
+);
 
 export type AppButtonSize = 'default' | 'large';
 
-export interface AppButtonProps extends Omit<PressableProps, 'children' | 'disabled'> {
+export interface AppButtonProps extends Omit<
+  PressableProps,
+  'children' | 'disabled'
+> {
   variant?: AppButtonVariant;
   /** `large` — 63px onboarding CTA with optional trailing arrow. */
   size?: AppButtonSize;
@@ -75,12 +80,20 @@ export function AppButton({
   const isPrimaryMuted =
     isDisabled && !useDisabledVariant && variant === 'primary' && isLarge;
   const resolvedVariant: AppButtonVariant =
-    useDisabledVariant || (isDisabled && !isPrimaryMuted) ? 'disabled' : variant;
-  const labelVariant: AppButtonVariant = isPrimaryMuted ? 'primary' : resolvedVariant;
+    useDisabledVariant || (isDisabled && !isPrimaryMuted)
+      ? 'disabled'
+      : variant;
+  const labelVariant: AppButtonVariant = isPrimaryMuted
+    ? 'primary'
+    : resolvedVariant;
 
-  const labelClassName = isLarge ? largeButtonTextClassName : buttonTextClassName;
+  const labelClassName = isLarge
+    ? largeButtonTextClassName
+    : buttonTextClassName;
   const primaryLabelClass =
-    labelVariant === 'primary' ? 'text-text-on-accent' : labelColorVariants[labelVariant];
+    labelVariant === 'primary'
+      ? 'text-text-on-accent'
+      : labelColorVariants[labelVariant];
 
   const spinnerColor =
     labelVariant === 'primary'
@@ -93,7 +106,9 @@ export function AppButton({
     showTrailingArrow && !loading ? (
       <Ionicons
         color={
-          labelVariant === 'primary' ? colors.text.onAccent : colors.text.primary
+          labelVariant === 'primary'
+            ? colors.text.onAccent
+            : colors.text.primary
         }
         name="arrow-forward"
         size={14}
@@ -123,11 +138,7 @@ export function AppButton({
           {leftIcon ? <View className="shrink-0">{leftIcon}</View> : null}
           {typeof children === 'string' ? (
             <Text
-              className={cn(
-                labelClassName,
-                primaryLabelClass,
-                textClassName,
-              )}
+              className={cn(labelClassName, primaryLabelClass, textClassName)}
               numberOfLines={1}
             >
               {children}

@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useCallback, useRef, useState } from 'react';
 import {
   NativeScrollEvent,
@@ -79,9 +79,7 @@ export function PromoBannerCarousel({
 
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const index = Math.round(
-        event.nativeEvent.contentOffset.x / slideWidth,
-      );
+      const index = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
       setActiveIndex(index);
     },
     [slideWidth],
@@ -126,7 +124,8 @@ export function PromoBannerCarousel({
                       <Text
                         className={cn(
                           textStyleClassName(mobileTextStyles.body, {
-                            colorClass: slide.accentClassName ?? 'text-brand-accent',
+                            colorClass:
+                              slide.accentClassName ?? 'text-brand-accent',
                           }),
                         )}
                       >
@@ -136,7 +135,8 @@ export function PromoBannerCarousel({
                     <Text
                       className={cn(
                         textStyleClassName(mobileTextStyles.largeNumbers, {
-                          colorClass: slide.accentClassName ?? 'text-brand-accent',
+                          colorClass:
+                            slide.accentClassName ?? 'text-brand-accent',
                         }),
                       )}
                     >
@@ -146,18 +146,24 @@ export function PromoBannerCarousel({
                   <View className="flex-row items-center gap-space-4">
                     {slide.highlightSuffix ? (
                       <Text
-                        className={textStyleClassName(mobileTextStyles.tertiary, {
-                          colorClass: 'text-text-secondary',
-                        })}
+                        className={textStyleClassName(
+                          mobileTextStyles.tertiary,
+                          {
+                            colorClass: 'text-text-secondary',
+                          },
+                        )}
                       >
                         {slide.highlightSuffix}
                       </Text>
                     ) : null}
                     {slide.highlightSubtext ? (
                       <Text
-                        className={textStyleClassName(mobileTextStyles.tertiary, {
-                          colorClass: 'text-text-secondary',
-                        })}
+                        className={textStyleClassName(
+                          mobileTextStyles.tertiary,
+                          {
+                            colorClass: 'text-text-secondary',
+                          },
+                        )}
                       >
                         {slide.highlightSubtext}
                       </Text>

@@ -1,18 +1,13 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
 const INDIA_FLAG = require('@/assets/images/india-flag.png');
 const MAX_DIGITS = 10;
@@ -26,8 +21,10 @@ function isValidIndianMobile(digits: string): boolean {
   return /^[6-9]\d{9}$/.test(digits);
 }
 
-export interface MobileNumberInputProps
-  extends Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> {
+export interface MobileNumberInputProps extends Omit<
+  TextInputProps,
+  'value' | 'onChangeText' | 'onChange'
+> {
   /** Placeholder inside the unified field — Figma: “Aadhaar-linked mobile”. */
   placeholder?: string;
   /** Raw digits only (max 10). */
@@ -144,7 +141,11 @@ export function MobileNumberInput({
           ) : null}
 
           {hasError ? (
-            <Ionicons color={colors.semantic.error} name="close-circle" size={16} />
+            <Ionicons
+              color={colors.semantic.error}
+              name="close-circle"
+              size={16}
+            />
           ) : null}
 
           {showCounter ? (
@@ -161,7 +162,11 @@ export function MobileNumberInput({
 
       {hasError && error ? (
         <View className="flex-row items-center gap-space-4">
-          <Ionicons color={colors.semantic.error} name="alert-circle" size={16} />
+          <Ionicons
+            color={colors.semantic.error}
+            name="alert-circle"
+            size={16}
+          />
           <Text
             className={textStyleClassName(mobileTextStyles.secondary, {
               colorClass: 'text-semantic-error',

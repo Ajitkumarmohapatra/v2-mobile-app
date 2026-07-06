@@ -1,21 +1,18 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
-import {
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-export interface InputFieldProps
-  extends Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> {
+export interface InputFieldProps extends Omit<
+  TextInputProps,
+  'value' | 'onChangeText' | 'onChange'
+> {
   label: string;
   required?: boolean;
   hint?: string;
@@ -100,7 +97,9 @@ export function InputField({
             className={cn(
               'min-w-0 flex-1 p-0',
               textStyleClassName(mobileTextStyles.body, {
-                colorClass: isDisabled ? 'text-text-tertiary' : 'text-text-primary',
+                colorClass: isDisabled
+                  ? 'text-text-tertiary'
+                  : 'text-text-primary',
               }),
               inputClassName,
             )}
@@ -123,7 +122,11 @@ export function InputField({
 
         {hasError && error ? (
           <View className="flex-row items-center gap-1">
-            <Ionicons color={colors.semantic.error} name="alert-circle" size={16} />
+            <Ionicons
+              color={colors.semantic.error}
+              name="alert-circle"
+              size={16}
+            />
             <Text
               className={textStyleClassName(mobileTextStyles.secondary, {
                 colorClass: 'text-semantic-error',

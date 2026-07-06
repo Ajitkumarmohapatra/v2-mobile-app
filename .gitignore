@@ -165,3 +165,4 @@ credentials/firebase/google-services.prod.json
 credentials/firebase/GoogleService-Info.dev.plist
 credentials/firebase/GoogleService-Info.uat.plist
 credentials/firebase/GoogleService-Info.prod.plist
+AGENTS.md

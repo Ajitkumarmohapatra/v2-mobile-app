@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -122,7 +122,10 @@ export function SummaryCard({ title, rows, className }: SummaryCardProps) {
         {title}
       </Text>
       {rows.map((row) => (
-        <View key={row.label} className="flex-row items-center justify-between gap-space-8">
+        <View
+          key={row.label}
+          className="flex-row items-center justify-between gap-space-8"
+        >
           <Text
             className={textStyleClassName(mobileTextStyles.secondary, {
               colorClass: 'text-text-secondary',

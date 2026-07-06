@@ -1,5 +1,5 @@
+import { posthog } from '@/analytics/posthog';
 import type { AnalyticsProvider, CleanParams } from '@/analytics/types';
-import { posthog } from '@/lib/posthog';
 
 /** PostHog provider backed by the shared client in `lib/posthog`. */
 export const posthogProvider: AnalyticsProvider = {

@@ -1,5 +1,5 @@
 import { getAppEnv } from '@/config/env';
-import { logWarn } from '@/lib/logging';
+import { logWarn } from '@/lib/observability/logging';
 import {
   initializeAppCheck,
   type AppCheckOptions,

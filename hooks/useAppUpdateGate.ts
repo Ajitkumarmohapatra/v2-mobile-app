@@ -1,5 +1,5 @@
 import { isWeb } from '@/config/env';
-import { logError } from '@/lib/logging';
+import { logError } from '@/lib/observability';
 import * as InAppUpdates from 'expo-in-app-updates';
 import { useEffect } from 'react';
 

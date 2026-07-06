@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
@@ -33,7 +33,7 @@ export function BankAccountCard({
       )}
       {...pressableProps}
     >
-      <View className="size-9 items-center justify-center overflow-hidden rounded-[18px] border border-border-default bg-neutrals-white">
+      <View className="border-border-default size-9 items-center justify-center overflow-hidden rounded-[18px] border bg-neutrals-white">
         {logo ?? (
           <View className="size-[22px] rounded-full bg-semantic-info-bg" />
         )}

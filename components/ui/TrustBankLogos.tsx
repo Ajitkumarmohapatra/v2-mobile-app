@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/lib/theme-tokens';
+import { useThemeColors } from '@/lib/theme';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 const VIEW_SIZE = 21.039;
@@ -20,7 +20,12 @@ export function IciciTrustLogo({ size = 20 }: { size?: number }) {
   const { brand } = useThemeColors();
 
   return (
-    <Svg fill="none" height={size} viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} width={size}>
+    <Svg
+      fill="none"
+      height={size}
+      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+      width={size}
+    >
       <G>
         <LogoCircle stroke={brand.secondary} />
         <Path
@@ -50,7 +55,12 @@ export function SbiTrustLogo({ size = 20 }: { size?: number }) {
   const { brand } = useThemeColors();
 
   return (
-    <Svg fill="none" height={size} viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} width={size}>
+    <Svg
+      fill="none"
+      height={size}
+      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+      width={size}
+    >
       <G>
         <LogoCircle stroke={brand.secondary} />
         <Path
@@ -66,7 +76,12 @@ export function AxisTrustLogo({ size = 20 }: { size?: number }) {
   const { brand } = useThemeColors();
 
   return (
-    <Svg fill="none" height={size} viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} width={size}>
+    <Svg
+      fill="none"
+      height={size}
+      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+      width={size}
+    >
       <LogoCircle stroke={brand.secondary} />
       <G transform="translate(5.5, 5.48) scale(1.05)">
         <Path

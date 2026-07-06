@@ -1,0 +1,571 @@
+import type {
+  AllocationItem,
+  FundDetailsResponse,
+  InvestmentLimits,
+  InvestmentOrderDetailsResponse,
+  InvestmentOrderListItem,
+  InvestmentOrderListResponse,
+  PortfolioSummaryResponse,
+  ResumeSipResponse,
+  UpsertInvestmentOrderResponse,
+  WealthHolding,
+  WealthHoldingsResponse,
+  WealthTransactionItem,
+  WealthTransactionListResponse,
+} from '@/api/types/wealth';
+
+/** Permissive wire shape for investment-order JSON before normalization. */
+export interface RawInvestmentOrder {
+  investmentOrderId?: string | number;
+  sipId?: string | number;
+  id?: string | number;
+  fundId?: string;
+  isin?: string;
+  fundName?: string;
+  schemeName?: string;
+  amount?: number | string;
+  sipAmount?: number | string;
+  frequency?: string;
+  status?: string;
+  startDate?: string;
+  nextInstallmentDate?: string;
+  bankId?: string;
+  holdings?: Partial<InvestmentOrderDetailsResponse['holdings']>;
+}
+
+function asRecord(raw: unknown): Record<string, unknown> {
+  return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+}
+
+function pickIdFromKeys(raw: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const v = raw[key];
+    if (typeof v === 'string' && v.length > 0) return v;
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return '';
+}
+
+/** First non-empty string among ordered keys (alias chain). */
+export function pickString(
+  raw: Record<string, unknown>,
+  keys: string[],
+  fallback = '',
+): string {
+  for (const key of keys) {
+    const v = raw[key];
+    if (typeof v === 'string' && v.length > 0) return v;
+  }
+  return fallback;
+}
+
+export function pickNullableString(
+  raw: Record<string, unknown>,
+  key: string,
+): string | null {
+  const v = raw[key];
+  return typeof v === 'string' ? v : null;
+}
+
+export function pickNumber(
+  raw: Record<string, unknown>,
+  keys: string[],
+  fallback = 0,
+): number {
+  for (const key of keys) {
+    const v = raw[key];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    if (typeof v === 'string' && v.trim() !== '') {
+      const n = Number(v);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return fallback;
+}
+
+function normalizeStartDateValue(raw: unknown): string | null {
+  if (raw == null) return null;
+
+  if (typeof raw === 'string') {
+    const value = raw.trim();
+    if (!value) return null;
+    const dateOnly = value.match(/^(\d{4}-\d{2}-\d{2})(?:$|[T\s])/);
+    return dateOnly ? dateOnly[1] : value;
+  }
+
+  if (raw instanceof Date && Number.isFinite(raw.getTime())) {
+    return raw.toISOString().slice(0, 10);
+  }
+
+  return String(raw);
+}
+
+/** Order id: API may use investmentOrderId, sipId, or id. */
+export function pickInvestmentOrderId(raw: Record<string, unknown>): string {
+  return pickIdFromKeys(raw, ['investmentOrderId', 'sipId', 'id']);
+}
+
+/** List row id: API may use id, investmentOrderId, or sipId. */
+export function pickListItemId(raw: Record<string, unknown>): string {
+  return pickIdFromKeys(raw, ['id', 'investmentOrderId', 'sipId']);
+}
+
+/** Upsert response order id: investmentOrderId or legacy id (not used for fundId). */
+export function pickUpsertInvestmentOrderId(
+  raw: Record<string, unknown>,
+): string {
+  return pickIdFromKeys(raw, ['investmentOrderId', 'id']);
+}
+
+export function normalizeInvestmentOrderDetailsResponse(
+  raw: unknown,
+): InvestmentOrderDetailsResponse {
+  const r = asRecord(raw);
+  const holdingsRaw = r.holdings;
+  const holdings =
+    holdingsRaw && typeof holdingsRaw === 'object'
+      ? (holdingsRaw as InvestmentOrderDetailsResponse['holdings'])
+      : {
+          totalMarketValue: 0,
+          totalInvestedValue: 0,
+          gainLossAmount: 0,
+          gainLossPercentage: 0,
+        };
+
+  const nextRaw = r.nextInstallmentDate;
+
+  return {
+    investmentOrderId: pickInvestmentOrderId(r),
+    fundId: pickNullableString(r, 'fundId'),
+    isin: pickNullableString(r, 'isin'),
+    fundName: pickString(r, ['fundName', 'schemeName'], ''),
+    startDate: normalizeStartDateValue(r.startDate),
+    amount: pickNumber(r, ['amount'], 0),
+    frequency: pickString(r, ['frequency'], ''),
+    nextInstallmentDate:
+      typeof nextRaw === 'string'
+        ? nextRaw
+        : nextRaw != null
+          ? String(nextRaw)
+          : null,
+    status: pickString(r, ['status'], ''),
+    holdings: {
+      totalMarketValue: Number(holdings.totalMarketValue ?? 0),
+      totalInvestedValue: Number(holdings.totalInvestedValue ?? 0),
+      gainLossAmount: Number(holdings.gainLossAmount ?? 0),
+      gainLossPercentage: Number(holdings.gainLossPercentage ?? 0),
+    },
+    bankId: pickNullableString(r, 'bankId'),
+  };
+}
+
+export function normalizeInvestmentOrderListItem(
+  raw: Record<string, unknown>,
+): InvestmentOrderListItem {
+  return {
+    id: pickListItemId(raw),
+    fundId: pickNullableString(raw, 'fundId'),
+    isin: pickNullableString(raw, 'isin'),
+    status: pickString(raw, ['status'], ''),
+    investedValue: pickNumber(raw, ['investedValue', 'invested_value'], 0),
+    currentMarketValue: pickNumber(
+      raw,
+      ['currentMarketValue', 'current_market_value'],
+      0,
+    ),
+    gainsOrLoss: pickNumber(raw, ['gainsOrLoss', 'gains_or_loss'], 0),
+    percentageGainsOrLoss: pickNumber(
+      raw,
+      ['percentageGainsOrLoss', 'percentage_gains_or_loss'],
+      0,
+    ),
+    fundName: pickString(raw, ['fundName', 'fund_name', 'schemeName'], ''),
+    sipAmount: pickNumber(raw, ['sipAmount', 'sip_amount', 'amount'], 0),
+    frequency: pickString(raw, ['frequency'], ''),
+    createdAt:
+      pickNullableString(raw, 'createdAt') ??
+      pickNullableString(raw, 'created_at'),
+  };
+}
+
+export function normalizeInvestmentOrderListResponse(
+  raw: unknown,
+): InvestmentOrderListResponse {
+  if (Array.isArray(raw)) {
+    return {
+      data: raw.map((item) => normalizeInvestmentOrderListItem(asRecord(item))),
+      total: raw.length,
+    };
+  }
+
+  const parsed = asRecord(raw);
+  const data = Array.isArray(parsed.data) ? parsed.data : [];
+
+  return {
+    data: data.map((item) => normalizeInvestmentOrderListItem(asRecord(item))),
+    total: Number(parsed.total ?? data.length),
+  };
+}
+
+export function normalizePortfolioSummaryResponse(
+  raw: unknown,
+): PortfolioSummaryResponse {
+  const r = asRecord(raw);
+
+  return {
+    totalInvestedAmount: pickNumber(
+      r,
+      ['totalInvestedAmount', 'total_invested_amount'],
+      0,
+    ),
+    currentMarketValue: pickNumber(
+      r,
+      ['currentMarketValue', 'current_market_value'],
+      0,
+    ),
+    returnsAndLoss: pickNumber(
+      r,
+      [
+        'returnsAndLoss',
+        'returns_and_loss',
+        'unrealizedGain',
+        'unrealized_gain',
+      ],
+      0,
+    ),
+    returnsAndLossPercentage: pickNumber(
+      r,
+      [
+        'returnsAndLossPercentage',
+        'returns_and_loss_percentage',
+        'absoluteReturn',
+        'absolute_return',
+      ],
+      0,
+    ),
+    cagr: pickNumber(r, ['cagr'], 0),
+    xirr: pickNumber(r, ['xirr'], 0),
+    pendingInvestmentAmount: pickNumber(
+      r,
+      ['pendingInvestmentAmount', 'pending_investment_amount'],
+      0,
+    ),
+  };
+}
+
+export function normalizeUpsertInvestmentOrderResponse(
+  raw: Record<string, unknown>,
+): UpsertInvestmentOrderResponse {
+  return {
+    investmentOrderId: pickUpsertInvestmentOrderId(raw),
+    fundId: typeof raw.fundId === 'string' ? raw.fundId : null,
+    amount: pickNumber(raw, ['amount'], 0),
+    frequency: pickString(raw, ['frequency'], ''),
+    startDate: normalizeStartDateValue(raw.startDate),
+    bankId: pickNullableString(raw, 'bankId'),
+    resumedFromInvestmentOrderId:
+      typeof raw.resumedFromInvestmentOrderId === 'string'
+        ? raw.resumedFromInvestmentOrderId
+        : null,
+  };
+}
+
+export function normalizeResumeSipResponse(
+  raw: Record<string, unknown>,
+): ResumeSipResponse {
+  return {
+    investmentOrderId: pickUpsertInvestmentOrderId(raw),
+    amount: typeof raw.amount === 'number' ? raw.amount : undefined,
+    frequency: typeof raw.frequency === 'string' ? raw.frequency : undefined,
+    startDate: normalizeStartDateValue(raw.startDate),
+    bankId: pickNullableString(raw, 'bankId'),
+    resumedFromInvestmentOrderId:
+      typeof raw.resumedFromInvestmentOrderId === 'string'
+        ? raw.resumedFromInvestmentOrderId
+        : null,
+  };
+}
+
+function pickFirstDefinedString(...values: unknown[]): string | undefined {
+  for (const v of values) {
+    if (typeof v === 'string' && v.length > 0) return v;
+  }
+  return undefined;
+}
+
+function numField(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/** Normalizes `investmentLimits` from `GET /wealth/funds` list items. */
+export function normalizeInvestmentLimits(raw: unknown): InvestmentLimits {
+  const r = asRecord(raw);
+  const out: InvestmentLimits = {};
+
+  const lumpsumRaw = r.lumpsum;
+  if (lumpsumRaw && typeof lumpsumRaw === 'object') {
+    const L = asRecord(lumpsumRaw);
+    const minAmount = numField(L.minAmount);
+    const maxAmount = numField(L.maxAmount);
+    if (minAmount || maxAmount) {
+      out.lumpsum = { minAmount, maxAmount };
+      const addRaw = L.additionalInvestment;
+      if (addRaw && typeof addRaw === 'object') {
+        const A = asRecord(addRaw);
+        const aMin = numField(A.minAmount);
+        const aMax = numField(A.maxAmount);
+        if (aMin || aMax) {
+          out.lumpsum.additionalInvestment = {
+            minAmount: aMin,
+            maxAmount: aMax,
+          };
+        }
+      }
+    }
+  }
+
+  const sipRaw = r.sip;
+  if (sipRaw && typeof sipRaw === 'object') {
+    const S = asRecord(sipRaw);
+    const sip: NonNullable<InvestmentLimits['sip']> = {};
+    for (const key of ['daily', 'monthly'] as const) {
+      const fr = S[key];
+      if (fr && typeof fr === 'object') {
+        const F = asRecord(fr);
+        const allowedDates = Array.isArray(F.allowedDates)
+          ? (F.allowedDates as unknown[])
+              .map((d) => numField(d, NaN))
+              .filter((n) => Number.isFinite(n))
+          : undefined;
+        const amountOptions = Array.isArray(F.amountOptions)
+          ? (F.amountOptions as unknown[])
+              .map((d) => numField(d, NaN))
+              .filter((n) => Number.isFinite(n))
+          : undefined;
+        sip[key] = {
+          minAmount: numField(F.minAmount),
+          maxAmount: numField(F.maxAmount),
+        };
+        if (allowedDates) {
+          sip[key].allowedDates = allowedDates;
+        }
+        if (amountOptions) {
+          sip[key].amountOptions = amountOptions;
+        }
+      }
+    }
+    if (Object.keys(sip).length > 0) {
+      out.sip = sip;
+    }
+  }
+
+  const wRaw = r.withdrawal;
+  if (wRaw && typeof wRaw === 'object') {
+    const W = asRecord(wRaw);
+    out.withdrawal = {
+      minAmount: numField(W.minAmount),
+      maxAmount: numField(W.maxAmount),
+    };
+  }
+
+  return out;
+}
+
+function normalizeAllocation(raw: unknown): AllocationItem[] | null {
+  if (!Array.isArray(raw)) return null;
+
+  const items: AllocationItem[] = [];
+  for (const entry of raw) {
+    const r = asRecord(entry);
+    const type = pickString(r, ['type'], '').trim();
+    const percentage = pickNumber(r, ['percentage'], NaN);
+    if (!type || !Number.isFinite(percentage)) continue;
+    items.push({ type, percentage });
+  }
+
+  return items.length > 0 ? items : null;
+}
+
+export function normalizeFundDetailsResponse(
+  raw: Record<string, unknown>,
+): FundDetailsResponse {
+  const fundIdFromApi = pickString(raw, ['fundId'], '');
+  return {
+    id: pickFirstDefinedString(raw.id),
+    fundId: fundIdFromApi,
+    schemeName: pickString(raw, ['schemeName'], ''),
+    fundName: pickString(raw, ['fundName'], ''),
+    isin: pickString(raw, ['isin'], ''),
+    planType: pickString(raw, ['planType'], ''),
+    isActive: Boolean(raw.isActive),
+    investmentLimits: normalizeInvestmentLimits(raw.investmentLimits),
+    allocation: normalizeAllocation(raw.allocation),
+  };
+}
+
+function normalizeWealthHolding(raw: unknown): WealthHolding {
+  const r = asRecord(raw);
+  return {
+    isin: pickString(r, ['isin', 'schemeIsin', 'scheme_isin'], ''),
+    schemeName: pickString(
+      r,
+      ['schemeName', 'scheme_name', 'fundName', 'fund_name'],
+      '',
+    ),
+    investedAmount: pickNumber(r, ['investedAmount', 'invested_amount'], 0),
+    currentMarketValue: pickNumber(
+      r,
+      ['currentMarketValue', 'current_market_value', 'marketValue'],
+      0,
+    ),
+    asOn: pickString(r, ['asOn', 'as_on', 'date'], ''),
+  };
+}
+
+export function normalizeWealthHoldingsResponse(
+  raw: unknown,
+): WealthHoldingsResponse {
+  if (Array.isArray(raw)) {
+    const holdings = raw.map(normalizeWealthHolding);
+    return {
+      holdings,
+      totalInvestedAmount: holdings.reduce(
+        (sum, h) => sum + h.investedAmount,
+        0,
+      ),
+      totalCurrentMarketValue: holdings.reduce(
+        (sum, h) => sum + h.currentMarketValue,
+        0,
+      ),
+    };
+  }
+
+  const r = asRecord(raw);
+  const holdingsRaw = Array.isArray(r.holdings) ? r.holdings : [];
+  const holdings = holdingsRaw.map(normalizeWealthHolding);
+
+  return {
+    holdings,
+    totalInvestedAmount: pickNumber(
+      r,
+      ['totalInvestedAmount', 'total_invested_amount'],
+      holdings.reduce((sum, h) => sum + h.investedAmount, 0),
+    ),
+    totalCurrentMarketValue: pickNumber(
+      r,
+      ['totalCurrentMarketValue', 'total_current_market_value'],
+      holdings.reduce((sum, h) => sum + h.currentMarketValue, 0),
+    ),
+  };
+}
+
+function pickNullableStringFromKeys(
+  raw: Record<string, unknown>,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const v = raw[key];
+    if (typeof v === 'string' && v.length > 0) return v;
+  }
+  return null;
+}
+
+function pickNullableNumber(
+  raw: Record<string, unknown>,
+  keys: string[],
+): number | null {
+  for (const key of keys) {
+    const v = raw[key];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    if (typeof v === 'string' && v.trim() !== '') {
+      const n = Number(v);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return null;
+}
+
+export function normalizeWealthTransactionItem(
+  raw: unknown,
+): WealthTransactionItem {
+  const r = asRecord(raw);
+  return {
+    id: pickIdFromKeys(r, [
+      'id',
+      '_id',
+      'transactionId',
+      'transaction_id',
+      'providerTransactionId',
+      'provider_transaction_id',
+    ]),
+    amount: pickNumber(r, ['amount', 'transactionAmount'], 0),
+    type: pickString(r, ['type', 'transactionType', 'transaction_type'], ''),
+    date: pickString(
+      r,
+      [
+        'date',
+        'transactionDate',
+        'transaction_date',
+        'createdAt',
+        'created_at',
+      ],
+      '',
+    ),
+    status: pickString(r, ['status'], ''),
+    description: pickNullableStringFromKeys(r, ['description']),
+    fundName: pickNullableStringFromKeys(r, [
+      'fundName',
+      'fund_name',
+      'scheme_name',
+      'schemeName',
+    ]),
+    schemeName: pickNullableStringFromKeys(r, [
+      'schemeName',
+      'scheme_name',
+      'fundName',
+      'fund_name',
+    ]),
+    isin: pickNullableStringFromKeys(r, ['isin', 'schemeIsin', 'scheme_isin']),
+    folioNumber: pickNullableStringFromKeys(r, ['folioNumber', 'folio_number']),
+    nav: pickNullableNumber(r, ['nav', 'navPerUnit', 'nav_per_unit']),
+    units: pickNullableNumber(r, ['units', 'unitCount', 'unit_count']),
+    investmentOrderId: pickNullableStringFromKeys(r, [
+      'investmentOrderId',
+      'investment_order_id',
+      'sipId',
+      'sip_id',
+      'orderId',
+      'order_id',
+    ]),
+  };
+}
+
+export function normalizeWealthTransactionListResponse(
+  raw: unknown,
+): WealthTransactionListResponse {
+  if (Array.isArray(raw)) {
+    return {
+      data: raw.map(normalizeWealthTransactionItem),
+      total: raw.length,
+    };
+  }
+
+  const r = asRecord(raw);
+  const data = Array.isArray(r.data) ? r.data : [];
+  const normalized = data.map(normalizeWealthTransactionItem);
+
+  return {
+    data: normalized,
+    total: pickNumber(
+      r,
+      ['total', 'totalCount', 'total_count'],
+      normalized.length,
+    ),
+    page:
+      pickNullableNumber(r, ['page', 'currentPage', 'current_page']) ??
+      undefined,
+    pageSize:
+      pickNullableNumber(r, ['pageSize', 'page_size', 'limit']) ?? undefined,
+  };
+}

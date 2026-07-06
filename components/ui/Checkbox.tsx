@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { useThemeColors } from '@/lib/theme-tokens';
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Pressable, type PressableProps } from 'react-native';
@@ -24,7 +24,8 @@ export function Checkbox({
   ...pressableProps
 }: CheckboxProps) {
   const colors = useThemeColors();
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
+  const [uncontrolledChecked, setUncontrolledChecked] =
+    useState(defaultChecked);
   const isControlled = checkedProp !== undefined;
   const checked = isControlled ? checkedProp : uncontrolledChecked;
 

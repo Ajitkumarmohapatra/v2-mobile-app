@@ -1,6 +1,6 @@
 import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export interface SplashScreenProps {

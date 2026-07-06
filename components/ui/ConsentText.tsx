@@ -1,7 +1,7 @@
 import { Checkbox } from '@/components/ui/Checkbox';
 import { InlineTextLink } from '@/components/ui/TextLink';
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 const bodyClassName = textStyleClassName(mobileTextStyles.secondary, {
@@ -37,15 +37,21 @@ export function ConsentText({
       </View>
       <Text className={cn(bodyClassName, 'flex-1')} style={{ flex: 1 }}>
         I agree to the{' '}
-        <InlineTextLink className="font-mulish-bold underline" onPress={onTermsPress}>
+        <InlineTextLink
+          className="font-mulish-bold underline"
+          onPress={onTermsPress}
+        >
           Terms &amp; Conditions
         </InlineTextLink>{' '}
         and{' '}
-        <InlineTextLink className="font-mulish-bold underline" onPress={onPrivacyPress}>
+        <InlineTextLink
+          className="font-mulish-bold underline"
+          onPress={onPrivacyPress}
+        >
           Privacy Policy
         </InlineTextLink>
-        , and consent to receive relevant marketing and informational communications via
-        WhatsApp, RCS, SMS, &amp; email.
+        , and consent to receive relevant marketing and informational
+        communications via WhatsApp, RCS, SMS, &amp; email.
       </Text>
     </View>
   );

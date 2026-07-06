@@ -1,11 +1,14 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
 /** NativeWind classes for BM Design `Mobile/Hyperlinks`. */
-export const textLinkClassName = textStyleClassName(mobileTextStyles.hyperlink, {
-  colorClass: 'text-text-link',
-});
+export const textLinkClassName = textStyleClassName(
+  mobileTextStyles.hyperlink,
+  {
+    colorClass: 'text-text-link',
+  },
+);
 
 export interface TextLinkProps extends Omit<PressableProps, 'children'> {
   children: string;

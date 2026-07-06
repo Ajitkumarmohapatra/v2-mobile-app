@@ -2,30 +2,27 @@ import { AppButton } from '@/components/ui/AppButton';
 import { BankAccountCard } from '@/components/ui/BankAccountCard';
 import { BankCard } from '@/components/ui/BankCard';
 import { BasketCard } from '@/components/ui/BasketCard';
+import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
+import { BmNavHeader } from '@/components/ui/BmNavHeader';
 import { BottomNavBar, type BottomNavItem } from '@/components/ui/BottomNavBar';
 import { Calendar } from '@/components/ui/Calendar';
 import { CalendarDrawer } from '@/components/ui/CalendarDrawer';
-import { Chip } from '@/components/ui/Chip';
-import { EnterAmountCard } from '@/components/ui/EnterAmountCard';
-import { DobInput } from '@/components/ui/DobInput';
-import { DrawerSheet, HelpDrawer } from '@/components/ui/DrawerSheet';
-import { HeroCard, StatCard, SummaryCard } from '@/components/ui/DashboardCards';
-import { GoalsPicker } from '@/components/ui/GoalsPicker';
-import { OrderCard } from '@/components/ui/OrderCard';
-import { ProfileListRow } from '@/components/ui/ProfileListRow';
-import { RiskBadge, RiskMeter } from '@/components/ui/RiskMeter';
-import { SplashScreen } from '@/components/ui/SplashScreen';
-import { StreakCard } from '@/components/ui/StreakCard';
-import { TopSelection } from '@/components/ui/TopSelection';
-import { WelcomeVideo } from '@/components/ui/WelcomeVideo';
-import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
-import { BmNavHeader } from '@/components/ui/BmNavHeader';
 import { CarouselPagination } from '@/components/ui/CarouselPagination';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { Chip } from '@/components/ui/Chip';
 import { ConsentText } from '@/components/ui/ConsentText';
+import {
+  HeroCard,
+  StatCard,
+  SummaryCard,
+} from '@/components/ui/DashboardCards';
+import { DobInput } from '@/components/ui/DobInput';
+import { DrawerSheet, HelpDrawer } from '@/components/ui/DrawerSheet';
+import { EnterAmountCard } from '@/components/ui/EnterAmountCard';
 import { FaqList } from '@/components/ui/FaqList';
 import { FaqRow } from '@/components/ui/FaqRow';
 import { FlowCalculatorCard } from '@/components/ui/FlowCalculatorCard';
+import { GoalsPicker } from '@/components/ui/GoalsPicker';
 import { IconButton } from '@/components/ui/IconButton';
 import { InputField, InputFieldIcon } from '@/components/ui/InputField';
 import { IntentCard } from '@/components/ui/IntentCard';
@@ -33,22 +30,29 @@ import { InviteCard } from '@/components/ui/InviteCard';
 import { McqButton } from '@/components/ui/McqButton';
 import { MobileNumberInput } from '@/components/ui/MobileNumberInput';
 import { NumberKeypad } from '@/components/ui/NumberKeypad';
+import { OrderCard } from '@/components/ui/OrderCard';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PopupNotification } from '@/components/ui/PopupNotification';
+import { ProfileListRow } from '@/components/ui/ProfileListRow';
+import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
 import { RadioButton } from '@/components/ui/RadioButton';
 import { ResendOtp } from '@/components/ui/ResendOtp';
+import { RiskBadge, RiskMeter } from '@/components/ui/RiskMeter';
 import { SipFrequencyCard } from '@/components/ui/SipFrequencyCard';
 import { Slider } from '@/components/ui/Slider';
-import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
+import { SocialProofRow } from '@/components/ui/SocialProofRow';
+import { SplashScreen } from '@/components/ui/SplashScreen';
 import { Stepper } from '@/components/ui/Stepper';
+import { StreakCard } from '@/components/ui/StreakCard';
 import { Tag } from '@/components/ui/Tag';
 import { TagPopular } from '@/components/ui/TagPopular';
 import { TextLink } from '@/components/ui/TextLink';
 import { Toast } from '@/components/ui/Toast';
-import { SocialProofRow } from '@/components/ui/SocialProofRow';
+import { TopSelection } from '@/components/ui/TopSelection';
 import { TrustFooter } from '@/components/ui/TrustFooter';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { WelcomeVideo } from '@/components/ui/WelcomeVideo';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -118,9 +122,13 @@ export default function Index() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    new Date(),
+  );
   const [dob, setDob] = useState({ day: '18', month: '01', year: '2004' });
-  const [frequency, setFrequency] = useState<'daily' | 'monthly' | 'onetime'>('monthly');
+  const [frequency, setFrequency] = useState<'daily' | 'monthly' | 'onetime'>(
+    'monthly',
+  );
   const [selectedGoal, setSelectedGoal] = useState('freedom');
   const [navItem, setNavItem] = useState<BottomNavItem>('grow');
   const [selectedBank, setSelectedBank] = useState('sbi');
@@ -197,7 +205,12 @@ export default function Index() {
 
         <PreviewSection title="PageHeader & Nav">
           <PageHeader title="Your goal" onHelpPress={() => {}} />
-          <PageHeader showBack title="Your goal" onBackPress={() => {}} onHelpPress={() => {}} />
+          <PageHeader
+            showBack
+            title="Your goal"
+            onBackPress={() => {}}
+            onHelpPress={() => {}}
+          />
           <BmNavHeader onHelpPress={() => {}} />
           <BmNavHeader showBack onBackPress={() => {}} onHelpPress={() => {}} />
         </PreviewSection>
@@ -211,7 +224,10 @@ export default function Index() {
           </View>
         </PreviewSection>
 
-        <PreviewSection title="InputField" description="PAN, name, email — 48px field">
+        <PreviewSection
+          title="InputField"
+          description="PAN, name, email — 48px field"
+        >
           <InputField
             hint="As it appears on your PAN card. Mention your middle-name if applies."
             label="Full name"
@@ -290,9 +306,7 @@ export default function Index() {
             ₹{keypadValue || '0'}
           </Text>
           <NumberKeypad
-            footer={
-              <AppButton onPress={() => {}}>Continue</AppButton>
-            }
+            footer={<AppButton onPress={() => {}}>Continue</AppButton>}
             onBackspace={() => setKeypadValue((v) => v.slice(0, -1))}
             onKeyPress={(key) => {
               if (key === '.' && keypadValue.includes('.')) return;
@@ -329,7 +343,10 @@ export default function Index() {
           </View>
         </PreviewSection>
 
-        <PreviewSection title="Slider" description="Drag to adjust — save & borrow variants">
+        <PreviewSection
+          title="Slider"
+          description="Drag to adjust — save & borrow variants"
+        >
           <Slider
             max={500}
             min={21}
@@ -352,7 +369,10 @@ export default function Index() {
           />
         </PreviewSection>
 
-        <PreviewSection title="IntentCard" description="Tap to select Grow or Borrow">
+        <PreviewSection
+          title="IntentCard"
+          description="Tap to select Grow or Borrow"
+        >
           <Toast
             highlight="can do both"
             title="You "
@@ -399,7 +419,10 @@ export default function Index() {
           ) : null}
         </PreviewSection>
 
-        <PreviewSection title="FlowCalculatorCard" description="Collapsible — save & borrow variants">
+        <PreviewSection
+          title="FlowCalculatorCard"
+          description="Collapsible — save & borrow variants"
+        >
           <FlowCalculatorCard
             description={`Invest ₹${dailyAmount} daily, you'd put in ${saveInvested}, the rest is potential growth.`}
             disclaimer="*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed."
@@ -429,7 +452,10 @@ export default function Index() {
           />
         </PreviewSection>
 
-        <PreviewSection title="FaqRow & FaqList" description="Tap a row to expand the answer">
+        <PreviewSection
+          title="FaqRow & FaqList"
+          description="Tap a row to expand the answer"
+        >
           <FaqRow
             answer="Yes. Your money is invested through SEBI-regulated mutual fund platforms with bank-grade security."
             question="Is my money safe?"
@@ -527,7 +553,9 @@ export default function Index() {
             onChangeValue={(digits) => {
               setOtp(digits);
               if (digits.length === 6 && digits !== '482910') {
-                setOtpError('Incorrect code: Double-check the SMS and re-enter.');
+                setOtpError(
+                  'Incorrect code: Double-check the SMS and re-enter.',
+                );
               } else {
                 setOtpError(undefined);
               }
@@ -536,7 +564,10 @@ export default function Index() {
           />
         </PreviewSection>
 
-        <PreviewSection title="ResendOtp" description="Countdown then active link">
+        <PreviewSection
+          title="ResendOtp"
+          description="Countdown then active link"
+        >
           <ResendOtp
             secondsRemaining={resendSeconds}
             onResend={() => setResendSeconds(28)}
@@ -551,13 +582,22 @@ export default function Index() {
 
         <PreviewSection title="Tag & TagPopular">
           <View className="flex-row flex-wrap items-end gap-space-8">
-            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="compliance">
+            <Tag
+              icon={<Text className="text-brand-icons">✦</Text>}
+              variant="compliance"
+            >
               SEBI compliant
             </Tag>
-            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="flow-save">
+            <Tag
+              icon={<Text className="text-brand-icons">✦</Text>}
+              variant="flow-save"
+            >
               Zero Lock-IN
             </Tag>
-            <Tag icon={<Text className="text-brand-icons">✦</Text>} variant="flow-borrow">
+            <Tag
+              icon={<Text className="text-brand-icons">✦</Text>}
+              variant="flow-borrow"
+            >
               9.99% p.a*
             </Tag>
             <TagPopular />
@@ -565,7 +605,10 @@ export default function Index() {
           </View>
         </PreviewSection>
 
-        <PreviewSection title="PromoBannerCarousel" description="Swipe horizontally">
+        <PreviewSection
+          title="PromoBannerCarousel"
+          description="Swipe horizontally"
+        >
           <PromoBannerCarousel contentWidth={contentWidth} />
         </PreviewSection>
 
@@ -582,8 +625,16 @@ export default function Index() {
             title="Too many attempts"
             variant="warning"
           />
-          <Toast description="OTP sent successfully." title="Success" variant="success" />
-          <Toast description="Something went wrong." title="Error" variant="error" />
+          <Toast
+            description="OTP sent successfully."
+            title="Success"
+            variant="success"
+          />
+          <Toast
+            description="Something went wrong."
+            title="Error"
+            variant="error"
+          />
         </PreviewSection>
 
         <PreviewSection title="PopupNotification">
@@ -792,7 +843,10 @@ export default function Index() {
             ]}
             title="Portfolio summary"
           />
-          <StreakCard days={24} message="Keep it going — no missed SIPs this month." />
+          <StreakCard
+            days={24}
+            message="Keep it going — no missed SIPs this month."
+          />
           <OrderCard
             amount="₹100"
             status="Completed"
@@ -821,11 +875,13 @@ export default function Index() {
         items={[
           {
             question: 'Can I pause or stop anytime?',
-            answer: "Yes, there's Zero lock-in. Pause, stop, or withdraw whenever you want.",
+            answer:
+              "Yes, there's Zero lock-in. Pause, stop, or withdraw whenever you want.",
           },
           {
             question: 'What if I miss a day?',
-            answer: 'No penalty. Your SIP simply skips that day and resumes the next.',
+            answer:
+              'No penalty. Your SIP simply skips that day and resumes the next.',
           },
         ]}
         visible={helpOpen}

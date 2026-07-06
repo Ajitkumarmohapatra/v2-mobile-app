@@ -1,9 +1,9 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useId, useState } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -152,7 +152,6 @@ export function TagPopular({
           {pillGradient ? (
             <Svg
               height={pillSize.height}
-              pointerEvents="none"
               style={{
                 position: 'absolute',
                 left: 0,

@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -48,7 +52,11 @@ export function IconButton({
       {...pressableProps}
     >
       {icon ?? (
-        <Ionicons color={colors.text.primary} name={iconNames[variant]} size={16} />
+        <Ionicons
+          color={colors.text.primary}
+          name={iconNames[variant]}
+          size={16}
+        />
       )}
       <Text
         className={textStyleClassName(mobileTextStyles.button, {

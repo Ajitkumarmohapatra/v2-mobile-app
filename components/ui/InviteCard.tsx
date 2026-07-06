@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
@@ -32,7 +36,11 @@ export function InviteCard({
         >
           {code}
         </Text>
-        <Ionicons color={colors.semantic.success} name="checkmark-circle" size={16} />
+        <Ionicons
+          color={colors.semantic.success}
+          name="checkmark-circle"
+          size={16}
+        />
       </View>
 
       <View className="min-h-[58px] w-full flex-row items-center gap-space-8 rounded-small-card bg-bg-elevated px-space-8 py-1">

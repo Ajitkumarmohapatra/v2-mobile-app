@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
@@ -8,10 +8,11 @@ const MARK = require('@/assets/images/bm-logo-mark.png');
 export type BmHeaderLogoSize = 'wordmark' | 'mark';
 export type BmHeaderLogoLayout = 'default' | 'hero';
 
-const dimensions: Record<BmHeaderLogoSize, { width: number; height: number }> = {
-  wordmark: { width: 207, height: 40 },
-  mark: { width: 40, height: 40 },
-};
+const dimensions: Record<BmHeaderLogoSize, { width: number; height: number }> =
+  {
+    wordmark: { width: 207, height: 40 },
+    mark: { width: 40, height: 40 },
+  };
 
 const heroDimensions = {
   mark: { width: 74, height: 74 },
@@ -37,7 +38,8 @@ export function BmHeaderLogo({
   if (layout === 'hero') {
     const { width: containerWidth } = heroDimensions.container;
     const { width: markWidth, height: markHeight } = heroDimensions.mark;
-    const { width: wordmarkWidth, height: wordmarkHeight } = heroDimensions.wordmark;
+    const { width: wordmarkWidth, height: wordmarkHeight } =
+      heroDimensions.wordmark;
 
     return (
       <View

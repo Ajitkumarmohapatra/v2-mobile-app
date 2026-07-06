@@ -1,0 +1,930 @@
+import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { logAnalyticsEventOnce } from '@/analytics/once';
+import {
+  getFundsApi,
+  pickFundFromList,
+} from '@/api/services/wealth/fund.service';
+import {
+  cancelSipApi,
+  getAllSipsApi,
+  getMandateStatusApi,
+  getMandateUrlApi,
+  getPaymentStatusApi,
+  getPaymentUrlApi,
+  getSipDetailsApi,
+  pauseSipConfirmApi,
+  pauseSipInitApi,
+  resumeSipApi,
+  triggerSipConsentOtpApi,
+  upsertSipApi,
+  verifySipConsentOtpApi,
+} from '@/api/services/wealth/investment-order.service';
+import {
+  evaluateAdditionalDetailsApi,
+  evaluateKycApi,
+  getWealthKycStatusApi,
+  initWealthKycApi,
+  startWealthKycIdentityVerificationApi,
+  uploadSignatureApi,
+} from '@/api/services/wealth/kyc.service';
+import { createNomineesApi } from '@/api/services/wealth/nominee.service';
+import {
+  getHoldingsApi,
+  getPortfolioSummaryApi,
+} from '@/api/services/wealth/portfolio.service';
+import {
+  triggerWealthPreVerificationApi,
+  type TriggerWealthPreVerificationPayload,
+} from '@/api/services/wealth/pre-verification.service';
+import {
+  getRedemptionInfoApi,
+  triggerRedemptionApi,
+  verifyRedemptionConsentOtpApi,
+} from '@/api/services/wealth/redemption.service';
+import { getTransactionsApi } from '@/api/services/wealth/transaction.service';
+import type {
+  CancelInvestmentOrderPayload,
+  InvestmentOrderDetailsResponse,
+  InvestmentOrderListItem,
+  MandateStatusResponse,
+  NomineeItem,
+  PauseSipConfirmPayload,
+  PaymentStatusResponse,
+  TriggerRedemptionPayload,
+  TriggerSipConsentOtpPayload,
+  UploadSignatureBase64Payload,
+  UpsertInvestmentOrderPayload,
+  VerifyRedemptionConsentOtpPayload,
+  VerifySipConsentOtpPayload,
+  WealthKycStatusResponse,
+  WealthPreVerificationResponse,
+} from '@/api/types/wealth';
+import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
+import { useUserStore } from '@/store/user';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+const PAYMENT_URL_FETCH_DELAY_MS = 2_000;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function normalizeStatus(status: string | null | undefined): string {
+  return (status ?? '').trim().toLowerCase();
+}
+
+function logInvestmentOrderStatus(
+  orderId: string | null | undefined,
+  status: string | null | undefined,
+): void {
+  if (!orderId) return;
+  const normalized = normalizeStatus(status);
+  const event =
+    normalized === 'order_placed'
+      ? 'WEALTH_INVESTMENT_ORDER_PLACED'
+      : normalized === 'order_active' || normalized === 'active'
+        ? 'WEALTH_INVESTMENT_ORDER_ACTIVE'
+        : normalized === 'order_failed' || normalized === 'failed'
+          ? 'WEALTH_INVESTMENT_ORDER_FAILED'
+          : normalized === 'order_paused' || normalized === 'paused'
+            ? 'WEALTH_INVESTMENT_ORDER_PAUSED'
+            : null;
+  if (!event) return;
+  logAnalyticsEventOnce(event, `investment-order:${orderId}`, normalized, {
+    investmentOrderId: orderId,
+    status: normalized,
+  });
+}
+
+function logInvestmentOrderListStatuses(orders: InvestmentOrderListItem[]) {
+  orders.forEach((order) => logInvestmentOrderStatus(order.id, order.status));
+}
+
+function logInvestmentOrderDetailsStatus(
+  order: InvestmentOrderDetailsResponse,
+) {
+  logInvestmentOrderStatus(order.investmentOrderId, order.status);
+}
+
+function logMandateStatus(
+  investmentOrderId: string,
+  data: MandateStatusResponse,
+): void {
+  const status = normalizeStatus(data.status);
+  if (!status) return;
+  logAnalyticsEventOnce(
+    'WEALTH_MANDATE_STATUS_SYNCED',
+    `mandate:${investmentOrderId}`,
+    status,
+    { investmentOrderId, status },
+  );
+  if (status === 'approved' || status === 'success' || status === 'active') {
+    logAnalyticsEventOnce(
+      'WEALTH_MANDATE_APPROVED',
+      `mandate:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+  if (status === 'rejected' || status === 'failed' || status === 'failure') {
+    logAnalyticsEventOnce(
+      'WEALTH_MANDATE_REJECTED',
+      `mandate:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+  if (status === 'cancelled' || status === 'canceled') {
+    logAnalyticsEventOnce(
+      'WEALTH_MANDATE_CANCELLED',
+      `mandate:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+}
+
+function logPaymentStatus(
+  investmentOrderId: string,
+  data: PaymentStatusResponse,
+): void {
+  const status = normalizeStatus(data.status);
+  logAnalyticsEventOnce(
+    'WEALTH_PAYMENT_STATUS_CHECKED',
+    `payment:${investmentOrderId}`,
+    status || 'unknown',
+    { investmentOrderId, status: status || 'unknown' },
+  );
+  if (status === 'initiated' || status === 'pending') {
+    logAnalyticsEventOnce(
+      'WEALTH_PAYMENT_INITIATED',
+      `payment:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+  if (status === 'success' || status === 'successful') {
+    logAnalyticsEventOnce(
+      'WEALTH_PAYMENT_SUCCESS',
+      `payment:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+  if (status === 'failed' || status === 'failure') {
+    logAnalyticsEventOnce(
+      'WEALTH_PAYMENT_FAILED',
+      `payment:${investmentOrderId}`,
+      status,
+      { investmentOrderId, status },
+    );
+  }
+}
+
+function logKycStatus(data: WealthKycStatusResponse): void {
+  const status = normalizeStatus(data.status);
+  if (!status) return;
+  const event =
+    status === 'submitted'
+      ? 'WEALTH_KYC_SUBMITTED'
+      : status === 'successful'
+        ? 'WEALTH_KYC_SUCCESSFUL'
+        : status === 'rejected'
+          ? 'WEALTH_KYC_REJECTED'
+          : status === 'expired'
+            ? 'WEALTH_KYC_EXPIRED'
+            : null;
+  if (!event) return;
+  logAnalyticsEventOnce(event, 'wealth-kyc', status, { status });
+}
+
+function getPreVerificationAnalyticsParams(
+  data: WealthPreVerificationResponse,
+) {
+  return {
+    success: data.success,
+    pan_verified: data.panVerified,
+    pan_status: data.pan.status,
+    pan_code: data.pan.code,
+    has_pan_reason: Boolean(data.pan.reason),
+    name_status: data.name.status,
+    name_code: data.name.code,
+    has_name_reason: Boolean(data.name.reason),
+    dob_status: data.dob.status,
+    dob_code: data.dob.code,
+    has_dob_reason: Boolean(data.dob.reason),
+    bank_status: data.bank?.status ?? null,
+    bank_code: data.bank?.code ?? null,
+    has_bank_reason: Boolean(data.bank?.reason),
+    has_error: Boolean(data.error),
+  };
+}
+
+export const WEALTH_QUERY_KEYS = {
+  root: ['wealth'] as const,
+  funds: ['wealth', 'funds'] as const,
+  orders: ['wealth', 'orders'] as const,
+  order: (investmentOrderId: string) =>
+    ['wealth', 'orders', investmentOrderId] as const,
+  portfolioSummary: ['wealth', 'portfolio-summary'] as const,
+  holdings: ['wealth', 'holdings'] as const,
+  kycEvaluation: ['wealth', 'kyc-evaluation'] as const,
+  additionalDetailsEvaluation: [
+    'wealth',
+    'additional-details-evaluation',
+  ] as const,
+  mandateStatus: (investmentOrderId: string) =>
+    ['wealth', 'mandate-status', investmentOrderId] as const,
+  paymentUrl: (investmentOrderId: string) =>
+    ['wealth', 'payment-url', investmentOrderId] as const,
+  paymentStatus: (investmentOrderId: string) =>
+    ['wealth', 'payment-status', investmentOrderId] as const,
+  transactions: ['wealth', 'transactions'] as const,
+  redemptionInfo: ['wealth', 'redemption-info'] as const,
+  kycStatus: ['wealth', 'kyc-status'] as const,
+};
+
+/** Invalidate list/order/portfolio + order-scoped wealth queries after SIP/payment/mandate changes. */
+export function invalidateInvestmentOrderState(
+  queryClient: ReturnType<typeof useQueryClient>,
+  investmentOrderId?: string | null,
+) {
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.orders });
+  queryClient.invalidateQueries({
+    queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
+  });
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.holdings });
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.redemptionInfo });
+
+  if (investmentOrderId) {
+    queryClient.invalidateQueries({
+      queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
+    });
+  }
+}
+
+function invalidateRedemptionState(
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.redemptionInfo });
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.orders });
+  queryClient.invalidateQueries({
+    queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
+  });
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.holdings });
+  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.transactions });
+}
+
+export function useWealthOrdersQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.orders,
+    queryFn: async () => {
+      const data = await getAllSipsApi();
+      logInvestmentOrderListStatuses(data.data);
+      logAnalyticsEventOnce(
+        'WEALTH_JOURNEY_STATUS_RESOLVED',
+        'wealth-orders',
+        data.total,
+        { orders_count: data.data.length },
+      );
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useFundsQuery(options?: {
+  enabled?: boolean;
+  forceSync?: boolean;
+}) {
+  return useQuery({
+    queryKey: [
+      ...WEALTH_QUERY_KEYS.funds,
+      Boolean(options?.forceSync),
+    ] as const,
+    queryFn: async () => {
+      const data = await getFundsApi({ forceSync: options?.forceSync });
+      logAnalyticsEventOnce(
+        'WEALTH_FUND_DETAILS_FETCHED',
+        'wealth-funds',
+        Boolean(options?.forceSync),
+        { funds_count: data.length, force_sync: Boolean(options?.forceSync) },
+      );
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+/** Single fund row derived from `useFundsQuery`; optional `isin` only for explicit deep links. */
+export function useWealthFundQuery(
+  isinFromRoute?: string | null,
+  options?: { enabled?: boolean; forceSync?: boolean },
+) {
+  const listQuery = useFundsQuery(options);
+  const data = useMemo(
+    () =>
+      listQuery.data
+        ? pickFundFromList(listQuery.data, isinFromRoute ?? undefined)
+        : undefined,
+    [isinFromRoute, listQuery.data],
+  );
+  return { ...listQuery, data };
+}
+
+export function useInvestmentOrderQuery(
+  investmentOrderId: string,
+  options?: { enabled?: boolean; refetchInterval?: number | false },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+    queryFn: async () => {
+      const data = await getSipDetailsApi(investmentOrderId);
+      logInvestmentOrderDetailsStatus(data);
+      return data;
+    },
+    enabled: (options?.enabled ?? true) && !!investmentOrderId,
+    refetchInterval: options?.refetchInterval,
+  });
+}
+
+export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
+    queryFn: async () => {
+      const data = await getPortfolioSummaryApi();
+      logAnalyticsEventOnce(
+        'WEALTH_JOURNEY_STATUS_RESOLVED',
+        'portfolio',
+        'summary',
+        { has_market_value: data.currentMarketValue > 0 },
+      );
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useHoldingsQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.holdings,
+    queryFn: getHoldingsApi,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useWealthKycEvaluationQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+    queryFn: async () => {
+      const data = await evaluateKycApi();
+      logAnalyticsEventOnce(
+        'WEALTH_KYC_EVALUATION_COMPLETED',
+        'kyc-evaluation',
+        data.kycNeeded,
+        { kyc_needed: data.kycNeeded },
+      );
+      if (!data.kycNeeded) {
+        logAnalyticsEventOnce(
+          'WEALTH_READINESS_VERIFIED',
+          'kyc-evaluation',
+          'ready',
+          { kyc_needed: false },
+        );
+      }
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}
+
+export function useAdditionalDetailsEvaluationQuery(options?: {
+  enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+    queryFn: evaluateAdditionalDetailsApi,
+    enabled: options?.enabled ?? true,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+}
+
+export function useMandateStatusQuery(
+  investmentOrderId: string,
+  options?: { enabled?: boolean; refetchInterval?: number | false },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
+    queryFn: async () => {
+      const data = await getMandateStatusApi(investmentOrderId);
+      logMandateStatus(investmentOrderId, data);
+      return data;
+    },
+    enabled: (options?.enabled ?? true) && !!investmentOrderId,
+    refetchInterval: options?.refetchInterval,
+  });
+}
+
+export function usePaymentUrlQuery(
+  investmentOrderId: string,
+  options?: {
+    enabled?: boolean;
+    requestAttempt?: 'initial' | 'user_retry';
+  },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
+    queryFn: async () => {
+      const data = await getPaymentUrlAfterFetchDelay(investmentOrderId);
+      logAnalyticsEventOnce(
+        'WEALTH_PAYMENT_URL_GENERATED',
+        `payment-url:${investmentOrderId}`,
+        options?.requestAttempt ?? 'initial',
+        {
+          investmentOrderId,
+          attempt: options?.requestAttempt ?? 'initial',
+          has_checkout_url: Boolean(data.checkoutUrl),
+          has_upi_url: Boolean(data.upiUrl),
+        },
+      );
+      return data;
+    },
+    enabled: (options?.enabled ?? true) && !!investmentOrderId,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+export async function getPaymentUrlAfterFetchDelay(investmentOrderId: string) {
+  await wait(PAYMENT_URL_FETCH_DELAY_MS);
+  return getPaymentUrlApi(investmentOrderId);
+}
+
+export function usePaymentStatusQuery(
+  investmentOrderId: string,
+  options?: { enabled?: boolean; refetchInterval?: number | false },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
+    queryFn: async () => {
+      const data = await getPaymentStatusApi(investmentOrderId);
+      logPaymentStatus(investmentOrderId, data);
+      return data;
+    },
+    enabled: (options?.enabled ?? true) && !!investmentOrderId,
+    refetchInterval: options?.refetchInterval,
+  });
+}
+
+export function useTransactionsQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.transactions,
+    queryFn: async () => {
+      const data = await getTransactionsApi();
+      logAnalyticsEventOnce(
+        'WEALTH_TRANSACTIONS_FETCHED',
+        'wealth-transactions',
+        data.total,
+        { transactions_count: data.data.length },
+      );
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.redemptionInfo,
+    queryFn: async () => {
+      const data = await getRedemptionInfoApi();
+      const amounts = data.map((item) => item.maxRedemptionAmount);
+      logAnalyticsEventOnce(
+        'WEALTH_REDEMPTION_INFO_FETCHED',
+        'redemption-info',
+        data.length,
+        {
+          funds_count: data.length,
+          total_redeemable_amount: amounts.reduce(
+            (sum, amount) => sum + amount,
+            0,
+          ),
+          max_redeemable_amount: Math.max(0, ...amounts),
+          has_redeemable_funds: data.some(
+            (item) => item.maxRedemptionAmount > 0,
+          ),
+        },
+      );
+      return data;
+    },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useWealthKycStatusQuery(options?: {
+  enabled?: boolean;
+  refetchInterval?: number | false;
+}) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.kycStatus,
+    queryFn: async () => {
+      const data = await getWealthKycStatusApi();
+      logKycStatus(data);
+      return data;
+    },
+    enabled: options?.enabled ?? false,
+    refetchInterval: options?.refetchInterval ?? false,
+    staleTime: 0,
+  });
+}
+
+export function useUpsertInvestmentOrderMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpsertInvestmentOrderPayload) =>
+      upsertSipApi(payload),
+    onSuccess: (data, payload) => {
+      // Upper-funnel acquisition signal: emit at most once per user (see
+      // useAnalyticsOnceStore). Falls back to a normal emit if userId is
+      // somehow missing rather than silently dropping the event.
+      const userId = useUserStore.getState().user?.id ?? null;
+      const eventName = 'WEALTH_INVESTMENT_AMOUNT_SELECTED';
+      const shouldEmit = !userId || !hasFiredOnce(userId, eventName);
+      if (shouldEmit) {
+        logAnalyticsEvent(eventName, {
+          investmentOrderId: data.investmentOrderId,
+          amount: payload.amount ?? data.amount,
+          frequency: payload.frequency ?? data.frequency,
+          is_update: Boolean(payload.investmentOrderId),
+        });
+        if (userId) markFiredOnce(userId, eventName);
+      }
+      logAnalyticsEvent(
+        payload.investmentOrderId
+          ? 'WEALTH_INVESTMENT_ORDER_UPDATED'
+          : 'WEALTH_INVESTMENT_ORDER_CREATED',
+        {
+          investmentOrderId: data.investmentOrderId,
+          frequency: data.frequency,
+          has_bank: Boolean(data.bankId ?? payload.bankId),
+        },
+      );
+      if (payload.bankId || data.bankId) {
+        logAnalyticsEvent('WEALTH_INVESTMENT_BANK_LINKED', {
+          investmentOrderId: data.investmentOrderId,
+        });
+        logAnalyticsEvent('USER_BANK_ACCOUNT_SELECTED', {
+          investmentOrderId: data.investmentOrderId,
+        });
+      }
+      invalidateInvestmentOrderState(queryClient, data.investmentOrderId);
+    },
+  });
+}
+
+export function useMandateUrlMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (investmentOrderId: string) =>
+      getMandateUrlApi(investmentOrderId),
+    onSuccess: (data, investmentOrderId) => {
+      logAnalyticsEvent('WEALTH_MANDATE_URL_GENERATED', {
+        investmentOrderId,
+        has_url: Boolean(data.url),
+      });
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+    },
+  });
+}
+
+export function useTriggerSipConsentOtpMutation() {
+  return useMutation({
+    mutationFn: ({
+      investmentOrderId,
+      payload,
+    }: {
+      investmentOrderId: string;
+      payload: TriggerSipConsentOtpPayload;
+    }) => triggerSipConsentOtpApi(investmentOrderId, payload),
+    onSuccess: (_data, { investmentOrderId }) => {
+      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_TRIGGERED', {
+        investmentOrderId,
+      });
+      logAnalyticsEvent('OTP_REQUESTED', {
+        flow: 'wealth_sip_consent',
+      });
+    },
+    onError: (_error, { investmentOrderId }) => {
+      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_FAILED', {
+        investmentOrderId,
+        stage: 'trigger',
+      });
+      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
+        flow: 'wealth_sip_consent',
+        stage: 'trigger',
+      });
+    },
+  });
+}
+
+export function useVerifySipConsentOtpMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      investmentOrderId,
+      payload,
+    }: {
+      investmentOrderId: string;
+      payload: VerifySipConsentOtpPayload;
+    }) => verifySipConsentOtpApi(investmentOrderId, payload),
+    onSuccess: (_data, { investmentOrderId }) => {
+      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_VERIFIED', {
+        investmentOrderId,
+      });
+      logAnalyticsEvent('OTP_VERIFIED', {
+        flow: 'wealth_sip_consent',
+      });
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+    },
+    onError: (_error, { investmentOrderId }) => {
+      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_FAILED', {
+        investmentOrderId,
+        stage: 'verify',
+      });
+      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
+        flow: 'wealth_sip_consent',
+        stage: 'verify',
+      });
+    },
+  });
+}
+
+export function usePauseSipInitiateMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (investmentOrderId: string) =>
+      pauseSipInitApi(investmentOrderId),
+    onSuccess: (_data, investmentOrderId) => {
+      logAnalyticsEvent('WEALTH_SIP_PAUSE_OTP_TRIGGERED', {
+        investmentOrderId,
+      });
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+    },
+  });
+}
+
+export function usePauseSipConfirmMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      investmentOrderId,
+      payload,
+    }: {
+      investmentOrderId: string;
+      payload: PauseSipConfirmPayload;
+    }) => pauseSipConfirmApi(investmentOrderId, payload),
+    onSuccess: (_data, { investmentOrderId, payload }) => {
+      logAnalyticsEvent('WEALTH_SIP_PAUSE_CONFIRMED', {
+        investmentOrderId,
+        resume_date: payload.resumeDate,
+      });
+      logAnalyticsEvent('WEALTH_SIP_RESUME_SCHEDULED', {
+        investmentOrderId,
+        resume_date: payload.resumeDate,
+      });
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+    },
+    onError: (_error, { investmentOrderId }) => {
+      logAnalyticsEvent('WEALTH_SIP_PAUSE_FAILED', { investmentOrderId });
+    },
+  });
+}
+
+export function useResumeSipMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (investmentOrderId: string) => resumeSipApi(investmentOrderId),
+    onSuccess: (data, investmentOrderId) => {
+      logAnalyticsEvent('WEALTH_SIP_RESUME_EXECUTED', {
+        investmentOrderId: data.investmentOrderId,
+        resumed_from: data.resumedFromInvestmentOrderId ?? investmentOrderId,
+      });
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+      invalidateInvestmentOrderState(queryClient, data.investmentOrderId);
+    },
+    onError: (_error, investmentOrderId) => {
+      logAnalyticsEvent('WEALTH_SIP_RESUME_FAILED', { investmentOrderId });
+    },
+  });
+}
+
+export function useCancelSipMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      investmentOrderId,
+      payload,
+    }: {
+      investmentOrderId: string;
+      payload?: CancelInvestmentOrderPayload;
+    }) => cancelSipApi(investmentOrderId, payload),
+    onSuccess: (_data, { investmentOrderId }) => {
+      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+    },
+  });
+}
+
+export function useInitWealthKycMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: initWealthKycApi,
+    onSuccess: (data) => {
+      logAnalyticsEvent(
+        data.alreadyDone ? 'WEALTH_KYC_RESUMED' : 'WEALTH_KYC_INITIATED',
+        {
+          next_step: data.nextStep,
+          already_done: data.alreadyDone,
+        },
+      );
+      if (data.nextStep === 'DIGILOCKER_REDIRECT' && data.redirectUrl) {
+        logAnalyticsEvent('WEALTH_KYC_DIGILOCKER_REDIRECT_GENERATED', {
+          already_done: data.alreadyDone,
+        });
+      }
+      if (data.nextStep === 'ESIGN_REDIRECT' && data.redirectUrl) {
+        logAnalyticsEvent('WEALTH_KYC_ESIGN_REDIRECT_GENERATED', {
+          already_done: data.alreadyDone,
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.kycStatus });
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+      });
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+      });
+    },
+  });
+}
+
+export function useUploadSignatureMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UploadSignatureBase64Payload) =>
+      uploadSignatureApi(payload),
+    onSuccess: () => {
+      logAnalyticsEvent('WEALTH_KYC_SIGNATURE_UPLOADED');
+      queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.kycStatus });
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+      });
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+      });
+    },
+  });
+}
+
+export function useStartWealthKycIdentityVerificationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: startWealthKycIdentityVerificationApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.kycStatus });
+    },
+  });
+}
+
+export function useCreateNomineesMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (nominees: NomineeItem[]) => createNomineesApi(nominees),
+    onSuccess: () => {
+      logAnalyticsEvent('USER_NOMINEE_CREATED');
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+      });
+      queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.kycStatus });
+    },
+  });
+}
+
+export function useTriggerRedemptionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: TriggerRedemptionPayload) =>
+      triggerRedemptionApi(payload),
+    onSuccess: (data, payload) => {
+      if (data.success) {
+        logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_OTP_TRIGGERED', {
+          fundId: payload.fundId,
+          amount: payload.amount,
+          success: data.success,
+        });
+        logAnalyticsEvent('WEALTH_REDEMPTION_ORDER_CREATED', {
+          fundId: payload.fundId,
+          amount: payload.amount,
+        });
+      } else {
+        logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
+          fundId: payload.fundId,
+          amount: payload.amount,
+          stage: 'trigger',
+        });
+      }
+      invalidateRedemptionState(queryClient);
+    },
+    onError: (_error, payload) => {
+      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
+        fundId: payload.fundId,
+        amount: payload.amount,
+        stage: 'trigger',
+      });
+    },
+  });
+}
+
+export function useVerifyRedemptionConsentMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: VerifyRedemptionConsentOtpPayload) =>
+      verifyRedemptionConsentOtpApi(payload),
+    onSuccess: (_data, payload) => {
+      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_VERIFIED', {
+        requestId: payload.requestId,
+      });
+      logAnalyticsEvent('OTP_VERIFIED', {
+        flow: 'wealth_redemption',
+      });
+      invalidateRedemptionState(queryClient);
+    },
+    onError: (_error, payload) => {
+      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
+        requestId: payload.requestId,
+        stage: 'verify',
+      });
+      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
+        flow: 'wealth_redemption',
+      });
+    },
+  });
+}
+
+export function useTriggerWealthPreVerificationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload?: TriggerWealthPreVerificationPayload) => {
+      logAnalyticsEvent('WEALTH_PRE_VERIFICATION_TRIGGERED');
+      return triggerWealthPreVerificationApi(payload);
+    },
+    onSuccess: (data) => {
+      logAnalyticsEvent(
+        data.panVerified === true
+          ? 'WEALTH_PRE_VERIFICATION_COMPLETED'
+          : 'WEALTH_PRE_VERIFICATION_FAILED',
+        getPreVerificationAnalyticsParams(data),
+      );
+      queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+      });
+    },
+    onError: (_error, payload) => {
+      logAnalyticsEvent('WEALTH_PRE_VERIFICATION_FAILED', {
+        success: false,
+        has_payload: Boolean(payload?.panNumber),
+      });
+    },
+  });
+}

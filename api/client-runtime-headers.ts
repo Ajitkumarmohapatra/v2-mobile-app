@@ -2,11 +2,6 @@ import { getAppEnv } from '@/config/env';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-/**
- * Headers attached to every API request. Identifies the client build so the
- * backend can apply version gating and platform-specific behaviour.
- */
-
 const UNKNOWN = 'unknown';
 
 function norm(value: string | number | null | undefined): string {

@@ -1,9 +1,9 @@
-import { cn } from '@/lib/cn';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
-} from '@/lib/theme-tokens';
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -21,8 +21,10 @@ export function sanitizeOtpDigits(value: string): string {
   return value.replace(/\D/g, '').slice(0, OTP_LENGTH);
 }
 
-export interface OtpInputProps
-  extends Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> {
+export interface OtpInputProps extends Omit<
+  TextInputProps,
+  'value' | 'onChangeText' | 'onChange'
+> {
   /** Raw digits only (max 6). */
   value: string;
   onChangeValue: (digits: string) => void;
@@ -142,7 +144,11 @@ export function OtpInput({
 
       {hasError && error ? (
         <View className="flex-row items-center gap-space-4">
-          <Ionicons color={colors.semantic.error} name="alert-circle" size={16} />
+          <Ionicons
+            color={colors.semantic.error}
+            name="alert-circle"
+            size={16}
+          />
           <Text
             className={cn(
               'flex-1',

@@ -1,13 +1,16 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
-import { useThemeColors } from '@/lib/theme-tokens';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { InlineTextLink } from './TextLink';
 import { McqButton } from './McqButton';
 import { TagPopular } from './TagPopular';
+import { InlineTextLink } from './TextLink';
 
 export interface AmountPreset {
   value: number;
@@ -147,14 +150,18 @@ export function EnterAmountCard({
         accessibilityState={{ expanded }}
         className={cn(
           'absolute bottom-0 left-0 right-0 overflow-hidden rounded-bl-[20px] rounded-br-[20px] border bg-brand-accent',
-          expanded ? 'h-[110px] border-neutrals-white' : 'h-[58px] border-brand-accent',
+          expanded
+            ? 'h-[110px] border-neutrals-white'
+            : 'h-[58px] border-brand-accent',
         )}
         onPress={() => setExpanded(!expanded)}
       >
         <View
           className={cn(
             'items-center px-space-12',
-            expanded ? 'absolute left-0 right-0 top-[26px]' : 'absolute left-3 top-6',
+            expanded
+              ? 'absolute left-0 right-0 top-[26px]'
+              : 'absolute left-3 top-6',
           )}
         >
           <Text className="text-center">
@@ -213,9 +220,12 @@ export function EnterAmountCard({
         {expanded ? (
           <View className="absolute bottom-3 left-2 right-2 flex-row items-center justify-between">
             {horizons.map((horizon, index) => (
-              <View key={horizon.label} className="min-w-0 flex-1 flex-row items-center">
+              <View
+                key={horizon.label}
+                className="min-w-0 flex-1 flex-row items-center"
+              >
                 {index > 0 ? (
-                  <View className="mx-1 h-6 w-px bg-border-default" />
+                  <View className="bg-border-default mx-1 h-6 w-px" />
                 ) : null}
                 <View className="min-w-0 flex-1 items-center gap-1">
                   <View className="rounded-pill bg-bg-page px-space-8">

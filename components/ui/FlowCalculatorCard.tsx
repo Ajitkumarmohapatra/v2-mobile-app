@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -67,10 +71,13 @@ export function FlowCalculatorCard({
   const colors = useThemeColors();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const title = headerTitle ?? defaultHeaders[variant];
-  const headerIcon = variant === 'save' ? 'calculator-outline' : 'wallet-outline';
+  const headerIcon =
+    variant === 'save' ? 'calculator-outline' : 'wallet-outline';
 
   return (
-    <View className={cn('w-full overflow-hidden rounded-small-card', className)}>
+    <View
+      className={cn('w-full overflow-hidden rounded-small-card', className)}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}

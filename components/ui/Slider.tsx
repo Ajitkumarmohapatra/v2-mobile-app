@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   LayoutChangeEvent,
@@ -107,7 +107,11 @@ export function Slider({
   }, []);
 
   const fillWidth = Math.max(0, ratio * trackWidth);
-  const thumbLeft = clamp(fillWidth - THUMB_SIZE / 2, 0, Math.max(0, trackWidth - THUMB_SIZE));
+  const thumbLeft = clamp(
+    fillWidth - THUMB_SIZE / 2,
+    0,
+    Math.max(0, trackWidth - THUMB_SIZE),
+  );
 
   return (
     <View className={cn('w-full gap-space-8', className)} {...viewProps}>
@@ -121,7 +125,10 @@ export function Slider({
         {...panResponder.panHandlers}
       >
         <View
-          className={cn('absolute left-0 top-1/2 h-2 -translate-y-1/2 rounded-pill', trackFillClasses[variant])}
+          className={cn(
+            'absolute left-0 top-1/2 h-2 -translate-y-1/2 rounded-pill',
+            trackFillClasses[variant],
+          )}
           style={{ width: fillWidth }}
         />
         <View

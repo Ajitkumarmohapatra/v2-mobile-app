@@ -1,5 +1,5 @@
 import { SecretsService } from '@/config/services/SecretsService';
-import { logError, logInfo } from '@/lib/logging';
+import { logError, logInfo } from '@/lib/observability/logging';
 import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
 
 /**

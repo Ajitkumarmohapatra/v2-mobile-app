@@ -1,5 +1,9 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme-tokens';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import {
@@ -150,7 +154,7 @@ export function HelpDrawer({
         {items.map((item) => (
           <View
             key={item.question}
-            className="gap-space-8 rounded-small-card border border-border-default bg-bg-card p-space-16"
+            className="border-border-default gap-space-8 rounded-small-card border bg-bg-card p-space-16"
           >
             <Text
               className={textStyleClassName(mobileTextStyles.body, {

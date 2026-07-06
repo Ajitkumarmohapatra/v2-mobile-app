@@ -1,20 +1,20 @@
 import '@/app/global.css';
 
 import { logScreenView, setAnalyticsUserId } from '@/analytics/analytics';
+import { identifyCleverTapUser } from '@/analytics/clevertap';
+import { posthog } from '@/analytics/posthog';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
-import { identifyCleverTapUser } from '@/lib/clevertap';
-import { setCrashUserId } from '@/lib/crash';
-import { posthog } from '@/lib/posthog';
-import { queryClient } from '@/lib/query-client';
-import { useAuthStore } from '@/store/useAuthStore';
-import { useThemeStore } from '@/store/useThemeStore';
+import { queryClient } from '@/lib/http';
+import { setCrashUserId } from '@/lib/observability';
+import { useAuthStore } from '@/store/auth';
+import { useThemeStore } from '@/store/theme';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
-import { useColorScheme } from 'nativewind';
 import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme } from 'nativewind';
 import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, useRef } from 'react';
 import { useColorScheme as useSystemColorScheme } from 'react-native';
@@ -54,7 +54,13 @@ export default function RootLayout() {
     const scheme =
       themePreference === 'system' ? resolvedSystem : themePreference;
     setColorScheme(scheme);
-  }, [isComponentGallery, isOnboarding, themePreference, systemScheme, setColorScheme]);
+  }, [
+    isComponentGallery,
+    isOnboarding,
+    themePreference,
+    systemScheme,
+    setColorScheme,
+  ]);
 
   // Identify analytics + crash reporting with the current user.
   useEffect(() => {

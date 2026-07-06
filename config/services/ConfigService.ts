@@ -1,7 +1,7 @@
 import { getAppEnv } from '@/config/env';
 import { ensureFirebaseWebApp } from '@/config/firebase/web';
-import { logWarn } from '@/lib/logging';
-import { persistStorage } from '@/store/storage';
+import { logWarn } from '@/lib/observability';
+import { persistStorage } from '@/store/persistence';
 import {
   activate,
   fetchAndActivate,

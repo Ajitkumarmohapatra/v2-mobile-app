@@ -1,5 +1,5 @@
 import { Chip } from '@/components/ui/Chip';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { ScrollView, Text, View } from 'react-native';
 
 export interface GoalOption {
@@ -39,7 +39,9 @@ export function GoalsPicker({
             key={goal.id}
             icon={
               goal.icon ? (
-                <Text style={{ fontSize: 12, lineHeight: 12 }}>{goal.icon}</Text>
+                <Text style={{ fontSize: 12, lineHeight: 12 }}>
+                  {goal.icon}
+                </Text>
               ) : undefined
             }
             selected={goal.id === selectedId}

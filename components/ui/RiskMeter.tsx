@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export type RiskLevel = 'low' | 'moderate' | 'high';
@@ -8,13 +8,21 @@ const LEVEL_CONFIG: Record<
   RiskLevel,
   { label: string; filledBars: number; activeColorClass: string }
 > = {
-  low: { label: 'Low Risk', filledBars: 9, activeColorClass: 'bg-semantic-success' },
+  low: {
+    label: 'Low Risk',
+    filledBars: 9,
+    activeColorClass: 'bg-semantic-success',
+  },
   moderate: {
     label: 'Moderate Risk',
     filledBars: 14,
     activeColorClass: 'bg-semantic-warning',
   },
-  high: { label: 'High Risk', filledBars: 19, activeColorClass: 'bg-semantic-error' },
+  high: {
+    label: 'High Risk',
+    filledBars: 19,
+    activeColorClass: 'bg-semantic-error',
+  },
 };
 
 export interface RiskBadgeProps {
@@ -28,10 +36,7 @@ export function RiskBadge({ level, className }: RiskBadgeProps) {
 
   return (
     <View
-      className={cn(
-        'rounded-pill bg-bg-chip px-space-8 py-0.5',
-        className,
-      )}
+      className={cn('rounded-pill bg-bg-chip px-space-8 py-0.5', className)}
     >
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {

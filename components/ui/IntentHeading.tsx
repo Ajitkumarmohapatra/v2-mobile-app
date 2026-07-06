@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { fontFamilies } from '@/lib/theme-tokens';
+import { fontFamilies } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export interface IntentHeadingProps {
@@ -18,10 +18,7 @@ export function IntentHeading({ className }: IntentHeadingProps) {
         }}
       >
         <Text className="text-text-primary">Pick your </Text>
-        <Text
-          className="text-brand-secondary"
-          style={{ fontStyle: 'italic' }}
-        >
+        <Text className="text-brand-secondary" style={{ fontStyle: 'italic' }}>
           starting point
         </Text>
       </Text>

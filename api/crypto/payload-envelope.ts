@@ -128,7 +128,6 @@ async function encryptFromBuffer(
   };
 }
 
-/** Encrypt any JSON-serializable value as the request body. */
 export async function encryptJsonBody(
   data: unknown,
 ): Promise<HybridPayloadCipher> {

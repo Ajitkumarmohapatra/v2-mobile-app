@@ -1,8 +1,8 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import type { ReactElement } from 'react';
 
 export type FlowChipVariant = 'save' | 'borrow';
 
@@ -79,7 +79,9 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
       {active ? <Icon /> : null}
       <Text
         className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: active ? labelColorClasses[variant] : 'text-text-tertiary',
+          colorClass: active
+            ? labelColorClasses[variant]
+            : 'text-text-tertiary',
         })}
       >
         {labels[variant]}

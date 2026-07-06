@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 import { InlineTextLink } from './TextLink';
@@ -15,7 +15,11 @@ export interface ResendOtpProps {
  * BM Design OTP resend row — countdown or tappable “Resend OTP” link.
  * Countdown: `Resend OTP in 28s`. Active: `Didn’t get it? Resend OTP`.
  */
-export function ResendOtp({ secondsRemaining, onResend, className }: ResendOtpProps) {
+export function ResendOtp({
+  secondsRemaining,
+  onResend,
+  className,
+}: ResendOtpProps) {
   const canResend = secondsRemaining <= 0;
 
   return (

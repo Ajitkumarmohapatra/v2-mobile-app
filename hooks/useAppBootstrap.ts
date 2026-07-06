@@ -1,12 +1,14 @@
 import { initAnalytics, logEvent } from '@/analytics/analytics';
+import {
+  initCleverTap,
+  installCleverTapCrashHandler,
+} from '@/analytics/clevertap';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
 import { ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
-import { initCleverTap, installCleverTapCrashHandler } from '@/lib/clevertap';
-import { getErrorMessage } from '@/lib/errors';
-import { logError } from '@/lib/logging';
 import { initNotifications } from '@/lib/notifications';
+import { getErrorMessage, logError } from '@/lib/observability';
 import { initializeSecurity, type SecurityResult } from '@/security/security';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';

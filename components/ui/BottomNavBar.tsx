@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -24,7 +24,11 @@ export interface BottomNavBarProps {
 }
 
 /** BM Design `Navbar- Home` — 4-tab bottom navigation. */
-export function BottomNavBar({ active, onChange, className }: BottomNavBarProps) {
+export function BottomNavBar({
+  active,
+  onChange,
+  className,
+}: BottomNavBarProps) {
   return (
     <View
       className={cn(

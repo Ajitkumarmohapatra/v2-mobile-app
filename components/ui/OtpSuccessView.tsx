@@ -1,5 +1,5 @@
 import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
-import { fontFamilies } from '@/lib/theme-tokens';
+import { fontFamilies } from '@/lib/theme';
 import { Text, View } from 'react-native';
 
 /** BM Design OTP success — `4960:19367` “You’re in!”. */

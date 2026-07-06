@@ -1,5 +1,5 @@
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
-import { logWarn } from '@/lib/logging';
+import { logWarn } from '@/lib/observability/logging';
 import { initAppCheck } from '@/security/app-check';
 import { detectDeviceIntegrity } from '@/security/jailbreak';
 import { applyShieldPolicy } from '@/security/privacy-shield';

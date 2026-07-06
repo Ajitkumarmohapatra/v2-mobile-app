@@ -1,5 +1,5 @@
-import { cn } from '@/lib/cn';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme-tokens';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -11,7 +11,12 @@ export interface StreakCardProps {
 }
 
 /** BM Design `streak-card` — SIP streak summary. */
-export function StreakCard({ days, message, className, trailing }: StreakCardProps) {
+export function StreakCard({
+  days,
+  message,
+  className,
+  trailing,
+}: StreakCardProps) {
   return (
     <View
       className={cn(

@@ -1,5 +1,5 @@
 import { ensureFirebaseWebApp } from '@/config/firebase/web';
-import { logWarn } from '@/lib/logging';
+import { logWarn } from '@/lib/observability';
 import { initAppCheck } from '@/security/app-check';
 import {
   getAnalytics,
@@ -21,6 +21,11 @@ import { Platform } from 'react-native';
  * JS config in `config/env.ts`. App Check runs first so attestation is in place
  * before any Firebase service makes a network request.
  *
+ * Analytics collection is NOT toggled here on any platform: `initAnalytics()`
+ * (run right after this in `useAppBootstrap`) does it via `firebaseProvider`,
+ * which guards `getAnalytics()` per-call and no-ops instead of throwing — the
+ * RNFB web shim can miss the just-registered default app on a fresh load.
+ *
  * Idempotent — guarded by a shared promise.
  */
 let initPromise: Promise<void> | null = null;
@@ -33,12 +38,9 @@ export function initFirebaseRuntime(): Promise<void> {
 
     await initAppCheck();
 
-    try {
-      if (Platform.OS === 'web') {
-        await setAnalyticsCollectionEnabled(getAnalytics(), true);
-        return;
-      }
+    if (Platform.OS === 'web') return;
 
+    try {
       await Promise.all([
         setCrashlyticsCollectionEnabled(getCrashlytics(), !__DEV__),
         setAnalyticsCollectionEnabled(getAnalytics(), true),

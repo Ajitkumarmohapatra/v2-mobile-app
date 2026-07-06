@@ -1,0 +1,75 @@
+import { queryClient } from '@/lib/http';
+import {
+  useConsentsStore,
+  useLeadStore,
+  useSignupDraftStore,
+} from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
+import { useKycStore } from './lamf/lamf.kyc.store';
+import { useLenderStore } from './lamf/lamf.lender.store';
+import { useLoanCreationStore } from './lamf/lamf.loan-creation.store';
+import { usePortfolioStore } from './lamf/lamf.portfolio.store';
+import { usePostLoanStore } from './lamf/lamf.post-loan.store';
+import { useServiceabilityStore } from './lamf/lamf.serviceability.store';
+import { useTransactionStore } from './lamf/lamf.transaction.store';
+import { useMfPortfolioStore } from './mf-portfolio/mf-portfolio.store';
+import {
+  useInvestmentOrderFlowStore,
+  useWealthConsentPaymentStore,
+  useWealthKycSessionStore,
+  useWealthMandateSessionStore,
+  useWealthPreVerificationStore,
+  useWealthRedemptionFlowStore,
+} from './wealth';
+
+/**
+ * Wipes the React Query cache, all persisted MMKV stores, and resets in-memory state.
+ * Called on logout and 401-driven session expiry to prevent cross-user / shared-device leaks.
+ */
+export const clearAllStores = (): void => {
+  // Drop cached server data first so no in-flight or stale query can repopulate a wiped store.
+  queryClient.clear();
+
+  const persistedStoreClearers = [
+    () => useUserStore.persist.clearStorage(),
+    () => useConsentsStore.persist.clearStorage(),
+    () => useLeadStore.persist.clearStorage(),
+    () => useSignupDraftStore.persist.clearStorage(),
+    () => useInvestmentOrderFlowStore.persist.clearStorage(),
+    () => useWealthPreVerificationStore.persist.clearStorage(),
+    () => useWealthKycSessionStore.persist.clearStorage(),
+    () => useWealthMandateSessionStore.persist.clearStorage(),
+    () => useWealthConsentPaymentStore.persist.clearStorage(),
+    () => useWealthRedemptionFlowStore.persist.clearStorage(),
+    () => useLenderStore.persist.clearStorage(),
+    () => useKycStore.persist.clearStorage(),
+    () => useServiceabilityStore.persist.clearStorage(),
+    () => useLoanCreationStore.persist.clearStorage(),
+    () => useTransactionStore.persist.clearStorage(),
+    () => usePostLoanStore.persist.clearStorage(),
+  ];
+
+  const inMemoryResetters = [
+    () => useUserStore.getState().resetUsersState(),
+    () => useConsentsStore.getState().resetConsentsState(),
+    () => useLeadStore.getState().clearLead(),
+    () => useSignupDraftStore.getState().clearPanDetailsDraft(),
+    () => useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow(),
+    () => useWealthPreVerificationStore.getState().clearPreVerification(),
+    () => useWealthKycSessionStore.getState().resetKycSession(),
+    () => useWealthMandateSessionStore.getState().resetMandateSession(),
+    () => useWealthConsentPaymentStore.getState().resetConsentPaymentSession(),
+    () => useWealthRedemptionFlowStore.getState().resetRedemptionFlow(),
+    () => useLenderStore.getState().resetLender(),
+    () => usePortfolioStore.getState().resetPortfolioState(),
+    () => useMfPortfolioStore.getState().resetMfPortfolioState(),
+    () => useKycStore.getState().resetKycJourney(),
+    () => useServiceabilityStore.getState().resetServiceabilityState(),
+    () => useLoanCreationStore.getState().resetLoanJourney(),
+    () => useTransactionStore.getState().resetFilters(),
+    () => usePostLoanStore.getState().closeReportViewer(),
+  ];
+
+  persistedStoreClearers.forEach((clear) => clear());
+  inMemoryResetters.forEach((reset) => reset());
+};

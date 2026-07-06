@@ -1,11 +1,11 @@
 import { isWeb } from '@/config/env';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
-import { getHardwareDeviceName } from '@/lib/device-info';
-import { formatMobileE164 } from '@/lib/format-mobile';
-import { getCurrentLocation } from '@/lib/location-context';
-import { logWarn } from '@/lib/logging';
+import { getHardwareDeviceName } from '@/lib/device/device-info';
+import { getCurrentLocation } from '@/lib/device/location-context';
 import { NOTIFICATION_ANDROID_CHANNEL } from '@/lib/notifications/constants';
+import { logWarn } from '@/lib/observability/logging';
+import { formatMobileE164 } from '@/lib/utils/format-mobile';
 import { Platform } from 'react-native';
 
 /**
@@ -52,11 +52,11 @@ export interface CleverTapIdentity {
 type CleverTapSdk = typeof import('clevertap-react-native');
 let sdk: CleverTapSdk | null | undefined;
 
-function getSdk(): CleverTapSdk | null {
+async function getSdk(): Promise<CleverTapSdk | null> {
   if (isWeb) return null;
   if (sdk !== undefined) return sdk;
   try {
-    sdk = require('clevertap-react-native') as CleverTapSdk;
+    sdk = await import('clevertap-react-native');
   } catch {
     sdk = null;
   }
@@ -76,7 +76,7 @@ function isActive(): boolean {
 
 export async function initCleverTap(): Promise<void> {
   if (!isActive() || ready) return;
-  const CleverTap = getSdk();
+  const CleverTap = await getSdk();
   if (!CleverTap) {
     disabled = true;
     return;
@@ -110,7 +110,7 @@ export async function identifyCleverTapUser(
 ): Promise<void> {
   if (!isActive() || !user?.identity) return;
   if (!ready) await initCleverTap();
-  const CleverTap = getSdk();
+  const CleverTap = await getSdk();
   if (!ready || !CleverTap) return;
 
   try {
@@ -144,13 +144,14 @@ export function trackCleverTapSystemEvent(
   props?: Record<string, string | number | boolean>,
 ): void {
   if (!isActive() || !ready) return;
-  const CleverTap = getSdk();
-  if (!CleverTap) return;
-  try {
-    CleverTap.recordEvent(event, props ?? {});
-  } catch (err) {
-    if (__DEV__) logWarn(`[clevertap] event "${event}" failed`, err);
-  }
+  void getSdk().then((CleverTap) => {
+    if (!CleverTap) return;
+    try {
+      CleverTap.recordEvent(event, props ?? {});
+    } catch (err) {
+      if (__DEV__) logWarn(`[clevertap] event "${event}" failed`, err);
+    }
+  });
 }
 
 /** Fatal crash → `Crash Analytics`. */
