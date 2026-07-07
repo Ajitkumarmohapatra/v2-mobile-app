@@ -1,4 +1,4 @@
-import { BmNavHeader } from '@/components/ui/BmNavHeader';
+import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
