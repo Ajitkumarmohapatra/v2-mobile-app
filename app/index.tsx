@@ -1,57 +1,53 @@
-import { AppButton } from '@/components/ui/AppButton';
-import { BankAccountCard } from '@/components/ui/BankAccountCard';
-import { BankCard } from '@/components/ui/BankCard';
-import { BasketCard } from '@/components/ui/BasketCard';
-import { BmHeaderLogo } from '@/components/ui/BmHeaderLogo';
-import { BmNavHeader } from '@/components/ui/BmNavHeader';
-import { BottomNavBar, type BottomNavItem } from '@/components/ui/BottomNavBar';
-import { Calendar } from '@/components/ui/Calendar';
-import { CalendarDrawer } from '@/components/ui/CalendarDrawer';
-import { CarouselPagination } from '@/components/ui/CarouselPagination';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { Chip } from '@/components/ui/Chip';
-import { ConsentText } from '@/components/ui/ConsentText';
-import {
-  HeroCard,
-  StatCard,
-  SummaryCard,
-} from '@/components/ui/DashboardCards';
-import { DobInput } from '@/components/ui/DobInput';
-import { DrawerSheet, HelpDrawer } from '@/components/ui/DrawerSheet';
-import { EnterAmountCard } from '@/components/ui/EnterAmountCard';
-import { FaqList } from '@/components/ui/FaqList';
-import { FaqRow } from '@/components/ui/FaqRow';
-import { FlowCalculatorCard } from '@/components/ui/FlowCalculatorCard';
-import { GoalsPicker } from '@/components/ui/GoalsPicker';
-import { IconButton } from '@/components/ui/IconButton';
-import { InputField, InputFieldIcon } from '@/components/ui/InputField';
-import { IntentCard } from '@/components/ui/IntentCard';
-import { InviteCard } from '@/components/ui/InviteCard';
-import { McqButton } from '@/components/ui/McqButton';
-import { MobileNumberInput } from '@/components/ui/MobileNumberInput';
-import { NumberKeypad } from '@/components/ui/NumberKeypad';
-import { OrderCard } from '@/components/ui/OrderCard';
-import { OtpInput } from '@/components/ui/OtpInput';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { PopupNotification } from '@/components/ui/PopupNotification';
-import { ProfileListRow } from '@/components/ui/ProfileListRow';
-import { PromoBannerCarousel } from '@/components/ui/PromoBannerCarousel';
-import { RadioButton } from '@/components/ui/RadioButton';
-import { ResendOtp } from '@/components/ui/ResendOtp';
-import { RiskBadge, RiskMeter } from '@/components/ui/RiskMeter';
-import { SipFrequencyCard } from '@/components/ui/SipFrequencyCard';
-import { Slider } from '@/components/ui/Slider';
-import { SocialProofRow } from '@/components/ui/SocialProofRow';
-import { SplashScreen } from '@/components/ui/SplashScreen';
-import { Stepper } from '@/components/ui/Stepper';
-import { StreakCard } from '@/components/ui/StreakCard';
-import { Tag } from '@/components/ui/Tag';
-import { TagPopular } from '@/components/ui/TagPopular';
-import { TextLink } from '@/components/ui/TextLink';
-import { Toast } from '@/components/ui/Toast';
-import { TopSelection } from '@/components/ui/TopSelection';
-import { TrustFooter } from '@/components/ui/TrustFooter';
-import { WelcomeVideo } from '@/components/ui/WelcomeVideo';
+import { AppButton } from '@/components/ui/button/button';
+import { BankAccountCard } from '@/components/ui/card/bank-account-card';
+import { BankCard } from '@/components/ui/card/bank-card';
+import { BasketCard } from '@/components/ui/card/basket-card';
+import { BottomNavBar, type BottomNavItem } from '@/components/ui/nav/bottom-nav-bar';
+import { Calendar } from '@/components/ui/calendar/calendar';
+import { CalendarDrawer } from '@/components/ui/calendar/calendar-drawer';
+import { Chip } from '@/components/ui/tag/chip';
+import { EnterAmountCard } from '@/components/ui/card/enter-amount-card';
+import { DobInput } from '@/components/ui/input/dob-input';
+import { DrawerSheet, HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { HeroCard, StatCard, SummaryCard } from '@/components/ui/card/dashboard-cards';
+import { GoalsPicker } from '@/components/ui/content/goals-picker';
+import { OrderCard } from '@/components/ui/card/order-card';
+import { ProfileListRow } from '@/components/ui/content/profile-list-row';
+import { RiskBadge, RiskMeter } from '@/components/ui/content/risk-meter';
+import { SplashScreen } from '@/components/ui/media/splash-screen';
+import { StreakCard } from '@/components/ui/card/streak-card';
+import { TopSelection } from '@/components/ui/selection/top-selection';
+import { WelcomeVideo } from '@/components/ui/media/welcome-video';
+import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
+import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
+import { CarouselPagination } from '@/components/ui/content/carousel-pagination';
+import { Checkbox } from '@/components/ui/input/checkbox';
+import { ConsentText } from '@/components/ui/text/consent-text';
+import { FaqList } from '@/components/ui/content/faq-list';
+import { FaqRow } from '@/components/ui/content/faq-row';
+import { FlowCalculatorCard } from '@/components/ui/card/flow-calculator-card';
+import { IconButton } from '@/components/ui/button/icon-button';
+import { InputField, InputFieldIcon } from '@/components/ui/input/input-field';
+import { IntentCard } from '@/components/ui/intent/intent-card';
+import { InviteCard } from '@/components/ui/card/invite-card';
+import { McqButton } from '@/components/ui/selection/mcq-button';
+import { MobileNumberInput } from '@/components/ui/input/mobile-number-input';
+import { NumberKeypad } from '@/components/ui/input/number-keypad';
+import { OtpInput } from '@/components/ui/input/otp-input';
+import { PageHeader } from '@/components/ui/page/page-header';
+import { PopupNotification } from '@/components/ui/feedback/popup-notification';
+import { RadioButton } from '@/components/ui/input/radio-button';
+import { ResendOtp } from '@/components/ui/input/resend-otp';
+import { SipFrequencyCard } from '@/components/ui/card/sip-frequency-card';
+import { Slider } from '@/components/ui/input/slider';
+import { PromoBannerCarousel } from '@/components/ui/content/promo-banner-carousel';
+import { Stepper } from '@/components/ui/feedback/stepper';
+import { Tag } from '@/components/ui/tag/tag';
+import { TagPopular } from '@/components/ui/tag/tag-popular';
+import { TextLink } from '@/components/ui/text/text-link';
+import { Toast } from '@/components/ui/feedback/toast';
+import { SocialProofRow } from '@/components/ui/trust/social-proof-row';
+import { TrustFooter } from '@/components/ui/trust/trust-footer';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -198,7 +194,7 @@ export default function Index() {
           >
             Component gallery — compare against Figma
           </Text>
-          <TextLink onPress={() => router.push('/onboarding/mobile')}>
+          <TextLink onPress={() => router.push('/signup')}>
             Open Enter Mobile screen →
           </TextLink>
         </View>

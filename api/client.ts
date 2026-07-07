@@ -117,7 +117,7 @@ apiClient.interceptors.response.use(
 
     if (status === 401) {
       if (config?.unauthorizedHandling !== 'passthrough') {
-        useAuthStore.getState().clearAuth();
+        useAuthStore.getState().logout();
         useAuthRequiredStore.getState().setShowAuthDrawer(true);
       }
       return Promise.reject(new AuthError());

@@ -38,11 +38,11 @@ export default function RootLayout() {
   const prevPath = useRef<string | null>(null);
   const isComponentGallery =
     pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
-  const isOnboarding = pathname.startsWith('/onboarding');
+  const isSignup = pathname.startsWith('/signup');
 
   // Apply light/dark so `global.css` token variables resolve correctly.
   useEffect(() => {
-    if (isComponentGallery || isOnboarding) {
+    if (isComponentGallery || isSignup) {
       setColorScheme('light');
       return;
     }
@@ -56,7 +56,7 @@ export default function RootLayout() {
     setColorScheme(scheme);
   }, [
     isComponentGallery,
-    isOnboarding,
+    isSignup,
     themePreference,
     systemScheme,
     setColorScheme,
