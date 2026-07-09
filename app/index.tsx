@@ -49,7 +49,7 @@ import { Toast } from '@/components/ui/feedback/toast';
 import { SocialProofRow } from '@/components/ui/trust/social-proof-row';
 import { TrustFooter } from '@/components/ui/trust/trust-footer';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -195,7 +195,16 @@ export default function Index() {
             Component gallery — compare against Figma
           </Text>
           <TextLink onPress={() => router.push('/signup')}>
-            Open Enter Mobile screen →
+            Open signup flow →
+          </TextLink>
+          <TextLink onPress={() => router.push('/signup/verify/email' as Href)}>
+            Open email verify →
+          </TextLink>
+          <TextLink onPress={() => router.push('/signup/details' as Href)}>
+            Open PAN details →
+          </TextLink>
+          <TextLink onPress={() => router.push('/wealth/sip/create')}>
+            Open SIP create →
           </TextLink>
         </View>
 

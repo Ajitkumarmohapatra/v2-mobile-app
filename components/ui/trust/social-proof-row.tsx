@@ -43,29 +43,30 @@ function AvatarInitial({
 /** Plain social proof row below mobile input — Figma `4960:20745`. */
 export function SocialProofRow({
   className,
-  avatars = ['N', 'V'],
+  avatars = ['N', 'R'],
   avatarColors = ['#7c5cbf', '#c9a84c'],
-  names,
+  names = 'Roy Ji & ',
   highlight = '5Cr+',
-  message = 'Indians already growing wealth',
+  message = ' Indians already growing wealth',
 }: SocialProofRowProps) {
   return (
     <View
-      className={cn(
-        'w-full flex-row items-center gap-space-8 rounded-3xl px-[10px]',
-        className,
-      )}
+      className={cn('w-full flex-row items-center gap-space-8', className)}
     >
-      <View className="flex-row items-center">
-        <AvatarInitial
-          className="-mr-space-8"
-          initial={avatars[0]}
-          style={{ backgroundColor: avatarColors[0] }}
-        />
-        <AvatarInitial
-          initial={avatars[1]}
-          style={{ backgroundColor: avatarColors[1] }}
-        />
+      {/* Overlap via absolute stack — avoids negative margins. */}
+      <View className="relative h-5 w-7">
+        <View className="absolute left-0 top-0 z-[2]">
+          <AvatarInitial
+            initial={avatars[0]}
+            style={{ backgroundColor: avatarColors[0] }}
+          />
+        </View>
+        <View className="absolute left-3 top-0 z-[1]">
+          <AvatarInitial
+            initial={avatars[1]}
+            style={{ backgroundColor: avatarColors[1] }}
+          />
+        </View>
       </View>
       <Text className="min-w-0 flex-1">
         {names ? (
@@ -88,7 +89,7 @@ export function SocialProofRow({
             }),
           )}
         >
-          {highlight}{' '}
+          {highlight}
         </Text>
         <Text
           className={textStyleClassName(mobileTextStyles.secondary, {

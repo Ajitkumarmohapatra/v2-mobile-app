@@ -83,14 +83,14 @@ const defaultSipHoldings: BasketHolding[] = [
 
 function PartnerLogos() {
   return (
-    <View className="flex-row items-center">
-      <View className="z-[3] -mr-[6px]">
+    <View className="relative h-7 w-[68px]">
+      <View className="absolute left-0 top-0 z-[3]">
         <IciciTrustLogo size={28} />
       </View>
-      <View className="z-[2] -mr-[6px]">
+      <View className="absolute left-[20px] top-0 z-[2]">
         <SbiTrustLogo size={28} />
       </View>
-      <View className="z-[1]">
+      <View className="absolute left-[40px] top-0 z-[1]">
         <AxisTrustLogo size={28} />
       </View>
     </View>
@@ -305,15 +305,16 @@ export function BasketCard({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'border-border-default relative w-full overflow-hidden rounded-small-card border bg-bg-card',
+        'border-border-default relative w-full overflow-visible rounded-small-card border bg-bg-card',
         isCompact ? 'p-space-12' : 'gap-space-16 p-space-16',
+        showPopularTag && 'pt-space-20',
         className,
       )}
       onPress={onPress}
       {...pressableProps}
     >
       {showPopularTag ? (
-        <View className="absolute right-[16px] top-[-4px] z-10">
+        <View className="absolute right-[16px] top-0 z-10">
           <TagPopular />
         </View>
       ) : null}

@@ -48,14 +48,14 @@ const tagVariant: Record<IntentFlow, TagVariant> = {
 function PoweredByRow() {
   return (
     <>
-      <View className="flex-row items-center">
-        <View className="z-[3] -mr-[4.5px]">
+      <View className="relative h-5 w-[52px]">
+        <View className="absolute left-0 top-0 z-[3]">
           <IciciTrustLogo />
         </View>
-        <View className="z-[2] -mr-[4.5px]">
+        <View className="absolute left-[16px] top-0 z-[2]">
           <SbiTrustLogo />
         </View>
-        <View className="z-[1]">
+        <View className="absolute left-[32px] top-0 z-[1]">
           <AxisTrustLogo />
         </View>
       </View>
@@ -106,17 +106,22 @@ export function IntentCard({
   const [badgeStart, badgeEnd] = badges ?? defaultBadges;
   const tagIcon = <Text className="text-brand-icons">✦</Text>;
 
+  const popularOffset = showPopularTag && flow === 'save' ? 4 : 0;
+
   return (
     <View
       className={cn('relative w-full max-w-[358px]', className)}
-      style={{ height: CARD_HEIGHT[flow] }}
+      style={{ height: CARD_HEIGHT[flow] + popularOffset, paddingTop: popularOffset }}
     >
-      <View className="absolute inset-0">
+      <View
+        className="absolute left-0 right-0 bottom-0"
+        style={{ top: popularOffset }}
+      >
         <IntentCardBackground flow={flow} />
       </View>
 
       {showPopularTag && flow === 'save' ? (
-        <View className="absolute right-[16px] top-[-4px] z-10">
+        <View className="absolute right-[16px] top-0 z-10">
           <TagPopular />
         </View>
       ) : null}
@@ -124,7 +129,8 @@ export function IntentCard({
       <Pressable
         accessibilityRole={accessibilityRole}
         accessibilityState={{ selected }}
-        className={cn('absolute inset-0', !selected && 'opacity-50')}
+        className={cn('absolute left-0 right-0 bottom-0', !selected && 'opacity-50')}
+        style={{ top: popularOffset }}
         onPress={onPress}
         {...pressableProps}
       >

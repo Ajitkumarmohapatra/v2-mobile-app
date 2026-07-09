@@ -13,18 +13,19 @@ export function TrustFooter({ className }: TrustFooterProps) {
   return (
     <View
       className={cn(
-        'w-full flex-row flex-nowrap items-center gap-space-8',
+        'w-full flex-row flex-nowrap items-center gap-space-4 overflow-hidden',
         className,
       )}
     >
-      <View className="flex-row items-center">
-        <View className="z-[3] -mr-[4.5px]">
+      {/* Logo stack without negative margin — absolute overlap in fixed width. */}
+      <View className="relative h-5 w-[52px]">
+        <View className="absolute left-0 top-0 z-[3]">
           <IciciTrustLogo />
         </View>
-        <View className="z-[2] -mr-[4.5px]">
+        <View className="absolute left-[16px] top-0 z-[2]">
           <SbiTrustLogo />
         </View>
-        <View className="z-[1]">
+        <View className="absolute left-[32px] top-0 z-[1]">
           <AxisTrustLogo />
         </View>
       </View>

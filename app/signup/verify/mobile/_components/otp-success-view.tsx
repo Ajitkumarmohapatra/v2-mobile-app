@@ -5,8 +5,9 @@ import { Text, View } from 'react-native';
 /** BM Design OTP success — `4960:19367` “You’re in!”. */
 export function OtpSuccessView() {
   return (
-    <View className="flex-1 bg-text-on-accent">
-      <View className="absolute left-0 right-0 top-[111px] h-[733px] items-center justify-center px-space-16">
+    <View className="flex-1 items-center justify-center bg-text-on-accent px-space-16">
+      <View className="items-center gap-[80px]">
+        <BmHeaderLogo layout="hero" />
         <View className="items-center gap-space-8">
           <Text
             className="text-center text-brand-accent"
@@ -22,11 +23,6 @@ export function OtpSuccessView() {
             Taking you to BlinkMoney...
           </Text>
         </View>
-      </View>
-
-      <View className="absolute left-space-16 right-space-16 top-1/2 -translate-y-1/2 items-center gap-[80px]">
-        <BmHeaderLogo layout="hero" />
-        <View className="h-[70px]" />
       </View>
     </View>
   );
