@@ -3,12 +3,13 @@ import { cn } from '@/lib/utils';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
 import { FlowChip } from '@/components/ui/tag/flow-chip';
-import { IntentCalculatorButton } from '@/components/ui/intent/intent-calculator-button';
-import { IntentCardBackground } from '@/components/ui/intent/intent-card-background';
 import { RadioButton, type RadioAccent } from '@/components/ui/input/radio-button';
 import { Tag, type TagVariant } from '@/components/ui/tag/tag';
 import { TagPopular } from '@/components/ui/tag/tag-popular';
 import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
+
+import { IntentCalculatorButton } from './intent-calculator-button';
+import { IntentCardBackground } from './intent-card-background';
 
 export type IntentFlow = 'save' | 'borrow';
 
@@ -82,7 +83,7 @@ export interface IntentCardProps extends Omit<PressableProps, 'children'> {
   className?: string;
 }
 
-/** BM Design intent picker card — Figma `4961:164812` / `4961:235972`. */
+/** App component — signup intent picker (`4961:164812` / `4961:235972`). */
 export function IntentCard({
   flow,
   selected = false,
@@ -114,7 +115,7 @@ export function IntentCard({
       style={{ height: CARD_HEIGHT[flow] + popularOffset, paddingTop: popularOffset }}
     >
       <View
-        className="absolute left-0 right-0 bottom-0"
+        className="absolute bottom-0 left-0 right-0"
         style={{ top: popularOffset }}
       >
         <IntentCardBackground flow={flow} />
@@ -129,7 +130,7 @@ export function IntentCard({
       <Pressable
         accessibilityRole={accessibilityRole}
         accessibilityState={{ selected }}
-        className={cn('absolute left-0 right-0 bottom-0', !selected && 'opacity-50')}
+        className={cn('absolute bottom-0 left-0 right-0', !selected && 'opacity-50')}
         style={{ top: popularOffset }}
         onPress={onPress}
         {...pressableProps}

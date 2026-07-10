@@ -1,24 +1,21 @@
-import { fontFamilies } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
-/** BM Design `4960:19412` — Verify Mobile OTP heading. */
+/** BM Design `4960:19411` — Mobile/Heading 1, two lines, no italic. */
 export function VerifyMobileHeading({ className }: { className?: string }) {
+  const h1 = cn(
+    'font-mulish-bold text-mobile-heading-1 leading-[1.2]',
+    'text-text-primary',
+  );
+  const h1Accent = cn(
+    'font-mulish-bold text-mobile-heading-1 leading-[1.2]',
+    'text-brand-secondary',
+  );
+
   return (
-    <View className={cn(className)}>
-      <Text
-        style={{
-          fontFamily: fontFamilies.denton.medium,
-          fontSize: 32,
-          lineHeight: 38.4,
-        }}
-      >
-        <Text className="text-text-primary">Verify your</Text>
-        {'\n'}
-        <Text className="text-brand-secondary" style={{ fontStyle: 'italic' }}>
-          mobile number
-        </Text>
-      </Text>
+    <View className={cn('w-full', className)}>
+      <Text className={h1}>Verify your</Text>
+      <Text className={h1Accent}>mobile number</Text>
     </View>
   );
 }

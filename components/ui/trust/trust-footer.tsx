@@ -6,14 +6,19 @@ import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/tru
 
 export interface TrustFooterProps {
   className?: string;
+  /** Figma `4961:49183` referral expanded — SEBI + RBI only. Default shows all three. */
+  showSecureTag?: boolean;
 }
 
 /** Enter Mobile / OTP footer — partner logos + SEBI/RBI compliance tags. */
-export function TrustFooter({ className }: TrustFooterProps) {
+export function TrustFooter({
+  className,
+  showSecureTag = true,
+}: TrustFooterProps) {
   return (
     <View
       className={cn(
-        'w-full flex-row flex-nowrap items-center gap-space-4 overflow-hidden',
+        'w-full flex-row flex-wrap items-center gap-space-8',
         className,
       )}
     >
@@ -41,12 +46,14 @@ export function TrustFooter({ className }: TrustFooterProps) {
       >
         RBI compliant
       </Tag>
-      <Tag
-        icon={<Text className="text-brand-icons">✦</Text>}
-        variant="compliance"
-      >
-        100% secure
-      </Tag>
+      {showSecureTag ? (
+        <Tag
+          icon={<Text className="text-brand-icons">✦</Text>}
+          variant="compliance"
+        >
+          100% secure
+        </Tag>
+      ) : null}
     </View>
   );
 }

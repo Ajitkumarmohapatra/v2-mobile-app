@@ -1,3 +1,7 @@
+import { Card } from '@/components/ui/card/card';
+import { McqButton } from '@/components/ui/selection/mcq-button';
+import { TagPopular } from '@/components/ui/tag/tag-popular';
+import { InlineTextLink } from '@/components/ui/text/text-link';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -7,10 +11,6 @@ import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-
-import { McqButton } from '@/components/ui/selection/mcq-button';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { InlineTextLink } from '@/components/ui/text/text-link';
 
 export interface AmountPreset {
   value: number;
@@ -53,7 +53,7 @@ function formatAmount(amount: number) {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-/** BM Design `Frame 2121453995` / Enter Amount Card — stepper, presets, projection band. */
+/** App component — SIP enter amount (`5126:29916`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
   onAmountChange,
@@ -90,7 +90,11 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <View className="absolute left-0 right-0 top-0 rounded-small-card border border-border-input bg-bg-card py-space-16">
+      <Card
+        border
+        className="absolute left-0 right-0 top-0 border-border-input py-space-16"
+        padding="none"
+      >
         <View className="items-center gap-space-24 px-space-8">
           <View className="flex-row items-center gap-[47px]">
             <Pressable
@@ -143,7 +147,7 @@ export function EnterAmountCard({
             ))}
           </View>
         </View>
-      </View>
+      </Card>
 
       <Pressable
         accessibilityRole="button"

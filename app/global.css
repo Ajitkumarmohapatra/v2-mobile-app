@@ -120,4 +120,11 @@
     --color-neutrals-black: 13 13 12;
     --color-neutrals-grey: 126 128 125;
   }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: rgb(var(--color-bg-page));
+  }
 }

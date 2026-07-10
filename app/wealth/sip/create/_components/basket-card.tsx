@@ -1,3 +1,6 @@
+import { CardPressable } from '@/components/ui/card/card';
+import { TagPopular } from '@/components/ui/tag/tag-popular';
+import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -8,16 +11,12 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
-import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
-
 export interface BasketAllocation {
   label: string;
   tintClassName?: string;
 }
 
 export interface BasketAllocationSegment {
-  /** Flex grow weight for the segment bar. */
   flex: number;
   colorClassName: string;
   roundedLeft?: boolean;
@@ -135,7 +134,7 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
   );
 }
 
-/** BM Design `Basket cards` — featured, compact, and SIP detail layouts. */
+/** App component — SIP basket card (`5126:29916`), built on library `CardPressable`. */
 export function BasketCard({
   variant = 'featured',
   title,
@@ -164,12 +163,12 @@ export function BasketCard({
 
   if (isSip) {
     return (
-      <Pressable
-        accessibilityRole="button"
+      <CardPressable
         className={cn(
-          'w-full gap-space-16 overflow-hidden rounded-small-card border border-brand-secondary bg-bg-card px-space-8 py-space-16',
+          'gap-space-16 overflow-hidden border-brand-secondary px-space-8 py-space-16',
           className,
         )}
+        padding="none"
         onPress={onPress}
         style={{
           shadowColor: '#EDEFEB',
@@ -297,19 +296,20 @@ export function BasketCard({
             </View>
           ))}
         </View>
-      </Pressable>
+      </CardPressable>
     );
   }
 
   return (
-    <Pressable
-      accessibilityRole="button"
+    <CardPressable
+      border
       className={cn(
-        'border-border-default relative w-full overflow-visible rounded-small-card border bg-bg-card',
+        'border-border-default relative overflow-visible',
         isCompact ? 'p-space-12' : 'gap-space-16 p-space-16',
         showPopularTag && 'pt-space-20',
         className,
       )}
+      padding="none"
       onPress={onPress}
       {...pressableProps}
     >
@@ -431,6 +431,6 @@ export function BasketCard({
           </View>
         </Pressable>
       ) : null}
-    </Pressable>
+    </CardPressable>
   );
 }

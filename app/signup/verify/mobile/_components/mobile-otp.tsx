@@ -35,7 +35,7 @@ export interface MobileOtpProps {
   onVerified: () => void;
 }
 
-/** BM Design `Mobile number OTP` — `4960:19406`. */
+/** BM Design `4960:19406` — Mobile number OTP. */
 export default function MobileOtp({
   mobile,
   onChangeNumber,
@@ -130,38 +130,38 @@ export default function MobileOtp({
 
   return (
     <AppPage
-      bodyAlign="center"
       contentClassName="gap-space-24"
+      designTopInset={55}
       footer={
-        <AppButton
-          disabled={!canSubmit}
-          loading={submitting}
-          showTrailingArrow
-          size="large"
-          onPress={() => handleVerify()}
-        >
+        <AppButton disabled={!canSubmit} loading={submitting} onPress={() => handleVerify()}>
           Verify OTP
         </AppButton>
       }
       header={
-        <View className="px-space-16 pb-space-8 pt-space-8">
+        <View className="w-full items-center">
           <BmHeaderLogo />
+          <View style={{ height: 43 }} />
         </View>
       }
     >
-      <View className="gap-space-8">
+      <View className="w-full gap-space-8">
         <VerifyMobileHeading />
         <Text
           className={textStyleClassName(mobileTextStyles.body, {
             colorClass: 'text-text-secondary',
           })}
         >
-          OTP sent to {mobileDisplay} —{' '}
-          <InlineTextLink onPress={onChangeNumber}>change number</InlineTextLink>
+          OTP sent to {mobileDisplay} -{' '}
+          <InlineTextLink
+            className="text-brand-secondary"
+            onPress={onChangeNumber}
+          >
+            change number
+          </InlineTextLink>
         </Text>
       </View>
 
-      <View className="gap-space-16">
+      <View className="w-full gap-space-16">
         <OtpInput
           autoFocus
           editable={!submitting}

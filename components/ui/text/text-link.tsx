@@ -2,11 +2,11 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
-/** NativeWind classes for BM Design `Mobile/Hyperlinks`. */
+/** NativeWind classes for BM Design `Mobile/Hyperlinks` — 14px Mulish Bold, #296700. */
 export const textLinkClassName = textStyleClassName(
   mobileTextStyles.hyperlink,
   {
-    colorClass: 'text-text-link',
+    colorClass: 'text-[#296700]',
   },
 );
 

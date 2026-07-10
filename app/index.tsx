@@ -1,12 +1,12 @@
 import { AppButton } from '@/components/ui/button/button';
 import { BankAccountCard } from '@/components/ui/card/bank-account-card';
 import { BankCard } from '@/components/ui/card/bank-card';
-import { BasketCard } from '@/components/ui/card/basket-card';
+import { BasketCard } from '@/app/wealth/sip/create/_components/basket-card';
 import { BottomNavBar, type BottomNavItem } from '@/components/ui/nav/bottom-nav-bar';
 import { Calendar } from '@/components/ui/calendar/calendar';
 import { CalendarDrawer } from '@/components/ui/calendar/calendar-drawer';
 import { Chip } from '@/components/ui/tag/chip';
-import { EnterAmountCard } from '@/components/ui/card/enter-amount-card';
+import { EnterAmountCard } from '@/app/wealth/sip/create/_components/enter-amount-card';
 import { DobInput } from '@/components/ui/input/dob-input';
 import { DrawerSheet, HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { HeroCard, StatCard, SummaryCard } from '@/components/ui/card/dashboard-cards';
@@ -28,8 +28,8 @@ import { FaqRow } from '@/components/ui/content/faq-row';
 import { FlowCalculatorCard } from '@/components/ui/card/flow-calculator-card';
 import { IconButton } from '@/components/ui/button/icon-button';
 import { InputField, InputFieldIcon } from '@/components/ui/input/input-field';
-import { IntentCard } from '@/components/ui/intent/intent-card';
-import { InviteCard } from '@/components/ui/card/invite-card';
+import { IntentCard } from '@/app/signup/intent/_components/intent-card';
+import { InviteCard } from '@/app/signup/verify/mobile/_components/invite-card';
 import { McqButton } from '@/components/ui/selection/mcq-button';
 import { MobileNumberInput } from '@/components/ui/input/mobile-number-input';
 import { NumberKeypad } from '@/components/ui/input/number-keypad';
@@ -539,7 +539,17 @@ export default function Index() {
         </PreviewSection>
 
         <PreviewSection title="InviteCard">
-          <InviteCard code="ABC123" referredByName="Rishabh Roy" />
+          <InviteCard
+            code="ABC123"
+            referredByName="Rishabh Roy"
+            variant="success"
+          />
+          <InviteCard
+            code=""
+            variant="empty"
+            onChangeCode={() => {}}
+            onApply={() => {}}
+          />
         </PreviewSection>
 
         <PreviewSection

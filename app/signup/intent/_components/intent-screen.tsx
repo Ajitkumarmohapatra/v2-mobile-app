@@ -1,0 +1,49 @@
+import { AppButton } from '@/components/ui/button/button';
+import { Toast } from '@/components/ui/feedback/toast';
+import type { IntentFlow } from './intent-card';
+import { AppPage } from '@/components/ui/page/app-page';
+import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
+import { router, type Href } from 'expo-router';
+import { useMemo, useState } from 'react';
+
+import { IntentHeading } from './intent-heading';
+import { IntentOptions } from './intent-options';
+
+const CTA_LABEL: Record<IntentFlow, string> = {
+  save: 'Start Building Wealth',
+  borrow: 'Get Loan Against Funds',
+};
+
+/** App screen — composes library templates for signup intent (`4960:18547`). */
+export default function IntentScreen() {
+  const [intent, setIntent] = useState<IntentFlow>('save');
+  const ctaLabel = useMemo(() => CTA_LABEL[intent], [intent]);
+
+  return (
+    <AppPage
+      contentClassName="gap-space-24"
+      pinFooter={false}
+      footer={
+        <>
+          <Toast
+            highlight="can do both"
+            title="You "
+            tone="inline"
+            description=" on BlinkMoney. This just sets up your first experience."
+          />
+          <AppButton
+            showTrailingArrow
+            size="large"
+            onPress={() => router.replace('/signup/verify/email' as Href)}
+          >
+            {ctaLabel}
+          </AppButton>
+        </>
+      }
+      header={<BmNavHeader onHelpPress={() => {}} />}
+    >
+      <IntentHeading />
+      <IntentOptions selected={intent} onSelect={setIntent} />
+    </AppPage>
+  );
+}

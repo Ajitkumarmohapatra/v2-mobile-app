@@ -32,6 +32,8 @@ export interface AppPageProps extends ViewProps {
   bodyAlign?: AppPageBodyAlign;
   contentClassName?: string;
   footerClassName?: string;
+  /** BM Design screens use `pt-[55px]` below status — enforces minimum top inset on web. */
+  designTopInset?: number;
   children?: ReactNode;
   className?: string;
 }
@@ -58,16 +60,22 @@ export function AppPage({
   bodyAlign = 'start',
   contentClassName,
   footerClassName,
+  designTopInset,
   children,
   className,
   ...viewProps
 }: AppPageProps) {
   const insets = useSafeAreaInsets();
+  const topPad =
+    designTopInset != null
+      ? Math.max(insets.top, designTopInset)
+      : insets.top;
   const bottomPad = Math.max(insets.bottom, 32);
   const sticky = Boolean(footer) && pinFooter;
   const trailing = Boolean(footer) && !pinFooter;
   const bodyJustify =
     sticky && bodyAlign === 'center' ? 'justify-center' : 'justify-start';
+  const expandScrollContent = sticky && bodyAlign === 'center';
 
   const footerNode = footer ? (
     sticky ? (
@@ -94,7 +102,7 @@ export function AppPage({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className={cn('flex-1 bg-bg-page', className)}
-      style={{ paddingTop: insets.top }}
+      style={{ paddingTop: topPad }}
       {...viewProps}
     >
       <View className="mx-auto w-full max-w-[390px] flex-1">
@@ -105,8 +113,8 @@ export function AppPage({
             <ScrollView
               className="w-full flex-1"
               contentContainerClassName={cn(
-                'w-full px-space-16 pt-space-16',
-                sticky ? 'grow pb-space-16' : 'pb-0',
+                'w-full px-space-16',
+                sticky ? (expandScrollContent ? 'grow pb-space-16' : 'pb-space-16') : 'pb-0',
                 bodyJustify,
                 contentClassName,
               )}

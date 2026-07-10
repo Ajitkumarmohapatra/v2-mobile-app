@@ -6,6 +6,7 @@ export interface SocialProofRowProps {
   className?: string;
   avatars?: [string, string];
   avatarColors?: [string, string];
+  /** Bold prefix before highlight, e.g. `Rishabh Ji & ` — empty on default screen. */
   names?: string;
   highlight?: string;
   message?: string;
@@ -23,7 +24,7 @@ function AvatarInitial({
   return (
     <View
       className={cn(
-        'size-5 items-center justify-center rounded-full border border-text-secondary',
+        'size-5 items-center justify-center rounded-full border-[0.8px] border-text-secondary',
         className,
       )}
       style={style}
@@ -32,7 +33,7 @@ function AvatarInitial({
         className={textStyleClassName(mobileTextStyles.tertiary, {
           colorClass: 'text-text-primary',
         })}
-        style={{ fontSize: 9.6, lineHeight: 12 }}
+        style={{ fontSize: 9.6, lineHeight: 14.4 }}
       >
         {initial}
       </Text>
@@ -40,64 +41,49 @@ function AvatarInitial({
   );
 }
 
-/** Plain social proof row below mobile input — Figma `4960:20745`. */
+/** Figma `5298:23461` — social proof below mobile input. */
 export function SocialProofRow({
   className,
-  avatars = ['N', 'R'],
+  avatars = ['N', 'V'],
   avatarColors = ['#7c5cbf', '#c9a84c'],
-  names = 'Roy Ji & ',
+  names = '',
   highlight = '5Cr+',
   message = ' Indians already growing wealth',
 }: SocialProofRowProps) {
+  const boldSecondary = cn(
+    'font-mulish-bold',
+    textStyleClassName(mobileTextStyles.secondary, {
+      colorClass: 'text-brand-secondary',
+    }),
+  );
+
+  const messageClassName = textStyleClassName(mobileTextStyles.secondary, {
+    colorClass: 'text-[#5a5d58]',
+  });
+
   return (
     <View
-      className={cn('w-full flex-row items-center gap-space-8', className)}
+      className={cn(
+        'w-full flex-row items-center gap-space-8 px-[10px]',
+        className,
+      )}
     >
-      {/* Overlap via absolute stack — avoids negative margins. */}
-      <View className="relative h-5 w-7">
-        <View className="absolute left-0 top-0 z-[2]">
+      <View className="flex-row items-center">
+        <View className="-mr-2">
           <AvatarInitial
             initial={avatars[0]}
             style={{ backgroundColor: avatarColors[0] }}
           />
         </View>
-        <View className="absolute left-3 top-0 z-[1]">
-          <AvatarInitial
-            initial={avatars[1]}
-            style={{ backgroundColor: avatarColors[1] }}
-          />
-        </View>
+        <AvatarInitial
+          initial={avatars[1]}
+          style={{ backgroundColor: avatarColors[1] }}
+        />
       </View>
       <Text className="min-w-0 flex-1">
-        {names ? (
-          <Text
-            className={cn(
-              'font-mulish-bold',
-              textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-brand-secondary',
-              }),
-            )}
-          >
-            {names}
-          </Text>
-        ) : null}
-        <Text
-          className={cn(
-            'font-mulish-bold',
-            textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-brand-secondary',
-            }),
-          )}
-        >
-          {highlight}
-        </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          {message}
-        </Text>
+        {names ? <Text className={boldSecondary}>{names}</Text> : null}
+        <Text className={boldSecondary}>{highlight}</Text>
+        <Text className={messageClassName}>{message}</Text>
       </Text>
     </View>
   );

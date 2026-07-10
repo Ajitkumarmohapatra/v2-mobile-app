@@ -3,8 +3,8 @@ import { useId } from 'react';
 import { Pressable } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import type { IntentFlow } from '@/components/ui/intent/intent-card';
-import { INTENT_CALCULATOR_KEYPAD_PATH } from '@/components/ui/intent/intent-calculator-path';
+import type { IntentFlow } from './intent-card';
+import { INTENT_CALCULATOR_KEYPAD_PATH } from './intent-calculator-path';
 
 const strokeColors: Record<IntentFlow, string> = {
   save: '#26AE95',
@@ -16,7 +16,7 @@ const gradientStops: Record<IntentFlow, [string, string]> = {
   borrow: ['#6C4DFF', '#281C5E'],
 };
 
-/** Figma `lucide/calculator` — 40×40 keypad in the card notch. */
+/** App component — calculator notch on intent card. */
 export function IntentCalculatorButton({
   flow,
   onPress,

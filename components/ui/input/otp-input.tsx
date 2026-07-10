@@ -105,7 +105,7 @@ export function OtpInput({
           <View
             key={index}
             className={cn(
-              'h-14 min-w-0 flex-1 items-center justify-center rounded-2xl border',
+              'h-14 min-w-0 flex-1 items-center justify-center rounded-[16px] border p-[13px]',
               cellBorderClasses(index),
             )}
           >

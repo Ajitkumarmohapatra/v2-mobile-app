@@ -1,6 +1,7 @@
 import {
   mobileTextStyles,
   textStyleClassName,
+  textStyles,
   useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,12 @@ export function sanitizeMobileDigits(value: string): string {
   return value.replace(/\D/g, '').slice(0, MAX_DIGITS);
 }
 
-function isValidIndianMobile(digits: string): boolean {
-  return /^[6-9]\d{9}$/.test(digits);
-}
+const fieldTextClassName = textStyleClassName(textStyles['desktop-body-text'], {
+  colorClass: 'text-text-primary',
+});
+const counterClassName = textStyleClassName(mobileTextStyles.body, {
+  colorClass: 'text-text-secondary',
+});
 
 export interface MobileNumberInputProps extends Omit<
   TextInputProps,
@@ -56,16 +60,17 @@ export function MobileNumberInput({
   const [isFocused, setIsFocused] = useState(false);
 
   const digits = sanitizeMobileDigits(value);
-  const isValid = isValidIndianMobile(digits);
   const hasError = Boolean(error);
-  const showCheck = isValid && !hasError && digits.length > 0;
-  const showCounter = !showCheck && !hasError;
+  const isFilled = digits.length === MAX_DIGITS && !hasError;
+  const showCounter = !hasError;
 
   const fieldClasses = hasError
     ? 'border-semantic-error bg-semantic-error-bg'
     : isFocused
       ? 'border-border-focus bg-bg-input-field'
-      : 'border-border-input bg-bg-input-field';
+      : isFilled
+        ? 'border-border-input bg-neutrals-white'
+        : 'border-border-input bg-bg-input-field';
 
   const handleChangeText = useCallback(
     (text: string) => {
@@ -78,11 +83,11 @@ export function MobileNumberInput({
     <View className={cn('w-full gap-space-8', className)}>
       <View
         className={cn(
-          'h-14 w-full flex-row items-center overflow-hidden rounded-small-card border',
+          'min-h-14 w-full flex-row items-center overflow-hidden rounded-small-card border',
           fieldClasses,
         )}
       >
-        <View className="flex-row items-center gap-1 px-space-12 py-space-16">
+        <View className="flex-row items-center gap-space-4 px-space-12 py-space-16">
           <View className="size-4 overflow-hidden rounded-full border border-neutrals-white">
             <Image
               accessibilityIgnoresInvertColors
@@ -92,33 +97,20 @@ export function MobileNumberInput({
               style={{ width: 16, height: 16 }}
             />
           </View>
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            +91
-          </Text>
+          <Text className={fieldTextClassName}>+91</Text>
         </View>
 
         <View className="h-9 w-px bg-border-input" />
 
         <View className="min-w-0 flex-1 flex-row items-center gap-space-8 px-space-12 py-space-16">
           <TextInput
-            className={cn(
-              'min-w-0 flex-1 p-0',
-              textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-primary',
-              }),
-              digits.length > 0 && 'font-mono',
-              inputClassName,
-            )}
+            className={cn('min-w-0 flex-1 p-0', fieldTextClassName, inputClassName)}
             editable={editable}
             keyboardType="phone-pad"
             maxLength={MAX_DIGITS}
             placeholder={placeholder}
             placeholderTextColor={colors.text.tertiary}
-            style={digits.length === 0 ? { letterSpacing: 1.28 } : undefined}
+            style={digits.length > 0 ? { letterSpacing: 1.28 } : undefined}
             value={digits}
             onBlur={(event) => {
               setIsFocused(false);
@@ -132,14 +124,6 @@ export function MobileNumberInput({
             {...textInputProps}
           />
 
-          {showCheck ? (
-            <Ionicons
-              color={colors.semantic.success}
-              name="checkmark-circle"
-              size={16}
-            />
-          ) : null}
-
           {hasError ? (
             <Ionicons
               color={colors.semantic.error}
@@ -149,11 +133,7 @@ export function MobileNumberInput({
           ) : null}
 
           {showCounter ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className={counterClassName}>
               {digits.length}/{MAX_DIGITS}
             </Text>
           ) : null}

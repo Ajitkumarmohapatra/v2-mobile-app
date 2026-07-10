@@ -38,14 +38,14 @@ export function ConsentText({
       <Text className={cn(bodyClassName, 'flex-1')} style={{ flex: 1 }}>
         I agree to the{' '}
         <InlineTextLink
-          className="font-mulish-bold underline"
+          className="font-mulish-bold text-brand-secondary underline"
           onPress={onTermsPress}
         >
           Terms &amp; Conditions
         </InlineTextLink>{' '}
         and{' '}
         <InlineTextLink
-          className="font-mulish-bold underline"
+          className="font-mulish-bold text-brand-secondary underline"
           onPress={onPrivacyPress}
         >
           Privacy Policy
