@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { EmailVerificationView } from '@/components/signup/verify/email/_components';
@@ -16,8 +16,17 @@ const OTP_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
 
 type ScreenType = 'email' | 'success';
 
-/** Signup email verify — keeps state/API flow in app and renders v2 UI. */
+function resolveRedirect(redirect: string | string[] | undefined): Href {
+  const value = Array.isArray(redirect) ? redirect[0] : redirect;
+  if (value?.startsWith('/')) return value as Href;
+  return '/signup/details';
+}
+
+/** Signup email verify — BM Design `5174:25003`. */
 export default function SignupVerifyEmailScreen() {
+  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
+  const successRoute = resolveRedirect(redirect);
+
   const [screen, setScreen] = useState<ScreenType>('email');
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
@@ -38,10 +47,10 @@ export default function SignupVerifyEmailScreen() {
   useEffect(() => {
     if (screen !== 'success') return;
     const timer = setTimeout(() => {
-      router.replace('/signup/details' as Href);
+      router.replace(successRoute);
     }, 2000);
     return () => clearTimeout(timer);
-  }, [screen]);
+  }, [screen, successRoute]);
 
   useEffect(() => {
     if (!otpSent) return;
@@ -159,9 +168,6 @@ export default function SignupVerifyEmailScreen() {
       otpError={otpError}
       otpSent={otpSent}
       secondsRemaining={secondsRemaining}
-      onBack={() => {
-        if (router.canGoBack()) router.back();
-      }}
       onEditEmail={handleEditEmail}
       onEmailBlur={() => setTouched(true)}
       onEmailChange={handleEmailChange}

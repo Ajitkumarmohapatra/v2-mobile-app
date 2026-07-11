@@ -1,19 +1,19 @@
 import {
-  ArrowLeft,
   ArrowRight,
   HelpCircle,
   Pencil,
   ShieldCheck,
-  Zap,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import { Stepper } from '@/components/ui/feedback/stepper';
+import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { fontFamilies, mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const OTP_LENGTH = 6;
@@ -28,7 +28,8 @@ export interface EmailVerificationViewProps {
   canSubmit: boolean;
   loading?: boolean;
   mockOtp?: string;
-  onBack?: () => void;
+  currentStep?: number;
+  totalSteps?: number;
   onEmailBlur: () => void;
   onEmailChange: (email: string) => void;
   onEditEmail: () => void;
@@ -38,18 +39,11 @@ export interface EmailVerificationViewProps {
   onSubmit: () => void;
 }
 
-const headingClass = cn(
-  textStyleClassName(mobileTextStyles.h1),
-  'font-mulish-bold text-text-primary',
-);
-
-const accentHeadingClass = cn(headingClass, 'text-brand-secondary');
-
 const bodyClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
 
-const labelClass = textStyleClassName(mobileTextStyles.secondary, {
+const labelClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
 
@@ -64,54 +58,20 @@ const devHintClass = textStyleClassName(mobileTextStyles.secondary, {
 function EmailHeader() {
   return (
     <View className="w-full gap-space-8">
-      <Text className={headingClass}>
-        Verify your <Text className={accentHeadingClass}>email</Text>
+      <Text
+        style={{
+          fontFamily: fontFamilies.denton.medium,
+          fontSize: 32,
+          lineHeight: 38.4,
+        }}
+      >
+        <Text className="text-text-primary">Verify your </Text>
+        <Text className="text-brand-secondary">email</Text>
       </Text>
       <Text className={bodyClass}>
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
-    </View>
-  );
-}
-
-function ProgressBar() {
-  return (
-    <View className="w-full flex-row gap-space-4">
-      {Array.from({ length: 7 }).map((_, index) => (
-        <View
-          key={index}
-          className={cn(
-            'h-space-4 min-w-0 flex-1 rounded-full',
-            index < 2 ? 'bg-brand-accent' : 'bg-border-subtle',
-          )}
-        />
-      ))}
-    </View>
-  );
-}
-
-function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Button
-      accessibilityLabel="Go back"
-      icon={ArrowLeft}
-      size="icon-sm"
-      variant="ghost"
-      onPress={onPress}
-    />
-  );
-}
-
-function HeaderLogo() {
-  return (
-    <View className="h-space-40 w-space-40 items-center justify-center rounded-full bg-brand-accent">
-      <NativeWindLucideIcon
-        className="text-text-primary"
-        icon={Zap}
-        size={22}
-        strokeWidth={2.2}
-      />
     </View>
   );
 }
@@ -154,7 +114,8 @@ export function EmailVerificationView({
   canSubmit,
   loading = false,
   mockOtp,
-  onBack,
+  currentStep = 2,
+  totalSteps = 7,
   onEmailBlur,
   onEmailChange,
   onEditEmail,
@@ -173,11 +134,11 @@ export function EmailVerificationView({
     >
       <PageHeader
         className="border-b-0"
-        leftContent={onBack ? <BackButton onPress={onBack} /> : <HeaderLogo />}
+        leftContent={<BmHeaderLogo size="mark" />}
         rightContent={<HelpButton />}
       />
 
-      <ProgressBar />
+      <Stepper currentStep={currentStep} totalSteps={totalSteps} />
 
       <View className="w-full gap-space-24">
         <EmailHeader />
@@ -231,13 +192,16 @@ export function EmailVerificationView({
             />
 
             <View className="flex-row items-center gap-space-4">
-              <Text className={labelClass}>Didn&apos;t get it?</Text>
+              <Text className={labelClass}>Didn&apos;t get it? </Text>
               <Text
                 accessibilityRole="button"
                 className={cn(
-                  labelClass,
+                  textStyleClassName(mobileTextStyles.body, {
+                    colorClass: canResend
+                      ? 'text-brand-secondary'
+                      : 'text-text-tertiary',
+                  }),
                   'font-mulish-bold underline',
-                  canResend ? 'text-brand-secondary' : 'text-text-tertiary',
                 )}
                 onPress={canResend ? onResend : undefined}
               >

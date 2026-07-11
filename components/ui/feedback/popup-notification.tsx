@@ -13,9 +13,12 @@ export interface PopupNotificationProps extends Omit<ModalProps, 'children'> {
   visible: boolean;
   title: string;
   description: string;
-  actionLabel: string;
-  onAction: () => void;
-  onClose: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
+  onClose?: () => void;
+  showCloseButton?: boolean;
   image?: ReactNode;
   actionIcon?: ReactNode;
   className?: string;
@@ -28,7 +31,10 @@ export function PopupNotification({
   description,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
   onClose,
+  showCloseButton = false,
   image,
   actionIcon,
   className,
@@ -41,19 +47,21 @@ export function PopupNotification({
       <View className="flex-1 items-center justify-center bg-black/50 px-space-16">
         <View
           className={cn(
-            'relative w-full max-w-[358px] gap-space-24 rounded-large-card border-2 border-brand-accent bg-bg-elevated px-space-24 pb-space-24 pt-space-48',
+            'relative w-full max-w-[358px] gap-space-24 rounded-large-card border-2 border-brand-accent bg-bg-page px-space-24 pb-space-24 pt-space-48',
             className,
           )}
         >
-          <Pressable
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-            className="absolute right-[14px] top-[14px] rounded-pill bg-bg-icon-bg p-space-4"
-            hitSlop={8}
-            onPress={onClose}
-          >
-            <Ionicons color={colors.text.primary} name="close" size={24} />
-          </Pressable>
+          {showCloseButton && onClose ? (
+            <Pressable
+              accessibilityLabel="Close"
+              accessibilityRole="button"
+              className="absolute right-[14px] top-[14px] rounded-pill bg-bg-icon-bg p-space-4"
+              hitSlop={8}
+              onPress={onClose}
+            >
+              <Ionicons color={colors.text.primary} name="close" size={24} />
+            </Pressable>
+          ) : null}
 
           {image ? (
             <View className="h-40 w-full items-center justify-center">
@@ -81,9 +89,18 @@ export function PopupNotification({
             </Text>
           </View>
 
-          <AppButton leftIcon={actionIcon} onPress={onAction} variant="primary">
-            {actionLabel}
-          </AppButton>
+          <View className="w-full gap-space-8">
+            {actionLabel && onAction ? (
+              <AppButton leftIcon={actionIcon} onPress={onAction} variant="primary">
+                {actionLabel}
+              </AppButton>
+            ) : null}
+            {secondaryActionLabel && onSecondaryAction ? (
+              <AppButton onPress={onSecondaryAction} variant="secondary">
+                {secondaryActionLabel}
+              </AppButton>
+            ) : null}
+          </View>
         </View>
       </View>
     </Modal>

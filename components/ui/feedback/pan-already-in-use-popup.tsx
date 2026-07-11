@@ -1,0 +1,35 @@
+import { PopupNotification } from '@/components/ui/feedback/popup-notification';
+import { Image } from 'expo-image';
+
+const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/pan-already-in-use.png');
+
+export interface PanAlreadyInUsePopupProps {
+  visible: boolean;
+  linkedPhone: string;
+  onChangePan: () => void;
+}
+
+/** BM Design PAN conflict popup (`4960:23580`). */
+export function PanAlreadyInUsePopup({
+  visible,
+  linkedPhone,
+  onChangePan,
+}: PanAlreadyInUsePopupProps) {
+  return (
+    <PopupNotification
+      description={`Looks like there's already a BlinkMoney account with this PAN on ${linkedPhone}. Log in with that number or use a different PAN.`}
+      image={
+        <Image
+          accessibilityIgnoresInvertColors
+          contentFit="contain"
+          source={PAN_IN_USE_IMAGE}
+          style={{ height: 141, width: 250 }}
+        />
+      }
+      secondaryActionLabel="Change PAN"
+      title="This PAN is already in use"
+      visible={visible}
+      onSecondaryAction={onChangePan}
+    />
+  );
+}

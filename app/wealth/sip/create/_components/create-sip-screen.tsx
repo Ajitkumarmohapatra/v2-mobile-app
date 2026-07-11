@@ -68,7 +68,11 @@ export default function CreateSipScreen() {
             >
               *T&amp;C apply
             </Text>
-            <AppButton showTrailingArrow size="large" onPress={() => router.replace('/')}>
+            <AppButton
+              showTrailingArrow
+              size="large"
+              onPress={() => router.push('/wealth/sip/processing')}
+            >
               {ctaLabel}
             </AppButton>
           </View>

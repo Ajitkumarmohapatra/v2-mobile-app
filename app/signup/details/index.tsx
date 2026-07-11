@@ -1,5 +1,9 @@
+import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
 import { AppButton } from '@/components/ui/button/button';
+import { PanAlreadyInUsePopup } from '@/components/ui/feedback/pan-already-in-use-popup';
+import { PanNotFoundPopup } from '@/components/ui/feedback/pan-not-found-popup';
 import { Stepper } from '@/components/ui/feedback/stepper';
+import { Under18Popup } from '@/components/ui/feedback/under-18-popup';
 import { DobInput, type DobValue } from '@/components/ui/input/dob-input';
 import { InputField } from '@/components/ui/input/input-field';
 import { AppPage } from '@/components/ui/page/app-page';
@@ -10,11 +14,17 @@ import {
   useThemeColors,
 } from '@/lib/theme';
 import { useSignupDraftStore } from '@/store/onboarding';
+import { useWealthPreVerificationStore } from '@/store/wealth';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import {
+  getLinkedPhoneFromPreVerification,
+  isPanAlreadyInUse,
+  isPanNotFound,
+} from '@/app/wealth/sip/_shared/pre-verification-helpers';
 import { sanitizePan, validatePan } from '../verify/helpers';
 import { EnterPanHeading } from './_components/enter-pan-heading';
 
@@ -54,12 +64,20 @@ export default function SignupDetailsScreen() {
   const colors = useThemeColors();
   const panDraft = useSignupDraftStore((s) => s.panDetails);
   const setPanDetailsDraft = useSignupDraftStore((s) => s.setPanDetailsDraft);
+  const setPreVerificationResult = useWealthPreVerificationStore(
+    (s) => s.setPreVerificationResult,
+  );
+  const preVerification = useTriggerWealthPreVerificationMutation();
 
   const [pan, setPan] = useState(panDraft?.pan ?? '');
   const [fullName, setFullName] = useState(panDraft?.fullName ?? '');
   const [dob, setDob] = useState<DobValue>(() => parseDob(panDraft?.dob));
   const [panTouched, setPanTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [under18Visible, setUnder18Visible] = useState(false);
+  const [panInUseVisible, setPanInUseVisible] = useState(false);
+  const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
+  const [linkedPhone, setLinkedPhone] = useState('+91.....***');
 
   const panError = useMemo(() => {
     if (!panTouched || pan.length === 0) return undefined;
@@ -78,26 +96,53 @@ export default function SignupDetailsScreen() {
     validatePan(pan) &&
     fullName.trim().length >= 2 &&
     toIsoDob(dob) !== null &&
-    !dobError &&
     !submitting;
 
   const handleVerify = async () => {
     if (!canSubmit) return;
+
+    if (!isAdult(dob)) {
+      setUnder18Visible(true);
+      return;
+    }
+
     setSubmitting(true);
     const isoDob = toIsoDob(dob);
+    const panNumber = pan.toUpperCase();
     setPanDetailsDraft({
-      pan: pan.toUpperCase(),
+      pan: panNumber,
       fullName: fullName.trim(),
       dob: isoDob,
       gender: panDraft?.gender ?? '',
     });
-    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    const result = await preVerification
+      .mutateAsync({ panNumber })
+      .then((data) => {
+        setPreVerificationResult(data);
+        return data;
+      })
+      .catch(() => null);
+
     setSubmitting(false);
+
+    if (result != null && isPanAlreadyInUse(result)) {
+      setLinkedPhone(getLinkedPhoneFromPreVerification(result));
+      setPanInUseVisible(true);
+      return;
+    }
+
+    if (result != null && isPanNotFound(result)) {
+      setPanNotFoundVisible(true);
+      return;
+    }
+
     router.replace('/wealth/sip/create' as Href);
   };
 
   return (
-    <AppPage
+    <>
+      <AppPage
       contentClassName="gap-space-24"
       footer={
         <>
@@ -176,5 +221,17 @@ export default function SignupDetailsScreen() {
         onChangeValue={setDob}
       />
     </AppPage>
+
+      <Under18Popup visible={under18Visible} />
+      <PanAlreadyInUsePopup
+        linkedPhone={linkedPhone}
+        visible={panInUseVisible}
+        onChangePan={() => setPanInUseVisible(false)}
+      />
+      <PanNotFoundPopup
+        visible={panNotFoundVisible}
+        onRecheckPan={() => setPanNotFoundVisible(false)}
+      />
+    </>
   );
 }

@@ -13,11 +13,31 @@ import {
   format,
   isSameDay,
   isSameMonth,
+  setMonth as setMonthOfDate,
+  setYear as setYearOfDate,
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+const MONTH_LABELS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: 120 }, (_, index) => CURRENT_YEAR - index);
 
 export interface CalendarProps {
   value?: Date;
@@ -39,6 +59,7 @@ export function Calendar({
   const [internalMonth, setInternalMonth] = useState(() =>
     startOfMonth(new Date()),
   );
+  const [pickerOpen, setPickerOpen] = useState(false);
   const visibleMonth = monthProp ?? internalMonth;
 
   const weeks = useMemo(() => {
@@ -66,21 +87,37 @@ export function Calendar({
           accessibilityLabel="Previous month"
           accessibilityRole="button"
           className="rounded-pill bg-bg-icon-bg p-1"
+          disabled={pickerOpen}
+          style={pickerOpen ? { opacity: 0 } : undefined}
           onPress={() => setMonth(addMonths(visibleMonth, -1))}
         >
           <Ionicons color={colors.text.primary} name="chevron-back" size={20} />
         </Pressable>
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-heading',
-          })}
+        <Pressable
+          accessibilityLabel="Choose month and year"
+          accessibilityRole="button"
+          className="flex-row items-center gap-1"
+          onPress={() => setPickerOpen((open) => !open)}
         >
-          {format(visibleMonth, 'MMMM yyyy')}
-        </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-heading',
+            })}
+          >
+            {format(visibleMonth, 'MMMM yyyy')}
+          </Text>
+          <Ionicons
+            color={colors.text.primary}
+            name={pickerOpen ? 'chevron-up' : 'chevron-down'}
+            size={18}
+          />
+        </Pressable>
         <Pressable
           accessibilityLabel="Next month"
           accessibilityRole="button"
           className="rounded-pill bg-bg-icon-bg p-1"
+          disabled={pickerOpen}
+          style={pickerOpen ? { opacity: 0 } : undefined}
           onPress={() => setMonth(addMonths(visibleMonth, 1))}
         >
           <Ionicons
@@ -91,6 +128,71 @@ export function Calendar({
         </Pressable>
       </View>
 
+      {pickerOpen ? (
+        <View className="h-[256px] flex-row gap-space-8">
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+          >
+            {MONTH_LABELS.map((label, index) => {
+              const selected = visibleMonth.getMonth() === index;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className={cn(
+                    'items-center rounded-small-card px-space-8 py-space-8',
+                    selected ? 'bg-brand-secondary' : 'bg-transparent',
+                  )}
+                  onPress={() => setMonth(setMonthOfDate(visibleMonth, index))}
+                >
+                  <Text
+                    className={textStyleClassName(mobileTextStyles.body, {
+                      colorClass: selected
+                        ? 'text-neutrals-white'
+                        : 'text-text-primary',
+                    })}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+          >
+            {YEARS.map((year) => {
+              const selected = visibleMonth.getFullYear() === year;
+              return (
+                <Pressable
+                  key={year}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className={cn(
+                    'items-center rounded-small-card px-space-8 py-space-8',
+                    selected ? 'bg-brand-secondary' : 'bg-transparent',
+                  )}
+                  onPress={() => setMonth(setYearOfDate(visibleMonth, year))}
+                >
+                  <Text
+                    className={textStyleClassName(mobileTextStyles.body, {
+                      colorClass: selected
+                        ? 'text-neutrals-white'
+                        : 'text-text-primary',
+                    })}
+                  >
+                    {year}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : (
+        <>
       <View className="flex-row justify-between px-1">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => (
           <Text
@@ -125,6 +227,8 @@ export function Calendar({
           </View>
         ))}
       </View>
+        </>
+      )}
     </View>
   );
 }

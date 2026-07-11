@@ -95,7 +95,7 @@ export function InputField({
           {leading}
           <TextInput
             className={cn(
-              'min-w-0 flex-1 p-0',
+              'min-w-0 flex-1 p-0 outline-none',
               textStyleClassName(mobileTextStyles.body, {
                 colorClass: isDisabled
                   ? 'text-text-tertiary'
