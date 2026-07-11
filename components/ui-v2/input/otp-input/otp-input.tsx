@@ -99,12 +99,12 @@ function getBoxClass({
   isInvalid: boolean;
   isSuccess: boolean;
 }) {
-  if (disabled) return 'border-border-input bg-bg-elevated opacity-50';
+  if (disabled) return 'border-transparent bg-bg-elevated opacity-50';
   if (isInvalid) return 'border-semantic-error bg-semantic-error-bg';
   if (isSuccess) return 'border-semantic-success bg-semantic-succ-bg';
   if (isActive) return 'border-border-focus bg-bg-input-field';
-  if (hasValue) return 'border-border-strong bg-bg-input-field';
-  return 'border-border-input bg-bg-input-field';
+  if (hasValue) return 'border-transparent bg-bg-card';
+  return 'border-transparent bg-bg-card';
 }
 
 export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(

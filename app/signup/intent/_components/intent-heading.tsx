@@ -1,20 +1,19 @@
-import { fontFamilies } from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 /** BM Design `4960:18553` — Intent screen heading. */
 export function IntentHeading({ className }: { className?: string }) {
   return (
-    <View className={cn(className)}>
+    <View className={cn('mx-auto w-full max-w-[358px]', className)}>
       <Text
-        style={{
-          fontFamily: fontFamilies.denton.medium,
-          fontSize: 32,
-          lineHeight: 38.4,
-        }}
+        className={cn(
+          textStyleClassName(mobileTextStyles.h1),
+          'font-mulish-bold text-text-primary',
+        )}
       >
-        <Text className="text-text-primary">Pick your </Text>
-        <Text className="text-brand-secondary" style={{ fontStyle: 'italic' }}>
+        Pick your{' '}
+        <Text className="font-mulish-bold italic text-brand-secondary">
           starting point
         </Text>
       </Text>

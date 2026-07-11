@@ -48,6 +48,8 @@ export default function MobileInputScreen({
   const [mobile, setMobile] = useState('');
   const [touched, setTouched] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
   const [submitError, setSubmitError] = useState<string | undefined>();
 
   const digits = sanitizeTextInputValue('phone', mobile);
@@ -55,8 +57,11 @@ export default function MobileInputScreen({
 
   const error = useMemo(() => {
     if (submitError) return submitError;
-    if (!touched || digits.length === 0) return undefined;
-    if (!isValid) return 'Enter a valid 10-digit Indian mobile number';
+    // Only flag an error once the number is fully entered (10 digits) AND the
+    // user has left the field — never while they are still typing.
+    if (touched && digits.length === 10 && !isValid) {
+      return 'Enter a valid 10-digit Indian mobile number';
+    }
     return undefined;
   }, [digits.length, isValid, submitError, touched]);
 
@@ -75,7 +80,8 @@ export default function MobileInputScreen({
     if (!canSubmit) return;
 
     const identifier = `+91${digits}`;
-    const referralForOtp = detected?.code;
+    const manualReferral = referralCode.trim() || undefined;
+    const referralForOtp = detected?.code ?? manualReferral;
 
     if (isMockAuthEnabled()) {
       setOtpRequest({
@@ -115,7 +121,11 @@ export default function MobileInputScreen({
       onConsentChange={setConsent}
       onMobileBlur={() => setTouched(true)}
       onMobileChange={setMobile}
+      onReferralCodeChange={setReferralCode}
+      onReferralToggle={() => setReferralOpen((open) => !open)}
       onSubmit={handleSubmit}
+      referralCode={referralCode}
+      referralOpen={referralOpen}
     />
   );
 }

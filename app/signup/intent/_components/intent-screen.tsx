@@ -11,7 +11,7 @@ import { IntentOptions } from './intent-options';
 
 const CTA_LABEL: Record<IntentFlow, string> = {
   save: 'Start Building Wealth',
-  borrow: 'Get Loan Against Funds',
+  borrow: 'Loan Against Mutual Funds',
 };
 
 /** App screen — composes library templates for signup intent (`4960:18547`). */
@@ -21,8 +21,11 @@ export default function IntentScreen() {
 
   return (
     <AppPage
+      bodyAlign="start"
+      className="bg-bg-card"
       contentClassName="gap-space-24"
       pinFooter={false}
+      footerClassName="mx-auto w-full max-w-[358px]"
       footer={
         <>
           <Toast
@@ -40,7 +43,7 @@ export default function IntentScreen() {
           </AppButton>
         </>
       }
-      header={<BmNavHeader onHelpPress={() => {}} />}
+      header={<BmNavHeader showDivider onHelpPress={() => {}} />}
     >
       <IntentHeading />
       <IntentOptions selected={intent} onSelect={setIntent} />

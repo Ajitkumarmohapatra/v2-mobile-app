@@ -1,69 +1,59 @@
-import { BadgeCheck, LockKeyhole, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { TrustFooter } from '@/components/ui/trust/trust-footer';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const trustLabelClass = textStyleClassName(mobileTextStyles.tertiary, {
+const socialClass = textStyleClassName(mobileTextStyles.secondary, {
   colorClass: 'text-text-secondary',
 });
+const socialAccentClass = cn(
+  textStyleClassName(mobileTextStyles.secondary),
+  'font-mulish-bold text-brand-secondary',
+);
 
-const socialProofClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
-
-const highlights = [
-  { icon: ShieldCheck, label: 'RBI regulated partners' },
-  { icon: LockKeyhole, label: 'Secure OTP' },
-  { icon: BadgeCheck, label: 'No spam' },
+const AVATARS: { initial: string; bg: string }[] = [
+  { initial: 'N', bg: '#7C5CBF' },
+  { initial: 'V', bg: '#C9A84C' },
 ];
 
-export function SocialProofStrip({ className }: { className?: string }) {
+function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
   return (
     <View
-      className={cn(
-        'flex-row items-center gap-space-8 rounded-input bg-bg-elevated px-space-12 py-space-8',
-        className,
-      )}
+      className="h-[20px] w-[20px] items-center justify-center rounded-full border-[0.8px] border-text-secondary"
+      style={{ backgroundColor: bg }}
     >
-      <View className="h-space-24 w-space-24 items-center justify-center rounded-full bg-brand-accent">
-        <NativeWindLucideIcon
-          className="text-text-on-accent"
-          icon={ShieldCheck}
-          size={14}
-          strokeWidth={2}
-        />
-      </View>
-      <Text className={cn('min-w-0 flex-1', socialProofClass)}>
-        Trusted by investors to verify accounts securely.
+      <Text
+        className="font-mulish text-neutrals-white"
+        style={{ fontSize: 9.6, lineHeight: 14 }}
+      >
+        {initial}
       </Text>
     </View>
   );
 }
 
-export function TrustHighlights({ className }: { className?: string }) {
+/** Figma `4960:19863` — overlapping avatars + "5Cr+ Indians already growing wealth". */
+export function SocialProofStrip({ className }: { className?: string }) {
   return (
-    <View className={cn('w-full flex-row gap-space-8', className)}>
-      {highlights.map((item) => (
-        <View
-          key={item.label}
-          className="min-w-0 flex-1 items-center gap-space-4 rounded-input bg-bg-elevated px-space-8 py-space-8"
-        >
-          <NativeWindLucideIcon
-            className="text-brand-secondary"
-            icon={item.icon}
-            size={16}
-            strokeWidth={1.8}
-          />
-          <Text
-            className={cn('text-center', trustLabelClass)}
-            numberOfLines={2}
-          >
-            {item.label}
-          </Text>
+    <View
+      className={cn('w-full flex-row items-center gap-space-8 px-[10px]', className)}
+    >
+      <View className="flex-row items-center">
+        <View className="-mr-space-8">
+          <AvatarInitial bg={AVATARS[0].bg} initial={AVATARS[0].initial} />
         </View>
-      ))}
+        <AvatarInitial bg={AVATARS[1].bg} initial={AVATARS[1].initial} />
+      </View>
+      <Text className="min-w-0 flex-1">
+        <Text className={socialAccentClass}>5Cr+</Text>
+        <Text className={socialClass}> Indians already growing wealth</Text>
+      </Text>
     </View>
   );
+}
+
+/** Figma `4960:20813` — partner-bank logos + SEBI/RBI/secure compliance pills. */
+export function TrustHighlights({ className }: { className?: string }) {
+  return <TrustFooter className={className} />;
 }

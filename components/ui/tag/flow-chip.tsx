@@ -17,7 +17,7 @@ const activeContainerClasses: Record<FlowChipVariant, string> = {
 };
 
 const labelColorClasses: Record<FlowChipVariant, string> = {
-  save: 'text-neutrals-black',
+  save: 'text-bg-card',
   borrow: 'text-neutrals-white',
 };
 

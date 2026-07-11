@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/input/radio-button';
 import { FlowChip } from '@/components/ui/tag/flow-chip';
 import { Tag, type TagVariant } from '@/components/ui/tag/tag';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
 import {
   AxisTrustLogo,
   IciciTrustLogo,
@@ -85,7 +84,6 @@ export interface IntentCardProps extends Omit<PressableProps, 'children'> {
   description: string;
   detailLine?: string;
   badges?: [string, string];
-  showPopularTag?: boolean;
   onCalculatorPress?: () => void;
   className?: string;
 }
@@ -98,7 +96,6 @@ export function IntentCard({
   description,
   detailLine,
   badges,
-  showPopularTag = false,
   onCalculatorPress,
   className,
   accessibilityRole = 'radio',
@@ -114,40 +111,23 @@ export function IntentCard({
   const [badgeStart, badgeEnd] = badges ?? defaultBadges;
   const tagIcon = <Text className="text-brand-icons">✦</Text>;
 
-  const popularOffset = showPopularTag && flow === 'save' ? 4 : 0;
-
   return (
     <View
       className={cn('relative w-full max-w-[358px]', className)}
-      style={{
-        height: CARD_HEIGHT[flow] + popularOffset,
-        paddingTop: popularOffset,
-      }}
+      style={{ height: CARD_HEIGHT[flow] }}
     >
-      <View
-        className="absolute bottom-0 left-0 right-0"
-        style={{ top: popularOffset }}
-      >
+      <View className="absolute inset-0">
         <IntentCardBackground flow={flow} />
       </View>
 
-      {showPopularTag && flow === 'save' ? (
-        <View className="absolute right-[16px] top-0 z-10">
-          <TagPopular />
-        </View>
-      ) : null}
-
-      <Pressable
-        accessibilityRole={accessibilityRole}
-        accessibilityState={{ selected }}
-        className={cn(
-          'absolute bottom-0 left-0 right-0',
-          !selected && 'opacity-50',
-        )}
-        style={{ top: popularOffset }}
-        onPress={onPress}
-        {...pressableProps}
-      >
+      <View className={cn('absolute inset-0', !selected && 'opacity-50')}>
+        <Pressable
+          accessibilityRole={accessibilityRole}
+          accessibilityState={{ selected }}
+          className="absolute inset-0"
+          onPress={onPress}
+          {...pressableProps}
+        >
         <View
           className="absolute left-[10px] right-[14px] flex-row items-start justify-between"
           style={{ top: coords.headerTop }}
@@ -212,13 +192,14 @@ export function IntentCard({
         >
           {badgeEnd}
         </Tag>
-      </Pressable>
+        </Pressable>
 
-      <IntentCalculatorButton
-        className="absolute bottom-0 right-0"
-        flow={flow}
-        onPress={onCalculatorPress}
-      />
+        <IntentCalculatorButton
+          className="absolute bottom-0 right-0"
+          flow={flow}
+          onPress={onCalculatorPress}
+        />
+      </View>
     </View>
   );
 }
