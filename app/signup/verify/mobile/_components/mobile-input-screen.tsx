@@ -1,22 +1,13 @@
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
-import {
-  MobileNumberInput,
-  sanitizeMobileDigits,
-} from '@/components/ui/input/mobile-number-input';
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
-import { SocialProofRow } from '@/components/ui/trust/social-proof-row';
-import { getErrorMessage } from '@/lib/observability';
+import { MobileInputView } from '@/components/signup/verify/mobile/_components';
+import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
+import { getErrorMessage } from '@/lib/observability';
 import { useAuthStore } from '@/store/auth';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 
 import { isValidIndianMobile } from '../../helpers';
-import { EnterMobileFooter } from './enter-mobile-footer';
-import { EnterMobileHeading } from './enter-mobile-heading';
-import { EnterMobilePage } from './enter-mobile-page';
-import { InviteCard } from './invite-card';
 
 const MOCK_REFERRAL_CODE = 'ABC123';
 const MOCK_REFERRER = 'Rishabh Roy';
@@ -49,7 +40,9 @@ export interface MobileInputScreenProps {
  * The referral card (`5298:23441`) is auto-detected from the number — no manual
  * entry. It appears only when the number is tied to a referral.
  */
-export default function MobileInputScreen({ onSendOtp }: MobileInputScreenProps) {
+export default function MobileInputScreen({
+  onSendOtp,
+}: MobileInputScreenProps) {
   const requestOtp = useRequestOtp();
   const setOtpRequest = useAuthStore((s) => s.setOtpRequest);
   const [mobile, setMobile] = useState('');
@@ -57,7 +50,7 @@ export default function MobileInputScreen({ onSendOtp }: MobileInputScreenProps)
   const [consent, setConsent] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
 
-  const digits = sanitizeMobileDigits(mobile);
+  const digits = sanitizeTextInputValue('phone', mobile);
   const isValid = isValidIndianMobile(digits);
 
   const error = useMemo(() => {
@@ -112,39 +105,17 @@ export default function MobileInputScreen({ onSendOtp }: MobileInputScreenProps)
   };
 
   return (
-    <EnterMobilePage
-      footer={
-        <EnterMobileFooter
-          canSubmit={canSubmit}
-          consent={consent}
-          loading={submitting}
-          showSecureTag
-          onConsentChange={setConsent}
-          onSubmit={handleSubmit}
-        />
-      }
-      logo={<BmHeaderLogo />}
-    >
-      <EnterMobileHeading />
-
-      <View className="w-full gap-space-8">
-        <MobileNumberInput
-          autoFocus
-          value={mobile}
-          onBlur={() => setTouched(true)}
-          onChangeValue={setMobile}
-          error={error}
-        />
-        <SocialProofRow />
-      </View>
-
-      {detected ? (
-        <InviteCard
-          code={detected.code}
-          referredByName={detected.referredByName}
-          variant="success"
-        />
-      ) : null}
-    </EnterMobilePage>
+    <MobileInputView
+      canSubmit={canSubmit}
+      consent={consent}
+      detectedReferral={detected}
+      error={error}
+      loading={submitting}
+      mobile={mobile}
+      onConsentChange={setConsent}
+      onMobileBlur={() => setTouched(true)}
+      onMobileChange={setMobile}
+      onSubmit={handleSubmit}
+    />
   );
 }

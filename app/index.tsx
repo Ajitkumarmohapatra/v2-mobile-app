@@ -1,60 +1,61 @@
-import { AppButton } from '@/components/ui/button/button';
-import { BankAccountCard } from '@/components/ui/card/bank-account-card';
-import { BankCard } from '@/components/ui/card/bank-card';
-import { BasketCard } from '@/app/wealth/sip/create/_components/basket-card';
-import { BottomNavBar, type BottomNavItem } from '@/components/ui/nav/bottom-nav-bar';
-import { Calendar } from '@/components/ui/calendar/calendar';
-import { CalendarDrawer } from '@/components/ui/calendar/calendar-drawer';
-import { Chip } from '@/components/ui/tag/chip';
-import { EnterAmountCard } from '@/app/wealth/sip/create/_components/enter-amount-card';
-import { DobInput } from '@/components/ui/input/dob-input';
-import { DrawerSheet, HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
-import { HeroCard, StatCard, SummaryCard } from '@/components/ui/card/dashboard-cards';
-import { GoalsPicker } from '@/components/ui/content/goals-picker';
-import { OrderCard } from '@/components/ui/card/order-card';
-import { ProfileListRow } from '@/components/ui/content/profile-list-row';
-import { RiskBadge, RiskMeter } from '@/components/ui/content/risk-meter';
-import { SplashScreen } from '@/components/ui/media/splash-screen';
-import { StreakCard } from '@/components/ui/card/streak-card';
-import { TopSelection } from '@/components/ui/selection/top-selection';
-import { WelcomeVideo } from '@/components/ui/media/welcome-video';
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
-import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
-import { CarouselPagination } from '@/components/ui/content/carousel-pagination';
-import { Checkbox } from '@/components/ui/input/checkbox';
-import { ConsentText } from '@/components/ui/text/consent-text';
-import { FaqList } from '@/components/ui/content/faq-list';
-import { FaqRow } from '@/components/ui/content/faq-row';
-import { FlowCalculatorCard } from '@/components/ui/card/flow-calculator-card';
-import { IconButton } from '@/components/ui/button/icon-button';
-import { InputField, InputFieldIcon } from '@/components/ui/input/input-field';
-import { IntentCard } from '@/app/signup/intent/_components/intent-card';
-import { InviteCard } from '@/app/signup/verify/mobile/_components/invite-card';
-import { McqButton } from '@/components/ui/selection/mcq-button';
-import { MobileNumberInput } from '@/components/ui/input/mobile-number-input';
-import { NumberKeypad } from '@/components/ui/input/number-keypad';
-import { OtpInput } from '@/components/ui/input/otp-input';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { PopupNotification } from '@/components/ui/feedback/popup-notification';
-import { RadioButton } from '@/components/ui/input/radio-button';
-import { ResendOtp } from '@/components/ui/input/resend-otp';
-import { SipFrequencyCard } from '@/components/ui/card/sip-frequency-card';
-import { Slider } from '@/components/ui/input/slider';
-import { PromoBannerCarousel } from '@/components/ui/content/promo-banner-carousel';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { Tag } from '@/components/ui/tag/tag';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { TextLink } from '@/components/ui/text/text-link';
-import { Toast } from '@/components/ui/feedback/toast';
-import { SocialProofRow } from '@/components/ui/trust/social-proof-row';
-import { TrustFooter } from '@/components/ui/trust/trust-footer';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { router, type Href } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheck,
+  CircleHelp,
+  Clock,
+  Download,
+  Heart,
+  Plus,
+  Settings,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
-function isValidIndianMobile(digits: string): boolean {
-  return /^[6-9]\d{9}$/.test(digits);
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui-v2/accordion';
+import { Badge } from '@/components/ui-v2/badge';
+import { Button, ButtonSkeleton } from '@/components/ui-v2/button';
+import { Card, CardSkeleton } from '@/components/ui-v2/card';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselDots,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui-v2/carousel';
+import { DateInput } from '@/components/ui-v2/date-input';
+import { Dialog } from '@/components/ui-v2/dialog';
+import { Drawer } from '@/components/ui-v2/drawer';
+import {
+  CheckboxGroup,
+  CheckboxInput,
+} from '@/components/ui-v2/input/checkbox-input';
+import { OTPInput } from '@/components/ui-v2/input/otp-input';
+import { SelectInput } from '@/components/ui-v2/input/select-input';
+import { SliderInput } from '@/components/ui-v2/input/slider-input';
+import { SwitchInput } from '@/components/ui-v2/input/switch-input';
+import { TextInput } from '@/components/ui-v2/input/text-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { RadioGroup, RadioGroupItem } from '@/components/ui-v2/radio-group';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+
+function CardLabel({ children }: { children: ReactNode }) {
+  return (
+    <Text
+      className={textStyleClassName(mobileTextStyles.body, {
+        colorClass: 'text-text-primary',
+      })}
+    >
+      {children}
+    </Text>
+  );
 }
 
 function PreviewSection({
@@ -91,834 +92,1026 @@ function PreviewSection({
   );
 }
 
+const VARIANTS = [
+  'default',
+  'destructive',
+  'outline',
+  'secondary',
+  'ghost',
+  'link',
+] as const;
+
+const TEXT_SIZES = ['xs', 'sm', 'md', 'lg'] as const;
+const ICON_SIZES = ['icon-xs', 'icon-sm', 'icon-md', 'icon-lg'] as const;
+const RADIO_VARIANTS = [
+  'default',
+  'card',
+  'outline',
+  'ghost',
+  'button',
+] as const;
+const RADIO_POSITIONS = [
+  'left-center',
+  'right-center',
+  'left-top',
+  'right-top',
+  'left-bottom',
+  'right-bottom',
+] as const;
+
 export default function Index() {
-  const { width } = useWindowDimensions();
-  const contentWidth = width - 32;
-
-  const [mobile, setMobile] = useState('');
-  const [touched, setTouched] = useState(false);
-  const [referral, setReferral] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [popupOpen, setPopupOpen] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [otpError, setOtpError] = useState<string | undefined>();
-  const [resendSeconds, setResendSeconds] = useState(28);
-  const [intent, setIntent] = useState<'save' | 'borrow'>('save');
-  const [calculatorOpen, setCalculatorOpen] = useState(false);
-  const [dailyAmount, setDailyAmount] = useState(100);
-  const [portfolioAmount, setPortfolioAmount] = useState(500000);
-  const [fullName, setFullName] = useState('Bikram Nath');
-  const [pan, setPan] = useState('ABCD1234F');
-  const [panTouched, setPanTouched] = useState(false);
-  const [mcq, setMcq] = useState<'curated' | 'individual'>('curated');
-  const [keypadValue, setKeypadValue] = useState('100');
-  const [sipSelected, setSipSelected] = useState(false);
-  const [sipExpanded, setSipExpanded] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
-    new Date(),
-  );
-  const [dob, setDob] = useState({ day: '18', month: '01', year: '2004' });
-  const [frequency, setFrequency] = useState<'daily' | 'monthly' | 'onetime'>(
-    'monthly',
-  );
-  const [selectedGoal, setSelectedGoal] = useState('freedom');
-  const [navItem, setNavItem] = useState<BottomNavItem>('grow');
-  const [selectedBank, setSelectedBank] = useState('sbi');
-  const [enterAmount, setEnterAmount] = useState(151);
-  const [amountExpanded, setAmountExpanded] = useState(false);
-
-  useEffect(() => {
-    if (resendSeconds <= 0) return;
-    const timer = setInterval(() => {
-      setResendSeconds((s) => Math.max(0, s - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [resendSeconds]);
-
-  const error = useMemo(() => {
-    if (!touched || mobile.length === 0) return undefined;
-    if (!isValidIndianMobile(mobile)) {
-      return 'Enter a valid 10-digit Indian mobile number';
-    }
-    return undefined;
-  }, [mobile, touched]);
-
-  const saveInvested = useMemo(() => {
-    const principal = dailyAmount * 365 * 5;
-    if (principal >= 100000) return `₹${(principal / 100000).toFixed(1)}L`;
-    return `₹${Math.round(principal / 1000)}K`;
-  }, [dailyAmount]);
-
-  const saveProjection = useMemo(() => {
-    const base = 2.69;
-    const factor = 0.5 + dailyAmount / 200;
-    return `₹${(base * factor).toFixed(2)}L`;
-  }, [dailyAmount]);
-
-  const borrowProjection = useMemo(() => {
-    const amount = portfolioAmount * 0.45;
-    if (amount >= 100000) return `₹${(amount / 100000).toFixed(2)}L`;
-    return `₹${Math.round(amount / 1000)}K`;
-  }, [portfolioAmount]);
-
-  const panError = useMemo(() => {
-    if (!panTouched) return undefined;
-    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan.toUpperCase())) {
-      return 'Enter a valid PAN number';
-    }
-    return undefined;
-  }, [pan, panTouched]);
+  const [dialog, setDialog] = useState<null | 'center' | 'scroll'>(null);
+  const [drawer, setDrawer] = useState<null | 'basic' | 'scroll'>(null);
+  const [switchValue, setSwitchValue] = useState(true);
+  const [sliderValue, setSliderValue] = useState(40);
+  const [nameValue, setNameValue] = useState('Bikram Nath');
+  const [phoneValue, setPhoneValue] = useState('');
+  const [panValue, setPanValue] = useState('');
+  const [emailValue, setEmailValue] = useState('');
+  const [otpValue, setOtpValue] = useState('');
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [goalValues, setGoalValues] = useState(['grow']);
+  const [selectValue, setSelectValue] = useState('monthly');
+  const [dateValue, setDateValue] = useState<Date | null>(null);
+  const [radioValue, setRadioValue] = useState('card');
 
   return (
-    <>
-      <ScrollView
-        className="flex-1 bg-bg-page"
-        contentContainerClassName="px-space-16 py-space-24 gap-space-32"
+    <Page contentClassName="px-space-16 py-space-24 gap-space-32">
+      <PageHeader
+        pageName="Components"
+        leftContent={<Button icon={ArrowLeft} size="icon-sm" variant="ghost" />}
+        rightContent={
+          <Button icon={CircleHelp} size="icon-sm" variant="ghost" />
+        }
+      />
+      <View className="gap-space-4">
+        <Text
+          className={textStyleClassName(mobileTextStyles.h2, {
+            colorClass: 'text-text-heading',
+          })}
+        >
+          Button — ui-v2
+        </Text>
+        <Text
+          className={textStyleClassName(mobileTextStyles.secondary, {
+            colorClass: 'text-text-secondary',
+          })}
+        >
+          Every variant, size, status, icon and layout permutation
+        </Text>
+      </View>
+
+      <PreviewSection
+        title="Variants"
+        description="default · destructive · outline · secondary · ghost · link"
       >
-        <View className="gap-space-4">
+        <View className="gap-space-12">
+          {VARIANTS.map((variant) => (
+            <Button key={variant} variant={variant} onPress={() => {}}>
+              {variant}
+            </Button>
+          ))}
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Text sizes"
+        description="xs · sm · md (default) · lg"
+      >
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          {TEXT_SIZES.map((size) => (
+            <Button key={size} size={size} onPress={() => {}}>
+              {size}
+            </Button>
+          ))}
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Icon-only sizes"
+        description="icon-xs · icon-sm · icon-md · icon-lg (square padding, no label)"
+      >
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          {ICON_SIZES.map((size) => (
+            <Button key={size} icon={Settings} size={size} onPress={() => {}} />
+          ))}
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Icon + position"
+        description="Right (default) and left. Icon inherits the variant text colour."
+      >
+        <Button icon={ArrowRight} onPress={() => {}}>
+          Continue
+        </Button>
+        <Button icon={Download} iconPosition="left" onPress={() => {}}>
+          Download
+        </Button>
+        <Button
+          icon={Heart}
+          iconPosition="left"
+          variant="outline"
+          onPress={() => {}}
+        >
+          Wishlist
+        </Button>
+        <Button icon={Plus} variant="secondary" onPress={() => {}}>
+          Add money
+        </Button>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Status — loading & disabled"
+        description="Loading strips icons, adds spinning LoaderCircle right. Disabled dims + strips icons."
+      >
+        <Button
+          icon={ArrowRight}
+          status={loading ? 'loading' : 'default'}
+          onPress={() => {
+            setLoading(true);
+            setTimeout(() => setLoading(false), 2000);
+          }}
+        >
+          Tap to test loading
+        </Button>
+        <Button status="loading">Loading…</Button>
+        <Button icon={ArrowRight} status="disabled">
+          Disabled
+        </Button>
+        <Button status="disabled" variant="destructive">
+          Disabled destructive
+        </Button>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Width style"
+        description="fill (w-full) · fit (hug) · token width through className"
+      >
+        <Button widthStyle="fill" onPress={() => {}}>
+          Fill
+        </Button>
+        <View className="flex flex-row gap-space-8">
+          <Button widthStyle="fit" onPress={() => {}}>
+            Fit
+          </Button>
+          <Button className="w-space-96" onPress={() => {}}>
+            Token width
+          </Button>
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Token height + gap"
+        description="Height and icon gap come from theme spacing classes."
+      >
+        <Button
+          className="h-space-64 gap-space-16"
+          icon={ArrowRight}
+          widthStyle="fill"
+          onPress={() => {}}
+        >
+          Tall button, wide gap
+        </Button>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Justify & align"
+        description="Content position inside a filled button."
+      >
+        <Button justify="start" widthStyle="fill" onPress={() => {}}>
+          Justify start
+        </Button>
+        <Button justify="center" widthStyle="fill" onPress={() => {}}>
+          Justify center
+        </Button>
+        <Button justify="end" widthStyle="fill" onPress={() => {}}>
+          Justify end
+        </Button>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Custom variant"
+        description="variant='custom' + className drives everything; className always wins conflicts."
+      >
+        <Button
+          className="bg-flow-save-teal"
+          icon={ArrowRight}
+          textClassName="text-neutrals-white"
+          iconClassName="text-neutrals-white"
+          variant="custom"
+          widthStyle="fill"
+          onPress={() => {}}
+        >
+          Fully custom
+        </Button>
+        <Button
+          className="rounded-pill border border-border-accent bg-brand-tint-light"
+          size="lg"
+          textClassName="text-text-highlighted-text"
+          variant="custom"
+          widthStyle="fill"
+          onPress={() => {}}
+        >
+          Pill + tint
+        </Button>
+      </PreviewSection>
+
+      <PreviewSection
+        title="ButtonSkeleton"
+        description="Token-class loading placeholder — fill and fixed token widths"
+      >
+        <ButtonSkeleton widthStyle="fill" />
+        <View className="flex flex-row gap-space-8">
+          <ButtonSkeleton className="w-space-64" />
+          <ButtonSkeleton className="w-space-96" />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Card — background"
+        description="none · theme token (bg-card) · shorthand token (chip) · hex"
+      >
+        <Card border contentClassName="p-space-16">
+          <CardLabel>bg=&quot;none&quot; + border</CardLabel>
+        </Card>
+        <Card bg="bg-card" contentClassName="p-space-16">
+          <CardLabel>bg=&quot;card&quot; → bg-card</CardLabel>
+        </Card>
+        <Card bg="bg-chip" contentClassName="p-space-16">
+          <CardLabel>bg=&quot;bg-chip&quot; (full class)</CardLabel>
+        </Card>
+        <Card bg="#26AE95" contentClassName="p-space-16">
+          <Text className="text-neutrals-white">
+            bg=&quot;#26AE95&quot; (hex)
+          </Text>
+        </Card>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Card — orientation & content"
+        description="vertical (default) vs horizontal content box"
+      >
+        <Card bg="bg-card" contentClassName="gap-space-8 p-space-16">
+          <CardLabel>Vertical — line one</CardLabel>
+          <CardLabel>Vertical — line two</CardLabel>
+        </Card>
+        <Card
+          bg="bg-card"
+          contentClassName="gap-space-12 p-space-16"
+          orientation="horizontal"
+        >
+          <Button icon={Heart} size="icon-sm" variant="secondary" />
+          <CardLabel>Horizontal — icon + text</CardLabel>
+        </Card>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Card — justify & align"
+        description="height fixed 8rem via className so alignment has room"
+      >
+        <Card
+          align="center"
+          bg="bg-card"
+          className="h-[8rem]"
+          contentClassName="p-space-16"
+          height="fixed"
+          justify="center"
+        >
+          <CardLabel>Centered both axes</CardLabel>
+        </Card>
+        <Card
+          align="end"
+          bg="bg-card"
+          className="h-[8rem]"
+          contentClassName="p-space-16"
+          height="fixed"
+          justify="end"
+        >
+          <CardLabel>Bottom-right</CardLabel>
+        </Card>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Card — width & pressable"
+        description="fit hugs content; onPress makes the whole card tappable"
+      >
+        <Card bg="bg-card" contentClassName="p-space-16" width="fit">
+          <CardLabel>width=&quot;fit&quot; hugs me</CardLabel>
+        </Card>
+        <Card
+          bg="brand-accent"
+          border
+          borderClassName="border-border-accent"
+          contentClassName="gap-space-4 p-space-16"
+          onPress={() => {}}
+        >
+          <CardLabel>Pressable card — tap me</CardLabel>
           <Text
-            className={textStyleClassName(mobileTextStyles.h2, {
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            accent border via borderClassName
+          </Text>
+        </Card>
+      </PreviewSection>
+
+      <PreviewSection
+        title="CardSkeleton"
+        description="moti/skeleton loading placeholder — fill + fixed"
+      >
+        <CardSkeleton width="fill" />
+        <View className="flex flex-row gap-space-8">
+          <CardSkeleton height={4} width="fixed" widthRem={9} />
+          <CardSkeleton height={4} width="fixed" widthRem={9} />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Carousel"
+        description="Seamless infinite loop + autoplay (reanimated engine). Swipe, dots, prev/next."
+      >
+        <Carousel autoPlay loop autoPlayInterval={2500} height={160}>
+          <CarouselContent>
+            {[
+              { n: 1, bg: 'bg-brand-tint-light' },
+              { n: 2, bg: 'bg-flow-save-tint' },
+              { n: 3, bg: 'bg-flow-borrow-tint' },
+              { n: 4, bg: 'bg-bg-elevated' },
+            ].map((slide) => (
+              <CarouselItem key={slide.n}>
+                <Card
+                  align="center"
+                  bg={slide.bg}
+                  contentClassName="p-space-16"
+                  height="fill"
+                  justify="center"
+                >
+                  <Text
+                    className={textStyleClassName(mobileTextStyles.h2, {
+                      colorClass: 'text-text-heading',
+                    })}
+                  >
+                    Slide {slide.n}
+                  </Text>
+                </Card>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <View className="flex flex-row items-center justify-between pt-space-12">
+            <CarouselPrevious />
+            <CarouselDots className="w-fit" />
+            <CarouselNext />
+          </View>
+        </Carousel>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Badge"
+        description="Variants, dot, icon, loading, pressable — all className-driven."
+      >
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          <Badge>Default</Badge>
+          <Badge variant="secondary">Secondary</Badge>
+          <Badge variant="destructive">Failed</Badge>
+          <Badge variant="outline">Outline</Badge>
+          <Badge variant="ghost">Ghost</Badge>
+        </View>
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          <Badge dot variant="success">
+            Active
+          </Badge>
+          <Badge dot variant="warning">
+            Pending
+          </Badge>
+          <Badge dot variant="info">
+            Live
+          </Badge>
+        </View>
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          <Badge
+            icon={
+              <NativeWindLucideIcon
+                className="text-semantic-success"
+                icon={CircleCheck}
+                size={14}
+              />
+            }
+            variant="success"
+          >
+            Verified
+          </Badge>
+          <Badge
+            icon={
+              <NativeWindLucideIcon
+                className="text-semantic-info"
+                icon={Clock}
+                size={14}
+              />
+            }
+            iconPosition="right"
+            variant="info"
+          >
+            Processing
+          </Badge>
+          <Badge loading variant="secondary">
+            Syncing
+          </Badge>
+        </View>
+        <View className="flex flex-row flex-wrap items-center gap-space-8">
+          <Badge
+            accessibilityLabel="View details"
+            variant="link"
+            onPress={() => {}}
+          >
+            View details
+          </Badge>
+          <Badge disabled variant="destructive">
+            Disabled
+          </Badge>
+          <Badge
+            className="border-brand-tint-border bg-brand-tint-light"
+            textClassName="text-brand-secondary"
+            variant="custom"
+          >
+            Custom
+          </Badge>
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Accordion — single (bordered)"
+        description="One open at a time, height-fade animation, chevron rotates."
+      >
+        <Accordion defaultValue={['a1']} variant="bordered">
+          <AccordionItem value="a1">
+            <AccordionTrigger>What are your shipping options?</AccordionTrigger>
+            <AccordionContent>
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Standard, express, and overnight shipping.
+              </Text>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="a2">
+            <AccordionTrigger>What is your return policy?</AccordionTrigger>
+            <AccordionContent>
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Return eligible items within the allowed window.
+              </Text>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem disabled value="a3">
+            <AccordionTrigger>Disabled item</AccordionTrigger>
+            <AccordionContent>
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Not reachable.
+              </Text>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Accordion — multiple (card)"
+        description="Several panels open at once, card variant."
+      >
+        <Accordion multiple defaultValue={['n', 'b']} variant="card">
+          <AccordionItem value="n">
+            <AccordionTrigger>Notification settings</AccordionTrigger>
+            <AccordionContent>
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Manage how you receive updates.
+              </Text>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="b">
+            <AccordionTrigger>Billing</AccordionTrigger>
+            <AccordionContent>
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Manage invoices and subscriptions.
+              </Text>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </PreviewSection>
+
+      <PreviewSection
+        title="TextInput"
+        description="text · phone · PAN · email · prefix/suffix slots"
+      >
+        <View className="gap-space-16">
+          <TextInput
+            helperText="As it appears on your PAN card."
+            label="Full name"
+            placeholder="Enter full name"
+            value={nameValue}
+            onChangeText={setNameValue}
+          />
+          <TextInput
+            label="Mobile number"
+            placeholder="98765 43210"
+            prefix={<Text className="text-text-primary">+91</Text>}
+            value={phoneValue}
+            variant="phone"
+            onChangeText={setPhoneValue}
+          />
+          <TextInput
+            required
+            error={
+              panValue.length > 0 && panValue.length < 10
+                ? 'PAN must be 10 characters'
+                : undefined
+            }
+            label="PAN"
+            placeholder="ABCDE1234F"
+            value={panValue}
+            variant="pan"
+            onChangeText={setPanValue}
+          />
+          <TextInput
+            label="Email"
+            placeholder="you@example.com"
+            suffix={<Text className="text-text-secondary">optional</Text>}
+            value={emailValue}
+            variant="email"
+            onChangeText={setEmailValue}
+          />
+          <TextInput disabled label="Disabled" value="Locked value" />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="OTPInput"
+        description="controlled · error · secure · disabled"
+      >
+        <View className="gap-space-16">
+          <OTPInput
+            helperText="Enter the 6-digit code sent to your mobile."
+            label="Verification code"
+            value={otpValue}
+            onChange={setOtpValue}
+          />
+          <OTPInput
+            defaultValue="12"
+            error="Invalid OTP. Please try again."
+            label="Error state"
+          />
+          <OTPInput
+            defaultValue="4321"
+            label="Secure PIN"
+            length={4}
+            secureTextEntry
+          />
+          <OTPInput disabled label="Disabled" value="123456" />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="CheckboxInput"
+        description="single checkbox · group · error · disabled"
+      >
+        <View className="gap-space-16">
+          <CheckboxInput
+            checked={consentChecked}
+            description="Required before continuing."
+            label="I accept the terms"
+            required
+            onCheckedChange={setConsentChecked}
+          />
+          <CheckboxInput defaultChecked label="Marketing updates" size="sm" />
+          <CheckboxInput
+            error="This consent is required."
+            label="Invalid state"
+          />
+          <CheckboxInput disabled label="Disabled option" />
+          <CheckboxGroup
+            helperText="Select all that apply."
+            label="Goals"
+            options={[
+              { value: 'grow', label: 'Grow wealth' },
+              { value: 'borrow', label: 'Borrow against mutual funds' },
+              {
+                value: 'learn',
+                label: 'Learn investing',
+                description: 'Get education and nudges.',
+              },
+            ]}
+            value={goalValues}
+            onValueChange={setGoalValues}
+          />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="SelectInput"
+        description="inline dropdown · controlled · error · long list"
+      >
+        <View className="gap-space-16">
+          <SelectInput
+            label="SIP frequency"
+            options={[
+              { value: 'daily', label: 'Daily' },
+              {
+                value: 'monthly',
+                label: 'Monthly',
+                description: 'Recommended for most investors.',
+              },
+              { value: 'weekly', label: 'Weekly' },
+            ]}
+            value={selectValue}
+            onValueChange={setSelectValue}
+          />
+          <SelectInput
+            error="Please select a bank account."
+            label="Bank account"
+            options={[
+              { value: 'sbi', label: 'State Bank of India - 4567' },
+              { value: 'icici', label: 'ICICI Bank - 1234' },
+            ]}
+            placeholder="Select bank"
+            required
+          />
+          <SelectInput
+            helperText="Dropdown scrolls when the list is long."
+            label="Investment horizon"
+            options={[
+              { value: '1y', label: '1 year' },
+              { value: '2y', label: '2 years' },
+              { value: '3y', label: '3 years' },
+              { value: '5y', label: '5 years' },
+              { value: '10y', label: '10 years' },
+              { value: '15y', label: '15 years' },
+              { value: '20y', label: '20 years' },
+            ]}
+            placeholder="Choose horizon"
+          />
+          <SelectInput
+            disabled
+            label="Disabled"
+            options={[{ value: 'locked', label: 'Locked option' }]}
+            value="locked"
+          />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="SwitchInput"
+        description="Simple true/false switch"
+      >
+        <View className="gap-space-12">
+          <SwitchInput label="Off" />
+          <SwitchInput defaultChecked label="On" />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="SwitchInput — states & layout"
+        description="controlled, loading, disabled, readOnly, label positions"
+      >
+        <View className="gap-space-12">
+          <SwitchInput
+            checked={switchValue}
+            description="Controlled with onCheckedChange"
+            label="Auto-invest"
+            onCheckedChange={setSwitchValue}
+          />
+          <SwitchInput loading label="Syncing preferences" />
+          <SwitchInput disabled label="Disabled setting" />
+          <SwitchInput defaultChecked label="Read-only setting" readOnly />
+          <SwitchInput
+            defaultChecked
+            label="Label on left"
+            labelPosition="left"
+          />
+          <SwitchInput
+            defaultChecked
+            description="Description and error text"
+            error="Required for this demo"
+            label="Invalid setting"
+            required
+            showRequiredIndicator
+          />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="SliderInput"
+        description="min · max · step · fit/fill/fixed widths"
+      >
+        <View className="gap-space-16">
+          <SliderInput
+            label="Monthly SIP"
+            max={100}
+            min={0}
+            minLabel="0"
+            step={10}
+            value={sliderValue}
+            onValueChange={setSliderValue}
+          />
+          <SliderInput
+            defaultValue={5000}
+            fixedWidth="space-96"
+            formatValue={(value) => `₹${value}`}
+            label="Amount"
+            max={10000}
+            min={1000}
+            minLabel="₹1k"
+            maxLabel="₹10k"
+            step={500}
+            widthStyle="fixed"
+          />
+          <SliderInput
+            defaultValue={3}
+            label="Risk"
+            max={5}
+            min={1}
+            step={1}
+            widthStyle="fit"
+          />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="DateInput"
+        description="DD · MM · YYYY · calendar dropdown"
+      >
+        <View className="gap-space-16">
+          <DateInput
+            maxDate="2026-12-31"
+            minDate="2026-01-01"
+            value={dateValue}
+            onChange={(date) => setDateValue(date)}
+          />
+          <DateInput
+            defaultValue="2026-07-11"
+            maxDate="2026-07-31"
+            minDate="2026-07-01"
+          />
+          <DateInput error="Please select a valid date" />
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="RadioGroup — variants"
+        description="default · card · outline · ghost · button"
+      >
+        <View className="gap-space-16">
+          {RADIO_VARIANTS.map((variant) => (
+            <RadioGroup
+              key={variant}
+              defaultValue={`${variant}-one`}
+              radioPosition="right-center"
+              variant={variant}
+            >
+              <RadioGroupItem value={`${variant}-one`}>
+                {variant} selected
+              </RadioGroupItem>
+              <RadioGroupItem value={`${variant}-two`}>
+                {variant} option
+              </RadioGroupItem>
+            </RadioGroup>
+          ))}
+        </View>
+      </PreviewSection>
+
+      <PreviewSection
+        title="RadioGroup — positions & custom content"
+        description="Every radio control position plus card content and custom indicator"
+      >
+        <RadioGroup
+          value={radioValue}
+          indicator="check"
+          onValueChange={setRadioValue}
+          variant="card"
+        >
+          <RadioGroupItem radioPosition="right-center" value="card">
+            <View className="flex flex-col gap-space-4">
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-primary',
+                })}
+              >
+                Growth plan
+              </Text>
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Card-style item with custom children.
+              </Text>
+            </View>
+          </RadioGroupItem>
+          <RadioGroupItem
+            radioPosition="right-top"
+            selectedIcon={
+              <NativeWindLucideIcon
+                className="text-semantic-success"
+                icon={CircleCheck}
+              />
+            }
+            value="custom"
+          >
+            <View className="flex flex-col gap-space-4">
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-primary',
+                })}
+              >
+                Custom indicator
+              </Text>
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Item-level selectedIcon override.
+              </Text>
+            </View>
+          </RadioGroupItem>
+        </RadioGroup>
+
+        <View className="gap-space-8">
+          {RADIO_POSITIONS.map((position) => (
+            <RadioGroup
+              key={position}
+              defaultValue={position}
+              radioPosition={position}
+              size="sm"
+              variant="outline"
+            >
+              <RadioGroupItem value={position}>{position}</RadioGroupItem>
+            </RadioGroup>
+          ))}
+        </View>
+
+        <RadioGroup
+          defaultValue="required"
+          invalid
+          required
+          selectedIcon={
+            <NativeWindLucideIcon
+              className="text-semantic-error"
+              icon={CircleCheck}
+            />
+          }
+          variant="card"
+        >
+          <RadioGroupItem value="required">
+            Required invalid item
+          </RadioGroupItem>
+          <RadioGroupItem disabled value="disabled">
+            Disabled item
+          </RadioGroupItem>
+        </RadioGroup>
+      </PreviewSection>
+
+      <PreviewSection
+        title="Dialog"
+        description="Modal shell — backdrop blur, reanimated in/out, controlled by open."
+      >
+        <Button variant="secondary" onPress={() => setDialog('center')}>
+          Open center (scale)
+        </Button>
+        <Button variant="secondary" onPress={() => setDialog('scroll')}>
+          Open scrollable
+        </Button>
+      </PreviewSection>
+
+      <Dialog
+        open={dialog === 'center'}
+        position="center"
+        onClose={() => setDialog(null)}
+      >
+        <Card className="flex flex-col gap-space-12 rounded-2xl">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
               colorClass: 'text-text-heading',
             })}
           >
-            BM Design preview
+            Centered dialog
           </Text>
           <Text
             className={textStyleClassName(mobileTextStyles.secondary, {
               colorClass: 'text-text-secondary',
             })}
           >
-            Component gallery — compare against Figma
+            Renders children only. Tap the backdrop or the button to close.
           </Text>
-          <TextLink onPress={() => router.push('/signup')}>
-            Open signup flow →
-          </TextLink>
-          <TextLink onPress={() => router.push('/signup/verify/email' as Href)}>
-            Open email verify →
-          </TextLink>
-          <TextLink onPress={() => router.push('/signup/details' as Href)}>
-            Open PAN details →
-          </TextLink>
-          <TextLink onPress={() => router.push('/wealth/sip/create')}>
-            Open SIP create →
-          </TextLink>
+          <Button widthStyle="fill" onPress={() => setDialog(null)}>
+            Got it
+          </Button>
+        </Card>
+      </Dialog>
+
+      <Dialog
+        maxHeight="screen-sm"
+        open={dialog === 'scroll'}
+        scrollable
+        onClose={() => setDialog(null)}
+      >
+        <View className="flex flex-col gap-space-12">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <Text
+              key={i}
+              className={textStyleClassName(mobileTextStyles.body, {
+                colorClass: 'text-text-primary',
+              })}
+            >
+              Long content row {i + 1} — scrolls inside the fixed max-height.
+            </Text>
+          ))}
+          <Button widthStyle="fill" onPress={() => setDialog(null)}>
+            Close
+          </Button>
         </View>
+      </Dialog>
 
-        <PreviewSection title="PageHeader & Nav">
-          <PageHeader title="Your goal" onHelpPress={() => {}} />
-          <PageHeader
-            showBack
-            title="Your goal"
-            onBackPress={() => {}}
-            onHelpPress={() => {}}
-          />
-          <BmNavHeader onHelpPress={() => {}} />
-          <BmNavHeader showBack onBackPress={() => {}} onHelpPress={() => {}} />
-        </PreviewSection>
+      <PreviewSection
+        title="Drawer"
+        description="Bottom sheet — drag the handle down to dismiss, or tap the backdrop."
+      >
+        <Button variant="secondary" onPress={() => setDrawer('basic')}>
+          Open drawer
+        </Button>
+        <Button variant="secondary" onPress={() => setDrawer('scroll')}>
+          Open scrollable drawer
+        </Button>
+      </PreviewSection>
 
-        <PreviewSection title="BmHeaderLogo & IconButton">
-          <BmHeaderLogo />
-          <BmHeaderLogo size="mark" />
-          <View className="flex-row flex-wrap gap-space-8">
-            <IconButton variant="back" onPress={() => {}} />
-            <IconButton variant="help" onPress={() => {}} />
-          </View>
-        </PreviewSection>
-
-        <PreviewSection
-          title="InputField"
-          description="PAN, name, email — 48px field"
-        >
-          <InputField
-            hint="As it appears on your PAN card. Mention your middle-name if applies."
-            label="Full name"
-            required
-            value={fullName}
-            onChangeValue={setFullName}
-          />
-          <InputField
-            autoCapitalize="characters"
-            error={panError}
-            hint="Example: ABCDE1234F"
-            label="PAN"
-            required
-            value={pan}
-            onBlur={() => setPanTouched(true)}
-            onChangeValue={setPan}
-          />
-          <InputField
-            editable={false}
-            label="Email"
-            value="user@example.com"
-            onChangeValue={() => {}}
-          />
-          <InputField
-            label="Search funds"
-            leading={<InputFieldIcon name="search-outline" />}
-            placeholder="Type to search"
-            trailing={<InputFieldIcon name="close-circle-outline" />}
-            value=""
-            onChangeValue={() => {}}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="McqButton">
-          <View className="flex-row flex-wrap gap-space-8">
-            <McqButton
-              selected={mcq === 'curated'}
-              onPress={() => setMcq('curated')}
-            >
-              Curated baskets
-            </McqButton>
-            <McqButton
-              selected={mcq === 'individual'}
-              onPress={() => setMcq('individual')}
-            >
-              Individual funds
-            </McqButton>
-          </View>
-          <View className="flex-row gap-space-8">
-            <McqButton size="compact">₹51</McqButton>
-            <McqButton selected size="compact">
-              ₹151
-            </McqButton>
-            <McqButton size="compact">₹250</McqButton>
-          </View>
-        </PreviewSection>
-
-        <PreviewSection
-          title="EnterAmountCard (SIP page)"
-          description="Figma 5126:29821 — collapsed & expanded"
-        >
-          <EnterAmountCard
-            amount={enterAmount}
-            expanded={amountExpanded}
-            onAmountChange={setEnterAmount}
-            onExpandedChange={setAmountExpanded}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="NumberKeypad">
+      <Drawer open={drawer === 'basic'} onClose={() => setDrawer(null)}>
+        <View className="flex flex-col gap-space-12">
           <Text
             className={textStyleClassName(mobileTextStyles.h3, {
               colorClass: 'text-text-heading',
             })}
           >
-            ₹{keypadValue || '0'}
+            Bottom drawer
           </Text>
-          <NumberKeypad
-            footer={<AppButton onPress={() => {}}>Continue</AppButton>}
-            onBackspace={() => setKeypadValue((v) => v.slice(0, -1))}
-            onKeyPress={(key) => {
-              if (key === '.' && keypadValue.includes('.')) return;
-              setKeypadValue((v) => `${v}${key}`);
-            }}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="SipFrequencyCard">
-          <SipFrequencyCard
-            description="Short-term cash crunch or urgent expense"
-            expanded={sipExpanded}
-            selected={sipSelected}
-            title="I need the money right now"
-            onPress={() => setSipExpanded((open) => !open)}
-            onSelectedChange={setSipSelected}
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-text-secondary',
+            })}
           >
+            Fit height with a max-height cap. Grab the handle and drag down to
+            close.
+          </Text>
+          <Button widthStyle="fill" onPress={() => setDrawer(null)}>
+            Done
+          </Button>
+        </View>
+      </Drawer>
+
+      <Drawer
+        maxHeight="screen-sm"
+        open={drawer === 'scroll'}
+        scrollable
+        onClose={() => setDrawer(null)}
+      >
+        <View className="flex flex-col gap-space-12">
+          {Array.from({ length: 14 }).map((_, i) => (
             <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              Expanded frequency options go here.
-            </Text>
-          </SipFrequencyCard>
-        </PreviewSection>
-
-        <PreviewSection title="RadioButton">
-          <View className="flex-row gap-space-16">
-            <RadioButton selected accent="save" />
-            <RadioButton accent="save" />
-            <RadioButton selected accent="borrow" />
-            <RadioButton accent="borrow" />
-          </View>
-        </PreviewSection>
-
-        <PreviewSection
-          title="Slider"
-          description="Drag to adjust — save & borrow variants"
-        >
-          <Slider
-            max={500}
-            min={21}
-            minLabel="₹21/day"
-            maxLabel="₹500/day"
-            step={1}
-            value={dailyAmount}
-            variant="save"
-            onValueChange={setDailyAmount}
-          />
-          <Slider
-            max={5000000}
-            min={10000}
-            minLabel="₹10K"
-            maxLabel="₹50L"
-            step={10000}
-            value={portfolioAmount}
-            variant="borrow"
-            onValueChange={setPortfolioAmount}
-          />
-        </PreviewSection>
-
-        <PreviewSection
-          title="IntentCard"
-          description="Tap to select Grow or Borrow"
-        >
-          <Toast
-            highlight="can do both"
-            title="You "
-            tone="inline"
-            description=" on BlinkMoney. This just sets up your first experience."
-          />
-          <Stepper currentStep={3} />
-          <View className="w-full max-w-[358px] gap-space-16 self-center">
-            <IntentCard
-              badges={['SEBI compliant', 'Zero Lock-IN']}
-              description="Daily savings in Stocks + FD + Gold, from ₹21/day"
-              detailLine="Daily **************  ay"
-              flow="save"
-              selected={intent === 'save'}
-              showPopularTag
-              title="I want to start building wealth"
-              onCalculatorPress={() => setCalculatorOpen(true)}
-              onPress={() => setIntent('save')}
-            />
-            <IntentCard
-              badges={['RBI Compliant', '9.99%  p.a*']}
-              description="Quick cash without selling your mutual funds"
-              detailLine="Daily **************  ay"
-              flow="borrow"
-              selected={intent === 'borrow'}
-              title="I want Loan against my funds"
-              onPress={() => setIntent('borrow')}
-            />
-          </View>
-          {calculatorOpen ? (
-            <FlowCalculatorCard
-              description={`Invest ₹${dailyAmount} daily, you'd put in ${saveInvested}, the rest is potential growth.`}
-              disclaimer="*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed."
-              projectionAmount={saveProjection}
-              projectionSuffix="in 5 years*"
-              sliderMax={500}
-              sliderMaxLabel="₹500/day"
-              sliderMin={21}
-              sliderMinLabel="₹21/day"
-              sliderValue={dailyAmount}
-              variant="save"
-              onSliderValueChange={setDailyAmount}
-            />
-          ) : null}
-        </PreviewSection>
-
-        <PreviewSection
-          title="FlowCalculatorCard"
-          description="Collapsible — save & borrow variants"
-        >
-          <FlowCalculatorCard
-            description={`Invest ₹${dailyAmount} daily, you'd put in ${saveInvested}, the rest is potential growth.`}
-            disclaimer="*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed."
-            projectionAmount={saveProjection}
-            projectionSuffix="in 5 years*"
-            sliderMax={500}
-            sliderMaxLabel="₹500/day"
-            sliderMin={21}
-            sliderMinLabel="₹21/day"
-            sliderValue={dailyAmount}
-            variant="save"
-            onSliderValueChange={setDailyAmount}
-          />
-          <FlowCalculatorCard
-            description={`On a ₹${(portfolioAmount / 100000).toFixed(2)}L portfolio · approx ₹${Math.round((portfolioAmount * 0.45 * 0.0999) / 12 / 1000)}K/month interest at 9.99% p.a.*`}
-            disclaimer="Estimate based on ~45% of equity MF value. Final eligibility depends on fund type and lender approval."
-            projectionAmount={borrowProjection}
-            projectionSuffix="you could borrow against your mutual funds"
-            sliderMax={5000000}
-            sliderMaxLabel="₹50L"
-            sliderMin={10000}
-            sliderMinLabel="₹10K"
-            sliderStep={10000}
-            sliderValue={portfolioAmount}
-            variant="borrow"
-            onSliderValueChange={setPortfolioAmount}
-          />
-        </PreviewSection>
-
-        <PreviewSection
-          title="FaqRow & FaqList"
-          description="Tap a row to expand the answer"
-        >
-          <FaqRow
-            answer="Yes. Your money is invested through SEBI-regulated mutual fund platforms with bank-grade security."
-            question="Is my money safe?"
-          />
-          <FaqList
-            items={[
-              {
-                question: 'Is my money safe?',
-                answer:
-                  'Yes. Your money is invested through SEBI-regulated mutual fund platforms with bank-grade security.',
-              },
-              {
-                question: 'How does daily savings work?',
-                answer:
-                  'You pick a daily amount, and we auto-invest it into a diversified basket of stocks, FD, and gold.',
-              },
-              {
-                question: 'Can I do both - grow & borrow?',
-                answer:
-                  'Yes. You can build wealth with daily savings and later borrow against your mutual funds without selling them.',
-              },
-            ]}
-            onMorePress={() => {}}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="Stepper" description="Steps 1–4 of onboarding">
-          <View className="gap-space-8">
-            {([1, 2, 3, 4] as const).map((step) => (
-              <View key={step} className="gap-space-4">
-                <Text
-                  className={textStyleClassName(mobileTextStyles.tertiary, {
-                    colorClass: 'text-text-tertiary',
-                  })}
-                >
-                  Step {step}
-                </Text>
-                <Stepper currentStep={step} />
-              </View>
-            ))}
-          </View>
-        </PreviewSection>
-
-        <PreviewSection
-          title="Mobile Number"
-          description="Interactive — type to see focus, filled, and error"
-        >
-          <Stepper currentStep={1} />
-          <MobileNumberInput
-            value={mobile}
-            onChangeValue={setMobile}
-            onBlur={() => setTouched(true)}
-            error={error}
-          />
-          <SocialProofRow />
-          <MobileNumberInput
-            editable={false}
-            value="123456789"
-            onChangeValue={() => {}}
-            error="Enter a valid 10-digit Indian mobile number"
-          />
-        </PreviewSection>
-
-        <PreviewSection title="TextLink">
-          <TextLink onPress={() => {}}>Terms &amp; Conditions</TextLink>
-          <TextLink onPress={() => {}}>Privacy Policy</TextLink>
-        </PreviewSection>
-
-        <PreviewSection title="ConsentText">
-          <ConsentText
-            checked={consent}
-            onCheckedChange={setConsent}
-            onPrivacyPress={() => {}}
-            onTermsPress={() => {}}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="InviteCard">
-          <InviteCard
-            code="ABC123"
-            referredByName="Rishabh Roy"
-            variant="success"
-          />
-          <InviteCard
-            code=""
-            variant="empty"
-            onChangeCode={() => {}}
-            onApply={() => {}}
-          />
-        </PreviewSection>
-
-        <PreviewSection
-          title="OtpInput"
-          description="6-digit OTP — tap cells to focus, paste supported"
-        >
-          <Stepper currentStep={2} />
-          <OtpInput value={otp} onChangeValue={setOtp} />
-          <OtpInput
-            value="482910"
-            onChangeValue={() => {}}
-            error="Incorrect code: Double-check the SMS and re-enter."
-          />
-          <OtpInput
-            value={otp}
-            onChangeValue={(digits) => {
-              setOtp(digits);
-              if (digits.length === 6 && digits !== '482910') {
-                setOtpError(
-                  'Incorrect code: Double-check the SMS and re-enter.',
-                );
-              } else {
-                setOtpError(undefined);
-              }
-            }}
-            error={otpError}
-          />
-        </PreviewSection>
-
-        <PreviewSection
-          title="ResendOtp"
-          description="Countdown then active link"
-        >
-          <ResendOtp
-            secondsRemaining={resendSeconds}
-            onResend={() => setResendSeconds(28)}
-          />
-          <ResendOtp secondsRemaining={0} onResend={() => {}} />
-        </PreviewSection>
-
-        <PreviewSection title="SocialProofRow & TrustFooter">
-          <SocialProofRow />
-          <TrustFooter />
-        </PreviewSection>
-
-        <PreviewSection title="Tag & TagPopular">
-          <View className="flex-row flex-wrap items-end gap-space-8">
-            <Tag
-              icon={<Text className="text-brand-icons">✦</Text>}
-              variant="compliance"
-            >
-              SEBI compliant
-            </Tag>
-            <Tag
-              icon={<Text className="text-brand-icons">✦</Text>}
-              variant="flow-save"
-            >
-              Zero Lock-IN
-            </Tag>
-            <Tag
-              icon={<Text className="text-brand-icons">✦</Text>}
-              variant="flow-borrow"
-            >
-              9.99% p.a*
-            </Tag>
-            <TagPopular />
-            <TagPopular variant="compact" />
-          </View>
-        </PreviewSection>
-
-        <PreviewSection
-          title="PromoBannerCarousel"
-          description="Swipe horizontally"
-        >
-          <PromoBannerCarousel contentWidth={contentWidth} />
-        </PreviewSection>
-
-        <PreviewSection
-          title="CarouselPagination"
-          description="Intent-screen style — wide active pill (used below banners on Intent screen)"
-        >
-          <CarouselPagination activeIndex={1} count={3} />
-        </PreviewSection>
-
-        <PreviewSection title="Toast">
-          <Toast
-            description="You've requested too many OTPs. Please wait 10 minutes before trying again."
-            title="Too many attempts"
-            variant="warning"
-          />
-          <Toast
-            description="OTP sent successfully."
-            title="Success"
-            variant="success"
-          />
-          <Toast
-            description="Something went wrong."
-            title="Error"
-            variant="error"
-          />
-        </PreviewSection>
-
-        <PreviewSection title="PopupNotification">
-          <AppButton onPress={() => setPopupOpen(true)} variant="secondary">
-            Show popup
-          </AppButton>
-        </PreviewSection>
-
-        <PreviewSection title="App Button">
-          <AppButton showTrailingArrow size="large" onPress={() => {}}>
-            Send OTP
-          </AppButton>
-          <AppButton disabled showTrailingArrow size="large">
-            Send OTP
-          </AppButton>
-          <AppButton variant="primary" onPress={() => {}}>
-            Send OTP
-          </AppButton>
-          <AppButton variant="secondary" onPress={() => {}}>
-            These aren&apos;t my details
-          </AppButton>
-          <AppButton variant="ghost" onPress={() => {}}>
-            Download App
-          </AppButton>
-          <AppButton disabled>Send OTP</AppButton>
-          <AppButton
-            loading={loading}
-            variant="primary"
-            onPress={() => {
-              setLoading(true);
-              setTimeout(() => setLoading(false), 1500);
-            }}
-          >
-            Tap to test loading
-          </AppButton>
-        </PreviewSection>
-
-        <PreviewSection title="Checkbox">
-          <View className="flex-row items-center gap-space-8">
-            <Checkbox checked={referral} onCheckedChange={setReferral} />
-            <Text
+              key={i}
               className={textStyleClassName(mobileTextStyles.body, {
                 colorClass: 'text-text-primary',
               })}
             >
-              Have a referral code?
+              Scrollable drawer row {i + 1}
             </Text>
-          </View>
-          <View className="flex-row items-center gap-space-8">
-            <Checkbox checked={false} disabled />
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-tertiary',
-              })}
-            >
-              Disabled unchecked
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-space-8">
-            <Checkbox checked disabled />
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-tertiary',
-              })}
-            >
-              Disabled checked
-            </Text>
-          </View>
-        </PreviewSection>
+          ))}
+          <Button widthStyle="fill" onPress={() => setDrawer(null)}>
+            Close
+          </Button>
+        </View>
+      </Drawer>
 
-        <PreviewSection title="DrawerSheet & HelpDrawer">
-          <AppButton onPress={() => setDrawerOpen(true)}>Open drawer</AppButton>
-          <AppButton variant="secondary" onPress={() => setHelpOpen(true)}>
-            Open help drawer
-          </AppButton>
-        </PreviewSection>
-
-        <PreviewSection title="DobInput">
-          <DobInput value={dob} onChangeValue={setDob} />
-        </PreviewSection>
-
-        <PreviewSection title="Chip">
-          <View className="flex-row flex-wrap gap-space-8">
-            <Chip selected>Freedom</Chip>
-            <Chip>Startup</Chip>
-            <Chip placeholder>Add goal</Chip>
-          </View>
-        </PreviewSection>
-
-        <PreviewSection title="BankAccountCard & BankCard">
-          <BankAccountCard
-            accountHolderName="Surbhi Roy"
-            bankLabel="State Bank of India- 4567"
-            selected={selectedBank === 'sbi'}
-            onPress={() => setSelectedBank('sbi')}
-          />
-          <BankAccountCard
-            accountHolderName="Rishabh Roy"
-            bankLabel="ICICI Bank- 1234"
-            selected={selectedBank === 'icici'}
-            onPress={() => setSelectedBank('icici')}
-          />
-          <BankCard
-            hint="Select the same bank in the UPI app"
-            title="Select a bank account"
-          />
-        </PreviewSection>
-
-        <PreviewSection title="TopSelection & GoalsPicker">
-          <TopSelection
-            options={[
-              { value: 'daily', label: 'Daily' },
-              { value: 'monthly', label: 'Monthly' },
-              { value: 'onetime', label: 'One time' },
-            ]}
-            value={frequency}
-            onValueChange={setFrequency}
-          />
-          <GoalsPicker
-            goals={[
-              { id: 'freedom', label: 'Freedom', icon: '✨' },
-              { id: 'startup', label: 'Startup', icon: '🚀' },
-              { id: 'travel', label: 'Travel', icon: '✈️' },
-            ]}
-            selectedId={selectedGoal}
-            onSelect={setSelectedGoal}
-          />
-        </PreviewSection>
-
-        <PreviewSection title="BasketCard">
-          <BasketCard
-            allocations={[
-              { label: 'Stocks · 65%' },
-              { label: 'FD · 15%' },
-              { label: 'Gold · 10%' },
-            ]}
-            disclaimer="Asset allocation is indicative & may include other asset classes too"
-            returns="~14-15%"
-            showPopularTag
-            title="InstaGrowth"
-            onExplorePress={() => {}}
-          />
-          <BasketCard
-            returns="~15%"
-            subtitle="Large cap equity"
-            title="InstaGrowth"
-            variant="compact"
-          />
-          <BasketCard
-            returns="15% p.a.*"
-            title="InstaGrowth Fund Basket"
-            variant="sip"
-          />
-        </PreviewSection>
-
-        <PreviewSection title="RiskMeter & RiskBadge">
-          <RiskMeter level="moderate" />
-          <View className="flex-row gap-space-8">
-            <RiskBadge level="low" />
-            <RiskBadge level="moderate" />
-            <RiskBadge level="high" />
-          </View>
-        </PreviewSection>
-
-        <PreviewSection title="Calendar & CalendarDrawer">
-          <Calendar value={selectedDate} onChange={setSelectedDate} />
-          <AppButton variant="secondary" onPress={() => setCalendarOpen(true)}>
-            Open calendar drawer
-          </AppButton>
-        </PreviewSection>
-
-        <PreviewSection title="BottomNavBar">
-          <BottomNavBar active={navItem} onChange={setNavItem} />
-        </PreviewSection>
-
-        <PreviewSection title="ProfileListRow">
-          <ProfileListRow
-            leading={<Text>👤</Text>}
-            subtitle="Edit your profile details"
-            title="Personal details"
-          />
-          <ProfileListRow destructive title="Log out" />
-        </PreviewSection>
-
-        <PreviewSection title="Splash & Welcome">
-          <View className="h-48 overflow-hidden rounded-large-card">
-            <SplashScreen />
-          </View>
-          <WelcomeVideo onCtaPress={() => {}} />
-        </PreviewSection>
-
-        <PreviewSection title="Dashboard cards">
-          <HeroCard
-            subtitle="+12.4% this year"
-            title="Total portfolio value"
-            value="₹2,45,000"
-          />
-          <View className="flex-row gap-space-8">
-            <StatCard helper="+₹1,200" label="Today" value="₹245" />
-            <StatCard label="SIP streak" value="24 days" />
-          </View>
-          <SummaryCard
-            rows={[
-              { label: 'Invested', value: '₹1,80,000' },
-              { label: 'Returns', value: '₹65,000' },
-            ]}
-            title="Portfolio summary"
-          />
-          <StreakCard
-            days={24}
-            message="Keep it going — no missed SIPs this month."
-          />
-          <OrderCard
-            amount="₹100"
-            status="Completed"
-            subtitle="InstaGrowth · Daily SIP"
-            title="SIP debit"
-          />
-        </PreviewSection>
-      </ScrollView>
-
-      <DrawerSheet
-        subtitle="Generic bottom sheet"
-        title="Drawer title"
-        visible={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-      >
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          Drawer body content goes here.
-        </Text>
-      </DrawerSheet>
-
-      <HelpDrawer
-        items={[
-          {
-            question: 'Can I pause or stop anytime?',
-            answer:
-              "Yes, there's Zero lock-in. Pause, stop, or withdraw whenever you want.",
-          },
-          {
-            question: 'What if I miss a day?',
-            answer:
-              'No penalty. Your SIP simply skips that day and resumes the next.',
-          },
-        ]}
-        visible={helpOpen}
-        onClose={() => setHelpOpen(false)}
-      />
-
-      <CalendarDrawer
-        value={selectedDate}
-        visible={calendarOpen}
-        onChange={setSelectedDate}
-        onClose={() => setCalendarOpen(false)}
-        onConfirm={() => setCalendarOpen(false)}
-      />
-
-      <PopupNotification
-        actionLabel="Try again"
-        description="Our team's already on it. Please try again in a minute."
-        title="Oops! That one's on us"
-        visible={popupOpen}
-        onAction={() => setPopupOpen(false)}
-        onClose={() => setPopupOpen(false)}
-      />
-    </>
+      <PageFooter className="border-t border-border">
+        <Button icon={ArrowRight} widthStyle="fill" onPress={() => {}}>
+          Fixed footer CTA
+        </Button>
+      </PageFooter>
+    </Page>
   );
 }

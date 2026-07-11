@@ -1,28 +1,12 @@
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
-import { AppButton } from '@/components/ui/button/button';
-import {
-  OtpInput,
-  OTP_LENGTH,
-  sanitizeOtpDigits,
-} from '@/components/ui/input/otp-input';
-import { ResendOtp } from '@/components/ui/input/resend-otp';
-import { AppPage } from '@/components/ui/page/app-page';
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
-import { InlineTextLink } from '@/components/ui/text/text-link';
+import { MobileOtpView } from '@/components/signup/verify/mobile/_components';
+import { OTP_LENGTH, sanitizeOtpDigits } from '@/components/ui/input/otp-input';
+import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { getErrorMessage } from '@/lib/observability';
-import {
-  isMockAuthEnabled,
-  MOCK_OTP,
-  verifyMockOtp,
-} from '@/lib/mock-auth';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-
-import { VerifyMobileHeading } from './verify-mobile-heading';
 
 const RESEND_SECONDS = 28;
 const OTP_ERROR_INCORRECT =
@@ -129,58 +113,19 @@ export default function MobileOtp({
   const mobileDisplay = formatMobileDisplay(mobile);
 
   return (
-    <AppPage
-      contentClassName="gap-space-24"
-      designTopInset={55}
-      footer={
-        <AppButton disabled={!canSubmit} loading={submitting} onPress={() => handleVerify()}>
-          Verify OTP
-        </AppButton>
-      }
-      header={
-        <View className="w-full items-center">
-          <BmHeaderLogo />
-          <View style={{ height: 43 }} />
-        </View>
-      }
-    >
-      <View className="w-full gap-space-8">
-        <VerifyMobileHeading />
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          OTP sent to {mobileDisplay} -{' '}
-          <InlineTextLink
-            className="text-brand-secondary"
-            onPress={onChangeNumber}
-          >
-            change number
-          </InlineTextLink>
-        </Text>
-      </View>
-
-      <View className="w-full gap-space-16">
-        <OtpInput
-          autoFocus
-          editable={!submitting}
-          error={error}
-          value={otp}
-          onChangeValue={handleOtpChange}
-          onComplete={handleVerify}
-        />
-        <ResendOtp secondsRemaining={secondsRemaining} onResend={handleResend} />
-        {isMockAuthEnabled() ? (
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-tertiary',
-            })}
-          >
-            Dev mock OTP: {MOCK_OTP}
-          </Text>
-        ) : null}
-      </View>
-    </AppPage>
+    <MobileOtpView
+      canSubmit={canSubmit}
+      error={error}
+      loading={submitting}
+      mobileDisplay={mobileDisplay}
+      mockOtp={isMockAuthEnabled() ? MOCK_OTP : undefined}
+      otp={otp}
+      secondsRemaining={secondsRemaining}
+      onChangeNumber={onChangeNumber}
+      onOtpChange={handleOtpChange}
+      onOtpComplete={handleVerify}
+      onResend={handleResend}
+      onVerify={() => handleVerify()}
+    />
   );
 }

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+
+import { OtpSuccessView } from '@/components/signup/verify/mobile/_components';
 
 import MobileInput from './_components/mobile-input';
 import MobileOtp from './_components/mobile-otp';
-import { OtpSuccessView } from './_components/otp-success-view';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 
@@ -33,11 +33,7 @@ export default function SignupVerifyMobileScreen() {
   }, [screen]);
 
   if (screen === 'success') {
-    return (
-      <View className="mx-auto w-full max-w-[390px] flex-1 bg-text-on-accent">
-        <OtpSuccessView />
-      </View>
-    );
+    return <OtpSuccessView />;
   }
 
   if (screen === 'otp') {
