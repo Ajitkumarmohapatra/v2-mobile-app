@@ -5,6 +5,7 @@ export interface IntentOption {
   flow: IntentFlow;
   title: string;
   description: string;
+  detailLine: string;
   badges: [string, string];
 }
 
@@ -14,12 +15,14 @@ export const SIGNUP_INTENT_OPTIONS: IntentOption[] = [
     flow: 'save',
     title: 'I want to start building wealth',
     description: 'Daily savings in Stocks + FD + Gold, from ₹21/day',
+    detailLine: 'Daily **************  ay',
     badges: ['SEBI compliant', 'Zero Lock-IN'],
   },
   {
     flow: 'borrow',
     title: 'I want Loan against my funds',
     description: 'Quick cash without selling your mutual funds',
+    detailLine: 'Daily **************  ay',
     badges: ['RBI Compliant', '9.99%  p.a*'],
   },
 ];
@@ -38,6 +41,7 @@ export function IntentOptions({ selected, onSelect }: IntentOptionsProps) {
           key={option.flow}
           badges={option.badges}
           description={option.description}
+          detailLine={option.detailLine}
           flow={option.flow}
           selected={selected === option.flow}
           title={option.title}

@@ -15,7 +15,7 @@ export interface BmNavHeaderProps {
   className?: string;
 }
 
-/** BM Design Intent / amount nav — 40×40 mark, optional Back, Help pill. */
+/** BM Design page header nav (`5170:24144`) — Back, Help pills, optional divider. */
 export function BmNavHeader({
   onBackPress,
   onHelpPress,
@@ -32,7 +32,7 @@ export function BmNavHeader({
           <BmHeaderLogo size="mark" />
         )}
 
-        <View className="flex-1" />
+        {showBack ? <IconButtonSpacer /> : <View className="flex-1" />}
 
         <IconButton variant="help" onPress={onHelpPress} />
       </View>

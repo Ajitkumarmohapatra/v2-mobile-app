@@ -20,8 +20,8 @@ import { IntentCardBackground } from './intent-card-background';
 export type IntentFlow = 'save' | 'borrow';
 
 const CARD_HEIGHT: Record<IntentFlow, number> = {
-  save: 198,
-  borrow: 208,
+  save: 263,
+  borrow: 273,
 };
 
 /** Figma absolute Y positions from card top. */
@@ -29,15 +29,15 @@ const layout = {
   save: {
     headerTop: 16,
     titleTop: 44,
-    poweredByTop: 134,
-    tagTop: 162,
+    poweredByTop: 172,
+    tagTop: 202,
     tagLeft: [10, 117] as const,
   },
   borrow: {
     headerTop: 26,
     titleTop: 54,
-    poweredByTop: 144,
-    tagTop: 172,
+    poweredByTop: 182,
+    tagTop: 212,
     tagLeft: [10, 117] as const,
   },
 } as const;

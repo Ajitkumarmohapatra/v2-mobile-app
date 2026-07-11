@@ -13,6 +13,8 @@ export interface GoalsPickerProps {
   selectedId?: string;
   onSelect?: (id: string) => void;
   onAddGoalPress?: () => void;
+  /** Show the leading “Add goal” placeholder chip. Default `true`. */
+  showAddGoal?: boolean;
   className?: string;
 }
 
@@ -22,6 +24,7 @@ export function GoalsPicker({
   selectedId,
   onSelect,
   onAddGoalPress,
+  showAddGoal = true,
   className,
 }: GoalsPickerProps) {
   return (
@@ -31,9 +34,11 @@ export function GoalsPicker({
         contentContainerClassName="gap-1 px-space-8"
         showsHorizontalScrollIndicator={false}
       >
-        <Chip placeholder onPress={onAddGoalPress}>
-          Add goal
-        </Chip>
+        {showAddGoal ? (
+          <Chip placeholder onPress={onAddGoalPress}>
+            Add goal
+          </Chip>
+        ) : null}
         {goals.map((goal) => (
           <Chip
             key={goal.id}

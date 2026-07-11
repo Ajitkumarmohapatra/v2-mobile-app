@@ -16,6 +16,7 @@ const PILL_GRADIENT = [
 ] as const;
 
 const RIBBON_WIDTH = 77;
+const BASKET_RIBBON_WIDTH = 68;
 const RIBBON_HEIGHT = 5;
 
 function pillGradientEndpoints(width: number, height: number) {
@@ -37,8 +38,8 @@ function pillGradientEndpoints(width: number, height: number) {
 
 export interface TagPopularProps {
   children?: string;
-  /** `ribbon` — intent/basket cards. `compact` — amount preset chip. */
-  variant?: 'ribbon' | 'compact';
+  /** `ribbon` — intent cards. `basket` — SIP fund basket. `compact` — amount preset chip. */
+  variant?: 'ribbon' | 'basket' | 'compact';
   className?: string;
 }
 
@@ -105,6 +106,55 @@ export function TagPopular({
               colorClass: 'text-bg-card',
             })}
             style={{ fontWeight: '700', fontSize: 7, lineHeight: 11 }}
+          >
+            {children}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (variant === 'basket') {
+    return (
+      <View className={cn('items-center', className)}>
+        <Svg
+          height={RIBBON_HEIGHT}
+          style={{ marginBottom: -RIBBON_HEIGHT }}
+          viewBox={`0 0 ${BASKET_RIBBON_WIDTH} 5`}
+          width={BASKET_RIBBON_WIDTH}
+        >
+          <Defs>
+            <LinearGradient
+              gradientUnits="userSpaceOnUse"
+              id={topGradId}
+              x1={-1.45}
+              x2={69.45}
+              y1={2.5}
+              y2={2.5}
+            >
+              <Stop offset="0" stopColor={colors.brand.secondary} />
+              <Stop offset="1" stopColor={colors.text.onAccent} />
+            </LinearGradient>
+          </Defs>
+          <Path
+            d={`M3 0H${BASKET_RIBBON_WIDTH - 3}L${BASKET_RIBBON_WIDTH} 5H0L3 0Z`}
+            fill={`url(#${topGradId})`}
+          />
+        </Svg>
+        <View
+          className="items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1"
+          style={{
+            shadowColor: '#000000',
+            shadowOffset: { width: 2, height: 2 },
+            shadowOpacity: 0.2,
+            shadowRadius: 2,
+            elevation: 2,
+          }}
+        >
+          <Text
+            className={textStyleClassName(mobileTextStyles.tertiary, {
+              colorClass: 'text-neutrals-white',
+            })}
           >
             {children}
           </Text>

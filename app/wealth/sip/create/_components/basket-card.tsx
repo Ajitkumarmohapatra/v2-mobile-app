@@ -11,9 +11,20 @@ import {
   useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { Image, type ImageSource } from 'expo-image';
+import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
+
+const FUND_MANAGER_AVATAR = require('@/assets/images/wealth/fund-manager-avatar.png');
+
+type HoldingIconKey = 'stocks' | 'fd' | 'gold';
+
+const HOLDING_ICONS: Record<HoldingIconKey, ImageSource> = {
+  stocks: require('@/assets/images/wealth/holding-stocks.png'),
+  fd: require('@/assets/images/wealth/holding-fd.png'),
+  gold: require('@/assets/images/wealth/holding-gold.png'),
+};
 
 export interface BasketAllocation {
   label: string;
@@ -30,8 +41,9 @@ export interface BasketAllocationSegment {
 export interface BasketHolding {
   label: string;
   amount: string;
-  iconName?: ComponentProps<typeof MaterialCommunityIcons>['name'];
+  icon: HoldingIconKey;
   tintClassName: string;
+  iconRotate?: boolean;
 }
 
 export type BasketCardVariant = 'featured' | 'compact' | 'fund' | 'sip';
@@ -47,6 +59,7 @@ export interface BasketCardProps extends Omit<PressableProps, 'children'> {
   amountLabel?: string;
   managerName?: string;
   managerBio?: string;
+  managerAvatarSource?: ImageSource;
   tags?: string[];
   disclaimer?: string;
   showPopularTag?: boolean;
@@ -65,22 +78,23 @@ const defaultSipSegments: BasketAllocationSegment[] = [
 
 const defaultSipHoldings: BasketHolding[] = [
   {
-    label: 'Gold',
-    amount: '₹15',
-    iconName: 'gold',
-    tintClassName: 'bg-[#fef5e7]',
+    label: 'Stocks',
+    amount: '₹114',
+    icon: 'stocks',
+    tintClassName: 'bg-[#e1fcf3]',
+    iconRotate: true,
   },
   {
     label: 'FD',
     amount: '₹22',
-    iconName: 'bank',
+    icon: 'fd',
     tintClassName: 'bg-[#d3e1f5]',
   },
   {
-    label: 'Stocks',
-    amount: '₹114',
-    iconName: 'chart-line',
-    tintClassName: 'bg-[#e1fcf3]',
+    label: 'Gold',
+    amount: '₹15',
+    icon: 'gold',
+    tintClassName: 'bg-[#fef5e7]',
   },
 ];
 
@@ -110,13 +124,20 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
             holding.tintClassName,
           )}
         >
-          {holding.iconName ? (
-            <MaterialCommunityIcons
-              color="#4d4d4d"
-              name={holding.iconName}
-              size={18}
+          <View
+            style={
+              holding.iconRotate
+                ? { transform: [{ rotate: '180deg' }] }
+                : undefined
+            }
+          >
+            <Image
+              accessibilityIgnoresInvertColors
+              contentFit="contain"
+              source={HOLDING_ICONS[holding.icon]}
+              style={{ width: 18, height: 18 }}
             />
-          ) : null}
+          </View>
         </View>
         <Text
           className={textStyleClassName(mobileTextStyles.button, {
@@ -150,6 +171,7 @@ export function BasketCard({
   amountLabel = 'Where your ₹151 goes',
   managerName = 'Managed by Diljeet Dosanjh',
   managerBio = '30+ yrs experience, managing ₹80,000 Cr · ICICI Pru Fund',
+  managerAvatarSource = FUND_MANAGER_AVATAR,
   tags = ['Withdraw Anytime', 'No Lock-In', 'No SIP missed penalty'],
   disclaimer,
   showPopularTag = false,
@@ -169,7 +191,7 @@ export function BasketCard({
     return (
       <CardPressable
         className={cn(
-          'gap-space-16 overflow-hidden border-brand-secondary px-space-8 py-space-16',
+          'w-full gap-space-16 overflow-hidden border border-brand-secondary px-space-8 py-space-16',
           className,
         )}
         padding="none"
@@ -183,39 +205,41 @@ export function BasketCard({
         }}
         {...pressableProps}
       >
-        <View className="w-full flex-row items-center justify-between">
-          <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-            {leading ?? <PartnerLogos />}
-            <View className="min-w-0 flex-1">
-              <Text
-                className={cn(
-                  'underline',
-                  textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-brand-secondary',
-                  }),
-                )}
-                style={{ fontWeight: '700' }}
-              >
-                {title}
-              </Text>
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-heading',
-                })}
-                style={{ fontSize: 10, lineHeight: 15 }}
-              >
-                {subtitle}
-              </Text>
+          <View className="w-full flex-row items-center">
+            <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
+              {leading ?? <PartnerLogos />}
+              <View className="min-w-0 flex-1">
+                <View className="flex-row items-center gap-1">
+                  <Text
+                    className={cn(
+                      'underline',
+                      textStyleClassName(mobileTextStyles.body, {
+                        colorClass: 'text-brand-secondary',
+                      }),
+                    )}
+                    style={{ fontWeight: '700' }}
+                  >
+                    {title}
+                  </Text>
+                  <Ionicons
+                    color={colors.brand.secondary}
+                    name="open-outline"
+                    size={12}
+                  />
+                </View>
+                <Text
+                  className={textStyleClassName(mobileTextStyles.tertiary, {
+                    colorClass: 'text-text-heading',
+                  })}
+                  style={{ fontSize: 10, lineHeight: 15 }}
+                >
+                  {subtitle}
+                </Text>
+              </View>
             </View>
           </View>
-          <Ionicons
-            color={colors.brand.secondary}
-            name="chevron-forward"
-            size={24}
-          />
-        </View>
 
-        <View className="w-full flex-row items-center justify-between rounded-[8px] bg-bg-page px-space-12 py-1">
+        <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-1">
           <Text
             className={textStyleClassName(mobileTextStyles.button, {
               colorClass: 'text-text-primary',
@@ -243,21 +267,6 @@ export function BasketCard({
             {amountLabel}
           </Text>
 
-          <View className="h-[6px] w-full flex-row gap-1 overflow-hidden rounded-pill">
-            {allocationSegments.map((segment, index) => (
-              <View
-                key={`${segment.colorClassName}-${index}`}
-                className={cn(
-                  'h-full',
-                  segment.colorClassName,
-                  segment.roundedLeft && 'rounded-l-pill',
-                  segment.roundedRight && 'rounded-r-pill',
-                )}
-                style={{ flex: segment.flex }}
-              />
-            ))}
-          </View>
-
           <View className="gap-space-8 px-space-8">
             {holdings.map((holding) => (
               <HoldingRow key={holding.label} holding={holding} />
@@ -265,23 +274,31 @@ export function BasketCard({
           </View>
         </View>
 
-        <View className="w-full px-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.button, {
-              colorClass: 'text-text-secondary',
-            })}
-            style={{ fontWeight: '700' }}
-          >
-            {managerName}
-          </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            })}
-            style={{ fontWeight: '600' }}
-          >
-            {managerBio}
-          </Text>
+        <View className="w-full flex-row items-center gap-space-8 px-space-8">
+          <Image
+            accessibilityIgnoresInvertColors
+            contentFit="cover"
+            source={managerAvatarSource}
+            style={{ width: 24, height: 24, borderRadius: 12 }}
+          />
+          <View className="min-w-0 flex-1">
+            <Text
+              className={textStyleClassName(mobileTextStyles.button, {
+                colorClass: 'text-text-secondary',
+              })}
+              style={{ fontWeight: '700' }}
+            >
+              {managerName}
+            </Text>
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-secondary',
+              })}
+              style={{ fontWeight: '600' }}
+            >
+              {managerBio}
+            </Text>
+          </View>
         </View>
 
         <View className="w-full flex-row flex-wrap items-center justify-between gap-y-2 px-1">
@@ -299,7 +316,7 @@ export function BasketCard({
               </Text>
             </View>
           ))}
-        </View>
+          </View>
       </CardPressable>
     );
   }

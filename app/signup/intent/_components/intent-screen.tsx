@@ -14,6 +14,11 @@ const CTA_LABEL: Record<IntentFlow, string> = {
   borrow: 'Loan Against Mutual Funds',
 };
 
+const CTA_ROUTE: Record<IntentFlow, Href> = {
+  save: '/wealth/sip/create',
+  borrow: '/signup/verify/email',
+};
+
 /** App screen — composes library templates for signup intent (`4960:18547`). */
 export default function IntentScreen() {
   const [intent, setIntent] = useState<IntentFlow>('save');
@@ -24,7 +29,6 @@ export default function IntentScreen() {
       bodyAlign="start"
       className="bg-bg-card"
       contentClassName="gap-space-24"
-      pinFooter={false}
       footerClassName="mx-auto w-full max-w-[358px]"
       footer={
         <>
@@ -37,7 +41,7 @@ export default function IntentScreen() {
           <AppButton
             showTrailingArrow
             size="large"
-            onPress={() => router.replace('/signup/verify/email' as Href)}
+            onPress={() => router.push(CTA_ROUTE[intent])}
           >
             {ctaLabel}
           </AppButton>

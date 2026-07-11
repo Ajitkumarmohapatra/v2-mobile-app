@@ -9,6 +9,7 @@ import {
   Plus,
   Settings,
 } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -140,7 +141,17 @@ export default function Index() {
     <Page contentClassName="px-space-16 py-space-24 gap-space-32">
       <PageHeader
         pageName="Components"
-        leftContent={<Button icon={ArrowLeft} size="icon-sm" variant="ghost" />}
+        leftContent={
+          <Button
+            accessibilityLabel="Go back"
+            icon={ArrowLeft}
+            size="icon-sm"
+            variant="ghost"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+            }}
+          />
+        }
         rightContent={
           <Button icon={CircleHelp} size="icon-sm" variant="ghost" />
         }

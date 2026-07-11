@@ -34,7 +34,7 @@ export function Stepper({
         return (
           <View
             key={index}
-            className="h-1 min-w-0 flex-1 overflow-hidden rounded-pill bg-bg-nav"
+            className="h-1 min-w-0 flex-1 overflow-hidden rounded-pill bg-bg-elevated"
           >
             {isFilled ? (
               <View className="h-full w-full rounded-pill bg-brand-stepper" />

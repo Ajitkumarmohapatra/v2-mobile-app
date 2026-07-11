@@ -39,9 +39,11 @@ export default function RootLayout() {
   const isComponentGallery =
     pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
   const isSignup = pathname.startsWith('/signup');
+  // SIP setup is the light-only continuation of onboarding (7-step stepper).
+  const isOnboardingSip = pathname.startsWith('/wealth/sip/');
 
   useEffect(() => {
-    if (isComponentGallery || isSignup) {
+    if (isComponentGallery || isSignup || isOnboardingSip) {
       setColorScheme('light');
       return;
     }
@@ -56,6 +58,7 @@ export default function RootLayout() {
   }, [
     isComponentGallery,
     isSignup,
+    isOnboardingSip,
     themePreference,
     systemScheme,
     setColorScheme,

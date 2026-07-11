@@ -102,6 +102,8 @@ export default function SignupDetailsScreen() {
       footer={
         <>
           <AppButton
+            showTrailingArrow
+            size="large"
             disabled={!canSubmit}
             loading={submitting}
             onPress={handleVerify}

@@ -44,7 +44,7 @@ export interface AppButtonProps extends Omit<
   'children' | 'disabled'
 > {
   variant?: AppButtonVariant;
-  /** `large` — 63px onboarding CTA with optional trailing arrow. */
+  /** `large` — tall CTA (`py-space-16`, matches ui-v2 `lg`) with optional trailing arrow. */
   size?: AppButtonSize;
   showTrailingArrow?: boolean;
   disabled?: boolean;
@@ -122,7 +122,7 @@ export function AppButton({
       disabled={isDisabled}
       className={cn(
         'flex-row items-center justify-center gap-space-8 rounded-button px-space-24',
-        isLarge ? 'py-[18px]' : 'h-12',
+        isLarge ? 'py-space-16' : 'h-12',
         containerVariants[resolvedVariant],
         isPrimaryMuted && 'border border-border opacity-50',
         fullWidth && 'w-full',

@@ -159,6 +159,9 @@ export default function SignupVerifyEmailScreen() {
       otpError={otpError}
       otpSent={otpSent}
       secondsRemaining={secondsRemaining}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+      }}
       onEditEmail={handleEditEmail}
       onEmailBlur={() => setTouched(true)}
       onEmailChange={handleEmailChange}

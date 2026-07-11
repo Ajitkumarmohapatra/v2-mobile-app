@@ -53,7 +53,7 @@ function formatAmount(amount: number) {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-/** App component — SIP enter amount (`5126:29916`), built on library `Card`. */
+/** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
   onAmountChange,
@@ -72,6 +72,7 @@ export function EnterAmountCard({
   const setExpanded = onExpandedChange ?? setExpandedInternal;
 
   const displayLabel = dailyAmountLabel ?? `${formatAmount(amount)} /day`;
+  const showPopularBadge = presets.some((preset) => preset.popular);
 
   const selectedPresetValue = useMemo(() => {
     const match = presets.find((preset) => preset.value === amount);
@@ -80,9 +81,8 @@ export function EnterAmountCard({
 
   return (
     <View
-      className={cn('relative w-full max-w-[358px]', className)}
+      className={cn('w-full', className)}
       style={{
-        height: expanded ? 247 : 198,
         shadowColor: '#808080',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.5,
@@ -92,8 +92,9 @@ export function EnterAmountCard({
     >
       <Card
         border
-        className="absolute left-0 right-0 top-0 border-border-input py-space-16"
+        className="z-[2] -mb-3 rounded-b-none border-border-input bg-neutrals-white py-space-16"
         padding="none"
+        radius="small-card"
       >
         <View className="items-center gap-space-24 px-space-8">
           <View className="flex-row items-center gap-[47px]">
@@ -103,14 +104,14 @@ export function EnterAmountCard({
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
               onPress={() => onAmountChange(Math.max(1, amount - 1))}
             >
-              <Ionicons color={colors.text.primary} name="remove" size={24} />
+              <Ionicons color={colors.text.secondary} name="remove" size={24} />
             </Pressable>
 
             <Text
               className={cn(
                 'border-b-2 border-text-primary',
                 textStyleClassName(mobileTextStyles.h1Numbers, {
-                  colorClass: 'text-text-heading',
+                  colorClass: 'text-text-primary',
                 }),
               )}
               style={{ fontSize: 40, lineHeight: 48 }}
@@ -124,26 +125,29 @@ export function EnterAmountCard({
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
               onPress={() => onAmountChange(amount + 1)}
             >
-              <Ionicons color={colors.text.primary} name="add" size={24} />
+              <Ionicons color={colors.text.secondary} name="add" size={24} />
             </Pressable>
           </View>
 
           <View className="relative w-full flex-row gap-space-8 py-space-8">
-            {presets.map((preset) => (
-              <View key={preset.value} className="relative min-w-0 flex-1">
-                {preset.popular ? (
-                  <View className="absolute -top-2 left-0 right-0 z-10 items-center">
-                    <TagPopular variant="compact" />
-                  </View>
-                ) : null}
-                <McqButton
-                  selected={selectedPresetValue === preset.value}
-                  size="compact"
-                  onPress={() => onAmountChange(preset.value)}
-                >
-                  {preset.label}
-                </McqButton>
+            {showPopularBadge ? (
+              <View
+                className="absolute left-0 right-0 z-10 items-center"
+                pointerEvents="none"
+                style={{ top: 3 }}
+              >
+                <TagPopular variant="basket" />
               </View>
+            ) : null}
+            {presets.map((preset) => (
+              <McqButton
+                key={preset.value}
+                selected={selectedPresetValue === preset.value}
+                size="compact"
+                onPress={() => onAmountChange(preset.value)}
+              >
+                {preset.label}
+              </McqButton>
             ))}
           </View>
         </View>
@@ -152,23 +156,11 @@ export function EnterAmountCard({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className={cn(
-          'absolute bottom-0 left-0 right-0 overflow-hidden rounded-bl-[20px] rounded-br-[20px] border bg-brand-accent',
-          expanded
-            ? 'h-[110px] border-neutrals-white'
-            : 'h-[58px] border-brand-accent',
-        )}
+        className="z-[1] overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-space-16 pt-space-24"
         onPress={() => setExpanded(!expanded)}
       >
-        <View
-          className={cn(
-            'items-center px-space-12',
-            expanded
-              ? 'absolute left-0 right-0 top-[26px]'
-              : 'absolute left-3 top-6',
-          )}
-        >
-          <Text className="text-center">
+        <View className="flex-row flex-wrap items-center">
+          <Text>
             <Text
               className={cn(
                 'font-mulish-bold',
@@ -203,26 +195,26 @@ export function EnterAmountCard({
             >
               {` in `}
             </Text>
-            <InlineTextLink onPress={() => setExpanded(!expanded)}>
+          </Text>
+          <View className="flex-row items-center gap-1">
+            <InlineTextLink
+              className={textStyleClassName(mobileTextStyles.h3, {
+                colorClass: 'text-text-link',
+              })}
+              onPress={() => setExpanded(!expanded)}
+            >
               {`${projectionYears} years`}
             </InlineTextLink>
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-highlighted-text',
-              })}
-            >
-              {' '}
-            </Text>
             <Ionicons
               color={colors.text.link}
               name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={14}
+              size={8}
             />
-          </Text>
+          </View>
         </View>
 
         {expanded ? (
-          <View className="absolute bottom-3 left-2 right-2 flex-row items-center justify-between">
+          <View className="mt-space-16 flex-row items-center justify-between">
             {horizons.map((horizon, index) => (
               <View
                 key={horizon.label}

@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRight,
   HelpCircle,
   Pencil,
@@ -27,6 +28,7 @@ export interface EmailVerificationViewProps {
   canSubmit: boolean;
   loading?: boolean;
   mockOtp?: string;
+  onBack?: () => void;
   onEmailBlur: () => void;
   onEmailChange: (email: string) => void;
   onEditEmail: () => void;
@@ -89,6 +91,18 @@ function ProgressBar() {
   );
 }
 
+function BackButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Button
+      accessibilityLabel="Go back"
+      icon={ArrowLeft}
+      size="icon-sm"
+      variant="ghost"
+      onPress={onPress}
+    />
+  );
+}
+
 function HeaderLogo() {
   return (
     <View className="h-space-40 w-space-40 items-center justify-center rounded-full bg-brand-accent">
@@ -140,6 +154,7 @@ export function EmailVerificationView({
   canSubmit,
   loading = false,
   mockOtp,
+  onBack,
   onEmailBlur,
   onEmailChange,
   onEditEmail,
@@ -158,7 +173,7 @@ export function EmailVerificationView({
     >
       <PageHeader
         className="border-b-0"
-        leftContent={<HeaderLogo />}
+        leftContent={onBack ? <BackButton onPress={onBack} /> : <HeaderLogo />}
         rightContent={<HelpButton />}
       />
 

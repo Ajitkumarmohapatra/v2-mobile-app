@@ -45,7 +45,7 @@ export function McqButton({
     >
       <Text
         className={textStyleClassName(
-          isCompact ? mobileTextStyles.button : mobileTextStyles.body,
+          isCompact ? mobileTextStyles.h3 : mobileTextStyles.body,
           {
             colorClass: selected ? 'text-text-on-accent' : 'text-text-primary',
           },
