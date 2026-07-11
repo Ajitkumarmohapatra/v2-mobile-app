@@ -3,8 +3,8 @@ import { useId } from 'react';
 import { Pressable } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import type { IntentFlow } from './intent-card';
 import { INTENT_CALCULATOR_KEYPAD_PATH } from './intent-calculator-path';
+import type { IntentFlow } from './intent-card';
 
 const strokeColors: Record<IntentFlow, string> = {
   save: '#26AE95',

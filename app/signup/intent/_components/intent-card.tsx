@@ -2,11 +2,18 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
+import {
+  RadioButton,
+  type RadioAccent,
+} from '@/components/ui/input/radio-button';
 import { FlowChip } from '@/components/ui/tag/flow-chip';
-import { RadioButton, type RadioAccent } from '@/components/ui/input/radio-button';
 import { Tag, type TagVariant } from '@/components/ui/tag/tag';
 import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
+import {
+  AxisTrustLogo,
+  IciciTrustLogo,
+  SbiTrustLogo,
+} from '@/components/ui/trust/trust-bank-logos';
 
 import { IntentCalculatorButton } from './intent-calculator-button';
 import { IntentCardBackground } from './intent-card-background';
@@ -112,7 +119,10 @@ export function IntentCard({
   return (
     <View
       className={cn('relative w-full max-w-[358px]', className)}
-      style={{ height: CARD_HEIGHT[flow] + popularOffset, paddingTop: popularOffset }}
+      style={{
+        height: CARD_HEIGHT[flow] + popularOffset,
+        paddingTop: popularOffset,
+      }}
     >
       <View
         className="absolute bottom-0 left-0 right-0"
@@ -130,7 +140,10 @@ export function IntentCard({
       <Pressable
         accessibilityRole={accessibilityRole}
         accessibilityState={{ selected }}
-        className={cn('absolute bottom-0 left-0 right-0', !selected && 'opacity-50')}
+        className={cn(
+          'absolute bottom-0 left-0 right-0',
+          !selected && 'opacity-50',
+        )}
         style={{ top: popularOffset }}
         onPress={onPress}
         {...pressableProps}

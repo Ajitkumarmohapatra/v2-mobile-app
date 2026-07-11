@@ -1,6 +1,10 @@
 import { CardPressable } from '@/components/ui/card/card';
 import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
+import {
+  AxisTrustLogo,
+  IciciTrustLogo,
+  SbiTrustLogo,
+} from '@/components/ui/trust/trust-bank-logos';
 import {
   mobileTextStyles,
   textStyleClassName,

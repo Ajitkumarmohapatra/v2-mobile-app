@@ -1,6 +1,4 @@
 import { AppButton } from '@/components/ui/button/button';
-import { BasketCard } from './basket-card';
-import { EnterAmountCard } from './enter-amount-card';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { AppPage } from '@/components/ui/page/app-page';
 import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
@@ -9,6 +7,8 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { BasketCard } from './basket-card';
+import { EnterAmountCard } from './enter-amount-card';
 
 import { CreateSipHeading } from './create-sip-heading';
 

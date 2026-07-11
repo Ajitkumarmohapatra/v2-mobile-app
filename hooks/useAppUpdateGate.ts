@@ -1,5 +1,5 @@
 import { isWeb } from '@/config/env';
-import { logError } from '@/lib/observability';
+import { logWarn } from '@/lib/observability';
 import * as InAppUpdates from 'expo-in-app-updates';
 import { useEffect } from 'react';
 
@@ -10,9 +10,9 @@ import { useEffect } from 'react';
  */
 export function useAppUpdateGate(): void {
   useEffect(() => {
-    if (isWeb) return;
+    if (isWeb || __DEV__) return;
     InAppUpdates.checkAndStartUpdate(true).catch((err) => {
-      logError('App update check failed', err);
+      logWarn('App update check skipped', err);
     });
   }, []);
 }

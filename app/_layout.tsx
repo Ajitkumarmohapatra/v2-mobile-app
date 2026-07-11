@@ -40,7 +40,6 @@ export default function RootLayout() {
     pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
   const isSignup = pathname.startsWith('/signup');
 
-  // Apply light/dark so `global.css` token variables resolve correctly.
   useEffect(() => {
     if (isComponentGallery || isSignup) {
       setColorScheme('light');
@@ -62,16 +61,13 @@ export default function RootLayout() {
     setColorScheme,
   ]);
 
-  // Identify analytics + crash reporting with the current user.
   useEffect(() => {
     setAnalyticsUserId(userId);
     setCrashUserId(userId);
-    // CleverTap identification + channel opt-ins (location/mobile/device only).
     if (userId)
       void identifyCleverTapUser({ identity: userId, mobile: userPhone });
   }, [userId, userPhone]);
 
-  // Emit a screen_view whenever the route changes.
   useEffect(() => {
     if (pathname && pathname !== prevPath.current) {
       prevPath.current = pathname;
@@ -84,7 +80,16 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView
+      style={{
+        width: '100%',
+        height: '100%',
+        maxWidth: 540,
+        marginLeft: 'auto',
+        marginRight: 'auto',
+        display: 'flex',
+      }}
+    >
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <PostHogProvider client={posthog}>

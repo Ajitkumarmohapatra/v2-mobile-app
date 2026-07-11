@@ -13,4 +13,5 @@ if (Platform.OS !== 'web') {
   installNotificationBackgroundHandlers();
 }
 
+// Expo Router renders the component gallery from app/index.tsx.
 require('expo-router/entry');

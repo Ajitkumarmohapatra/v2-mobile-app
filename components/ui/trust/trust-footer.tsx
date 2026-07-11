@@ -2,7 +2,11 @@ import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 import { Tag } from '@/components/ui/tag/tag';
-import { AxisTrustLogo, IciciTrustLogo, SbiTrustLogo } from '@/components/ui/trust/trust-bank-logos';
+import {
+  AxisTrustLogo,
+  IciciTrustLogo,
+  SbiTrustLogo,
+} from '@/components/ui/trust/trust-bank-logos';
 
 export interface TrustFooterProps {
   className?: string;

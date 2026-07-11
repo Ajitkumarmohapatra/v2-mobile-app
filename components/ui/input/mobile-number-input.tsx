@@ -104,7 +104,11 @@ export function MobileNumberInput({
 
         <View className="min-w-0 flex-1 flex-row items-center gap-space-8 px-space-12 py-space-16">
           <TextInput
-            className={cn('min-w-0 flex-1 p-0', fieldTextClassName, inputClassName)}
+            className={cn(
+              'min-w-0 flex-1 p-0',
+              fieldTextClassName,
+              inputClassName,
+            )}
             editable={editable}
             keyboardType="phone-pad"
             maxLength={MAX_DIGITS}

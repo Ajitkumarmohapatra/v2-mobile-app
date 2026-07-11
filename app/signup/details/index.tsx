@@ -4,7 +4,11 @@ import { DobInput, type DobValue } from '@/components/ui/input/dob-input';
 import { InputField } from '@/components/ui/input/input-field';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';

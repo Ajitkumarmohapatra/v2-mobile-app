@@ -1,8 +1,5 @@
-import {
-  IntentCard,
-  type IntentFlow,
-} from './intent-card';
 import { View } from 'react-native';
+import { IntentCard, type IntentFlow } from './intent-card';
 
 export interface IntentOption {
   flow: IntentFlow;

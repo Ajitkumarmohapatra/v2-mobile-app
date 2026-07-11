@@ -67,9 +67,7 @@ export function AppPage({
 }: AppPageProps) {
   const insets = useSafeAreaInsets();
   const topPad =
-    designTopInset != null
-      ? Math.max(insets.top, designTopInset)
-      : insets.top;
+    designTopInset != null ? Math.max(insets.top, designTopInset) : insets.top;
   const bottomPad = Math.max(insets.bottom, 32);
   const sticky = Boolean(footer) && pinFooter;
   const trailing = Boolean(footer) && !pinFooter;
@@ -108,13 +106,17 @@ export function AppPage({
       <View className="mx-auto w-full max-w-[390px] flex-1">
         {header ? <View className="w-full shrink-0">{header}</View> : null}
 
-        <View className="w-full min-h-0 flex-1 flex-col">
+        <View className="min-h-0 w-full flex-1 flex-col">
           {scroll ? (
             <ScrollView
               className="w-full flex-1"
               contentContainerClassName={cn(
                 'w-full px-space-16',
-                sticky ? (expandScrollContent ? 'grow pb-space-16' : 'pb-space-16') : 'pb-0',
+                sticky
+                  ? expandScrollContent
+                    ? 'grow pb-space-16'
+                    : 'pb-space-16'
+                  : 'pb-0',
                 bodyJustify,
                 contentClassName,
               )}

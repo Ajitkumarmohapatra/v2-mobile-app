@@ -1,10 +1,10 @@
 import { AppButton } from '@/components/ui/button/button';
 import { Toast } from '@/components/ui/feedback/toast';
-import type { IntentFlow } from './intent-card';
 import { AppPage } from '@/components/ui/page/app-page';
 import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
+import type { IntentFlow } from './intent-card';
 
 import { IntentHeading } from './intent-heading';
 import { IntentOptions } from './intent-options';

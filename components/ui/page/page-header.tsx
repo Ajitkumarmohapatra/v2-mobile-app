@@ -2,7 +2,10 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
-import { IconButton, IconButtonSpacer } from '@/components/ui/button/icon-button';
+import {
+  IconButton,
+  IconButtonSpacer,
+} from '@/components/ui/button/icon-button';
 
 export interface PageHeaderProps {
   title: string;

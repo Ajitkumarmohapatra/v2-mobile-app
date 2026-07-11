@@ -1,6 +1,11 @@
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
-import { Pressable, View, type PressableProps, type ViewProps } from 'react-native';
+import {
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewProps,
+} from 'react-native';
 
 export type CardVariant = 'surface' | 'elevated' | 'transparent';
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
@@ -63,7 +68,8 @@ export function Card({
 }
 
 export interface CardPressableProps
-  extends Omit<CardProps, 'children' | 'style'>,
+  extends
+    Omit<CardProps, 'children' | 'style'>,
     Omit<PressableProps, 'children'> {
   children: ReactNode;
   selected?: boolean;
