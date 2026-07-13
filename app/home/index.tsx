@@ -1,0 +1,81 @@
+import { AppPage } from '@/components/ui/page/app-page';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { router } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { ACTIVE_SIPS, PENDING_SIP } from './_shared/home-data';
+import { HomeActionButtons } from './_components/home-action-buttons';
+import { HomeBottomNav } from './_components/home-bottom-nav';
+import { HomeFaq } from './_components/home-faq';
+import { HomeHeader } from './_components/home-header';
+import { HomePromoCarousel } from './_components/home-promo-carousel';
+import { OverviewCarousel } from './_components/overview-carousel';
+import { QuickAccessRow } from './_components/quick-access-row';
+import { SipBasketCard } from './_components/sip-basket-card';
+import { TotalValueCard } from './_components/total-value-card';
+
+/**
+ * Home dashboard (`5723:20630`).
+ * Shown after SIP onboarding completes via “Go to home”.
+ */
+export default function HomeScreen() {
+  return (
+    <AppPage
+      className="bg-bg-page"
+      contentClassName="gap-space-16"
+      footer={<HomeBottomNav />}
+      header={<HomeHeader onHelpPress={() => {}} />}
+      pinFooter
+      scroll
+    >
+        <HomePromoCarousel />
+        <TotalValueCard />
+        <HomeActionButtons />
+
+        <View className="w-full gap-space-8">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            Pending SIP
+          </Text>
+          <SipBasketCard
+            className="rounded-small-card border-[0.5px] border-brand-secondary"
+            item={PENDING_SIP}
+            showChevron
+          />
+        </View>
+
+        <View className="w-full gap-space-8">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            Your SIP
+          </Text>
+          <View className="w-full gap-space-8">
+            {ACTIVE_SIPS.map((sip) => (
+              <SipBasketCard
+                key={sip.id}
+                className="rounded-small-card border-[0.5px] border-border"
+                item={sip}
+                onPress={() =>
+                  router.push({
+                    pathname: '/home/fund/[id]',
+                    params: { id: sip.id, name: sip.name },
+                  })
+                }
+                showChevron
+              />
+            ))}
+          </View>
+        </View>
+
+      <QuickAccessRow />
+      <OverviewCarousel />
+      <HomeFaq />
+    </AppPage>
+  );
+}

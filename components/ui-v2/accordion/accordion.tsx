@@ -363,10 +363,16 @@ export function AccordionTrigger({
   onPress,
   testID,
 }: AccordionTriggerProps) {
-  const { toggle, size, durationMs, animation, isRtl, triggerClassName } =
+  const { toggle, size, durationMs, animation, isRtl, triggerClassName, variant } =
     useAccordion();
   const { value, open, disabled: itemDisabled } = useAccordionItem();
   const disabled = itemDisabled || triggerDisabled;
+
+  // BM Design card FAQ (`5723:21017`) — question rows use Mobile/Body Text.
+  const resolvedTriggerTextClass =
+    variant === 'card'
+      ? textStyleClassName(mobileTextStyles.body)
+      : triggerTextClass[size];
 
   // Icon rotation (animated-style exception; visuals stay in className).
   const rotation = useSharedValue(open ? 1 : 0);
@@ -404,7 +410,7 @@ export function AccordionTrigger({
     typeof children === 'string' ? (
       <Text
         className={cn(
-          triggerTextClass[size],
+          resolvedTriggerTextClass,
           'text-text-primary',
           textClassName,
         )}

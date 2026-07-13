@@ -14,7 +14,7 @@ export interface Under18PopupProps {
 /** BM Design under-18 gate (`4960:22981` popup). No dismiss / close control. */
 export function Under18Popup({ visible }: Under18PopupProps) {
   const handleGoHome = () => {
-    router.replace('/wealth/sip/create' as Href);
+    router.replace('/wealth/sip/invest/create' as Href);
   };
 
   const handleContact = () => {

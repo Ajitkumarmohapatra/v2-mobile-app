@@ -1,0 +1,231 @@
+import { ALLOCATION_ITEMS } from '@/app/home/_shared/home-data';
+import CreditLineIcon from '@/assets/images/home/credit-line.svg';
+import LockIcon from '@/assets/images/home/lock-small.svg';
+import { fontFamilies, mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { Ionicons } from '@expo/vector-icons';
+import { Text, View } from 'react-native';
+
+import { AllocationDonut } from './allocation-donut';
+import { HomeCarousel } from './home-carousel';
+
+function CreditLineCard() {
+  return (
+    <View
+      className="w-full justify-between gap-space-16 rounded-small-card bg-bg-card p-space-16"
+      style={{ flexGrow: 1 }}
+    >
+      <View className="w-full flex-row items-center gap-space-16">
+        <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
+          <CreditLineIcon height={24} width={24} />
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            Get a credit line
+          </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            Unlocks at ₹25,000
+          </Text>
+        </View>
+        <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-1 py-0.5">
+          <LockIcon height={10} width={10} />
+          <Text className="text-[10px] text-text-primary">Locked</Text>
+        </View>
+      </View>
+
+      <View className="w-full gap-space-8">
+        <View className="h-2 w-full overflow-hidden rounded-pill bg-neutrals-white/10">
+          <View className="h-full w-[44%] flex-row">
+            <View className="h-full flex-1 bg-brand-secondary" />
+            <View className="h-full flex-1 bg-brand-accent" />
+          </View>
+        </View>
+        <View className="w-full flex-row justify-between">
+          <Text className="text-[10px] text-text-secondary">₹0</Text>
+          <Text className="text-[10px] text-text-secondary">₹12,500</Text>
+          <Text className="font-mulish-bold text-[10px] text-text-link">₹25,000</Text>
+        </View>
+        <View className="flex-row gap-space-16">
+          <View className="flex-row items-center gap-1.5">
+            <View className="size-2 rounded-[2px] bg-brand-secondary" />
+            <Text className="text-[12px] text-text-secondary">You invested</Text>
+          </View>
+          <View className="flex-row items-center gap-1.5">
+            <View className="size-2 rounded-[2px] bg-brand-accent" />
+            <Text className="text-[12px] text-text-secondary">To unlock credit line</Text>
+          </View>
+        </View>
+      </View>
+
+      <View className="rounded-[8px] bg-brand-tint-border p-space-8">
+        <Text className="text-[10px] text-text-secondary">
+          <Text className="font-mulish-bold text-neutrals-white">50% there. Invest </Text>
+          <Text className="font-mulish-bold text-brand-accent">₹12,500 </Text>
+          <Text className="font-mulish-bold text-neutrals-white">
+            more to unlock your credit line
+          </Text>
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function DailyAutoInvestCard() {
+  return (
+    <View
+      className="w-full justify-between rounded-small-card bg-bg-card p-space-16"
+      style={{ flexGrow: 1 }}
+    >
+      <Text
+        className="font-mulish-bold uppercase text-text-secondary"
+        style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+      >
+        Daily auto invest
+      </Text>
+
+      <View className="w-full flex-row items-center justify-between">
+        <View className="flex-row items-baseline gap-[7px]">
+          <Text
+            className="text-text-highlighted-text"
+            style={{ fontFamily: fontFamilies.denton.bold, fontSize: 39, lineHeight: 46.8 }}
+          >
+            ₹350
+          </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            every day
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-space-8">
+          <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
+            <Text className="font-mulish-bold text-[16px] text-brand-accent">5</Text>
+            <Text
+              className="font-mulish-bold uppercase text-brand-accent"
+              style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+            >
+              ACTIVE
+            </Text>
+          </View>
+          <Ionicons color="#808080" name="chevron-forward" size={16} />
+        </View>
+      </View>
+
+      <View className="h-px w-full bg-border-subtle" />
+
+      <Text
+        className="italic text-text-secondary"
+        style={{ fontSize: 12, lineHeight: 18 }}
+      >
+        This is what you invest daily & doesn't include monthly & one-time investments.
+      </Text>
+    </View>
+  );
+}
+
+function AllocationCard() {
+  return (
+    <View
+      className="w-full gap-space-20 rounded-small-card bg-bg-card p-space-16"
+      style={{ flexGrow: 1 }}
+    >
+      <View className="gap-1">
+        <Text
+          className="font-mulish-bold uppercase text-text-secondary"
+          style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+        >
+          ALLOCATION
+        </Text>
+        <Text
+          className={textStyleClassName(mobileTextStyles.secondary, {
+            colorClass: 'text-text-secondary',
+          })}
+        >
+          What you own - broken down by asset type
+        </Text>
+      </View>
+
+      <View className="w-full flex-row items-center gap-space-24">
+        <View className="size-[100px] items-center justify-center">
+          <AllocationDonut />
+          <View className="absolute items-center">
+            <Text
+              className={textStyleClassName(mobileTextStyles.h2, {
+                colorClass: 'text-text-primary',
+              })}
+            >
+              4
+            </Text>
+            <Text className="font-mulish-bold text-[10px] text-text-secondary">
+              TYPES
+            </Text>
+          </View>
+        </View>
+
+        <View className="min-w-0 flex-1 gap-space-12">
+          {ALLOCATION_ITEMS.map((item) => (
+            <View key={item.label} className="w-full flex-row items-center justify-between">
+              <View className="flex-row items-center gap-space-8">
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                />
+                <Text
+                  className={textStyleClassName(mobileTextStyles.body, {
+                    colorClass: 'text-text-secondary',
+                  })}
+                >
+                  {item.label}
+                </Text>
+              </View>
+              <Text
+                className={cn(
+                  'font-mulish-bold',
+                  textStyleClassName(mobileTextStyles.body, {
+                    colorClass: 'text-text-primary',
+                  }),
+                )}
+              >
+                {item.percent}%
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const OVERVIEW_SLIDES = [
+  { id: 'credit', content: <CreditLineCard /> },
+  { id: 'daily', content: <DailyAutoInvestCard /> },
+  { id: 'allocation', content: <AllocationCard /> },
+];
+
+/** Overview horizontal carousel (`5723:20931`). */
+export function OverviewCarousel() {
+  return (
+    <View className="w-full gap-space-8">
+      <Text
+        className={textStyleClassName(mobileTextStyles.h3, {
+          colorClass: 'text-text-primary',
+        })}
+      >
+        Overview
+      </Text>
+
+      <HomeCarousel slides={OVERVIEW_SLIDES} stretch />
+    </View>
+  );
+}

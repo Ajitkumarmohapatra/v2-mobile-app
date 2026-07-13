@@ -75,13 +75,13 @@ export const lightColors: ThemeColors = {
     stepper: '#9FE870',
   },
   bg: {
-    page: '#FFFFFF',
+    page: '#EFF5EB',
     iconBg: '#ECF0E8',
     chip: '#EDEFEB',
     elevated: '#E1E5DE',
     surfaceAlt: '#F9FAF7',
     nav: '#FFFFFF',
-    card: '#EFF5EB',
+    card: '#FFFFFF',
     inputField: '#FFFFFF',
   },
   text: {

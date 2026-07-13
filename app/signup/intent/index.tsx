@@ -15,7 +15,7 @@ const CTA_LABEL: Record<IntentFlow, string> = {
 };
 
 const CTA_ROUTE: Record<IntentFlow, Href> = {
-  save: '/wealth/sip/create',
+  save: '/wealth/sip/invest/create',
   borrow: '/signup/verify/email',
 };
 

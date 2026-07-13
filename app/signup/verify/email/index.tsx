@@ -19,7 +19,7 @@ type ScreenType = 'email' | 'success';
 function resolveRedirect(redirect: string | string[] | undefined): Href {
   const value = Array.isArray(redirect) ? redirect[0] : redirect;
   if (value?.startsWith('/')) return value as Href;
-  return '/signup/details';
+  return '/signup/pan/details?next=create';
 }
 
 /** Signup email verify — BM Design `5174:25003`. */

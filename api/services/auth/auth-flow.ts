@@ -42,10 +42,10 @@ export const hasCompleteBasicProfile = (
 
 export const getPostLoginRoute = (
   user: BasicProfileUser | null | undefined,
-): '/signup/verify/email' | '/signup/details' | null => {
+): '/signup/verify/email' | '/signup/pan/details' | null => {
   if (!user?.isEmailVerified) return '/signup/verify/email';
   if (!user.isPanVerified || !hasCompleteBasicProfile(user))
-    return '/signup/details';
+    return '/signup/pan/details';
   return null;
 };
 
