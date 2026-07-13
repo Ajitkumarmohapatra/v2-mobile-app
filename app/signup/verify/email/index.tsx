@@ -3,12 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
+import { isMockAuthEnabled, verifyMockOtp } from '@/lib/mock-auth';
 import { EmailVerificationView } from './_screens/email-verification-screen';
 
 import { validateEmailAddress } from '@/lib/utils';
 
-const RESEND_SECONDS = 28;
+const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
 const OTP_ERROR_INCORRECT =
   'Incorrect code: Double-check the email and re-enter.';
@@ -163,7 +163,6 @@ export default function SignupVerifyEmailScreen() {
       email={email}
       emailError={emailError}
       loading={loading}
-      mockOtp={isMockAuthEnabled() && otpSent ? MOCK_OTP : undefined}
       otp={otp}
       otpError={otpError}
       otpSent={otpSent}

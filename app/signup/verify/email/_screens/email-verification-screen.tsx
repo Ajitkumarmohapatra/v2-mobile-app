@@ -30,7 +30,6 @@ export interface EmailVerificationViewProps {
   secondsRemaining: number;
   canSubmit: boolean;
   loading?: boolean;
-  mockOtp?: string;
   currentStep?: number;
   totalSteps?: number;
   onEmailBlur: () => void;
@@ -41,22 +40,6 @@ export interface EmailVerificationViewProps {
   onResend: () => void;
   onSubmit: () => void;
 }
-
-const bodyClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
-
-const labelClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
-
-const secureClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
-
-const devHintClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-tertiary',
-});
 
 function EmailHeader() {
   return (
@@ -71,7 +54,7 @@ function EmailHeader() {
         <Text className="text-text-primary">Verify your </Text>
         <Text className="text-brand-secondary">email</Text>
       </Text>
-      <Text className={bodyClass}>
+      <Text className="text-sm text-text-secondary">
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
@@ -102,7 +85,7 @@ function SecureFooterText() {
         size={18}
         strokeWidth={1.9}
       />
-      <Text className={secureClass}>Your data is 100% secure</Text>
+      <Text className="text-text-secondary">Your data is 100% secure</Text>
     </View>
   );
 }
@@ -116,7 +99,6 @@ export function EmailVerificationView({
   secondsRemaining,
   canSubmit,
   loading = false,
-  mockOtp,
   currentStep = 2,
   totalSteps = 7,
   onEmailBlur,
@@ -131,10 +113,7 @@ export function EmailVerificationView({
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
-    <Page
-      className="mx-auto w-full max-w-[390px]"
-      contentClassName="flex-grow gap-space-24 px-space-16 py-space-24"
-    >
+    <Page contentClassName="flex-grow gap-6">
       <PageHeader
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}
@@ -143,46 +122,43 @@ export function EmailVerificationView({
 
       <Stepper currentStep={currentStep} totalSteps={totalSteps} />
 
-      <View className="w-full gap-space-24">
+      <View className="w-full gap-6">
         <EmailHeader />
-
-        <View className="w-full gap-space-8">
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoFocus={!otpSent}
-            error={emailError}
-            keyboardType="email-address"
-            label={otpSent ? 'OTP sent to' : 'Enter email'}
-            onBlur={onEmailBlur}
-            onChangeText={onEmailChange}
-            placeholder="rishabh.roy@blinkmoney.in"
-            readOnly={otpSent}
-            suffix={
-              otpSent ? (
-                <Pressable
-                  accessibilityLabel="Edit email"
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  onPress={onEditEmail}
-                >
-                  <NativeWindLucideIcon
-                    className="text-brand-secondary"
-                    icon={Pencil}
-                    size={20}
-                    strokeWidth={1.8}
-                  />
-                </Pressable>
-              ) : null
-            }
-            textContentType="emailAddress"
-            value={email}
-            variant="email"
-          />
-        </View>
+        <TextInput
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoFocus={!otpSent}
+          error={emailError}
+          keyboardType="email-address"
+          label={otpSent ? 'OTP sent to' : 'Enter email'}
+          onBlur={onEmailBlur}
+          onChangeText={onEmailChange}
+          placeholder="rishabh.roy@blinkmoney.in"
+          readOnly={otpSent}
+          suffix={
+            otpSent ? (
+              <Pressable
+                accessibilityLabel="Edit email"
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={onEditEmail}
+              >
+                <NativeWindLucideIcon
+                  className="text-brand-secondary"
+                  icon={Pencil}
+                  size={20}
+                  strokeWidth={1.8}
+                />
+              </Pressable>
+            ) : null
+          }
+          textContentType="emailAddress"
+          value={email}
+          variant="email"
+        />
 
         {otpSent ? (
-          <View className="w-full gap-space-16">
+          <View className="w-full gap-4">
             <OTPInput
               autoFocus
               error={otpError}
@@ -194,8 +170,8 @@ export function EmailVerificationView({
               value={otp}
             />
 
-            <View className="flex-row items-center gap-space-4">
-              <Text className={labelClass}>Didn&apos;t get it? </Text>
+            <View className="flex-row items-center gap-1">
+              <Text className="text-text-secondary">Didn&apos;t get it? </Text>
               <Text
                 accessibilityRole="button"
                 className={cn(
@@ -213,17 +189,11 @@ export function EmailVerificationView({
                   : `Resend OTP in ${secondsRemaining}s`}
               </Text>
             </View>
-
-            {mockOtp ? (
-              <View className="rounded-input bg-bg-card px-space-12 py-space-8">
-                <Text className={devHintClass}>Dev mock OTP: {mockOtp}</Text>
-              </View>
-            ) : null}
           </View>
         ) : null}
       </View>
 
-      <PageFooter className="gap-space-16">
+      <PageFooter>
         <SecureFooterText />
         <Button
           icon={ArrowRight}

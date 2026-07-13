@@ -5,7 +5,6 @@ import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 import {
   EnterMobileHeading,
@@ -36,16 +35,6 @@ export interface MobileInputScreenProps {
   onSubmit: () => void;
 }
 
-const referralLinkClass = textStyleClassName(mobileTextStyles.hyperlink, {
-  colorClass: 'text-brand-secondary',
-});
-
-const consentLabelClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-primary',
-});
-
-const consentLinkClass = `${textStyleClassName(mobileTextStyles.secondary)} font-mulish-bold text-brand-secondary underline`;
-
 export function MobileInputScreen({
   mobile,
   consent,
@@ -68,10 +57,8 @@ export function MobileInputScreen({
   return (
     <Page>
       <PageHeader logo={true} />
-
-      <View className="w-full gap-space-24">
+      <View className="w-full gap-6">
         <EnterMobileHeading />
-
         <View className="w-full gap-2">
           <TextInput
             autoFocus
@@ -106,7 +93,9 @@ export function MobileInputScreen({
         <View className="flex w-full flex-col gap-2">
           <View className="flex w-full flex-col gap-1">
             <Pressable className="self-start" onPress={onReferralToggle}>
-              <Text className={referralLinkClass}>Have a referral code?</Text>
+              <Text className="text-brand-secondary">
+                Have a referral code?
+              </Text>
             </Pressable>
             {referralOpen ? (
               <TextInput
@@ -133,11 +122,16 @@ export function MobileInputScreen({
         <CheckboxInput
           checked={consent}
           label={
-            <Text className={consentLabelClass}>
+            <Text className="text-sm text-text-primary">
               I agree to the{' '}
-              <Text className={consentLinkClass}>Terms &amp; Conditions</Text>{' '}
-              and <Text className={consentLinkClass}>Privacy Policy</Text>, and
-              consent to receive relevant marketing and informational
+              <Text className={`font-bold text-brand-secondary underline`}>
+                Terms &amp; Conditions
+              </Text>{' '}
+              and{' '}
+              <Text className={`font-bold text-brand-secondary underline`}>
+                Privacy Policy
+              </Text>
+              , and consent to receive relevant marketing and informational
               communications via WhatsApp, RCS, SMS, &amp; email.
             </Text>
           }

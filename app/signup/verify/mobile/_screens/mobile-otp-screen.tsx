@@ -54,9 +54,8 @@ export function MobileOtpScreen({
   return (
     <Page>
       <PageHeader logo={true} />
-
-      <View className="mt-space-16 w-full gap-space-24">
-        <View className="w-full gap-space-8">
+      <View className="w-full gap-6">
+        <View className="w-full gap-2">
           <VerifyMobileHeading />
           <ScreenBodyText>
             OTP sent to {mobileDisplay} -{' '}

@@ -40,7 +40,7 @@ export function PageHeader({
         priority={'high'}
         source={WORDMARK}
         contentFit={'contain'}
-        style={{ width: 140*1.5, height: 32*1.5 }}
+        style={{ width: 140 * 1.25, height: 32 * 1.25 }}
         contentPosition={'center'}
       />
     ) : pageName ? (
@@ -52,7 +52,7 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page py-3',
+        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
         className,
       )}
     >
