@@ -91,7 +91,11 @@ export function PopupNotification({
 
           <View className="w-full gap-space-8">
             {actionLabel && onAction ? (
-              <AppButton leftIcon={actionIcon} onPress={onAction} variant="primary">
+              <AppButton
+                leftIcon={actionIcon}
+                onPress={onAction}
+                variant="primary"
+              >
                 {actionLabel}
               </AppButton>
             ) : null}

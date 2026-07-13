@@ -13,7 +13,9 @@ export function getLinkedPhoneFromPreVerification(
   result: WealthPreVerificationResponse,
 ): string {
   const reason = result.pan?.reason ?? result.error ?? '';
-  const maskedMatch = reason.match(/\+?91[\s.]*(?:\*{3,5}|\.\.\.\.\.)[\s.]*\d{3}/i);
+  const maskedMatch = reason.match(
+    /\+?91[\s.]*(?:\*{3,5}|\.\.\.\.\.)[\s.]*\d{3}/i,
+  );
   if (maskedMatch) {
     return maskedMatch[0].replace(/\s/g, '').replace(/^91/, '+91');
   }

@@ -36,7 +36,9 @@ function sanitizeDigits(value: string, max: number): string {
 }
 
 function dobDigits(value: DobValue): string {
-  return `${value.day}${value.month}${value.year}`.replace(/\D/g, '').slice(0, 8);
+  return `${value.day}${value.month}${value.year}`
+    .replace(/\D/g, '')
+    .slice(0, 8);
 }
 
 function formatSingleDob(value: DobValue): string {
@@ -155,12 +157,18 @@ export function DobInput({
         >
           <Text
             className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: singleDisplay ? 'text-text-primary' : 'text-text-tertiary',
+              colorClass: singleDisplay
+                ? 'text-text-primary'
+                : 'text-text-tertiary',
             })}
           >
             {singleDisplay || 'DD / MM / YYYY'}
           </Text>
-          <Ionicons color={colors.text.secondary} name="calendar-outline" size={18} />
+          <Ionicons
+            color={colors.text.secondary}
+            name="calendar-outline"
+            size={18}
+          />
         </Pressable>
       ) : single ? (
         <View

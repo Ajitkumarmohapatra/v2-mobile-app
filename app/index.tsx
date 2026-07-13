@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +10,6 @@ import {
   Plus,
   Settings,
 } from 'lucide-react-native';
-import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 

@@ -180,9 +180,7 @@ export function ComparisonChart({
                   className="relative overflow-hidden rounded-t-[4px]"
                   style={{ height: bar.totalHeight, width: BAR_WIDTH }}
                 >
-                  <View
-                    className="absolute inset-x-0 bottom-0 top-0 bg-brand-decorative"
-                  />
+                  <View className="absolute inset-x-0 bottom-0 top-0 bg-brand-decorative" />
                   <View
                     className="absolute inset-x-0 bottom-0 bg-[#D9D9D9]"
                     style={{ height: GREY_OVERLAY }}

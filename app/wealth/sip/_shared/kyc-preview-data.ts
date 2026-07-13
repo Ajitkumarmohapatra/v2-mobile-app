@@ -27,7 +27,9 @@ export function formatDobDisplay(iso: string | null | undefined): string {
 
 export function useKycPreviewData() {
   const panDraft = useSignupDraftStore((s) => s.panDetails);
-  const userPhone = useAuthStore((s) => s.user?.phone ?? s.otpRequest.identifier);
+  const userPhone = useAuthStore(
+    (s) => s.user?.phone ?? s.otpRequest.identifier,
+  );
 
   return useMemo(
     () => ({

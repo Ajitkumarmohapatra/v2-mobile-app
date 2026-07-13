@@ -1,4 +1,8 @@
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
@@ -57,7 +61,11 @@ function SebiInfoBanner() {
       className="w-full flex-row items-center gap-space-12 rounded-input border border-semantic-info bg-semantic-info-bg px-space-12 py-space-8"
     >
       <View className="size-6 items-center justify-center rounded-md bg-semantic-info/10">
-        <Ionicons color={colors.semantic.info} name="information-circle" size={16} />
+        <Ionicons
+          color={colors.semantic.info}
+          name="information-circle"
+          size={16}
+        />
       </View>
       <Text
         className={cn(

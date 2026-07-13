@@ -1,7 +1,4 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 
 export interface KycRecordPreviewProps {
@@ -57,7 +54,7 @@ export function KycRecordPreview({ name, pan, dob }: KycRecordPreviewProps) {
     <View className="w-full">
       <View className="flex-row items-center justify-between rounded-t-small-card bg-bg-elevated p-space-16">
         <Text className={titleClass}>KYC Record Found</Text>
-        <View className="rounded-pill border-[0.5px] border-brand-accent bg-semantic-succ-bg px-space-8 py-space-2">
+        <View className="py-space-2 rounded-pill border-[0.5px] border-brand-accent bg-semantic-succ-bg px-space-8">
           <Text className={badgeClass}>NSDL verified</Text>
         </View>
       </View>

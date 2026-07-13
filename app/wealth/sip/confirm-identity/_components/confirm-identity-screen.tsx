@@ -32,7 +32,9 @@ export default function ConfirmIdentityScreen() {
           <View className="w-full gap-space-8">
             <AppButton
               size="large"
-              onPress={() => router.replace('/wealth/sip/confirm-details' as Href)}
+              onPress={() =>
+                router.replace('/wealth/sip/confirm-details' as Href)
+              }
             >
               Yes, that&apos;s me
             </AppButton>
@@ -92,7 +94,11 @@ export default function ConfirmIdentityScreen() {
         </Text>
       </View>
 
-      <KycRecordPreview dob={preview.dob} name={preview.name} pan={preview.pan} />
+      <KycRecordPreview
+        dob={preview.dob}
+        name={preview.name}
+        pan={preview.pan}
+      />
     </AppPage>
   );
 }

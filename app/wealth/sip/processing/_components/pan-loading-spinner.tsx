@@ -40,7 +40,12 @@ export function PanLoadingSpinner() {
       className="h-[59px] w-[59px]"
       style={spinnerStyle}
     >
-      <Svg fill="none" height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE}>
+      <Svg
+        fill="none"
+        height={SIZE}
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        width={SIZE}
+      >
         <Path d={TRACK_PATH} fill={colors.border.input} />
         <Path d={ARC_PATH} fill={colors.brand.decorative} />
       </Svg>

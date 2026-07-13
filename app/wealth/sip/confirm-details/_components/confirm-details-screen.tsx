@@ -1,4 +1,5 @@
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
+import { sanitizePan, validatePan } from '@/app/signup/verify/helpers';
 import { AppButton } from '@/components/ui/button/button';
 import { CalendarDrawer } from '@/components/ui/calendar/calendar-drawer';
 import { PanAlreadyInUsePopup } from '@/components/ui/feedback/pan-already-in-use-popup';
@@ -14,7 +15,6 @@ import {
   textStyleClassName,
   useThemeColors,
 } from '@/lib/theme';
-import { sanitizePan, validatePan } from '@/app/signup/verify/helpers';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,12 +22,12 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { ConfirmDetailsHeading } from './confirm-details-heading';
 import {
   getLinkedPhoneFromPreVerification,
   isPanAlreadyInUse,
   isPanNotFound,
 } from '../../_shared/pre-verification-helpers';
+import { ConfirmDetailsHeading } from './confirm-details-heading';
 
 function parseDob(iso: string | null | undefined): DobValue {
   if (!iso) return { day: '', month: '', year: '' };
@@ -174,104 +174,104 @@ export default function ConfirmDetailsScreen() {
   return (
     <>
       <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <AppButton
-            size="large"
-            disabled={!canSubmit}
-            loading={submitting}
-            onPress={handleVerify}
-          >
-            Verify PAN
-          </AppButton>
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="shield-checkmark"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
+        contentClassName="gap-space-24"
+        footer={
+          <View className="w-full gap-space-16">
+            <AppButton
+              size="large"
+              disabled={!canSubmit}
+              loading={submitting}
+              onPress={handleVerify}
             >
-              Read-only KYC check · Capline Ventures · ARN 330047
-            </Text>
+              Verify PAN
+            </AppButton>
+            <View className="flex-row items-center justify-center gap-space-4">
+              <Ionicons
+                color={colors.brand.secondary}
+                name="shield-checkmark"
+                size={16}
+              />
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Read-only KYC check · Capline Ventures · ARN 330047
+              </Text>
+            </View>
           </View>
+        }
+        header={
+          <>
+            <PageHeader
+              showBack
+              title="Verify identity"
+              onBackPress={() => router.back()}
+              onHelpPress={() => {}}
+            />
+            <View className="h-px w-full bg-border-subtle" />
+          </>
+        }
+        pinFooter
+        scroll
+      >
+        <Stepper currentStep={1} totalSteps={7} />
+
+        <View className="gap-space-8">
+          <ConfirmDetailsHeading />
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            We pulled this from your number. Quick check before we move ahead.
+          </Text>
         </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Verify identity"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
-      <Stepper currentStep={1} totalSteps={7} />
 
-      <View className="gap-space-8">
-        <ConfirmDetailsHeading />
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          We pulled this from your number. Quick check before we move ahead.
-        </Text>
-      </View>
+        <InputField
+          autoCapitalize="characters"
+          error={panError}
+          hint="Example: ABCDE1234F"
+          label="PAN"
+          required
+          value={pan}
+          onBlur={() => setPanTouched(true)}
+          onChangeValue={(value) => setPan(sanitizePan(value))}
+        />
 
-      <InputField
-        autoCapitalize="characters"
-        error={panError}
-        hint="Example: ABCDE1234F"
-        label="PAN"
-        required
-        value={pan}
-        onBlur={() => setPanTouched(true)}
-        onChangeValue={(value) => setPan(sanitizePan(value))}
-      />
+        <InputField
+          hint="As it appears on your PAN card. Mention your middle-name if applies."
+          label="Full name"
+          required
+          value={fullName}
+          onChangeValue={setFullName}
+        />
 
-      <InputField
-        hint="As it appears on your PAN card. Mention your middle-name if applies."
-        label="Full name"
-        required
-        value={fullName}
-        onChangeValue={setFullName}
-      />
+        <DobInput
+          error={dobError}
+          hint="You need to be 18+ to open an account"
+          label="Date of birth"
+          required
+          single
+          value={dob}
+          onChangeValue={setDob}
+          onPress={() => {
+            setDraftDobDate(dobToDate(dob) ?? draftDobDate);
+            setDobDrawerVisible(true);
+          }}
+        />
 
-      <DobInput
-        error={dobError}
-        hint="You need to be 18+ to open an account"
-        label="Date of birth"
-        required
-        single
-        value={dob}
-        onChangeValue={setDob}
-        onPress={() => {
-          setDraftDobDate(dobToDate(dob) ?? draftDobDate);
-          setDobDrawerVisible(true);
-        }}
-      />
-
-      <CalendarDrawer
-        confirmLabel="Confirm"
-        subtitle="You need to be 18+ to open an account"
-        title="Date of birth"
-        value={draftDobDate}
-        visible={dobDrawerVisible}
-        onChange={setDraftDobDate}
-        onClose={() => setDobDrawerVisible(false)}
-        onConfirm={(date) => setDob(dateToDob(date))}
-      />
-    </AppPage>
+        <CalendarDrawer
+          confirmLabel="Confirm"
+          subtitle="You need to be 18+ to open an account"
+          title="Date of birth"
+          value={draftDobDate}
+          visible={dobDrawerVisible}
+          onChange={setDraftDobDate}
+          onClose={() => setDobDrawerVisible(false)}
+          onConfirm={(date) => setDob(dateToDob(date))}
+        />
+      </AppPage>
 
       <Under18Popup visible={under18Visible} />
       <PanAlreadyInUsePopup

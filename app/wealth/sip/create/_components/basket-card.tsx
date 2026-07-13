@@ -205,39 +205,39 @@ export function BasketCard({
         }}
         {...pressableProps}
       >
-          <View className="w-full flex-row items-center">
-            <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              {leading ?? <PartnerLogos />}
-              <View className="min-w-0 flex-1">
-                <View className="flex-row items-center gap-1">
-                  <Text
-                    className={cn(
-                      'underline',
-                      textStyleClassName(mobileTextStyles.body, {
-                        colorClass: 'text-brand-secondary',
-                      }),
-                    )}
-                    style={{ fontWeight: '700' }}
-                  >
-                    {title}
-                  </Text>
-                  <Ionicons
-                    color={colors.brand.secondary}
-                    name="open-outline"
-                    size={12}
-                  />
-                </View>
+        <View className="w-full flex-row items-center">
+          <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
+            {leading ?? <PartnerLogos />}
+            <View className="min-w-0 flex-1">
+              <View className="flex-row items-center gap-1">
                 <Text
-                  className={textStyleClassName(mobileTextStyles.tertiary, {
-                    colorClass: 'text-text-heading',
-                  })}
-                  style={{ fontSize: 10, lineHeight: 15 }}
+                  className={cn(
+                    'underline',
+                    textStyleClassName(mobileTextStyles.body, {
+                      colorClass: 'text-brand-secondary',
+                    }),
+                  )}
+                  style={{ fontWeight: '700' }}
                 >
-                  {subtitle}
+                  {title}
                 </Text>
+                <Ionicons
+                  color={colors.brand.secondary}
+                  name="open-outline"
+                  size={12}
+                />
               </View>
+              <Text
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-text-heading',
+                })}
+                style={{ fontSize: 10, lineHeight: 15 }}
+              >
+                {subtitle}
+              </Text>
             </View>
           </View>
+        </View>
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-1">
           <Text
@@ -316,7 +316,7 @@ export function BasketCard({
               </Text>
             </View>
           ))}
-          </View>
+        </View>
       </CardPressable>
     );
   }

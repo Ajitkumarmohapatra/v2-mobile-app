@@ -12,7 +12,10 @@ export interface PanNotFoundPopupProps {
 }
 
 /** BM Design PAN not found popup (`4960:23644`). */
-export function PanNotFoundPopup({ visible, onRecheckPan }: PanNotFoundPopupProps) {
+export function PanNotFoundPopup({
+  visible,
+  onRecheckPan,
+}: PanNotFoundPopupProps) {
   const handleContact = () => {
     void Linking.openURL(`mailto:${SUPPORT_EMAIL}`);
   };

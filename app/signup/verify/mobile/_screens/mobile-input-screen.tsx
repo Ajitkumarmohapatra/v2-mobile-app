@@ -7,9 +7,12 @@ import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
-import { InviteCard } from './invite-card';
-import { SocialProofStrip, TrustHighlights } from './trust-highlights';
-import { EnterMobileHeading } from './verify-mobile-copy';
+import {
+  EnterMobileHeading,
+  InviteCard,
+  SocialProofStrip,
+  TrustHighlights,
+} from '@/components/app/signup/verify/mobile';
 
 const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
 const INDIA_FLAG = require('@/assets/images/india-flag.png');
@@ -19,7 +22,7 @@ export interface DetectedReferral {
   referredByName: string;
 }
 
-export interface MobileInputViewProps {
+export interface MobileInputScreenProps {
   mobile: string;
   consent: boolean;
   error?: string;
@@ -54,7 +57,7 @@ const consentLabelClass = textStyleClassName(mobileTextStyles.secondary, {
 
 const consentLinkClass = `${textStyleClassName(mobileTextStyles.secondary)} font-mulish-bold text-brand-secondary underline`;
 
-export function MobileInputView({
+export function MobileInputScreen({
   mobile,
   consent,
   error,
@@ -69,7 +72,7 @@ export function MobileInputView({
   onReferralToggle,
   onReferralCodeChange,
   onSubmit,
-}: MobileInputViewProps) {
+}: MobileInputScreenProps) {
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
 
@@ -141,7 +144,7 @@ export function MobileInputView({
         )}
       </View>
 
-      <PageFooter className="pt-space-16 pb-space-32">
+      <PageFooter className="pb-space-32 pt-space-16">
         <View className="mx-auto w-full max-w-[358px] gap-space-16">
           <TrustHighlights />
           <CheckboxInput
@@ -150,8 +153,8 @@ export function MobileInputView({
               <Text className={consentLabelClass}>
                 I agree to the{' '}
                 <Text className={consentLinkClass}>Terms &amp; Conditions</Text>{' '}
-                and <Text className={consentLinkClass}>Privacy Policy</Text>, and
-                consent to receive relevant marketing and informational
+                and <Text className={consentLinkClass}>Privacy Policy</Text>,
+                and consent to receive relevant marketing and informational
                 communications via WhatsApp, RCS, SMS, &amp; email.
               </Text>
             }

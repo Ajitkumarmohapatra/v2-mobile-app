@@ -79,7 +79,9 @@ export default function NameMismatchScreen() {
             <AppButton
               size="large"
               variant="secondary"
-              onPress={() => router.replace('/wealth/sip/confirm-details' as Href)}
+              onPress={() =>
+                router.replace('/wealth/sip/confirm-details' as Href)
+              }
             >
               Re-enter PAN instead
             </AppButton>

@@ -130,10 +130,7 @@ export function Calendar({
 
       {pickerOpen ? (
         <View className="h-[256px] flex-row gap-space-8">
-          <ScrollView
-            className="flex-1"
-            showsVerticalScrollIndicator={false}
-          >
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             {MONTH_LABELS.map((label, index) => {
               const selected = visibleMonth.getMonth() === index;
               return (
@@ -160,10 +157,7 @@ export function Calendar({
               );
             })}
           </ScrollView>
-          <ScrollView
-            className="flex-1"
-            showsVerticalScrollIndicator={false}
-          >
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             {YEARS.map((year) => {
               const selected = visibleMonth.getFullYear() === year;
               return (
@@ -193,40 +187,40 @@ export function Calendar({
         </View>
       ) : (
         <>
-      <View className="flex-row justify-between px-1">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => (
-          <Text
-            key={index}
-            className={cn(
-              'w-8 text-center',
-              textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-secondary',
-              }),
-            )}
-          >
-            {label}
-          </Text>
-        ))}
-      </View>
-
-      <View className="gap-1">
-        {weeks.map((week) => (
-          <View
-            key={week[0].toISOString()}
-            className="flex-row justify-between"
-          >
-            {week.map((day) => (
-              <CalendarDay
-                key={day.toISOString()}
-                date={day}
-                inMonth={isSameMonth(day, visibleMonth)}
-                selected={value ? isSameDay(day, value) : false}
-                onPress={() => onChange?.(day)}
-              />
+          <View className="flex-row justify-between px-1">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, index) => (
+              <Text
+                key={index}
+                className={cn(
+                  'w-8 text-center',
+                  textStyleClassName(mobileTextStyles.tertiary, {
+                    colorClass: 'text-text-secondary',
+                  }),
+                )}
+              >
+                {label}
+              </Text>
             ))}
           </View>
-        ))}
-      </View>
+
+          <View className="gap-1">
+            {weeks.map((week) => (
+              <View
+                key={week[0].toISOString()}
+                className="flex-row justify-between"
+              >
+                {week.map((day) => (
+                  <CalendarDay
+                    key={day.toISOString()}
+                    date={day}
+                    inMonth={isSameMonth(day, visibleMonth)}
+                    selected={value ? isSameDay(day, value) : false}
+                    onPress={() => onChange?.(day)}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
         </>
       )}
     </View>

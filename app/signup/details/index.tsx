@@ -143,84 +143,84 @@ export default function SignupDetailsScreen() {
   return (
     <>
       <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <>
-          <AppButton
-            showTrailingArrow
-            size="large"
-            disabled={!canSubmit}
-            loading={submitting}
-            onPress={handleVerify}
-          >
-            Verify PAN
-          </AppButton>
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="checkmark-circle"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
+        contentClassName="gap-space-24"
+        footer={
+          <>
+            <AppButton
+              showTrailingArrow
+              size="large"
+              disabled={!canSubmit}
+              loading={submitting}
+              onPress={handleVerify}
             >
-              Read-only KYC check · Capline Ventures · ARN 330047
-            </Text>
-          </View>
-        </>
-      }
-      header={
-        <PageHeader
-          showBack
-          title="Verify identity"
-          onBackPress={() => router.back()}
-          onHelpPress={() => {}}
+              Verify PAN
+            </AppButton>
+            <View className="flex-row items-center justify-center gap-space-4">
+              <Ionicons
+                color={colors.brand.secondary}
+                name="checkmark-circle"
+                size={16}
+              />
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Read-only KYC check · Capline Ventures · ARN 330047
+              </Text>
+            </View>
+          </>
+        }
+        header={
+          <PageHeader
+            showBack
+            title="Verify identity"
+            onBackPress={() => router.back()}
+            onHelpPress={() => {}}
+          />
+        }
+      >
+        <Stepper currentStep={1} totalSteps={7} />
+
+        <View className="gap-space-8">
+          <EnterPanHeading />
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            We need a few details to verify your KYC
+          </Text>
+        </View>
+
+        <InputField
+          autoCapitalize="characters"
+          error={panError}
+          hint="Example: ABCDE1234F"
+          label="PAN"
+          required
+          value={pan}
+          onBlur={() => setPanTouched(true)}
+          onChangeValue={(value) => setPan(sanitizePan(value))}
         />
-      }
-    >
-      <Stepper currentStep={1} totalSteps={7} />
 
-      <View className="gap-space-8">
-        <EnterPanHeading />
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          We need a few details to verify your KYC
-        </Text>
-      </View>
+        <InputField
+          hint="As it appears on your PAN card. Mention your middle-name if applies."
+          label="Full name"
+          required
+          value={fullName}
+          onChangeValue={setFullName}
+        />
 
-      <InputField
-        autoCapitalize="characters"
-        error={panError}
-        hint="Example: ABCDE1234F"
-        label="PAN"
-        required
-        value={pan}
-        onBlur={() => setPanTouched(true)}
-        onChangeValue={(value) => setPan(sanitizePan(value))}
-      />
-
-      <InputField
-        hint="As it appears on your PAN card. Mention your middle-name if applies."
-        label="Full name"
-        required
-        value={fullName}
-        onChangeValue={setFullName}
-      />
-
-      <DobInput
-        error={dobError}
-        hint="You must be 18 or older to open an account"
-        label="Date of birth"
-        required
-        value={dob}
-        onChangeValue={setDob}
-      />
-    </AppPage>
+        <DobInput
+          error={dobError}
+          hint="You must be 18 or older to open an account"
+          label="Date of birth"
+          required
+          value={dob}
+          onChangeValue={setDob}
+        />
+      </AppPage>
 
       <Under18Popup visible={under18Visible} />
       <PanAlreadyInUsePopup

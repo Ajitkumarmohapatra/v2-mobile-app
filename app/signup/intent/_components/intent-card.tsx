@@ -128,70 +128,70 @@ export function IntentCard({
           onPress={onPress}
           {...pressableProps}
         >
-        <View
-          className="absolute left-[10px] right-[14px] flex-row items-start justify-between"
-          style={{ top: coords.headerTop }}
-        >
-          <FlowChip active variant={flow} />
-          <View>
-            <RadioButton accent={flowAccent[flow]} selected={selected} />
+          <View
+            className="absolute left-[10px] right-[14px] flex-row items-start justify-between"
+            style={{ top: coords.headerTop }}
+          >
+            <FlowChip active variant={flow} />
+            <View>
+              <RadioButton accent={flowAccent[flow]} selected={selected} />
+            </View>
           </View>
-        </View>
 
-        <View
-          className="absolute left-[10px] right-[14px] flex-col gap-1"
-          style={{ top: coords.titleTop }}
-        >
-          <Text
-            className={textStyleClassName(mobileTextStyles.h2, {
-              colorClass: 'text-neutrals-black',
-            })}
+          <View
+            className="absolute left-[10px] right-[14px] flex-col gap-1"
+            style={{ top: coords.titleTop }}
           >
-            {title}
-          </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-neutrals-grey',
-            })}
-          >
-            {description}
-          </Text>
-          {detailLine ? (
+            <Text
+              className={textStyleClassName(mobileTextStyles.h2, {
+                colorClass: 'text-neutrals-black',
+              })}
+            >
+              {title}
+            </Text>
             <Text
               className={textStyleClassName(mobileTextStyles.secondary, {
                 colorClass: 'text-neutrals-grey',
               })}
             >
-              {detailLine}
+              {description}
             </Text>
-          ) : null}
-        </View>
+            {detailLine ? (
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-neutrals-grey',
+                })}
+              >
+                {detailLine}
+              </Text>
+            ) : null}
+          </View>
 
-        <View
-          className="absolute left-[10px] right-[236px] flex-row items-center justify-between"
-          style={{ top: coords.poweredByTop }}
-        >
-          <PoweredByRow />
-        </View>
+          <View
+            className="absolute left-[10px] right-[236px] flex-row items-center justify-between"
+            style={{ top: coords.poweredByTop }}
+          >
+            <PoweredByRow />
+          </View>
 
-        <Tag
-          className="absolute"
-          icon={tagIcon}
-          onLightSurface
-          style={{ top: coords.tagTop, left: coords.tagLeft[0] }}
-          variant={flowTagVariant}
-        >
-          {badgeStart}
-        </Tag>
-        <Tag
-          className="absolute"
-          icon={tagIcon}
-          onLightSurface
-          style={{ top: coords.tagTop, left: coords.tagLeft[1] }}
-          variant={flowTagVariant}
-        >
-          {badgeEnd}
-        </Tag>
+          <Tag
+            className="absolute"
+            icon={tagIcon}
+            onLightSurface
+            style={{ top: coords.tagTop, left: coords.tagLeft[0] }}
+            variant={flowTagVariant}
+          >
+            {badgeStart}
+          </Tag>
+          <Tag
+            className="absolute"
+            icon={tagIcon}
+            onLightSurface
+            style={{ top: coords.tagTop, left: coords.tagLeft[1] }}
+            variant={flowTagVariant}
+          >
+            {badgeEnd}
+          </Tag>
         </Pressable>
 
         <IntentCalculatorButton

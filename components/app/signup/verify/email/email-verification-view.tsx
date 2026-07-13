@@ -6,14 +6,18 @@ import {
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { fontFamilies, mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { Stepper } from '@/components/ui/feedback/stepper';
+import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
+import {
+  fontFamilies,
+  mobileTextStyles,
+  textStyleClassName,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const OTP_LENGTH = 6;

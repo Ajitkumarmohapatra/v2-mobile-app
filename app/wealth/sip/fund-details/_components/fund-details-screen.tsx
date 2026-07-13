@@ -7,10 +7,7 @@ import { useState } from 'react';
 
 import { SIP_HELP_ITEMS } from '../../create/_components/sip-help-items';
 import { FundDetailsContent } from './fund-details-content';
-import {
-  FundDetailsTabs,
-  type FundDetailsTab,
-} from './fund-details-tabs';
+import { FundDetailsTabs, type FundDetailsTab } from './fund-details-tabs';
 import { FundHoldingsContent } from './fund-holdings-content';
 import { FundOverviewContent } from './fund-overview-content';
 import { FundSummaryHeader } from './fund-summary-header';
@@ -22,34 +19,34 @@ export default function FundDetailsScreen() {
 
   return (
     <>
-    <AppPage
-      contentClassName="gap-space-24 px-0 pb-space-16"
-      footer={
-        <AppButton
-          showTrailingArrow
-          size="large"
-          onPress={() => router.replace('/wealth/sip/create')}
-        >
-          Start building wealth
-        </AppButton>
-      }
-      header={
-        <PageHeader
-          showBack
-          title="Fund details"
-          onBackPress={() => router.back()}
-          onHelpPress={() => setHelpVisible(true)}
-        />
-      }
-    >
-      <FundSummaryHeader />
+      <AppPage
+        contentClassName="gap-space-24 px-0 pb-space-16"
+        footer={
+          <AppButton
+            showTrailingArrow
+            size="large"
+            onPress={() => router.replace('/wealth/sip/create')}
+          >
+            Start building wealth
+          </AppButton>
+        }
+        header={
+          <PageHeader
+            showBack
+            title="Fund details"
+            onBackPress={() => router.back()}
+            onHelpPress={() => setHelpVisible(true)}
+          />
+        }
+      >
+        <FundSummaryHeader />
 
-      <FundDetailsTabs value={activeTab} onValueChange={setActiveTab} />
+        <FundDetailsTabs value={activeTab} onValueChange={setActiveTab} />
 
-      {activeTab === 'overview' ? <FundOverviewContent /> : null}
-      {activeTab === 'holdings' ? <FundHoldingsContent /> : null}
-      {activeTab === 'details' ? <FundDetailsContent /> : null}
-    </AppPage>
+        {activeTab === 'overview' ? <FundOverviewContent /> : null}
+        {activeTab === 'holdings' ? <FundHoldingsContent /> : null}
+        {activeTab === 'details' ? <FundDetailsContent /> : null}
+      </AppPage>
 
       <HelpDrawer
         items={SIP_HELP_ITEMS}

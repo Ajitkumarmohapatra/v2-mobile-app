@@ -23,10 +23,7 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
       className="h-[20px] w-[20px] items-center justify-center rounded-full border-[0.8px] border-text-secondary"
       style={{ backgroundColor: bg }}
     >
-      <Text
-        className="font-mulish text-neutrals-white"
-        style={{ fontSize: 9.6, lineHeight: 14 }}
-      >
+      <Text className="font-mulish text-xs leading-[100%] text-neutrals-white">
         {initial}
       </Text>
     </View>
@@ -37,7 +34,10 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
 export function SocialProofStrip({ className }: { className?: string }) {
   return (
     <View
-      className={cn('w-full flex-row items-center gap-space-8 px-[10px]', className)}
+      className={cn(
+        'w-full flex-row items-center gap-space-8 px-[10px]',
+        className,
+      )}
     >
       <View className="flex-row items-center">
         <View className="-mr-space-8">

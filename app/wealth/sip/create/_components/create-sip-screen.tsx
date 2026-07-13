@@ -1,16 +1,23 @@
 import { AppButton } from '@/components/ui/button/button';
+import {
+  GoalsPicker,
+  type GoalOption,
+} from '@/components/ui/content/goals-picker';
 import { PromoBannerCarousel } from '@/components/ui/content/promo-banner-carousel';
-import { GoalsPicker, type GoalOption } from '@/components/ui/content/goals-picker';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { AppPage } from '@/components/ui/page/app-page';
 import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { TopSelection } from '@/components/ui/selection/top-selection';
+import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BasketCard } from './basket-card';
@@ -71,7 +78,7 @@ export default function CreateSipScreen() {
             <AppButton
               showTrailingArrow
               size="large"
-              onPress={() => router.push('/wealth/sip/processing')}
+              onPress={() => router.push('/wealth/sip/processing' as Href)}
             >
               {ctaLabel}
             </AppButton>
@@ -161,13 +168,13 @@ export default function CreateSipScreen() {
             <TagPopular variant="basket" />
           </View>
 
-        <BasketCard
-          returns="~15% p.a.*"
-          subtitle="A SEBI Regulated Fund"
-          title="InstaGrowth Fund Basket"
-          variant="sip"
-          onPress={() => router.push('/wealth/sip/fund-details')}
-        />
+          <BasketCard
+            returns="~15% p.a.*"
+            subtitle="A SEBI Regulated Fund"
+            title="InstaGrowth Fund Basket"
+            variant="sip"
+            onPress={() => router.push('/wealth/sip/fund-details' as Href)}
+          />
         </View>
 
         <ComparisonChart />

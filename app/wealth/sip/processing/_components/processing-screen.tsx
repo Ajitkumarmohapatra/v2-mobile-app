@@ -1,5 +1,5 @@
-import { Stepper } from '@/components/ui/feedback/stepper';
 import { Page } from '@/components/ui-v2/page';
+import { Stepper } from '@/components/ui/feedback/stepper';
 import {
   fontFamilies,
   mobileTextStyles,
@@ -28,7 +28,11 @@ export default function ProcessingScreen() {
   }, []);
 
   return (
-    <Page className="bg-bg-page" contentClassName="px-space-16" scrollable={false}>
+    <Page
+      className="bg-bg-page"
+      contentClassName="px-space-16"
+      scrollable={false}
+    >
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">

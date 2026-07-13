@@ -1,9 +1,9 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { EmailVerificationView } from '@/components/signup/verify/email/_components';
-import { OtpSuccessView } from '@/components/signup/verify/mobile/_components';
+import { EmailVerificationView } from '@/components/app/signup/verify/email';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
+import { VerifiedPage } from '@/components/ui-v2/page';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 
 import { validateEmailAddress } from '../helpers';
@@ -43,14 +43,6 @@ export default function SignupVerifyEmailScreen() {
     touched && trimmedEmail.length > 0 && !isValidEmail
       ? 'Enter a valid email address'
       : undefined;
-
-  useEffect(() => {
-    if (screen !== 'success') return;
-    const timer = setTimeout(() => {
-      router.replace(successRoute);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [screen, successRoute]);
 
   useEffect(() => {
     if (!otpSent) return;
@@ -154,7 +146,15 @@ export default function SignupVerifyEmailScreen() {
   }, [isValidEmail, loading, otp.length, otpSent]);
 
   if (screen === 'success') {
-    return <OtpSuccessView />;
+    return (
+      <VerifiedPage
+        accent="verified"
+        description="Just few more taps & you're all set"
+        heading="Email address"
+        route={successRoute}
+        routeSeconds={2000}
+      />
+    );
   }
 
   return (

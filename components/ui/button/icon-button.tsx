@@ -17,7 +17,10 @@ const containerClasses: Record<IconButtonVariant, string> = {
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-const iconGlyphs: Record<IconButtonVariant, { name: IoniconName; size: number }> = {
+const iconGlyphs: Record<
+  IconButtonVariant,
+  { name: IoniconName; size: number }
+> = {
   back: { name: 'chevron-back', size: 18 },
   help: { name: 'help-circle-outline', size: 20 },
 };

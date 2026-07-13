@@ -1,16 +1,18 @@
 import { Image, Text, View } from 'react-native';
 
+import {
+  ScreenBodyText,
+  VerifyMobileHeading,
+} from '@/components/app/signup/verify/mobile';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { Page, PageFooter } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-import { ScreenBodyText, VerifyMobileHeading } from './verify-mobile-copy';
-
 const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
 
-export interface MobileOtpViewProps {
+export interface MobileOtpScreenProps {
   mobileDisplay: string;
   otp: string;
   error?: string;
@@ -34,7 +36,8 @@ const resendClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
 
-export function MobileOtpView({
+/** Screen — Mobile number OTP (`4960:19406`). Presentational only. */
+export function MobileOtpScreen({
   mobileDisplay,
   otp,
   error,
@@ -46,7 +49,7 @@ export function MobileOtpView({
   onChangeNumber,
   onResend,
   onVerify,
-}: MobileOtpViewProps) {
+}: MobileOtpScreenProps) {
   const canResend = secondsRemaining <= 0;
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
@@ -97,7 +100,7 @@ export function MobileOtpView({
         )}
       </View>
 
-      <PageFooter className="pt-space-16 pb-space-32">
+      <PageFooter className="pb-space-32 pt-space-16">
         <View className="mx-auto w-full max-w-[358px]">
           <Button
             size="lg"

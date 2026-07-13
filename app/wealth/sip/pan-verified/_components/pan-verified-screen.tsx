@@ -1,5 +1,5 @@
-import { Stepper } from '@/components/ui/feedback/stepper';
 import { Page } from '@/components/ui-v2/page';
+import { Stepper } from '@/components/ui/feedback/stepper';
 import {
   fontFamilies,
   mobileTextStyles,
@@ -34,11 +34,15 @@ export default function PanVerifiedScreen() {
   }, []);
 
   return (
-    <Page className="bg-bg-page" contentClassName="px-space-16" scrollable={false}>
+    <Page
+      className="bg-bg-page"
+      contentClassName="px-space-16"
+      scrollable={false}
+    >
       <Stepper currentStep={3} totalSteps={5} />
 
       <View className="flex-1 items-center justify-center">
-        <View className="w-full items-center gap-space-40">
+        <View className="gap-space-40 w-full items-center">
           <PanVerifiedBadge />
 
           <View className="w-full items-center gap-space-8">
@@ -58,7 +62,11 @@ export default function PanVerifiedScreen() {
             </Text>
           </View>
 
-          <KycRecordPreview dob={preview.dob} name={preview.name} pan={preview.pan} />
+          <KycRecordPreview
+            dob={preview.dob}
+            name={preview.name}
+            pan={preview.pan}
+          />
         </View>
       </View>
     </Page>
