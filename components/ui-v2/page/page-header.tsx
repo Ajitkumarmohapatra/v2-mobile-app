@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { Image } from 'expo-image';
 
 export interface PageHeaderProps {
   /** Left slot — e.g. a back button. Renders an empty spacer when null. */
@@ -22,11 +23,8 @@ const headingClass = textStyleClassName(mobileTextStyles.h3, {
   colorClass: 'text-text-heading',
 });
 
-/**
- * Three-slot header (left · centre · right) with a 1px bottom border. Full
- * width, `justify-between`, vertically centred. Centre precedence:
- * `centerContent` → `logo` → `pageName` → null.
- */
+const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
+
 export function PageHeader({
   leftContent = null,
   rightContent = null,
@@ -38,9 +36,13 @@ export function PageHeader({
   const center =
     centerContent ??
     (logo ? (
-      <Text className="font-denton-bold text-mobile-heading-2 text-text-heading">
-        BlinkMoney
-      </Text>
+      <Image
+        priority={'high'}
+        source={WORDMARK}
+        contentFit={'contain'}
+        style={{ width: 140*1.5, height: 32*1.5 }}
+        contentPosition={'center'}
+      />
     ) : pageName ? (
       <Text className={headingClass} numberOfLines={1}>
         {pageName}
@@ -50,7 +52,7 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page px-space-16 py-space-12',
+        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page py-3',
         className,
       )}
     >

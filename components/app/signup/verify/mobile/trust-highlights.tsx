@@ -53,7 +53,6 @@ export function SocialProofStrip({ className }: { className?: string }) {
   );
 }
 
-/** Figma `4960:20813` — partner-bank logos + SEBI/RBI/secure compliance pills. */
 export function TrustHighlights({ className }: { className?: string }) {
   return <TrustFooter className={className} />;
 }

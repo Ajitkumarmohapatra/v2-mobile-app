@@ -1,4 +1,4 @@
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   ScreenBodyText,
@@ -6,11 +6,9 @@ import {
 } from '@/components/app/signup/verify/mobile';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
-import { Page, PageFooter } from '@/components/ui-v2/page';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-
-const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
 
 export interface MobileOtpScreenProps {
   mobileDisplay: string;
@@ -54,17 +52,8 @@ export function MobileOtpScreen({
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
-    <Page
-      contentClassName="mx-auto w-full max-w-[358px] flex-1 pt-space-8"
-      scrollable={false}
-    >
-      <View className="w-full items-center">
-        <Image
-          resizeMode="contain"
-          source={WORDMARK}
-          style={{ width: 207, height: 40 }}
-        />
-      </View>
+    <Page>
+      <PageHeader logo={true} />
 
       <View className="mt-space-16 w-full gap-space-24">
         <View className="w-full gap-space-8">
@@ -79,7 +68,7 @@ export function MobileOtpScreen({
 
         <OTPInput
           autoFocus
-          boxClassName="h-[56px] rounded-[16px]"
+          textClassName="text-lg"
           disabled={loading}
           error={error}
           onChange={onOtpChange}
@@ -100,17 +89,15 @@ export function MobileOtpScreen({
         )}
       </View>
 
-      <PageFooter className="pb-space-32 pt-space-16">
-        <View className="mx-auto w-full max-w-[358px]">
-          <Button
-            size="lg"
-            status={buttonStatus}
-            widthStyle="fill"
-            onPress={onVerify}
-          >
-            Verify OTP
-          </Button>
-        </View>
+      <PageFooter>
+        <Button
+          size="lg"
+          status={buttonStatus}
+          widthStyle="fill"
+          onPress={onVerify}
+        >
+          Verify OTP
+        </Button>
       </PageFooter>
     </Page>
   );

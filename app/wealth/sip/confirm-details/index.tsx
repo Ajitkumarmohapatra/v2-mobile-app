@@ -1,5 +1,4 @@
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
-import { sanitizePan, validatePan } from '@/lib/utils';
 import { AppButton } from '@/components/ui/button/button';
 import { CalendarDrawer } from '@/components/ui/calendar/calendar-drawer';
 import { PanAlreadyInUsePopup } from '@/components/ui/feedback/pan-already-in-use-popup';
@@ -15,6 +14,7 @@ import {
   textStyleClassName,
   useThemeColors,
 } from '@/lib/theme';
+import { sanitizePan, validatePan } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';
 import { Ionicons } from '@expo/vector-icons';

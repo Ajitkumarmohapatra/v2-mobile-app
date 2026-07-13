@@ -7,7 +7,10 @@ import { useState } from 'react';
 
 import { SIP_HELP_ITEMS } from '../create/_components/sip-help-items';
 import { FundDetailsContent } from './_components/fund-details-content';
-import { FundDetailsTabs, type FundDetailsTab } from './_components/fund-details-tabs';
+import {
+  FundDetailsTabs,
+  type FundDetailsTab,
+} from './_components/fund-details-tabs';
 import { FundHoldingsContent } from './_components/fund-holdings-content';
 import { FundOverviewContent } from './_components/fund-overview-content';
 import { FundSummaryHeader } from './_components/fund-summary-header';

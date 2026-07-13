@@ -27,13 +27,8 @@ const OTP_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
 const MOCK_REFERRAL_CODE = 'ABC123';
 const MOCK_REFERRER = 'Rishabh Roy';
 
-/**
- * MOCK referral lookup — there is no referral-by-number endpoint yet. Numbers
- * listed here are treated as "already referred" and auto-show the referral card;
- * every other number shows no referral card (referrals are detected, never typed).
- */
 const MOCK_REFERRED_NUMBERS: Record<string, DetectedReferral> = {
-  '9352801265': { code: MOCK_REFERRAL_CODE, referredByName: MOCK_REFERRER },
+  '9352812654': { code: MOCK_REFERRAL_CODE, referredByName: MOCK_REFERRER },
 };
 
 function detectReferralByNumber(digits: string): DetectedReferral | null {

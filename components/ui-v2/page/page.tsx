@@ -32,8 +32,6 @@ export function Page({
   let footer: ReactNode = null;
   const body: ReactNode[] = [];
 
-  // Split composed children into fixed header/footer vs. scrollable body so the
-  // exact `<Page><PageHeader/>…<PageFooter/></Page>` markup Just Works.
   Children.forEach(children, (child) => {
     if (isValidElement(child) && child.type === PageHeader) {
       header = child;
@@ -46,25 +44,30 @@ export function Page({
 
   return (
     <SafeAreaView
-      edges={['top', 'left', 'right']}
-      className={cn('relative flex flex-1 flex-col bg-bg-page', className)}
+      edges={['top', 'bottom', 'left', 'right']}
+      className={cn('relative h-screen w-full bg-bg-page', className)}
     >
-      {header}
-      {scrollable ? (
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName={cn('flex flex-col', contentClassName)}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {body}
-        </ScrollView>
-      ) : (
-        <View className={cn('flex flex-1 flex-col', contentClassName)}>
-          {body}
-        </View>
-      )}
-      {footer}
+      <View className="h-full w-full flex-col gap-6 px-4 py-4">
+        {header}
+        {scrollable ? (
+          <ScrollView
+            className="w-full shrink grow"
+            contentContainerClassName={cn(
+              'flex flex-col grow',
+              contentClassName,
+            )}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {body}
+          </ScrollView>
+        ) : (
+          <View className={cn('w-full shrink grow flex-col', contentClassName)}>
+            {body}
+          </View>
+        )}
+        {footer}
+      </View>
     </SafeAreaView>
   );
 }

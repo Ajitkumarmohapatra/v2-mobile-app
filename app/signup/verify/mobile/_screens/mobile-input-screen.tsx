@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react-native';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { Page, PageFooter } from '@/components/ui-v2/page';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 import {
@@ -13,9 +13,6 @@ import {
   SocialProofStrip,
   TrustHighlights,
 } from '@/components/app/signup/verify/mobile';
-
-const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
-const INDIA_FLAG = require('@/assets/images/india-flag.png');
 
 export interface DetectedReferral {
   code: string;
@@ -38,14 +35,6 @@ export interface MobileInputScreenProps {
   onReferralCodeChange?: (code: string) => void;
   onSubmit: () => void;
 }
-
-const prefixClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
-
-const counterClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
 
 const referralLinkClass = textStyleClassName(mobileTextStyles.hyperlink, {
   colorClass: 'text-brand-secondary',
@@ -77,27 +66,18 @@ export function MobileInputScreen({
   const digitCount = mobile.replace(/\D/g, '').length;
 
   return (
-    <Page
-      contentClassName="mx-auto w-full max-w-[358px] flex-1 pt-space-8"
-      scrollable={false}
-    >
-      <View className="w-full items-center">
-        <Image
-          resizeMode="contain"
-          source={WORDMARK}
-          style={{ width: 207, height: 40 }}
-        />
-      </View>
+    <Page>
+      <PageHeader logo={true} />
 
-      <View className="mt-[44px] w-full gap-space-24">
+      <View className="w-full gap-space-24">
         <EnterMobileHeading />
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <TextInput
             autoFocus
             error={error}
-            fieldClassName="h-[52px] rounded-[12px]"
-            inputClassName="text-left tracking-[1.28px]"
+            className="w-full"
+            inputClassName="text-left text-lg"
             inputMode="numeric"
             keyboardType="phone-pad"
             maxLength={10}
@@ -105,17 +85,17 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <View className="flex-row items-center gap-space-4">
-                <Image
-                  source={INDIA_FLAG}
-                  style={{ width: 16, height: 16, borderRadius: 8 }}
-                />
-                <Text className={prefixClass}>+91</Text>
-                <View className="ml-space-4 h-[36px] w-[1px] bg-border-input" />
+              <View className="flex-row items-center gap-2">
+                <Text className="text-sm text-text-primary">🇮🇳 +91</Text>
+                <View className="h-[24px] w-[1px] bg-border-input" />
               </View>
             }
             prefixPosition="inside"
-            suffix={<Text className={counterClass}>{digitCount}/10</Text>}
+            suffix={
+              <Text className="text-sm text-text-secondary">
+                {digitCount}/10
+              </Text>
+            }
             textAlign="left"
             textContentType="telephoneNumber"
             value={mobile}
@@ -123,54 +103,56 @@ export function MobileInputScreen({
           />
           <SocialProofStrip />
         </View>
+        <View className="flex w-full flex-col gap-2">
+          <View className="flex w-full flex-col gap-1">
+            <Pressable className="self-start" onPress={onReferralToggle}>
+              <Text className={referralLinkClass}>Have a referral code?</Text>
+            </Pressable>
+            {referralOpen ? (
+              <TextInput
+                autoCapitalize="characters"
 
-        {detectedReferral ? (
-          <InviteCard
-            code={detectedReferral.code}
-            referredByName={detectedReferral.referredByName}
-          />
-        ) : referralOpen ? (
-          <TextInput
-            autoCapitalize="characters"
-            label="Referral code"
-            onChangeText={onReferralCodeChange}
-            placeholder="Enter referral code"
-            value={referralCode}
-          />
-        ) : (
-          <Pressable className="self-start" onPress={onReferralToggle}>
-            <Text className={referralLinkClass}>Have a referral code?</Text>
-          </Pressable>
-        )}
+                inputClassName="text-lg"
+                onChangeText={onReferralCodeChange}
+                placeholder="Enter referral code"
+                value={referralCode}
+              />
+            ) : null}
+          </View>
+          {detectedReferral ? (
+            <InviteCard
+              code={detectedReferral.code}
+              referredByName={detectedReferral.referredByName}
+            />
+          ) : null}
+        </View>
       </View>
 
-      <PageFooter className="pb-space-32 pt-space-16">
-        <View className="mx-auto w-full max-w-[358px] gap-space-16">
-          <TrustHighlights />
-          <CheckboxInput
-            checked={consent}
-            label={
-              <Text className={consentLabelClass}>
-                I agree to the{' '}
-                <Text className={consentLinkClass}>Terms &amp; Conditions</Text>{' '}
-                and <Text className={consentLinkClass}>Privacy Policy</Text>,
-                and consent to receive relevant marketing and informational
-                communications via WhatsApp, RCS, SMS, &amp; email.
-              </Text>
-            }
-            size="sm"
-            onCheckedChange={onConsentChange}
-          />
-          <Button
-            icon={ArrowRight}
-            size="lg"
-            status={buttonStatus}
-            widthStyle="fill"
-            onPress={onSubmit}
-          >
-            Send OTP
-          </Button>
-        </View>
+      <PageFooter>
+        <TrustHighlights />
+        <CheckboxInput
+          checked={consent}
+          label={
+            <Text className={consentLabelClass}>
+              I agree to the{' '}
+              <Text className={consentLinkClass}>Terms &amp; Conditions</Text>{' '}
+              and <Text className={consentLinkClass}>Privacy Policy</Text>, and
+              consent to receive relevant marketing and informational
+              communications via WhatsApp, RCS, SMS, &amp; email.
+            </Text>
+          }
+          size="sm"
+          onCheckedChange={onConsentChange}
+        />
+        <Button
+          icon={ArrowRight}
+          size="lg"
+          status={buttonStatus}
+          widthStyle="fill"
+          onPress={onSubmit}
+        >
+          Send OTP
+        </Button>
       </PageFooter>
     </Page>
   );

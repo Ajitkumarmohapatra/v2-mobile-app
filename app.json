@@ -59,6 +59,12 @@
       "expo-web-browser",
       "expo-secure-store",
       [
+        "expo-image",
+        {
+          "disableLibdav1d": true
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "ios": {
