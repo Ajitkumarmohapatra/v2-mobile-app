@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
+import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { OTP_LENGTH, sanitizeOtpDigits } from '@/components/ui/input/otp-input';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { getErrorMessage } from '@/lib/observability';
 import { formatMobileDisplay } from '@/lib/utils';
@@ -18,6 +18,7 @@ import { MobileOtpScreen } from './_screens/mobile-otp-screen';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 
+const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
 const OTP_ERROR_INCORRECT =
   'Incorrect code: Double-check the SMS and re-enter.';
@@ -162,7 +163,7 @@ export default function SignupVerifyMobileScreen() {
 
   const handleVerify = useCallback(
     async (code?: string) => {
-      const otpDigits = sanitizeOtpDigits(code ?? otp);
+      const otpDigits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
       if (otpDigits.length !== OTP_LENGTH || verifying) return;
 
       if (isMockAuthEnabled()) {

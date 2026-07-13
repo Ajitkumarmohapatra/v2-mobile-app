@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { TrustFooter } from '@/components/ui/trust/trust-footer';
+import { TrustFooter } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 

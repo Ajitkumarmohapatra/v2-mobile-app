@@ -1,10 +1,10 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { EmailVerificationView } from '@/components/app/signup/verify/email';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import { VerifiedPage } from '@/components/ui-v2/page';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
+import { EmailVerificationView } from './_screens/email-verification-screen';
 
 import { validateEmailAddress } from '../helpers';
 

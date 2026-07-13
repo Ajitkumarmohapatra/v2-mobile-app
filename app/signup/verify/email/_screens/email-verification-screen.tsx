@@ -6,13 +6,12 @@ import {
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import { BmHeaderLogo, Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
 import {
   fontFamilies,
   mobileTextStyles,
