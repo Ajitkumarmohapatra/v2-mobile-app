@@ -1,4 +1,9 @@
-import type { WealthPreVerificationResponse } from '@/api/types/wealth';
+import type {
+  WealthPreVerificationField,
+  WealthPreVerificationResponse,
+} from '@/api/types/wealth';
+
+export type PanVerificationFieldKey = 'pan' | 'name' | 'dob';
 
 /** Mask phone for PAN conflict copy: `+91.....362`. */
 export function maskPhoneForPanConflict(
@@ -73,4 +78,105 @@ export function isPanNotFound(result: WealthPreVerificationResponse): boolean {
   }
 
   return result.panVerified === false && result.pan?.status === 'failed';
+}
+
+/** Auto-fetch from phone returned complete verified PAN, name, and DOB. */
+export function isPanDetailsFetched(
+  result: WealthPreVerificationResponse | null | undefined,
+): boolean {
+  if (!result?.success || !result.panVerified) return false;
+
+  return (
+    result.pan?.status === 'verified' &&
+    result.name?.status === 'verified' &&
+    result.dob?.status === 'verified'
+  );
+}
+
+/** PAN was pulled from phone but one or more fields failed verification. */
+export function isPanDetailsFetchedButNotVerified(
+  result: WealthPreVerificationResponse | null | undefined,
+): boolean {
+  if (!result?.success || isPanDetailsFetched(result)) return false;
+
+  return result.pan?.status === 'verified' || result.panVerified === true;
+}
+
+export function isNameMismatch(
+  result: WealthPreVerificationResponse | null | undefined,
+): boolean {
+  if (!result) return false;
+
+  return (
+    result.panVerified === true &&
+    Boolean(result.name?.status) &&
+    result.name.status !== 'verified'
+  );
+}
+
+export function getNameMismatchMessage(
+  result: WealthPreVerificationResponse,
+): string {
+  const reason = result.name?.reason?.trim();
+  if (reason) return reason;
+
+  return 'Name mismatch found, please enter your full name as per aadhar';
+}
+
+function isFieldUnverified(
+  field: WealthPreVerificationField | null | undefined,
+): boolean {
+  return Boolean(field?.status && field.status !== 'verified');
+}
+
+export function isDobMismatch(
+  result: WealthPreVerificationResponse | null | undefined,
+): boolean {
+  if (!result) return false;
+
+  return result.panVerified === true && isFieldUnverified(result.dob);
+}
+
+export function getDobMismatchMessage(
+  result: WealthPreVerificationResponse,
+): string {
+  const reason = result.dob?.reason?.trim();
+  if (reason) return reason;
+
+  return 'Date of birth does not match NSDL records';
+}
+
+export function getPanFieldErrorMessage(
+  result: WealthPreVerificationResponse,
+): string | undefined {
+  if (isPanAlreadyInUse(result)) return undefined;
+
+  if (isPanNotFound(result)) {
+    return "This PAN number isn't showing up in the NSDL records. Double-check the number for a typo and try again.";
+  }
+
+  if (!isFieldUnverified(result.pan)) return undefined;
+
+  return result.pan?.reason?.trim() || 'PAN verification failed';
+}
+
+/** Map pre-verification API result to inline field errors. */
+export function getFieldErrorsFromPreVerification(
+  result: WealthPreVerificationResponse | null | undefined,
+): Partial<Record<PanVerificationFieldKey, string>> {
+  if (!result) return {};
+
+  const errors: Partial<Record<PanVerificationFieldKey, string>> = {};
+  const panError = getPanFieldErrorMessage(result);
+  if (panError) errors.pan = panError;
+
+  if (isNameMismatch(result)) {
+    errors.name = getNameMismatchMessage(result);
+  }
+
+  if (isDobMismatch(result)) {
+    errors.dob = getDobMismatchMessage(result);
+  }
+
+  return errors;
 }

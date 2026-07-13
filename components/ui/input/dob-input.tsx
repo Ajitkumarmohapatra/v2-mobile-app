@@ -64,12 +64,14 @@ function DobField({
   maxLength,
   onChangeText,
   accessibilityLabel,
+  hasError = false,
 }: {
   value: string;
   placeholder: string;
   maxLength: number;
   onChangeText: (text: string) => void;
   accessibilityLabel: string;
+  hasError?: boolean;
 }) {
   const colors = useThemeColors();
   const [isFocused, setIsFocused] = useState(false);
@@ -77,8 +79,12 @@ function DobField({
   return (
     <View
       className={cn(
-        'h-12 min-w-0 flex-1 rounded-small-card border bg-bg-input-field px-[13px] py-[13px]',
-        isFocused ? 'border-border-focus' : 'border-border-input',
+        'h-12 min-w-0 flex-1 rounded-small-card border px-[13px] py-[13px]',
+        hasError
+          ? 'border-semantic-error bg-semantic-error-bg'
+          : isFocused
+            ? 'border-border-focus bg-bg-input-field'
+            : 'border-border-input bg-bg-input-field',
       )}
     >
       <TextInput
@@ -196,9 +202,10 @@ export function DobInput({
           />
         </View>
       ) : (
-        <View className="flex-row gap-1">
+        <View className={cn('flex-row gap-1', error ? 'gap-1' : '')}>
           <DobField
             accessibilityLabel="Day"
+            hasError={Boolean(error)}
             maxLength={2}
             placeholder="DD"
             value={value.day}
@@ -206,6 +213,7 @@ export function DobInput({
           />
           <DobField
             accessibilityLabel="Month"
+            hasError={Boolean(error)}
             maxLength={2}
             placeholder="MM"
             value={value.month}
@@ -213,6 +221,7 @@ export function DobInput({
           />
           <DobField
             accessibilityLabel="Year"
+            hasError={Boolean(error)}
             maxLength={4}
             placeholder="YYYY"
             value={value.year}
@@ -222,13 +231,16 @@ export function DobInput({
       )}
 
       {error ? (
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-semantic-error',
-          })}
-        >
-          {error}
-        </Text>
+        <View className="flex-row items-center gap-1">
+          <Ionicons color={colors.semantic.error} name="alert-circle" size={16} />
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-semantic-error',
+            })}
+          >
+            {error}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

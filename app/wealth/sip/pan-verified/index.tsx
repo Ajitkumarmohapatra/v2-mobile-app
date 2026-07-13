@@ -10,23 +10,35 @@ import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { useKycPreviewData } from '../_shared/kyc-preview-data';
-import { KycRecordPreview } from '../verifying/_components/kyc-record-preview';
 import { PanVerifiedBadge } from './_components/pan-verified-badge';
 
-const subtitleClass = textStyleClassName(mobileTextStyles.body, {
+const labelClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
+});
+
+const valueClass = textStyleClassName(mobileTextStyles.body, {
+  colorClass: 'text-text-primary',
 });
 
 const SUCCESS_MIN_MS = 2500;
 
-/** App screen — PAN verified success (`5174:235511`). */
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="w-full flex-row items-center justify-between">
+      <Text className={labelClass}>{label}</Text>
+      <Text className={`${valueClass} text-right`}>{value}</Text>
+    </View>
+  );
+}
+
+/** App screen — PAN verified success (`5674:21781`). Auto-continues to email. */
 export default function PanVerifiedScreen() {
   const preview = useKycPreviewData();
 
   useEffect(() => {
     const timer = setTimeout(() => {
       router.replace(
-        '/signup/verify/email?redirect=/wealth/sip/create' as Href,
+        '/signup/verify/email?redirect=/wealth/sip/select-bank' as Href,
       );
     }, SUCCESS_MIN_MS);
 
@@ -39,34 +51,31 @@ export default function PanVerifiedScreen() {
       contentClassName="px-space-16"
       scrollable={false}
     >
-      <Stepper currentStep={3} totalSteps={5} />
+      <Stepper currentStep={7} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">
-        <View className="gap-space-40 w-full items-center">
+        <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <View className="w-full items-center gap-space-8">
-            <Text
-              className="text-center"
-              style={{
-                fontFamily: fontFamilies.denton.medium,
-                fontSize: 32,
-                lineHeight: 38.4,
-              }}
-            >
-              <Text className="text-text-primary">PAN </Text>
-              <Text className="text-brand-secondary">verified</Text>
-            </Text>
-            <Text className={`${subtitleClass} text-center`}>
-              You&apos;re good to go...
-            </Text>
-          </View>
+          <Text
+            className="text-center"
+            style={{
+              fontFamily: fontFamilies.denton.medium,
+              fontSize: 32,
+              lineHeight: 38.4,
+            }}
+          >
+            <Text className="text-text-primary">PAN </Text>
+            <Text className="text-brand-secondary">verified</Text>
+          </Text>
 
-          <KycRecordPreview
-            dob={preview.dob}
-            name={preview.name}
-            pan={preview.pan}
-          />
+          <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
+            <DetailRow label="Name" value={preview.name} />
+            <View className="h-px w-full bg-border-subtle" />
+            <DetailRow label="PAN" value={preview.pan} />
+            <View className="h-px w-full bg-border-subtle" />
+            <DetailRow label="Date of birth" value={preview.dob} />
+          </View>
         </View>
       </View>
     </Page>
