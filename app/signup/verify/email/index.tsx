@@ -6,7 +6,7 @@ import { VerifiedPage } from '@/components/ui-v2/page';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { EmailVerificationView } from './_screens/email-verification-screen';
 
-import { validateEmailAddress } from '../helpers';
+import { validateEmailAddress } from '@/lib/utils';
 
 const RESEND_SECONDS = 28;
 const OTP_LENGTH = 6;

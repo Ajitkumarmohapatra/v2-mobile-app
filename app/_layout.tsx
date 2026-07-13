@@ -36,8 +36,7 @@ export default function RootLayout() {
   const systemScheme = useSystemColorScheme();
   const { setColorScheme } = useColorScheme();
   const prevPath = useRef<string | null>(null);
-  const isComponentGallery =
-    pathname === '/' || pathname === '/index' || pathname.endsWith('/index');
+  const isComponentGallery = pathname === '/component-gallery';
   const isSignup = pathname.startsWith('/signup');
   // SIP setup is the light-only continuation of onboarding (7-step stepper).
   const isOnboardingSip = pathname.startsWith('/wealth/sip/');

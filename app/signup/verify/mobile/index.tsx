@@ -11,7 +11,7 @@ import { getErrorMessage } from '@/lib/observability';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 
-import { isValidIndianMobile } from '../helpers';
+import { isValidIndianMobile } from '@/lib/utils';
 import type { DetectedReferral } from './_screens/mobile-input-screen';
 import { MobileInputScreen } from './_screens/mobile-input-screen';
 import { MobileOtpScreen } from './_screens/mobile-otp-screen';

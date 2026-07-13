@@ -158,6 +158,9 @@ expo-env.d.ts
 # macOS
 .DS_Store
 
+# Local scratch / design references (not part of the app)
+.tmp-screens/
+
 # Firebase native credentials — never commit real values (see credentials/firebase/README.md)
 credentials/firebase/google-services.dev.json
 credentials/firebase/google-services.uat.json

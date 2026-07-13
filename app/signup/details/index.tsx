@@ -25,7 +25,7 @@ import {
   isPanAlreadyInUse,
   isPanNotFound,
 } from '@/app/wealth/sip/_shared/pre-verification-helpers';
-import { sanitizePan, validatePan } from '../verify/helpers';
+import { sanitizePan, validatePan } from '@/lib/utils';
 import { EnterPanHeading } from './_components/enter-pan-heading';
 
 function parseDob(iso: string | null | undefined): DobValue {

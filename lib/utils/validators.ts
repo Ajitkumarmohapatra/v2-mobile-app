@@ -5,15 +5,36 @@ import { z } from 'zod';
  * api service that uses them; keep only cross-cutting primitives here.
  */
 
+const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
 export const phoneSchema = z
   .string()
-  .regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number');
+  .regex(INDIAN_MOBILE_REGEX, 'Enter a valid 10-digit mobile number');
 
 export const emailSchema = z.string().email('Enter a valid email');
 
-export const panSchema = z
-  .string()
-  .regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'Enter a valid PAN');
+export const panSchema = z.string().regex(PAN_REGEX, 'Enter a valid PAN');
+
+export function isValidIndianMobile(digits: string): boolean {
+  return INDIAN_MOBILE_REGEX.test(digits);
+}
+
+export function validateEmailAddress(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+/** Indian PAN: 5 letters + 4 digits + 1 letter (e.g. ABCDE1234F). */
+export function validatePan(value: string): boolean {
+  return PAN_REGEX.test(value.trim().toUpperCase());
+}
+
+export function sanitizePan(value: string): string {
+  return value
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 10);
+}
 
 export function safeParse<T>(schema: z.ZodType<T>, value: unknown) {
   return schema.safeParse(value);
