@@ -1,7 +1,8 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 /** Invest more + Refer CTAs (`5723:20730`). */
@@ -14,7 +15,7 @@ export function HomeActionButtons() {
         className="flex-1"
         leftIcon={<Ionicons color={colors.text.onAccent} name="add" size={18} />}
         size="large"
-        onPress={() => router.push('/wealth/sip/invest/create' as Href)}
+        onPress={() => router.push(ROUTES.investCreate)}
       >
         Invest more
       </AppButton>

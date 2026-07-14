@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
@@ -5,7 +6,7 @@ import { PageHeader } from '@/components/ui/page/page-header';
 import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -14,7 +15,7 @@ import {
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
 } from '../_shared/withdraw-data';
-import { formatRupees, parseRupees } from '../_shared/withdraw-utils';
+import { formatRupees, parseRupees } from '@/lib/utils';
 import { SelectedFundCard } from '../_components/selected-fund-card';
 
 /** Amount to withdraw (`5231:379013`). */
@@ -58,7 +59,7 @@ export default function WithdrawAmountScreen() {
           <AppButton
             disabled={amount <= 0}
             size="large"
-            onPress={() => router.push('/home/withdraw/otp' as Href)}
+            onPress={() => router.push(ROUTES.homeWithdrawOtp)}
           >
             {`Withdraw ${formatRupees(amount)}`}
           </AppButton>

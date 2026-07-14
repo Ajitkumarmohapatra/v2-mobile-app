@@ -1,8 +1,9 @@
+import { ROUTES } from '@/lib/routes';
 import InvestIcon from '@/assets/images/home/quick/invest.svg';
 import TransactionsIcon from '@/assets/images/home/quick/transactions.svg';
 import WithdrawIcon from '@/assets/images/home/quick/withdraw.svg';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import type { FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
@@ -41,9 +42,9 @@ export function QuickAccessRow() {
             className="items-center gap-1"
             onPress={() => {
               if (id === 'invest') {
-                router.push('/wealth/sip/invest/create' as Href);
+                router.push(ROUTES.investCreate);
               } else if (id === 'withdraw') {
-                router.push('/home/withdraw' as Href);
+                router.push(ROUTES.homeWithdraw);
               }
             }}
           >

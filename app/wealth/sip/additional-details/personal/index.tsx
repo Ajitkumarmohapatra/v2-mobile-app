@@ -1,14 +1,11 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { InputField } from '@/components/ui/input/input-field';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
-import { router, type Href } from 'expo-router';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -49,7 +46,7 @@ export default function PersonalDetailsScreen() {
 
   const handleContinue = () => {
     if (!canContinue) return;
-    router.push('/wealth/sip/digilocker' as Href);
+    router.push(ROUTES.digilocker);
   };
 
   return (
@@ -82,11 +79,7 @@ export default function PersonalDetailsScreen() {
 
       <View className="gap-space-8">
         <Text
-          style={{
-            fontFamily: fontFamilies.denton.medium,
-            fontSize: 32,
-            lineHeight: 38.4,
-          }}
+          style={textStyleProps(mobileTextStyles.h1)}
         >
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>

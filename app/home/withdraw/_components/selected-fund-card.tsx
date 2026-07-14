@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 import type { WithdrawFolio } from '../_shared/withdraw-data';
-import { formatRupees } from '../_shared/withdraw-utils';
+import { formatRupees } from '@/lib/utils';
 
 /** Selected fund card with deduction pill (`5723:21226`). */
 export function SelectedFundCard({

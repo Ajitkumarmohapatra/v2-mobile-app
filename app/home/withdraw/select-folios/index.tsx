@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
@@ -5,7 +6,7 @@ import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -49,7 +50,7 @@ export default function SelectFoliosScreen() {
           <AppButton
             disabled={!someSelected}
             size="large"
-            onPress={() => router.push('/home/withdraw/amount' as Href)}
+            onPress={() => router.push(ROUTES.homeWithdrawAmount)}
           >
             Continue
           </AppButton>

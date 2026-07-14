@@ -1,14 +1,10 @@
-import { fontFamilies } from '@/lib/theme';
+import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
 
-const HEADING_STYLE = {
-  fontFamily: fontFamilies.denton.medium,
-  fontSize: 32,
-  lineHeight: 38.4,
-} as const;
+const HEADING_STYLE = textStyleProps(mobileTextStyles.h1);
 
 /**
  * State-driven heading for the consolidated PAN details screen.

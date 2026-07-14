@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import {
   GoalsPicker,
@@ -78,7 +79,7 @@ export default function CreateSipScreen() {
             <AppButton
               showTrailingArrow
               size="large"
-              onPress={() => router.push('/signup/pan/processing' as Href)}
+              onPress={() => router.push(ROUTES.panProcessing)}
             >
               {ctaLabel}
             </AppButton>
@@ -173,7 +174,7 @@ export default function CreateSipScreen() {
             subtitle="A SEBI Regulated Fund"
             title="InstaGrowth Fund Basket"
             variant="sip"
-            onPress={() => router.push('/wealth/sip/invest/fund-details' as Href)}
+            onPress={() => router.push(ROUTES.investFundDetails)}
           />
         </View>
 

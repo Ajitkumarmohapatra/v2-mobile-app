@@ -1,11 +1,8 @@
+import { ROUTES } from '@/lib/routes';
 import { Page } from '@/components/ui-v2/page';
 import { Stepper } from '@/components/ui/feedback/stepper';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
-import { router, type Href } from 'expo-router';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
@@ -34,7 +31,7 @@ const SUCCESS_MIN_MS = 2500;
 export default function MandateSuccessScreen() {
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.replace('/wealth/sip/additional-details' as Href);
+      router.replace(ROUTES.sipAdditionalDetails);
     }, SUCCESS_MIN_MS);
 
     return () => clearTimeout(timer);
@@ -43,7 +40,6 @@ export default function MandateSuccessScreen() {
   return (
     <Page
       className="bg-bg-page"
-      contentClassName="px-space-16"
       scrollable={false}
     >
       <Stepper currentStep={4} totalSteps={7} />
@@ -54,11 +50,7 @@ export default function MandateSuccessScreen() {
 
           <Text
             className="text-center"
-            style={{
-              fontFamily: fontFamilies.denton.medium,
-              fontSize: 32,
-              lineHeight: 38.4,
-            }}
+            style={textStyleProps(mobileTextStyles.h1)}
           >
             <Text className="text-text-primary">AutoPay is </Text>
             <Text className="text-brand-secondary">active</Text>

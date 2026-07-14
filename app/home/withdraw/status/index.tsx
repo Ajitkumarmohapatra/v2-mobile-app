@@ -1,8 +1,9 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
 import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { WITHDRAW_FAQ_ITEMS, WITHDRAW_TRACK_DETAILS } from '../_shared/withdraw-data';
@@ -20,7 +21,7 @@ export default function WithdrawStatusScreen() {
         footer={
           <AppButton
             size="large"
-            onPress={() => router.replace('/home' as Href)}
+            onPress={() => router.replace(ROUTES.home)}
           >
             Go to home
           </AppButton>

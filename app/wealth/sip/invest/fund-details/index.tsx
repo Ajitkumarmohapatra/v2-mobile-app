@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
@@ -28,7 +29,7 @@ export default function FundDetailsScreen() {
           <AppButton
             showTrailingArrow
             size="large"
-            onPress={() => router.replace('/wealth/sip/invest/create')}
+            onPress={() => router.replace(ROUTES.investCreate)}
           >
             Start building wealth
           </AppButton>

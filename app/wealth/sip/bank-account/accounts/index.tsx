@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { AppPage } from '@/components/ui/page/app-page';
@@ -8,7 +9,7 @@ import {
   useThemeColors,
 } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -86,7 +87,7 @@ export default function SelectLinkedBankAccountsScreen() {
     if (!selectedAccount || drawerVisible) return;
 
     if (selectedVerified) {
-      router.replace('/wealth/sip/bank-account/mandate-success' as Href);
+      router.replace(ROUTES.bankAccountMandateSuccess);
       return;
     }
 
@@ -104,11 +105,11 @@ export default function SelectLinkedBankAccountsScreen() {
 
   const handleDrawerProceed = () => {
     setDrawerVisible(false);
-    router.replace('/wealth/sip/bank-account/mandate-success' as Href);
+    router.replace(ROUTES.bankAccountMandateSuccess);
   };
 
   const handleAddAnother = () => {
-    router.push('/wealth/sip/bank-account/add' as Href);
+    router.push(ROUTES.bankAccountAdd);
   };
 
   return (

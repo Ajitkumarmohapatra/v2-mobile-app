@@ -1,5 +1,5 @@
 import { AppButton } from '@/components/ui/button/button';
-import { fontFamilies } from '@/lib/theme';
+import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { Image, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -55,11 +55,7 @@ export function AddBankChoiceDrawer({
               <BankIllustration />
               <Text
                 className="text-center"
-                style={{
-                  fontFamily: fontFamilies.denton.medium,
-                  fontSize: 32,
-                  lineHeight: 38.4,
-                }}
+                style={textStyleProps(mobileTextStyles.h1)}
               >
                 <Text className="text-text-primary">Add your{'\n'}</Text>
                 <Text

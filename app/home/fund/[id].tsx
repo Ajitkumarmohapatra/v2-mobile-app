@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { FundPartnerLogos } from '@/app/wealth/sip/_shared/fund-partner-logos';
 import CancelIcon from '@/assets/images/home/fund/cancel.svg';
 import FundChart from '@/assets/images/home/fund/chart.svg';
@@ -332,7 +333,7 @@ export default function FundDetailScreen() {
         }}
         onGoHome={() => {
           setCancelOpen(false);
-          router.replace('/home');
+          router.replace(ROUTES.home);
         }}
         visible={cancelOpen}
       />

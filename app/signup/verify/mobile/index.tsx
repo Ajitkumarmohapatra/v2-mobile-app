@@ -213,7 +213,7 @@ export default function SignupVerifyMobileScreen() {
         accent="verified"
         description="Just few more taps & you're all set"
         heading="Mobile number"
-        route={{ pathname: '/signup/intent' }}
+        route={{ pathname: '/signup/name' }}
         routeSeconds={3000}
       />
     );

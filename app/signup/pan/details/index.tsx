@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
 import { AppButton } from '@/components/ui/button/button';
 import { PanAlreadyInUsePopup } from '@/components/ui/feedback/pan-already-in-use-popup';
@@ -17,7 +18,7 @@ import { sanitizePan, validatePan } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   useCallback,
   useMemo,
@@ -37,7 +38,7 @@ import {
   isPanAlreadyInUse,
   isPanNotFound,
   type PanVerificationFieldKey,
-} from '../_shared/pre-verification-helpers';
+} from '@/lib/kyc';
 
 type PanState = 'manual' | 'verify';
 type PanNext = 'create' | 'verified';
@@ -273,7 +274,7 @@ export default function PanDetailsScreen() {
         setPanNotFoundVisible(true);
         return;
       }
-      router.replace('/wealth/sip/invest/create' as Href);
+      router.replace(ROUTES.investCreate);
       return;
     }
 
@@ -286,7 +287,7 @@ export default function PanDetailsScreen() {
       }
     }
 
-    router.replace('/signup/pan/verified' as Href);
+    router.replace(ROUTES.panVerified);
   };
 
   return (

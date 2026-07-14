@@ -1,11 +1,8 @@
+import { ROUTES } from '@/lib/routes';
 import { Page } from '@/components/ui-v2/page';
 import { Stepper } from '@/components/ui/feedback/stepper';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
-import { router, type Href } from 'expo-router';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, Text, View } from 'react-native';
 
@@ -26,14 +23,14 @@ const REDIRECT_MIN_MS = 3000;
 export default function DigilockerProcessingScreen() {
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.replace('/wealth/sip/digilocker/verified' as Href);
+      router.replace(ROUTES.digilockerVerified);
     }, REDIRECT_MIN_MS);
 
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-24 px-space-16">
+    <Page className="bg-bg-page" contentClassName="gap-space-24">
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="w-full items-center gap-space-8 pb-space-32">
@@ -41,11 +38,7 @@ export default function DigilockerProcessingScreen() {
 
         <Text
           className="text-center"
-          style={{
-            fontFamily: fontFamilies.denton.medium,
-            fontSize: 32,
-            lineHeight: 38.4,
-          }}
+          style={textStyleProps(mobileTextStyles.h1)}
         >
           <Text className="text-text-primary">Redirecting you to </Text>
           <Text className="text-brand-secondary">Digilocker</Text>

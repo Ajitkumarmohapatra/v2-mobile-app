@@ -1,10 +1,7 @@
+import { ROUTES } from '@/lib/routes';
 import { PanVerifiedBadge } from '@/app/signup/pan/_components/pan-verified-badge';
 import { AppPage } from '@/components/ui/page/app-page';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
@@ -15,7 +12,7 @@ const REDIRECT_MS = 2500;
 export default function CancelSuccessScreen() {
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.replace('/home');
+      router.replace(ROUTES.home);
     }, REDIRECT_MS);
 
     return () => clearTimeout(timer);
@@ -29,11 +26,7 @@ export default function CancelSuccessScreen() {
 
           <Text
             className="text-center"
-            style={{
-              fontFamily: fontFamilies.denton.medium,
-              fontSize: 32,
-              lineHeight: 38.4,
-            }}
+            style={textStyleProps(mobileTextStyles.h1)}
           >
             <Text className="text-text-primary">Request </Text>
             <Text className="text-brand-secondary">raised</Text>

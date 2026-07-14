@@ -1,15 +1,12 @@
+import { ROUTES } from '@/lib/routes';
 import { InvestmentOtpInput } from '@/app/wealth/sip/invest/confirm/_components/investment-otp-input';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
 import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -67,7 +64,7 @@ export default function WithdrawOtpScreen() {
             <AppButton
               disabled={!canContinue}
               size="large"
-              onPress={() => router.push('/home/withdraw/status' as Href)}
+              onPress={() => router.push(ROUTES.homeWithdrawStatus)}
             >
               Continue
             </AppButton>
@@ -84,11 +81,7 @@ export default function WithdrawOtpScreen() {
       >
         <View className="w-full gap-space-8">
           <Text
-            style={{
-              fontFamily: fontFamilies.denton.medium,
-              fontSize: 32,
-              lineHeight: 38.4,
-            }}
+            style={textStyleProps(mobileTextStyles.h1)}
           >
             <Text className="text-text-primary">Enter </Text>
             <Text className="text-brand-secondary">OTP</Text>

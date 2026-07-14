@@ -1,7 +1,8 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 
 import { CongratulationsCard } from './_components/congratulations-card';
 import { ImportantNotesCard } from './_components/important-notes-card';
@@ -18,7 +19,7 @@ export default function InvestmentSuccessScreen() {
       className="bg-bg-page"
       contentClassName="gap-space-24"
       footer={
-        <AppButton size="large" onPress={() => router.replace('/home' as Href)}>
+        <AppButton size="large" onPress={() => router.replace(ROUTES.home)}>
           Go to home
         </AppButton>
       }

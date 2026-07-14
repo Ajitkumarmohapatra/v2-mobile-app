@@ -138,7 +138,7 @@ export default function Index() {
   const [radioValue, setRadioValue] = useState('card');
 
   return (
-    <Page contentClassName="px-space-16 py-space-24 gap-space-32">
+    <Page contentClassName="py-space-24 gap-space-32">
       <PageHeader
         pageName="Components"
         leftContent={

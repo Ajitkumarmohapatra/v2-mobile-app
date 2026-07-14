@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { SplashScreen } from '@/components/ui/media/splash-screen';
 import { useOnboardingStore } from '@/store/onboarding';
@@ -15,7 +16,7 @@ export default function SignupWelcomeScreen() {
 
   const handleComplete = useCallback(() => {
     setWelcomeCompleted();
-    router.replace('/signup/verify/mobile');
+    router.replace(ROUTES.signupVerifyMobile);
   }, [setWelcomeCompleted]);
 
   if (!hydrated) {
@@ -23,7 +24,7 @@ export default function SignupWelcomeScreen() {
   }
 
   if (hasCompletedWelcome) {
-    return <Redirect href="/signup/verify/mobile" />;
+    return <Redirect href={ROUTES.signupVerifyMobile} />;
   }
 
   return (

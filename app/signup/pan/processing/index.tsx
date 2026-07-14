@@ -1,21 +1,18 @@
+import { panDetailsRoute } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
 import { Page } from '@/components/ui-v2/page';
 import { Stepper } from '@/components/ui/feedback/stepper';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 import {
   isPanDetailsFetched,
   isPanDetailsFetchedButNotVerified,
-} from '../_shared/pre-verification-helpers';
+} from '@/lib/kyc';
 import { PanLoadingSpinner } from '../_components/pan-loading-spinner';
 
 const bodyClass = textStyleClassName(mobileTextStyles.body, {
@@ -63,13 +60,13 @@ export default function PanProcessingScreen() {
         isPanDetailsFetchedButNotVerified(result)
       ) {
         router.replace(
-          '/signup/pan/details?state=verify&next=verified' as Href,
+          panDetailsRoute({ state: 'verify', next: 'verified' }),
         );
         return;
       }
 
       // Nothing came back → the single "Enter manually" screen instead.
-      router.replace('/signup/pan/details?state=manual&next=verified' as Href);
+      router.replace(panDetailsRoute({ state: 'manual', next: 'verified' }));
     };
 
     void run();
@@ -81,7 +78,6 @@ export default function PanProcessingScreen() {
   return (
     <Page
       className="bg-bg-page"
-      contentClassName="px-space-16"
       scrollable={false}
     >
       <Stepper currentStep={6} totalSteps={7} />
@@ -92,11 +88,7 @@ export default function PanProcessingScreen() {
 
           <Text
             className="text-center"
-            style={{
-              fontFamily: fontFamilies.denton.medium,
-              fontSize: 32,
-              lineHeight: 38.4,
-            }}
+            style={textStyleProps(mobileTextStyles.h1)}
           >
             <Text className="text-text-primary">Fetching your{'\n'}</Text>
             <Text className="text-brand-secondary">PAN details</Text>

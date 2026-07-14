@@ -12,11 +12,7 @@ import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const OTP_LENGTH = 6;
@@ -45,11 +41,7 @@ function EmailHeader() {
   return (
     <View className="w-full gap-space-8">
       <Text
-        style={{
-          fontFamily: fontFamilies.denton.medium,
-          fontSize: 32,
-          lineHeight: 38.4,
-        }}
+        style={textStyleProps(mobileTextStyles.h1)}
       >
         <Text className="text-text-primary">Verify your </Text>
         <Text className="text-brand-secondary">email</Text>

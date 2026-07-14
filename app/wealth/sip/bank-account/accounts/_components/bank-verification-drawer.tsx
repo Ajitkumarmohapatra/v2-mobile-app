@@ -1,9 +1,5 @@
 import { AppButton } from '@/components/ui/button/button';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,11 +69,7 @@ export function BankVerificationDrawer({
                 <>
                   <Text
                     className="text-center"
-                    style={{
-                      fontFamily: fontFamilies.denton.medium,
-                      fontSize: 32,
-                      lineHeight: 38.4,
-                    }}
+                    style={textStyleProps(mobileTextStyles.h1)}
                   >
                     <Text className="text-text-primary">Verifying your{'\n'}</Text>
                     <Text
@@ -103,11 +95,7 @@ export function BankVerificationDrawer({
                 <>
                   <Text
                     className="text-center"
-                    style={{
-                      fontFamily: fontFamilies.denton.medium,
-                      fontSize: 32,
-                      lineHeight: 38.4,
-                    }}
+                    style={textStyleProps(mobileTextStyles.h1)}
                   >
                     <Text className="text-text-primary">Bank account{'\n'}</Text>
                     <Text

@@ -1,14 +1,11 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -41,7 +38,7 @@ export default function ConfirmInvestmentScreen() {
   const handleVerify = () => {
     if (!canVerify) return;
     // TODO: wire SIP consent OTP verification API.
-    router.replace('/wealth/sip/invest/success' as Href);
+    router.replace(ROUTES.investSuccess);
   };
 
   return (
@@ -86,11 +83,7 @@ export default function ConfirmInvestmentScreen() {
 
       <View className="gap-space-8">
         <Text
-          style={{
-            fontFamily: fontFamilies.denton.medium,
-            fontSize: 32,
-            lineHeight: 38.4,
-          }}
+          style={textStyleProps(mobileTextStyles.h1)}
         >
           <Text className="text-text-primary">Confirm your </Text>
           <Text className="text-brand-secondary">investment</Text>

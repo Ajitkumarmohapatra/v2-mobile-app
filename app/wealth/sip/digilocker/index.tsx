@@ -1,16 +1,12 @@
+import { ROUTES } from '@/lib/routes';
 import { AppButton } from '@/components/ui/button/button';
 import { Stepper } from '@/components/ui/feedback/stepper';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps, useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -27,7 +23,7 @@ export default function DigilockerScreen() {
 
   const handleContinue = () => {
     if (!authorised) return;
-    router.push('/wealth/sip/digilocker/processing' as Href);
+    router.push(ROUTES.digilockerProcessing);
   };
 
   return (
@@ -95,11 +91,7 @@ export default function DigilockerScreen() {
         <IdentityShieldIcon />
         <Text
           className="text-center"
-          style={{
-            fontFamily: fontFamilies.denton.medium,
-            fontSize: 32,
-            lineHeight: 38.4,
-          }}
+          style={textStyleProps(mobileTextStyles.h1)}
         >
           <Text className="text-text-primary">Verify your </Text>
           <Text className="text-brand-secondary">Identity</Text>

@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import {
   Accordion,
   AccordionContent,
@@ -8,9 +9,9 @@ import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
 import { PageHeader } from '@/components/ui/page/page-header';
 import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
-import { fontFamilies, mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -30,7 +31,7 @@ export default function WithdrawScreen() {
         footer={
           <AppButton
             size="large"
-            onPress={() => router.push('/home/withdraw/select-folios' as Href)}
+            onPress={() => router.push(ROUTES.homeWithdrawSelectFolios)}
           >
             Continue to withdraw
           </AppButton>
@@ -45,11 +46,7 @@ export default function WithdrawScreen() {
         }
       >
         <Text
-          style={{
-            fontFamily: fontFamilies.denton.medium,
-            fontSize: 32,
-            lineHeight: 38.4,
-          }}
+          style={textStyleProps(mobileTextStyles.h1)}
         >
           <Text className="text-brand-secondary">Redeem</Text>
           <Text className="text-text-primary"> your funds</Text>

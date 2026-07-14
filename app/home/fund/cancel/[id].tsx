@@ -1,3 +1,4 @@
+import { ROUTES } from '@/lib/routes';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { AppButton } from '@/components/ui/button/button';
 import { AppPage } from '@/components/ui/page/app-page';
@@ -80,7 +81,7 @@ export default function CancelPlanScreen() {
               disabled={!acknowledged}
               onPress={() => {
                 if (!acknowledged) return;
-                router.replace('/home/fund/cancel-success');
+                router.replace(ROUTES.homeFundCancelSuccess);
               }}
               style={{
                 backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',
