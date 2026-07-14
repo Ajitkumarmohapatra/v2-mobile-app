@@ -2,7 +2,7 @@ import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
-} from '@/components/ui/trust/trust-bank-logos';
+} from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Image, Text, View } from 'react-native';
 

@@ -1,15 +1,15 @@
-import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import SecurePaymentShield from '@/assets/images/wealth/secure-payment-shield.svg';
+import { IconButton } from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 import { InvestmentOtpInput } from './_components/investment-otp-input';
 import { InvestmentSummaryCard } from './_components/investment-summary-card';
@@ -42,49 +42,19 @@ export default function ConfirmInvestmentScreen() {
   };
 
   return (
-    <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <AppButton
-            size="large"
-            disabled={!canVerify}
-            onPress={handleVerify}
-          >
-            Verify OTP
-          </AppButton>
-          <View className="flex-row items-center justify-center gap-1">
-            <SecurePaymentShield height={16} width={16} />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              100% Secure payment
-            </Text>
-          </View>
-        </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Enter OTP"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+    <Page contentClassName="gap-space-24">
+      <PageHeader
+        pageName="Enter OTP"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
+
       <Stepper currentStep={7} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text style={textStyleProps(mobileTextStyles.h1)}>
           <Text className="text-text-primary">Confirm your </Text>
           <Text className="text-brand-secondary">investment</Text>
         </Text>
@@ -105,11 +75,7 @@ export default function ConfirmInvestmentScreen() {
       </View>
 
       <View className="w-full gap-space-8">
-        <InvestmentOtpInput
-          autoFocus
-          value={otp}
-          onChange={setOtp}
-        />
+        <InvestmentOtpInput autoFocus value={otp} onChange={setOtp} />
         <Text className={resendClass}>
           Didn&apos;t get it?{' '}
           <Text className={resendLinkClass} onPress={() => {}}>
@@ -119,6 +85,29 @@ export default function ConfirmInvestmentScreen() {
       </View>
 
       <InvestmentSummaryCard />
-    </AppPage>
+
+      <PageFooter>
+        <View className="w-full gap-space-16">
+          <Button
+            size="lg"
+            status={canVerify ? 'default' : 'disabled'}
+            widthStyle="fill"
+            onPress={handleVerify}
+          >
+            Verify OTP
+          </Button>
+          <View className="flex-row items-center justify-center gap-1">
+            <SecurePaymentShield height={16} width={16} />
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              100% Secure payment
+            </Text>
+          </View>
+        </View>
+      </PageFooter>
+    </Page>
   );
 }

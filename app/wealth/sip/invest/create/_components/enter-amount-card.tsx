@@ -1,7 +1,6 @@
-import { Card } from '@/components/ui/card/card';
-import { McqButton } from '@/components/ui/selection/mcq-button';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
-import { InlineTextLink } from '@/components/ui/text/text-link';
+import { McqButton } from '@/components/app/_shared';
+import { TagPopular } from '@/components/app/_shared';
+import { InlineTextLink } from '@/components/app/_shared';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -90,12 +89,7 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <Card
-        border
-        className="z-[2] -mb-3 rounded-b-none border-border-input bg-neutrals-white py-space-16"
-        padding="none"
-        radius="small-card"
-      >
+      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-neutrals-white py-space-16">
         <View className="items-center gap-space-24 px-space-8">
           <View className="flex-row items-center gap-[47px]">
             <Pressable
@@ -151,7 +145,7 @@ export function EnterAmountCard({
             ))}
           </View>
         </View>
-      </Card>
+      </View>
 
       <Pressable
         accessibilityRole="button"

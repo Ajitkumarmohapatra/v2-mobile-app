@@ -1,8 +1,8 @@
 import { ROUTES } from '@/lib/routes';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Button } from '@/components/ui-v2/button';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -48,72 +48,13 @@ export default function CancelPlanScreen() {
   ).toLocaleString('en-IN')}`;
 
   return (
-    <AppPage
-      className="bg-bg-page"
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <CheckboxInput
-            boxClassName="h-5 w-5 rounded-[4px]"
-            checked={acknowledged}
-            label={
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
-                I understand cancelling is permanent and all future debits will
-                stop immediately after processing.
-              </Text>
-            }
-            size="sm"
-            onCheckedChange={setAcknowledged}
-          />
+    <Page className="bg-bg-page" contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Cancel my plan"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
 
-          <View className="w-full gap-space-8">
-            <AppButton size="large" onPress={() => router.back()}>
-              Pause SIP
-            </AppButton>
-
-            <Pressable
-              accessibilityRole="button"
-              className="w-full items-center rounded-button border px-space-24 py-space-16"
-              disabled={!acknowledged}
-              onPress={() => {
-                if (!acknowledged) return;
-                router.replace(ROUTES.homeFundCancelSuccess);
-              }}
-              style={{
-                backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',
-                borderColor: acknowledged ? '#D92D20' : '#E2E5E0',
-                opacity: acknowledged ? 1 : 0.6,
-              }}
-            >
-              <Text
-                className={textStyleClassName(mobileTextStyles.button)}
-                style={{ color: acknowledged ? '#D92D20' : '#A3A3A3' }}
-              >
-                Raise a cancellation request
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      }
-      footerClassName="gap-space-16 px-space-16 pb-space-32 pt-space-16"
-      header={
-        <View className="w-full">
-          <PageHeader
-            showBack
-            title="Cancel my plan"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </View>
-      }
-      pinFooter
-      scroll
-    >
       <View className="w-full gap-space-8">
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {
@@ -146,6 +87,55 @@ export default function CancelPlanScreen() {
           />
         </View>
       </View>
-    </AppPage>
+    
+        <PageFooter className="gap-space-16 px-space-16 pb-space-32 pt-space-16">
+          <View className="w-full gap-space-16">
+          <CheckboxInput
+            boxClassName="h-5 w-5 rounded-[4px]"
+            checked={acknowledged}
+            label={
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-primary',
+                })}
+              >
+                I understand cancelling is permanent and all future debits will
+                stop immediately after processing.
+              </Text>
+            }
+            size="sm"
+            onCheckedChange={setAcknowledged}
+          />
+
+          <View className="w-full gap-space-8">
+            <Button size="lg" widthStyle="fill" onPress={() => router.back()}>
+              Pause SIP
+            </Button>
+
+            <Pressable
+              accessibilityRole="button"
+              className="w-full items-center rounded-button border px-space-24 py-space-16"
+              disabled={!acknowledged}
+              onPress={() => {
+                if (!acknowledged) return;
+                router.replace(ROUTES.homeFundCancelSuccess);
+              }}
+              style={{
+                backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',
+                borderColor: acknowledged ? '#D92D20' : '#E2E5E0',
+                opacity: acknowledged ? 1 : 0.6,
+              }}
+            >
+              <Text
+                className={textStyleClassName(mobileTextStyles.button)}
+                style={{ color: acknowledged ? '#D92D20' : '#A3A3A3' }}
+              >
+                Raise a cancellation request
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        </PageFooter>
+      </Page>
   );
 }

@@ -1,6 +1,7 @@
+import { ArrowRight } from 'lucide-react-native';
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { SplashScreen } from '@/components/ui/media/splash-screen';
+import { Button } from '@/components/ui-v2/button';
+import { SplashScreen } from '@/components/app/_shared';
 import { useOnboardingStore } from '@/store/onboarding';
 import { Redirect, router } from 'expo-router';
 import { useCallback } from 'react';
@@ -34,9 +35,9 @@ export default function SignupWelcomeScreen() {
     >
       <SplashScreen className="flex-1" />
       <View className="px-space-16 pb-space-32">
-        <AppButton showTrailingArrow size="large" onPress={handleComplete}>
+        <Button icon={ArrowRight} size="lg" widthStyle="fill" onPress={handleComplete}>
           Get started
-        </AppButton>
+        </Button>
       </View>
     </View>
   );

@@ -5,14 +5,14 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import {
   RadioButton,
   type RadioAccent,
-} from '@/components/ui/input/radio-button';
-import { FlowChip } from '@/components/ui/tag/flow-chip';
-import { Tag, type TagVariant } from '@/components/ui/tag/tag';
+} from '@/components/app/_shared';
+import { FlowChip } from '@/components/app/_shared';
+import { Tag, type TagVariant } from '@/components/app/_shared';
 import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
-} from '@/components/ui/trust/trust-bank-logos';
+} from '@/components/app/_shared';
 
 import { IntentCalculatorButton } from './intent-calculator-button';
 import { IntentCardBackground } from './intent-card-background';

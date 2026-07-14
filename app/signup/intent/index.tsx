@@ -1,7 +1,9 @@
-import { AppButton } from '@/components/ui/button/button';
-import { Toast } from '@/components/ui/feedback/toast';
-import { AppPage } from '@/components/ui/page/app-page';
-import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
+import { ArrowRight } from 'lucide-react-native';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { BmHeaderLogo } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Toast } from '@/components/app/_shared';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import type { IntentFlow } from './_components/intent-card';
@@ -25,32 +27,32 @@ export default function IntentScreen() {
   const ctaLabel = useMemo(() => CTA_LABEL[intent], [intent]);
 
   return (
-    <AppPage
-      bodyAlign="start"
-      className="bg-bg-card"
-      contentClassName="gap-space-24"
-      footerClassName="mx-auto w-full max-w-[358px]"
-      footer={
-        <>
+    <Page className="bg-bg-card" contentClassName="gap-space-24">
+        <PageHeader
+          leftContent={<BmHeaderLogo size="mark" />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
+      <IntentHeading />
+      <IntentOptions selected={intent} onSelect={setIntent} />
+    
+        <PageFooter className="mx-auto w-full max-w-[358px]">
+          <>
           <Toast
             highlight="can do both"
             title="You "
             tone="inline"
             description=" on BlinkMoney. This just sets up your first experience."
           />
-          <AppButton
-            showTrailingArrow
-            size="large"
+          <Button
+            icon={ArrowRight}
+            size="lg" widthStyle="fill"
             onPress={() => router.push(CTA_ROUTE[intent])}
           >
             {ctaLabel}
-          </AppButton>
+          </Button>
         </>
-      }
-      header={<BmNavHeader showDivider onHelpPress={() => {}} />}
-    >
-      <IntentHeading />
-      <IntentOptions selected={intent} onSelect={setIntent} />
-    </AppPage>
+        </PageFooter>
+      </Page>
   );
 }

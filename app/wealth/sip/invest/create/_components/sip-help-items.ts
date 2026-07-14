@@ -1,4 +1,4 @@
-import type { HelpDrawerItem } from '@/components/ui/sheet/drawer-sheet';
+import type { HelpDrawerItem } from '@/components/app/_shared';
 
 /** FAQ copy for the SIP enter-amount help drawer (`4960:21772`). */
 export const SIP_HELP_ITEMS: HelpDrawerItem[] = [

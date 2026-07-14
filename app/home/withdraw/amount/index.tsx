@@ -1,9 +1,9 @@
 import { ROUTES } from '@/lib/routes';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { Button } from '@/components/ui-v2/button';
+import { HelpDrawer } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -53,26 +53,13 @@ export default function WithdrawAmountScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <AppButton
-            disabled={amount <= 0}
-            size="large"
-            onPress={() => router.push(ROUTES.homeWithdrawOtp)}
-          >
-            {`Withdraw ${formatRupees(amount)}`}
-          </AppButton>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Withdraw funds"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Withdraw funds"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+        />
+
         <View className="w-full overflow-hidden rounded-small-card bg-bg-card px-space-12 py-space-16">
           <View className="w-full gap-space-8">
             <View className="w-full flex-row items-center justify-between">
@@ -150,7 +137,17 @@ export default function WithdrawAmountScreen() {
             />
           ))}
         </View>
-      </AppPage>
+      
+        <PageFooter>
+          <Button
+            status={amount <= 0 ? 'disabled' : 'default'}
+            size="lg" widthStyle="fill"
+            onPress={() => router.push(ROUTES.homeWithdrawOtp)}
+          >
+            {`Withdraw ${formatRupees(amount)}`}
+          </Button>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={WITHDRAW_FAQ_ITEMS.map((item) => ({

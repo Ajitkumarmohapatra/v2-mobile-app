@@ -87,7 +87,9 @@ const rootVariants = cva('relative w-full gap-space-8', {
 });
 
 const inputBoxVariants = cva(
-  'h-space-48 shrink rounded-input border bg-bg-input-field px-space-12 text-center text-text-primary',
+  // min-w-0 lets cells shrink below the web <input> intrinsic width so the
+  // 22/22/44/12% basis split holds on narrow viewports.
+  'h-space-48 min-w-0 shrink rounded-input border bg-bg-input-field px-space-12 text-center text-text-primary',
   {
     variants: {
       invalid: {

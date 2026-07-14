@@ -1,4 +1,5 @@
-import { AppPage } from '@/components/ui/page/app-page';
+import { IconButton } from '@/components/app/_shared';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -7,7 +8,7 @@ import { ACTIVE_SIPS, PENDING_SIP } from './_shared/home-data';
 import { HomeActionButtons } from './_components/home-action-buttons';
 import { HomeBottomNav } from './_components/home-bottom-nav';
 import { HomeFaq } from './_components/home-faq';
-import { HomeHeader } from './_components/home-header';
+import { HomeAvatarButton } from './_components/home-header';
 import { HomePromoCarousel } from './_components/home-promo-carousel';
 import { OverviewCarousel } from './_components/overview-carousel';
 import { QuickAccessRow } from './_components/quick-access-row';
@@ -20,14 +21,11 @@ import { TotalValueCard } from './_components/total-value-card';
  */
 export default function HomeScreen() {
   return (
-    <AppPage
-      className="bg-bg-page"
-      contentClassName="gap-space-16"
-      footer={<HomeBottomNav />}
-      header={<HomeHeader onHelpPress={() => {}} />}
-      pinFooter
-      scroll
-    >
+    <Page className="bg-bg-page" contentClassName="gap-space-16">
+      <PageHeader
+        leftContent={<HomeAvatarButton />}
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
         <HomePromoCarousel />
         <TotalValueCard />
         <HomeActionButtons />
@@ -76,6 +74,10 @@ export default function HomeScreen() {
       <QuickAccessRow />
       <OverviewCarousel />
       <HomeFaq />
-    </AppPage>
+
+      <PageFooter>
+        <HomeBottomNav />
+      </PageFooter>
+    </Page>
   );
 }

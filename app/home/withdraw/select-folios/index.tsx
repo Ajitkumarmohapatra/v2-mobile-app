@@ -1,9 +1,9 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { HelpDrawer } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
@@ -44,26 +44,13 @@ export default function SelectFoliosScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <AppButton
-            disabled={!someSelected}
-            size="large"
-            onPress={() => router.push(ROUTES.homeWithdrawAmount)}
-          >
-            Continue
-          </AppButton>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Withdraw funds"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Withdraw funds"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+        />
+
         <AvailableToWithdrawCard infoMessage="You'll lose the power of compounding on your investments. Try LAMF instead" />
 
         <View className="w-full gap-space-8">
@@ -98,7 +85,17 @@ export default function SelectFoliosScreen() {
 
         <OrDivider />
         <BorrowFundsBanner />
-      </AppPage>
+      
+        <PageFooter>
+          <Button
+            status={!someSelected ? 'disabled' : 'default'}
+            size="lg" widthStyle="fill"
+            onPress={() => router.push(ROUTES.homeWithdrawAmount)}
+          >
+            Continue
+          </Button>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={WITHDRAW_FAQ_ITEMS.map((item) => ({

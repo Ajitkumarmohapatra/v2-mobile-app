@@ -1,4 +1,4 @@
-import { BmHeaderLogo } from '@/components/ui/page/bm-header-logo';
+import { BmHeaderLogo } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';

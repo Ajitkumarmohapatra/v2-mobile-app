@@ -1,6 +1,6 @@
 import { ROUTES } from '@/lib/routes';
 import { PanVerifiedBadge } from '@/app/signup/pan/_components/pan-verified-badge';
-import { AppPage } from '@/components/ui/page/app-page';
+import { Page } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
@@ -19,7 +19,7 @@ export default function CancelSuccessScreen() {
   }, []);
 
   return (
-    <AppPage className="bg-bg-page" pinFooter={false} scroll={false}>
+    <Page className="bg-bg-page" scrollable={false}>
       <View className="flex-1 items-center justify-center">
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
@@ -43,6 +43,6 @@ export default function CancelSuccessScreen() {
           </Text>
         </View>
       </View>
-    </AppPage>
+    </Page>
   );
 }

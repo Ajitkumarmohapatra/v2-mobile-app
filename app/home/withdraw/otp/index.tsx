@@ -1,9 +1,9 @@
 import { ROUTES } from '@/lib/routes';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/app/wealth/sip/invest/confirm/_components/investment-otp-input';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { Button } from '@/components/ui-v2/button';
+import { HelpDrawer } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
@@ -46,39 +46,13 @@ export default function WithdrawOtpScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <View className="w-full gap-space-16">
-            <Text
-              className={cn(
-                'text-center',
-                textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-secondary',
-                }),
-              )}
-            >
-              By entering this OTP, I authorise Capline Ventures Pvt Ltd to place
-              this redemption order.
-            </Text>
-            <AppButton
-              disabled={!canContinue}
-              size="large"
-              onPress={() => router.push(ROUTES.homeWithdrawStatus)}
-            >
-              Continue
-            </AppButton>
-          </View>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Verify OTP"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Verify OTP"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+        />
+
         <View className="w-full gap-space-8">
           <Text
             style={textStyleProps(mobileTextStyles.h1)}
@@ -121,7 +95,30 @@ export default function WithdrawOtpScreen() {
             </Text>
           )}
         </View>
-      </AppPage>
+      
+        <PageFooter>
+          <View className="w-full gap-space-16">
+            <Text
+              className={cn(
+                'text-center',
+                textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-secondary',
+                }),
+              )}
+            >
+              By entering this OTP, I authorise Capline Ventures Pvt Ltd to place
+              this redemption order.
+            </Text>
+            <Button
+              status={!canContinue ? 'disabled' : 'default'}
+              size="lg" widthStyle="fill"
+              onPress={() => router.push(ROUTES.homeWithdrawStatus)}
+            >
+              Continue
+            </Button>
+          </View>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={WITHDRAW_FAQ_ITEMS.map((item) => ({

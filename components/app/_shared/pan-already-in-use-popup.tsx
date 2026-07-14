@@ -1,4 +1,4 @@
-import { PopupNotification } from '@/components/ui/feedback/popup-notification';
+import { PopupNotification } from './popup-notification';
 import { Image } from 'expo-image';
 
 const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/pan-already-in-use.png');

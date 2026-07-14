@@ -1,4 +1,4 @@
-import { AppButton } from '@/components/ui/button/button';
+import { Button } from '@/components/ui-v2/button';
 import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { Image, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,16 +68,16 @@ export function AddBankChoiceDrawer({
             </View>
 
             <View className="w-full gap-space-8">
-              <AppButton size="large" onPress={onFetchUpi}>
+              <Button size="lg" widthStyle="fill" onPress={onFetchUpi}>
                 Fetch using UPI
-              </AppButton>
-              <AppButton
-                size="large"
+              </Button>
+              <Button
+                size="lg" widthStyle="fill"
                 variant="secondary"
                 onPress={onEnterManually}
               >
                 Enter manually
-              </AppButton>
+              </Button>
             </View>
           </View>
         </View>

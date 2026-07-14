@@ -1,6 +1,6 @@
 import { ROUTES, verifyEmailRoute } from '@/lib/routes';
 import { Page } from '@/components/ui-v2/page';
-import { Stepper } from '@/components/ui/feedback/stepper';
+import { Stepper } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect } from 'react';

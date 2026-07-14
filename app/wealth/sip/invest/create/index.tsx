@@ -1,26 +1,25 @@
-import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
+import { router } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
 import {
   GoalsPicker,
   type GoalOption,
-} from '@/components/ui/content/goals-picker';
-import { PromoBannerCarousel } from '@/components/ui/content/promo-banner-carousel';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { AppPage } from '@/components/ui/page/app-page';
-import { BmNavHeader } from '@/components/ui/page/bm-nav-header';
-import { TopSelection } from '@/components/ui/selection/top-selection';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+  HelpDrawer,
+  IconButton,
+  PromoBannerCarousel,
+  TagPopular,
+  TopSelection,
+} from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
-import { Href, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+
 import { BasketCard } from './_components/basket-card';
 import { ComparisonChart } from './_components/comparison-chart';
 import { EnterAmountCard } from './_components/enter-amount-card';
@@ -65,35 +64,16 @@ export default function CreateSipScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <View className="w-full gap-space-8">
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-tertiary',
-              })}
-            >
-              *T&amp;C apply
-            </Text>
-            <AppButton
-              showTrailingArrow
-              size="large"
-              onPress={() => router.push(ROUTES.panProcessing)}
-            >
-              {ctaLabel}
-            </AppButton>
-          </View>
-        }
-        header={
-          <BmNavHeader
-            showBack
-            showDivider
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
+        />
+
         <Stepper currentStep={1} totalSteps={7} />
 
         <PromoBannerCarousel />
@@ -179,7 +159,27 @@ export default function CreateSipScreen() {
         </View>
 
         <ComparisonChart />
-      </AppPage>
+
+        <PageFooter>
+          <View className="w-full gap-space-8">
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-tertiary',
+              })}
+            >
+              *T&amp;C apply
+            </Text>
+            <Button
+              icon={ArrowRight}
+              size="lg"
+              widthStyle="fill"
+              onPress={() => router.push(ROUTES.panProcessing)}
+            >
+              {ctaLabel}
+            </Button>
+          </View>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={SIP_HELP_ITEMS}

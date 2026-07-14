@@ -1,4 +1,4 @@
-import { IciciTrustLogo } from '@/components/ui/trust/trust-bank-logos';
+import { IciciTrustLogo } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 

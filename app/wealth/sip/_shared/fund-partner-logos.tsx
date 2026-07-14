@@ -2,7 +2,7 @@ import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
-} from '@/components/ui/trust/trust-bank-logos';
+} from '@/components/app/_shared';
 import { View } from 'react-native';
 
 /** Overlapping AMC logos (`5723:20392`). */

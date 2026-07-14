@@ -1,8 +1,8 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Stepper } from '@/components/app/signup/_shared';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { mobileTextStyles, textStyleClassName, textStyleProps, useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,64 +27,13 @@ export default function DigilockerScreen() {
   };
 
   return (
-    <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <CheckboxInput
-            checked={authorised}
-            boxClassName="h-5 w-5 rounded-[4px]"
-            label={
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
-                I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
-                Aadhaar KYC details from DigiLocker for the purpose of opening my
-                mutual fund account.
-              </Text>
-            }
-            size="sm"
-            onCheckedChange={setAuthorised}
-          />
-          <AppButton
-            size="large"
-            disabled={!authorised}
-            onPress={handleContinue}
-          >
-            Continue to DigiLocker
-          </AppButton>
-          <View className="flex-row items-center justify-center gap-1">
-            <Ionicons
-              color={colors.brand.decorative}
-              name="shield-checkmark-outline"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              Secured by DigiLocker. Government of India
-            </Text>
-          </View>
-        </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Verification"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+    <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Verification"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="items-center gap-space-8">
@@ -108,6 +57,49 @@ export default function DigilockerScreen() {
       </View>
 
       <DigilockerStepsCard />
-    </AppPage>
+    
+        <PageFooter>
+          <View className="w-full gap-space-16">
+          <CheckboxInput
+            checked={authorised}
+            boxClassName="h-5 w-5 rounded-[4px]"
+            label={
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-primary',
+                })}
+              >
+                I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
+                Aadhaar KYC details from DigiLocker for the purpose of opening my
+                mutual fund account.
+              </Text>
+            }
+            size="sm"
+            onCheckedChange={setAuthorised}
+          />
+          <Button
+            size="lg" widthStyle="fill"
+            status={!authorised ? 'disabled' : 'default'}
+            onPress={handleContinue}
+          >
+            Continue to DigiLocker
+          </Button>
+          <View className="flex-row items-center justify-center gap-1">
+            <Ionicons
+              color={colors.brand.decorative}
+              name="shield-checkmark-outline"
+              size={16}
+            />
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              Secured by DigiLocker. Government of India
+            </Text>
+          </View>
+        </View>
+        </PageFooter>
+      </Page>
   );
 }

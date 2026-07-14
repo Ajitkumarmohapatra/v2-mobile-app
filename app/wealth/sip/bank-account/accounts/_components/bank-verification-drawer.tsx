@@ -1,4 +1,4 @@
-import { AppButton } from '@/components/ui/button/button';
+import { Button } from '@/components/ui-v2/button';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
@@ -123,9 +123,9 @@ export function BankVerificationDrawer({
             {phase === 'verifying' ? (
               <BankVerifyingSpinner />
             ) : (
-              <AppButton size="large" onPress={onProceed}>
+              <Button size="lg" widthStyle="fill" onPress={onProceed}>
                 Proceed to mandate
-              </AppButton>
+              </Button>
             )}
           </View>
         </View>

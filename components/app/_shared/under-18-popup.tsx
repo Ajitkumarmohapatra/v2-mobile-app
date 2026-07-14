@@ -1,4 +1,4 @@
-import { PopupNotification } from '@/components/ui/feedback/popup-notification';
+import { PopupNotification } from './popup-notification';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Linking } from 'react-native';

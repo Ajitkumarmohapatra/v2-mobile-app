@@ -1,8 +1,8 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Stepper } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -65,41 +65,13 @@ export default function AdditionalDetailsScreen() {
   };
 
   return (
-    <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            I, confirm above information is accurate, I am an Indian Resident and
-            I am not a politically exposed person (PEP) or related to one.
-          </Text>
-          <AppButton
-            size="large"
-            disabled={!canContinue}
-            onPress={handleContinue}
-          >
-            Continue
-          </AppButton>
-        </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Your details"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+    <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Your details"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
@@ -150,6 +122,26 @@ export default function AdditionalDetailsScreen() {
           onChange={setOccupation}
         />
       </View>
-    </AppPage>
+    
+        <PageFooter>
+          <View className="w-full gap-space-16">
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            I, confirm above information is accurate, I am an Indian Resident and
+            I am not a politically exposed person (PEP) or related to one.
+          </Text>
+          <Button
+            size="lg" widthStyle="fill"
+            status={!canContinue ? 'disabled' : 'default'}
+            onPress={handleContinue}
+          >
+            Continue
+          </Button>
+        </View>
+        </PageFooter>
+      </Page>
   );
 }

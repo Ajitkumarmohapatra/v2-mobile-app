@@ -1,4 +1,4 @@
-import { Chip } from '@/components/ui/tag/chip';
+import { Chip } from '@/components/app/_shared';
 import { cn } from '@/lib/utils';
 import { ScrollView, Text, View } from 'react-native';
 

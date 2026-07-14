@@ -1,10 +1,11 @@
-import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
 import { router } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
 import { useState } from 'react';
+
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
 
 import { SIP_HELP_ITEMS } from '../create/_components/sip-help-items';
 import { FundDetailsContent } from './_components/fund-details-content';
@@ -23,26 +24,17 @@ export default function FundDetailsScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24 px-0 pb-space-16"
-        footer={
-          <AppButton
-            showTrailingArrow
-            size="large"
-            onPress={() => router.replace(ROUTES.investCreate)}
-          >
-            Start building wealth
-          </AppButton>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Fund details"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24 pb-space-16">
+        <PageHeader
+          pageName="Fund details"
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
+        />
+
         <FundSummaryHeader />
 
         <FundDetailsTabs value={activeTab} onValueChange={setActiveTab} />
@@ -50,7 +42,18 @@ export default function FundDetailsScreen() {
         {activeTab === 'overview' ? <FundOverviewContent /> : null}
         {activeTab === 'holdings' ? <FundHoldingsContent /> : null}
         {activeTab === 'details' ? <FundDetailsContent /> : null}
-      </AppPage>
+
+        <PageFooter>
+          <Button
+            icon={ArrowRight}
+            size="lg"
+            widthStyle="fill"
+            onPress={() => router.replace(ROUTES.investCreate)}
+          >
+            Start building wealth
+          </Button>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={SIP_HELP_ITEMS}

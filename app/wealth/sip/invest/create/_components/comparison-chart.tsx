@@ -1,4 +1,3 @@
-import { Card } from '@/components/ui/card/card';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -118,10 +117,11 @@ export function ComparisonChart({
     );
 
   return (
-    <Card
-      border
-      className={cn('gap-space-8 border-border-input', className)}
-      padding="md"
+    <View
+      className={cn(
+        'w-full gap-space-8 rounded-small-card border border-border-input bg-bg-card p-space-16',
+        className,
+      )}
     >
       <Text
         className={textStyleClassName(mobileTextStyles.h3, {
@@ -212,6 +212,6 @@ export function ComparisonChart({
           ))}
         </View>
       </View>
-    </Card>
+    </View>
   );
 }

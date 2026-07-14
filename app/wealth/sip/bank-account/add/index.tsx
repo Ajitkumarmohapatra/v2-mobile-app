@@ -1,8 +1,8 @@
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { InputField } from '@/components/ui/input/input-field';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
+import { TextInput } from '@/components/ui-v2/input/text-input';
 import { mobileTextStyles, textStyleClassName, textStyleProps, useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
@@ -80,43 +80,13 @@ export default function AddBankScreen() {
 
   return (
     <>
-      <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="shield-checkmark"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              Encrypted end-to-end. We never store your full account number.
-            </Text>
-          </View>
-          <AppButton size="large" disabled={!canSubmit} onPress={handleConfirm}>
-            Confirm details
-          </AppButton>
-        </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Add bank"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Add bank"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
       <Stepper currentStep={3} totalSteps={7} />
 
       <View className="gap-space-8">
@@ -136,17 +106,17 @@ export default function AddBankScreen() {
       </View>
 
       <View className="w-full gap-space-24 rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
-        <InputField
+        <TextInput
           label="Account holder name (As per your Aadhaar card)"
           required
           value={holderName}
           onBlur={() =>
             setTouched((prev) => ({ ...prev, holderName: true }))
           }
-          onChangeValue={setHolderName}
+          onChangeText={setHolderName}
           error={holderNameError}
         />
-        <InputField
+        <TextInput
           keyboardType="number-pad"
           label="Account number"
           required
@@ -154,12 +124,12 @@ export default function AddBankScreen() {
           onBlur={() =>
             setTouched((prev) => ({ ...prev, accountNumber: true }))
           }
-          onChangeValue={(value) =>
+          onChangeText={(value) =>
             setAccountNumber(value.replace(/[^0-9]/g, ''))
           }
           error={accountNumberError}
         />
-        <InputField
+        <TextInput
           keyboardType="number-pad"
           label="RE-enter account number"
           required
@@ -167,24 +137,46 @@ export default function AddBankScreen() {
           onBlur={() =>
             setTouched((prev) => ({ ...prev, reAccountNumber: true }))
           }
-          onChangeValue={(value) =>
+          onChangeText={(value) =>
             setReAccountNumber(value.replace(/[^0-9]/g, ''))
           }
           error={reAccountNumberError}
         />
-        <InputField
+        <TextInput
           autoCapitalize="characters"
           label="IFSC Code (Format: ABCD0123456)"
           required
           value={ifsc}
           onBlur={() => setTouched((prev) => ({ ...prev, ifsc: true }))}
-          onChangeValue={(value) =>
+          onChangeText={(value) =>
             setIfsc(value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())
           }
           error={ifscError}
         />
       </View>
-      </AppPage>
+      
+        <PageFooter>
+          <View className="w-full gap-space-16">
+          <View className="flex-row items-center justify-center gap-space-4">
+            <Ionicons
+              color={colors.brand.secondary}
+              name="shield-checkmark"
+              size={16}
+            />
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              Encrypted end-to-end. We never store your full account number.
+            </Text>
+          </View>
+          <Button size="lg" widthStyle="fill" status={!canSubmit ? 'disabled' : 'default'} onPress={handleConfirm}>
+            Confirm details
+          </Button>
+        </View>
+        </PageFooter>
+      </Page>
 
       <AddBankChoiceDrawer
         visible={choiceVisible}

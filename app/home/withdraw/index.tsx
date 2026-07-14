@@ -1,14 +1,14 @@
 import { ROUTES } from '@/lib/routes';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui-v2/accordion/accordion';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { Button } from '@/components/ui-v2/button';
+import { HelpDrawer } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
@@ -26,25 +26,13 @@ export default function WithdrawScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <AppButton
-            size="large"
-            onPress={() => router.push(ROUTES.homeWithdrawSelectFolios)}
-          >
-            Continue to withdraw
-          </AppButton>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Withdraw"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Withdraw"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+        />
+
         <Text
           style={textStyleProps(mobileTextStyles.h1)}
         >
@@ -105,7 +93,16 @@ export default function WithdrawScreen() {
           documents carefully. Borrowing rates are linked to RBI REPO rate.
           Please check the latest offer in the borrow section.
         </Text>
-      </AppPage>
+      
+        <PageFooter>
+          <Button
+            size="lg" widthStyle="fill"
+            onPress={() => router.push(ROUTES.homeWithdrawSelectFolios)}
+          >
+            Continue to withdraw
+          </Button>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={WITHDRAW_FAQ_ITEMS.map((item) => ({

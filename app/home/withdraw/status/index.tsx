@@ -1,8 +1,8 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
-import { HelpDrawer } from '@/components/ui/sheet/drawer-sheet';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { HelpDrawer } from '@/components/app/_shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -16,28 +16,25 @@ export default function WithdrawStatusScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
-          <AppButton
-            size="large"
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Withdraw funds"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+        />
+
+        <FundsRemainingCard amount={WITHDRAW_TRACK_DETAILS.fundsRemaining} />
+        <WithdrawDetailsCard />
+      
+        <PageFooter>
+          <Button
+            size="lg" widthStyle="fill"
             onPress={() => router.replace(ROUTES.home)}
           >
             Go to home
-          </AppButton>
-        }
-        header={
-          <PageHeader
-            showBack
-            title="Withdraw funds"
-            onBackPress={() => router.back()}
-            onHelpPress={() => setHelpVisible(true)}
-          />
-        }
-      >
-        <FundsRemainingCard amount={WITHDRAW_TRACK_DETAILS.fundsRemaining} />
-        <WithdrawDetailsCard />
-      </AppPage>
+          </Button>
+        </PageFooter>
+      </Page>
 
       <HelpDrawer
         items={WITHDRAW_FAQ_ITEMS.map((item) => ({

@@ -1,10 +1,9 @@
-import { CardPressable } from '@/components/ui/card/card';
-import { TagPopular } from '@/components/ui/tag/tag-popular';
+import { TagPopular } from '@/components/app/_shared';
 import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
-} from '@/components/ui/trust/trust-bank-logos';
+} from '@/components/app/_shared';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -189,12 +188,12 @@ export function BasketCard({
 
   if (isSip) {
     return (
-      <CardPressable
+      <Pressable
+        accessibilityRole="button"
         className={cn(
-          'w-full gap-space-16 overflow-hidden border border-brand-secondary px-space-8 py-space-16',
+          'w-full gap-space-16 overflow-hidden rounded-small-card border border-brand-secondary bg-bg-card px-space-8 py-space-16',
           className,
         )}
-        padding="none"
         onPress={onPress}
         style={{
           shadowColor: '#EDEFEB',
@@ -317,20 +316,19 @@ export function BasketCard({
             </View>
           ))}
         </View>
-      </CardPressable>
+      </Pressable>
     );
   }
 
   return (
-    <CardPressable
-      border
+    <Pressable
+      accessibilityRole="button"
       className={cn(
-        'border-border-default relative overflow-visible',
+        'border-border-default relative w-full overflow-visible rounded-small-card border bg-bg-card',
         isCompact ? 'p-space-12' : 'gap-space-16 p-space-16',
         showPopularTag && 'pt-space-20',
         className,
       )}
-      padding="none"
       onPress={onPress}
       {...pressableProps}
     >
@@ -452,6 +450,6 @@ export function BasketCard({
           </View>
         </Pressable>
       ) : null}
-    </CardPressable>
+    </Pressable>
   );
 }

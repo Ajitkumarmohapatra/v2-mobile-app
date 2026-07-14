@@ -1,8 +1,8 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Stepper } from '@/components/app/signup/_shared';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -114,47 +114,13 @@ export default function SelectLinkedBankAccountsScreen() {
 
   return (
     <>
-      <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <View className="w-full gap-space-16">
-          <AppButton
-            size="large"
-            disabled={!selectedId || drawerVisible}
-            onPress={handleCta}
-          >
-            {selectedVerified ? 'Proceed to mandate' : 'Verify account'}
-          </AppButton>
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="shield-checkmark"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              100% Secure payment
-            </Text>
-          </View>
-        </View>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Select bank account"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Select bank account"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
       <Stepper currentStep={3} totalSteps={7} />
 
       <View className="gap-space-16">
@@ -187,7 +153,33 @@ export default function SelectLinkedBankAccountsScreen() {
           </Text>
         </Pressable>
       </View>
-    </AppPage>
+    
+        <PageFooter>
+          <View className="w-full gap-space-16">
+          <Button
+            size="lg" widthStyle="fill"
+            status={!selectedId || drawerVisible ? 'disabled' : 'default'}
+            onPress={handleCta}
+          >
+            {selectedVerified ? 'Proceed to mandate' : 'Verify account'}
+          </Button>
+          <View className="flex-row items-center justify-center gap-space-4">
+            <Ionicons
+              color={colors.brand.secondary}
+              name="shield-checkmark"
+              size={16}
+            />
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              100% Secure payment
+            </Text>
+          </View>
+        </View>
+        </PageFooter>
+      </Page>
 
       <BankVerificationDrawer
         maskedSuffix={maskedSuffix}

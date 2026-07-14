@@ -9,8 +9,8 @@ import GoldIcon from '@/assets/images/home/fund/gold.svg';
 import IncreaseIcon from '@/assets/images/home/fund/increase.svg';
 import StocksIcon from '@/assets/images/home/fund/stocks.svg';
 import TransactionsIcon from '@/assets/images/home/fund/transactions.svg';
-import { IconButton } from '@/components/ui/button/icon-button';
-import { AppPage } from '@/components/ui/page/app-page';
+import { IconButton } from '@/components/app/_shared';
+import { Page, PageHeader } from '@/components/ui-v2/page';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,25 +18,6 @@ import { useState, type FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 import { CancelPlanDrawer } from './_components/cancel-plan-drawer';
-
-function FundDetailHeader({ onHelpPress }: { onHelpPress?: () => void }) {
-  return (
-    <View className="w-full">
-      <View className="w-full flex-row items-center justify-between px-space-16 pb-space-16 pt-space-8">
-        <IconButton onPress={() => router.back()} variant="back" />
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          SIP details
-        </Text>
-        <IconButton onPress={onHelpPress} variant="help" />
-      </View>
-      <View className="h-px w-full bg-border-subtle" />
-    </View>
-  );
-}
 
 function MetaDot() {
   return <View className="h-3 w-px bg-border" />;
@@ -119,12 +100,14 @@ export default function FundDetailScreen() {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   return (
-    <AppPage
-      className="bg-bg-page"
-      contentClassName="gap-space-24 py-space-8"
-      header={<FundDetailHeader onHelpPress={() => {}} />}
-      scroll
-    >
+    <Page className="bg-bg-page" contentClassName="gap-space-24 py-space-8">
+      <PageHeader
+        pageName="SIP details"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
       {/* Fund summary card */}
       <View className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card">
         <View className="w-full gap-space-16 pt-space-16">
@@ -337,6 +320,6 @@ export default function FundDetailScreen() {
         }}
         visible={cancelOpen}
       />
-    </AppPage>
+    </Page>
   );
 }

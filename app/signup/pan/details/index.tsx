@@ -1,14 +1,15 @@
+import { ArrowRight } from 'lucide-react-native';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
 import { ROUTES } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
-import { AppButton } from '@/components/ui/button/button';
-import { PanAlreadyInUsePopup } from '@/components/ui/feedback/pan-already-in-use-popup';
-import { PanNotFoundPopup } from '@/components/ui/feedback/pan-not-found-popup';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { Under18Popup } from '@/components/ui/feedback/under-18-popup';
-import { DobInput, type DobValue } from '@/components/ui/input/dob-input';
-import { InputField } from '@/components/ui/input/input-field';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Button } from '@/components/ui-v2/button';
+import { PanAlreadyInUsePopup } from '@/components/app/_shared';
+import { PanNotFoundPopup } from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
+import { Under18Popup } from '@/components/app/_shared';
+import { DateInput } from '@/components/ui-v2/date-input';
+import { TextInput } from '@/components/ui-v2/input/text-input';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -50,39 +51,13 @@ const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
   confirm: 'Quick check before we move ahead.',
 };
 
-function parseDob(iso: string | null | undefined): DobValue {
-  if (!iso) return { day: '', month: '', year: '' };
-  const [year = '', month = '', day = ''] = iso.split('-');
-  return { day, month, year };
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function toIsoDob(value: DobValue): string | null {
-  if (
-    value.day.length !== 2 ||
-    value.month.length !== 2 ||
-    value.year.length !== 4
-  ) {
-    return null;
-  }
-  return `${value.year}-${value.month}-${value.day}`;
-}
-
-function isValidCalendarDob(value: DobValue): boolean {
-  const iso = toIsoDob(value);
-  if (!iso) return false;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return false;
-  const [year, month, day] = iso.split('-').map(Number);
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() + 1 === month &&
-    date.getUTCDate() === day
-  );
-}
-
-function isAdult(value: DobValue): boolean {
-  const iso = toIsoDob(value);
-  if (!iso) return false;
+function isAdult(iso: string): boolean {
   const birth = new Date(iso);
   if (Number.isNaN(birth.getTime())) return false;
   const now = new Date();
@@ -93,6 +68,9 @@ function isAdult(value: DobValue): boolean {
   }
   return age >= 18;
 }
+
+const fieldLabelClass = `${textStyleClassName(mobileTextStyles.secondary)} font-mulish-bold text-text-primary`;
+const requiredMarkClass = `${textStyleClassName(mobileTextStyles.tertiary)} font-mulish-bold text-semantic-error`;
 
 function applyFieldErrors(
   errors: Partial<Record<PanVerificationFieldKey, string>>,
@@ -127,6 +105,7 @@ export default function PanDetailsScreen() {
   const next: PanNext = params.next === 'verified' ? 'verified' : 'create';
 
   const panDraft = useSignupDraftStore((s) => s.panDetails);
+  const aadhaarName = useSignupDraftStore((s) => s.aadhaarName);
   const setPanDetailsDraft = useSignupDraftStore((s) => s.setPanDetailsDraft);
   const preVerificationResult = useWealthPreVerificationStore((s) => s.result);
   const setPreVerificationResult = useWealthPreVerificationStore(
@@ -140,8 +119,10 @@ export default function PanDetailsScreen() {
   const mode = initialState;
 
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
-  const [fullName, setFullName] = useState(panDraft?.fullName ?? '');
-  const [dob, setDob] = useState<DobValue>(() => parseDob(panDraft?.dob));
+  const [fullName, setFullName] = useState(
+    panDraft?.fullName || aadhaarName || '',
+  );
+  const [dobIso, setDobIso] = useState<string | null>(panDraft?.dob ?? null);
   const [panTouched, setPanTouched] = useState(false);
   const [dobTouched, setDobTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -207,13 +188,10 @@ export default function PanDetailsScreen() {
 
   const dobValidationError = useMemo(() => {
     if (!dobTouched) return undefined;
-    const complete =
-      dob.day.length === 2 && dob.month.length === 2 && dob.year.length === 4;
-    if (!complete) return 'Enter a valid date of birth';
-    if (!isValidCalendarDob(dob)) return 'Enter a valid date of birth';
-    if (!isAdult(dob)) return 'You must be 18 or older to open an account';
+    if (!dobIso) return 'Enter a valid date of birth';
+    if (!isAdult(dobIso)) return 'You must be 18 or older to open an account';
     return undefined;
-  }, [dob, dobTouched]);
+  }, [dobIso, dobTouched]);
 
   const panError = resolveFieldError('pan', panValidationError);
   const nameError = resolveFieldError('name', nameValidationError);
@@ -222,18 +200,18 @@ export default function PanDetailsScreen() {
   const canSubmit =
     validatePan(pan) &&
     fullName.trim().length >= 2 &&
-    isValidCalendarDob(dob) &&
-    isAdult(dob) &&
+    dobIso !== null &&
+    isAdult(dobIso) &&
     !submitting;
 
   const saveDraft = useCallback(() => {
     setPanDetailsDraft({
       pan: pan.toUpperCase(),
       fullName: fullName.trim(),
-      dob: toIsoDob(dob),
+      dob: dobIso,
       gender: panDraft?.gender ?? '',
     });
-  }, [dob, fullName, pan, panDraft?.gender, setPanDetailsDraft]);
+  }, [dobIso, fullName, pan, panDraft?.gender, setPanDetailsDraft]);
 
   const runPreVerification = useCallback(async () => {
     setSubmitting(true);
@@ -253,7 +231,7 @@ export default function PanDetailsScreen() {
     setDobTouched(true);
     if (!canSubmit) return;
 
-    if (!isAdult(dob)) {
+    if (!dobIso || !isAdult(dobIso)) {
       setUnder18Visible(true);
       return;
     }
@@ -292,19 +270,75 @@ export default function PanDetailsScreen() {
 
   return (
     <>
-      <AppPage
-        contentClassName="gap-space-24"
-        footer={
+      <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName={variant === 'confirm' ? 'Verify' : 'Enter PAN'}
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
+        <Stepper currentStep={1} totalSteps={7} />
+
+        <View className="gap-space-8">
+          <PanDetailsHeading variant={variant} />
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            {SUBTITLE[variant]}
+          </Text>
+        </View>
+
+        <TextInput
+          autoCapitalize="characters"
+          error={panError}
+          label="PAN"
+          required
+          value={pan}
+          onBlur={() => setPanTouched(true)}
+          onChangeText={(value) => {
+            dismissField('pan');
+            setPan(sanitizePan(value));
+          }}
+        />
+
+        <TextInput
+          error={nameError}
+          label="Full name"
+          required
+          value={fullName}
+          onChangeText={(value) => {
+            dismissField('name');
+            setFullName(value);
+          }}
+        />
+
+        <View className="gap-space-4">
+          <Text className={fieldLabelClass}>
+            Date of birth <Text className={requiredMarkClass}>*</Text>
+          </Text>
+          <DateInput
+            defaultValue={panDraft?.dob ?? undefined}
+            error={dobError}
+            onChange={(date) => {
+              dismissField('dob');
+              setDobTouched(true);
+              setDobIso(date ? toIsoDate(date) : null);
+            }}
+          />
+        </View>
+      
+        <PageFooter>
           <View className="w-full gap-space-16">
-            <AppButton
-              showTrailingArrow={variant === 'enter'}
-              size="large"
-              disabled={!canSubmit}
-              loading={submitting}
+            <Button
+              icon={variant === 'enter' ? ArrowRight : undefined}
+              size="lg" widthStyle="fill"
+              status={submitting ? 'loading' : !canSubmit ? 'disabled' : 'default'}
               onPress={handleContinue}
             >
               Verify PAN
-            </AppButton>
+            </Button>
             <View className="flex-row items-center justify-center gap-space-4">
               <Ionicons
                 color={colors.brand.secondary}
@@ -320,70 +354,8 @@ export default function PanDetailsScreen() {
               </Text>
             </View>
           </View>
-        }
-        header={
-          <>
-            <PageHeader
-              showBack
-              title={variant === 'confirm' ? 'Verify' : 'Enter PAN'}
-              onBackPress={() => router.back()}
-              onHelpPress={() => {}}
-            />
-            <View className="h-px w-full bg-border-subtle" />
-          </>
-        }
-        pinFooter
-        scroll
-      >
-        <Stepper currentStep={1} totalSteps={7} />
-
-        <View className="gap-space-8">
-          <PanDetailsHeading variant={variant} />
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
-            {SUBTITLE[variant]}
-          </Text>
-        </View>
-
-        <InputField
-          autoCapitalize="characters"
-          error={panError}
-          label="PAN"
-          required
-          value={pan}
-          onBlur={() => setPanTouched(true)}
-          onChangeValue={(value) => {
-            dismissField('pan');
-            setPan(sanitizePan(value));
-          }}
-        />
-
-        <InputField
-          error={nameError}
-          label="Full name"
-          required
-          value={fullName}
-          onChangeValue={(value) => {
-            dismissField('name');
-            setFullName(value);
-          }}
-        />
-
-        <DobInput
-          error={dobError}
-          label="Date of birth"
-          required
-          value={dob}
-          onChangeValue={(value) => {
-            dismissField('dob');
-            setDobTouched(true);
-            setDob(value);
-          }}
-        />
-      </AppPage>
+        </PageFooter>
+      </Page>
 
       <Under18Popup visible={under18Visible} />
       <PanAlreadyInUsePopup

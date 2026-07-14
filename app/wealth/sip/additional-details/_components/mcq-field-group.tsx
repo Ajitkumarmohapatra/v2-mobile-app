@@ -1,4 +1,4 @@
-import { McqButton } from '@/components/ui/selection/mcq-button';
+import { McqButton } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 

@@ -1,7 +1,7 @@
 import { panDetailsRoute } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
 import { Page } from '@/components/ui-v2/page';
-import { Stepper } from '@/components/ui/feedback/stepper';
+import { Stepper } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';

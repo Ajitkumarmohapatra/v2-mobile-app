@@ -1,9 +1,9 @@
 import { ROUTES } from '@/lib/routes';
-import { AppButton } from '@/components/ui/button/button';
-import { Stepper } from '@/components/ui/feedback/stepper';
-import { InputField } from '@/components/ui/input/input-field';
-import { AppPage } from '@/components/ui/page/app-page';
-import { PageHeader } from '@/components/ui/page/page-header';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { IconButton } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Stepper } from '@/components/app/signup/_shared';
+import { TextInput } from '@/components/ui-v2/input/text-input';
 import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -50,31 +50,13 @@ export default function PersonalDetailsScreen() {
   };
 
   return (
-    <AppPage
-      contentClassName="gap-space-24"
-      footer={
-        <AppButton
-          size="large"
-          disabled={!canContinue}
-          onPress={handleContinue}
-        >
-          Continue
-        </AppButton>
-      }
-      header={
-        <>
-          <PageHeader
-            showBack
-            title="Your details"
-            onBackPress={() => router.back()}
-            onHelpPress={() => {}}
-          />
-          <View className="h-px w-full bg-border-subtle" />
-        </>
-      }
-      pinFooter
-      scroll
-    >
+    <Page contentClassName="gap-space-24">
+        <PageHeader
+          pageName="Your details"
+          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          rightContent={<IconButton variant="help" onPress={() => {}} />}
+        />
+
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
@@ -104,35 +86,45 @@ export default function PersonalDetailsScreen() {
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full gap-space-24">
-        <InputField
+        <TextInput
           label="Father's name"
           required
           value={fathersName}
           onBlur={() => setTouched((prev) => ({ ...prev, fathersName: true }))}
-          onChangeValue={setFathersName}
+          onChangeText={setFathersName}
           error={fathersNameError}
         />
-        <InputField
+        <TextInput
           label="Address"
           required
           value={address}
           onBlur={() => setTouched((prev) => ({ ...prev, address: true }))}
-          onChangeValue={setAddress}
+          onChangeText={setAddress}
           error={addressError}
         />
-        <InputField
+        <TextInput
           keyboardType="number-pad"
           label="Pin code"
           maxLength={6}
           required
           value={pinCode}
           onBlur={() => setTouched((prev) => ({ ...prev, pinCode: true }))}
-          onChangeValue={(value) =>
+          onChangeText={(value) =>
             setPinCode(value.replace(/[^0-9]/g, '').slice(0, 6))
           }
           error={pinCodeError}
         />
       </View>
-    </AppPage>
+    
+        <PageFooter>
+          <Button
+          size="lg" widthStyle="fill"
+          status={!canContinue ? 'disabled' : 'default'}
+          onPress={handleContinue}
+        >
+          Continue
+        </Button>
+        </PageFooter>
+      </Page>
   );
 }
