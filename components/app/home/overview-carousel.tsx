@@ -1,7 +1,11 @@
-import { ALLOCATION_ITEMS } from '@/app/home/_shared/home-data';
 import CreditLineIcon from '@/assets/images/home/credit-line.svg';
 import LockIcon from '@/assets/images/home/lock-small.svg';
-import { fontFamilies, mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { ALLOCATION_ITEMS } from '@/lib/mock/home-data';
+import {
+  fontFamilies,
+  mobileTextStyles,
+  textStyleClassName,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
@@ -51,23 +55,31 @@ function CreditLineCard() {
         <View className="w-full flex-row justify-between">
           <Text className="text-[10px] text-text-secondary">₹0</Text>
           <Text className="text-[10px] text-text-secondary">₹12,500</Text>
-          <Text className="font-mulish-bold text-[10px] text-text-link">₹25,000</Text>
+          <Text className="font-mulish-bold text-[10px] text-text-link">
+            ₹25,000
+          </Text>
         </View>
         <View className="flex-row gap-space-16">
           <View className="flex-row items-center gap-1.5">
             <View className="size-2 rounded-[2px] bg-brand-secondary" />
-            <Text className="text-[12px] text-text-secondary">You invested</Text>
+            <Text className="text-[12px] text-text-secondary">
+              You invested
+            </Text>
           </View>
           <View className="flex-row items-center gap-1.5">
             <View className="size-2 rounded-[2px] bg-brand-accent" />
-            <Text className="text-[12px] text-text-secondary">To unlock credit line</Text>
+            <Text className="text-[12px] text-text-secondary">
+              To unlock credit line
+            </Text>
           </View>
         </View>
       </View>
 
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
         <Text className="text-[10px] text-text-secondary">
-          <Text className="font-mulish-bold text-neutrals-white">50% there. Invest </Text>
+          <Text className="font-mulish-bold text-neutrals-white">
+            50% there. Invest{' '}
+          </Text>
           <Text className="font-mulish-bold text-brand-accent">₹12,500 </Text>
           <Text className="font-mulish-bold text-neutrals-white">
             more to unlock your credit line
@@ -95,7 +107,11 @@ function DailyAutoInvestCard() {
         <View className="flex-row items-baseline gap-[7px]">
           <Text
             className="text-text-highlighted-text"
-            style={{ fontFamily: fontFamilies.denton.bold, fontSize: 39, lineHeight: 46.8 }}
+            style={{
+              fontFamily: fontFamilies.denton.bold,
+              fontSize: 39,
+              lineHeight: 46.8,
+            }}
           >
             ₹350
           </Text>
@@ -110,7 +126,9 @@ function DailyAutoInvestCard() {
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-mulish-bold text-[16px] text-brand-accent">5</Text>
+            <Text className="font-mulish-bold text-[16px] text-brand-accent">
+              5
+            </Text>
             <Text
               className="font-mulish-bold uppercase text-brand-accent"
               style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
@@ -128,7 +146,8 @@ function DailyAutoInvestCard() {
         className="italic text-text-secondary"
         style={{ fontSize: 12, lineHeight: 18 }}
       >
-        This is what you invest daily & doesn't include monthly & one-time investments.
+        This is what you invest daily & doesn&apos;t include monthly & one-time
+        investments.
       </Text>
     </View>
   );
@@ -137,7 +156,7 @@ function DailyAutoInvestCard() {
 function AllocationCard() {
   return (
     <View
-      className="w-full gap-space-20 rounded-small-card bg-bg-card p-space-16"
+      className="gap-space-20 w-full rounded-small-card bg-bg-card p-space-16"
       style={{ flexGrow: 1 }}
     >
       <View className="gap-1">
@@ -175,7 +194,10 @@ function AllocationCard() {
 
         <View className="min-w-0 flex-1 gap-space-12">
           {ALLOCATION_ITEMS.map((item) => (
-            <View key={item.label} className="w-full flex-row items-center justify-between">
+            <View
+              key={item.label}
+              className="w-full flex-row items-center justify-between"
+            >
               <View className="flex-row items-center gap-space-8">
                 <View
                   className="size-2 rounded-full"

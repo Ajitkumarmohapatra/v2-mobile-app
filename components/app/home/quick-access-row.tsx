@@ -1,7 +1,7 @@
-import { ROUTES } from '@/lib/routes';
 import InvestIcon from '@/assets/images/home/quick/invest.svg';
 import TransactionsIcon from '@/assets/images/home/quick/transactions.svg';
 import WithdrawIcon from '@/assets/images/home/quick/withdraw.svg';
+import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import type { FC } from 'react';
@@ -17,9 +17,27 @@ type QuickAction = {
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { id: 'withdraw', label: 'Withdraw', Icon: WithdrawIcon, width: 29, height: 24 },
-  { id: 'transactions', label: 'Transactions', Icon: TransactionsIcon, width: 24, height: 24 },
-  { id: 'invest', label: 'Invest more', Icon: InvestIcon, width: 24, height: 24 },
+  {
+    id: 'withdraw',
+    label: 'Withdraw',
+    Icon: WithdrawIcon,
+    width: 29,
+    height: 24,
+  },
+  {
+    id: 'transactions',
+    label: 'Transactions',
+    Icon: TransactionsIcon,
+    width: 24,
+    height: 24,
+  },
+  {
+    id: 'invest',
+    label: 'Invest more',
+    Icon: InvestIcon,
+    width: 24,
+    height: 24,
+  },
 ];
 
 /** Quick access icon row (`5723:20912`). */

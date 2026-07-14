@@ -1,9 +1,9 @@
-import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
 } from '@/components/app/_shared';
+import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import {
   mobileTextStyles,
   textStyleClassName,

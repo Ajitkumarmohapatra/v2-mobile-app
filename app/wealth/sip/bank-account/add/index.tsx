@@ -1,9 +1,14 @@
-import { Button } from '@/components/ui-v2/button';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { mobileTextStyles, textStyleClassName, textStyleProps, useThemeColors } from '@/lib/theme';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+  useThemeColors,
+} from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -83,98 +88,101 @@ export default function AddBankScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Add bank"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
           rightContent={<IconButton variant="help" onPress={() => {}} />}
         />
 
-      <Stepper currentStep={3} totalSteps={7} />
+        <Stepper currentStep={3} totalSteps={7} />
 
-      <View className="gap-space-8">
-        <Text
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
-          <Text className="text-text-primary">Enter your </Text>
-          <Text className="text-brand-secondary">bank details</Text>
-        </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          Mandated by SEBI to re-confirm details of the account holder
-        </Text>
-      </View>
+        <View className="gap-space-8">
+          <Text style={textStyleProps(mobileTextStyles.h1)}>
+            <Text className="text-text-primary">Enter your </Text>
+            <Text className="text-brand-secondary">bank details</Text>
+          </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.tertiary, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            Mandated by SEBI to re-confirm details of the account holder
+          </Text>
+        </View>
 
-      <View className="w-full gap-space-24 rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
-        <TextInput
-          label="Account holder name (As per your Aadhaar card)"
-          required
-          value={holderName}
-          onBlur={() =>
-            setTouched((prev) => ({ ...prev, holderName: true }))
-          }
-          onChangeText={setHolderName}
-          error={holderNameError}
-        />
-        <TextInput
-          keyboardType="number-pad"
-          label="Account number"
-          required
-          value={accountNumber}
-          onBlur={() =>
-            setTouched((prev) => ({ ...prev, accountNumber: true }))
-          }
-          onChangeText={(value) =>
-            setAccountNumber(value.replace(/[^0-9]/g, ''))
-          }
-          error={accountNumberError}
-        />
-        <TextInput
-          keyboardType="number-pad"
-          label="RE-enter account number"
-          required
-          value={reAccountNumber}
-          onBlur={() =>
-            setTouched((prev) => ({ ...prev, reAccountNumber: true }))
-          }
-          onChangeText={(value) =>
-            setReAccountNumber(value.replace(/[^0-9]/g, ''))
-          }
-          error={reAccountNumberError}
-        />
-        <TextInput
-          autoCapitalize="characters"
-          label="IFSC Code (Format: ABCD0123456)"
-          required
-          value={ifsc}
-          onBlur={() => setTouched((prev) => ({ ...prev, ifsc: true }))}
-          onChangeText={(value) =>
-            setIfsc(value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())
-          }
-          error={ifscError}
-        />
-      </View>
-      
+        <View className="w-full gap-space-24 rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
+          <TextInput
+            label="Account holder name (As per your Aadhaar card)"
+            required
+            value={holderName}
+            onBlur={() => setTouched((prev) => ({ ...prev, holderName: true }))}
+            onChangeText={setHolderName}
+            error={holderNameError}
+          />
+          <TextInput
+            keyboardType="number-pad"
+            label="Account number"
+            required
+            value={accountNumber}
+            onBlur={() =>
+              setTouched((prev) => ({ ...prev, accountNumber: true }))
+            }
+            onChangeText={(value) =>
+              setAccountNumber(value.replace(/[^0-9]/g, ''))
+            }
+            error={accountNumberError}
+          />
+          <TextInput
+            keyboardType="number-pad"
+            label="RE-enter account number"
+            required
+            value={reAccountNumber}
+            onBlur={() =>
+              setTouched((prev) => ({ ...prev, reAccountNumber: true }))
+            }
+            onChangeText={(value) =>
+              setReAccountNumber(value.replace(/[^0-9]/g, ''))
+            }
+            error={reAccountNumberError}
+          />
+          <TextInput
+            autoCapitalize="characters"
+            label="IFSC Code (Format: ABCD0123456)"
+            required
+            value={ifsc}
+            onBlur={() => setTouched((prev) => ({ ...prev, ifsc: true }))}
+            onChangeText={(value) =>
+              setIfsc(value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())
+            }
+            error={ifscError}
+          />
+        </View>
+
         <PageFooter>
           <View className="w-full gap-space-16">
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="shield-checkmark"
-              size={16}
-            />
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-secondary',
-              })}
+            <View className="flex-row items-center justify-center gap-space-4">
+              <Ionicons
+                color={colors.brand.secondary}
+                name="shield-checkmark"
+                size={16}
+              />
+              <Text
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Encrypted end-to-end. We never store your full account number.
+              </Text>
+            </View>
+            <Button
+              size="lg"
+              widthStyle="fill"
+              status={!canSubmit ? 'disabled' : 'default'}
+              onPress={handleConfirm}
             >
-              Encrypted end-to-end. We never store your full account number.
-            </Text>
+              Confirm details
+            </Button>
           </View>
-          <Button size="lg" widthStyle="fill" status={!canSubmit ? 'disabled' : 'default'} onPress={handleConfirm}>
-            Confirm details
-          </Button>
-        </View>
         </PageFooter>
       </Page>
 

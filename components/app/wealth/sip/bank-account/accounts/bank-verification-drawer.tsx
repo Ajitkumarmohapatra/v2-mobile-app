@@ -1,5 +1,9 @@
 import { Button } from '@/components/ui-v2/button';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -53,12 +57,9 @@ export function BankVerificationDrawer({
   return (
     <Modal animationType="slide" transparent visible={visible}>
       <View className="flex-1 justify-end bg-black/50">
-        <Pressable
-          className="flex-1"
-          onPress={() => {}}
-        />
+        <Pressable className="flex-1" onPress={() => {}} />
         <View
-          className="border-t-2 border-border-strong rounded-t-large-card bg-bg-card px-space-16 pt-space-16"
+          className="rounded-t-large-card border-t-2 border-border-strong bg-bg-card px-space-16 pt-space-16"
           style={{ paddingBottom: Math.max(insets.bottom, 32) }}
         >
           <View className="items-center gap-space-24 px-space-16 pt-space-16">
@@ -71,7 +72,9 @@ export function BankVerificationDrawer({
                     className="text-center"
                     style={textStyleProps(mobileTextStyles.h1)}
                   >
-                    <Text className="text-text-primary">Verifying your{'\n'}</Text>
+                    <Text className="text-text-primary">
+                      Verifying your{'\n'}
+                    </Text>
                     <Text
                       className="text-brand-secondary"
                       style={{ fontStyle: 'italic' }}
@@ -87,8 +90,8 @@ export function BankVerificationDrawer({
                       }),
                     )}
                   >
-                    Looking up your bank accounts linked with *******{maskedSuffix}
-                    . This usually takes a second.
+                    Looking up your bank accounts linked with *******
+                    {maskedSuffix}. This usually takes a second.
                   </Text>
                 </>
               ) : (
@@ -97,7 +100,9 @@ export function BankVerificationDrawer({
                     className="text-center"
                     style={textStyleProps(mobileTextStyles.h1)}
                   >
-                    <Text className="text-text-primary">Bank account{'\n'}</Text>
+                    <Text className="text-text-primary">
+                      Bank account{'\n'}
+                    </Text>
                     <Text
                       className="text-brand-secondary"
                       style={{ fontStyle: 'italic' }}
@@ -113,8 +118,8 @@ export function BankVerificationDrawer({
                       }),
                     )}
                   >
-                    Your bank account verification was successful, you can now create
-                    a mandate for your SIP.
+                    Your bank account verification was successful, you can now
+                    create a mandate for your SIP.
                   </Text>
                 </>
               )}

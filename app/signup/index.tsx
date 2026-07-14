@@ -1,9 +1,9 @@
-import { ArrowRight } from 'lucide-react-native';
-import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui-v2/button';
 import { SplashScreen } from '@/components/app/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { ROUTES } from '@/lib/routes';
 import { useOnboardingStore } from '@/store/onboarding';
 import { Redirect, router } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,7 +35,12 @@ export default function SignupWelcomeScreen() {
     >
       <SplashScreen className="flex-1" />
       <View className="px-space-16 pb-space-32">
-        <Button icon={ArrowRight} size="lg" widthStyle="fill" onPress={handleComplete}>
+        <Button
+          icon={ArrowRight}
+          size="lg"
+          widthStyle="fill"
+          onPress={handleComplete}
+        >
           Get started
         </Button>
       </View>

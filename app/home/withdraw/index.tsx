@@ -1,6 +1,4 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { IconButton } from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import {
   Accordion,
   AccordionContent,
@@ -8,17 +6,22 @@ import {
   AccordionTrigger,
 } from '@/components/ui-v2/accordion/accordion';
 import { Button } from '@/components/ui-v2/button';
-import { HelpDrawer } from '@/components/app/_shared';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { WITHDRAW_FAQ_ITEMS } from './_shared/withdraw-data';
 import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
 import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-comparison-table';
 import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
+import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 
 /** Redeem / withdraw holding screen (`4960:27187`). */
 export default function WithdrawScreen() {
@@ -29,13 +32,15 @@ export default function WithdrawScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
         />
 
-        <Text
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text style={textStyleProps(mobileTextStyles.h1)}>
           <Text className="text-brand-secondary">Redeem</Text>
           <Text className="text-text-primary"> your funds</Text>
         </Text>
@@ -93,10 +98,11 @@ export default function WithdrawScreen() {
           documents carefully. Borrowing rates are linked to RBI REPO rate.
           Please check the latest offer in the borrow section.
         </Text>
-      
+
         <PageFooter>
           <Button
-            size="lg" widthStyle="fill"
+            size="lg"
+            widthStyle="fill"
             onPress={() => router.push(ROUTES.homeWithdrawSelectFolios)}
           >
             Continue to withdraw

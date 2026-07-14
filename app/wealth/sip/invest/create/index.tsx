@@ -1,19 +1,26 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { GoalsPicker, type GoalOption } from '@/components/app/wealth/sip/invest/create/goals-picker';
+import { Stepper } from '@/components/app/signup/_shared';
+import {
+  GoalsPicker,
+  type GoalOption,
+} from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { PromoBannerCarousel } from '@/components/app/wealth/sip/invest/create/promo-banner-carousel';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
-import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { ROUTES } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { BasketCard } from '@/components/app/wealth/sip/invest/create/basket-card';

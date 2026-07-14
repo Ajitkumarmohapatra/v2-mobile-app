@@ -44,7 +44,7 @@ const footerClass = cn(
 /** Future projection card (`5723:20467` / `5723:20468`). */
 export function ProjectionCard() {
   return (
-    <View className="w-full rounded-small-card border border-border-accent bg-bg-card p-space-16 gap-space-16">
+    <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-8">
         <Text className={titleClass}>₹151/day could grow to</Text>
         <Pressable
@@ -74,7 +74,11 @@ export function ProjectionCard() {
         </Text>
         <Text
           className="font-mulish-extrabold"
-          style={{ ...textStyleProps(mobileTextStyles.tertiary), color: '#808080', lineHeight: 26 }}
+          style={{
+            ...textStyleProps(mobileTextStyles.tertiary),
+            color: '#808080',
+            lineHeight: 26,
+          }}
         >
           in 30 years
         </Text>

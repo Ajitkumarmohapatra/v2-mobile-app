@@ -1,15 +1,18 @@
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { IconButton } from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
-import { HelpDrawer } from '@/components/app/_shared';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { WITHDRAW_FAQ_ITEMS } from '../../_shared/withdraw-data';
+import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
@@ -52,14 +55,16 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Verify OTP"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
         />
 
         <View className="w-full gap-space-8">
-          <Text
-            style={textStyleProps(mobileTextStyles.h1)}
-          >
+          <Text style={textStyleProps(mobileTextStyles.h1)}>
             <Text className="text-text-primary">Enter </Text>
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
@@ -98,7 +103,7 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
             </Text>
           )}
         </View>
-      
+
         <PageFooter>
           <View className="w-full gap-space-16">
             <Text
@@ -109,12 +114,13 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
                 }),
               )}
             >
-              By entering this OTP, I authorise Capline Ventures Pvt Ltd to place
-              this redemption order.
+              By entering this OTP, I authorise Capline Ventures Pvt Ltd to
+              place this redemption order.
             </Text>
             <Button
               status={!canContinue ? 'disabled' : 'default'}
-              size="lg" widthStyle="fill"
+              size="lg"
+              widthStyle="fill"
               onPress={onContinue}
             >
               Continue

@@ -1,6 +1,6 @@
-import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
+import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import {
   mobileTextStyles,
   textStyleClassName,

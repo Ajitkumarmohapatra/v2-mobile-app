@@ -2,7 +2,7 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
-import { WITHDRAW_TRACK_DETAILS } from '@/app/home/withdraw/_shared/withdraw-data';
+import { WITHDRAW_TRACK_DETAILS } from '@/lib/mock/withdraw-data';
 
 function DetailRow({
   label,
@@ -22,10 +22,7 @@ function DetailRow({
           {label}
         </Text>
         <Text
-          className={cn(
-            'font-mulish-bold text-text-primary',
-            valueClassName,
-          )}
+          className={cn('font-mulish-bold text-text-primary', valueClassName)}
           style={{ fontSize: valueSize, lineHeight: valueSize * 1.5 }}
         >
           {value}

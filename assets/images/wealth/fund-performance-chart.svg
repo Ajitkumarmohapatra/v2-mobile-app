@@ -1,0 +1,9 @@
+<svg width="358" height="52" viewBox="0 0 358 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" fill-rule="evenodd" d="M0 41.6L32.5183 5.2L65.0367 31.2L97.555 26L130.073 20.8L162.592 26L195.408 0L227.927 26L260.445 41.6H292.963L325.482 31.2L358 36.4V52H325.482H292.963H260.445H227.927H195.408H162.592H130.073H97.555H65.0367H32.5183H0V41.6Z" fill="url(#fundPerformanceGradient)"/>
+<defs>
+<linearGradient id="fundPerformanceGradient" x1="179" y1="0" x2="179" y2="112" gradientUnits="userSpaceOnUse">
+<stop stop-color="#00FFAE"/>
+<stop offset="0.45" stop-color="#005C99" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

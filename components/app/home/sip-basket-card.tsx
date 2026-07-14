@@ -1,10 +1,10 @@
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import TrendArrow from '@/assets/images/home/trend-arrow.svg';
+import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
-import type { HomeSipItem } from '@/app/home/_shared/home-data';
+import type { HomeSipItem } from '@/lib/mock/home-data';
 
 function MetaDivider() {
   return <View className="h-3 w-px bg-border" />;

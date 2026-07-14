@@ -1,15 +1,14 @@
-import { ArrowRight } from 'lucide-react-native';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { IconButton } from '@/components/app/_shared';
-import { ROUTES } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
-import { Button } from '@/components/ui-v2/button';
+import { IconButton } from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
-import { Stepper } from '@/components/app/signup/_shared';
 import { Under18Popup } from '@/components/app/signup/pan/under-18-popup';
+import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES, verifyEmailRoute } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -20,6 +19,7 @@ import { useSignupDraftStore } from '@/store/onboarding';
 import { useWealthPreVerificationStore } from '@/store/wealth';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
 import {
   useCallback,
   useEffect,
@@ -43,7 +43,6 @@ import {
   isPanNotFound,
   type PanVerificationFieldKey,
 } from '@/lib/kyc';
-import { verifyEmailRoute } from '@/lib/routes';
 
 import { PanFetchingScreen } from './_screens/fetching-screen';
 import { PanVerifiedScreen } from './_screens/verified-screen';
@@ -115,7 +114,8 @@ export default function PanDetailsScreen() {
   const colors = useThemeColors();
   const params = useLocalSearchParams<{ state?: string; next?: string }>();
   const hasStateParam = params.state != null;
-  const initialState: PanState = params.state === 'verify' ? 'verify' : 'manual';
+  const initialState: PanState =
+    params.state === 'verify' ? 'verify' : 'manual';
   // The fetch entry (no params) always exits via the verified state.
   const next: PanNext = hasStateParam
     ? params.next === 'verified'
@@ -163,8 +163,7 @@ export default function PanDetailsScreen() {
       if (cancelled) return;
 
       setMode(
-        isPanDetailsFetched(result) ||
-          isPanDetailsFetchedButNotVerified(result)
+        isPanDetailsFetched(result) || isPanDetailsFetchedButNotVerified(result)
           ? 'verify'
           : 'manual',
       );
@@ -347,7 +346,9 @@ export default function PanDetailsScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName={variant === 'confirm' ? 'Verify' : 'Enter PAN'}
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
           rightContent={<IconButton variant="help" onPress={() => {}} />}
         />
 
@@ -402,13 +403,16 @@ export default function PanDetailsScreen() {
             }}
           />
         </View>
-      
+
         <PageFooter>
           <View className="w-full gap-space-16">
             <Button
               icon={variant === 'enter' ? ArrowRight : undefined}
-              size="lg" widthStyle="fill"
-              status={submitting ? 'loading' : !canSubmit ? 'disabled' : 'default'}
+              size="lg"
+              widthStyle="fill"
+              status={
+                submitting ? 'loading' : !canSubmit ? 'disabled' : 'default'
+              }
               onPress={handleContinue}
             >
               Verify PAN

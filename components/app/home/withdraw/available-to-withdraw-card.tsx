@@ -1,5 +1,5 @@
-import GrowthInfoIcon from '@/assets/images/withdraw/growth-info.svg';
 import LightningBolt from '@/assets/images/home/lightning-bolt.svg';
+import GrowthInfoIcon from '@/assets/images/withdraw/growth-info.svg';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Pressable, Text, View } from 'react-native';
 

@@ -1,5 +1,3 @@
-import { ROUTES } from '@/lib/routes';
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import CancelIcon from '@/assets/images/home/fund/cancel.svg';
 import FundChart from '@/assets/images/home/fund/chart.svg';
 import ChevronIcon from '@/assets/images/home/fund/chevron.svg';
@@ -10,14 +8,16 @@ import IncreaseIcon from '@/assets/images/home/fund/increase.svg';
 import StocksIcon from '@/assets/images/home/fund/stocks.svg';
 import TransactionsIcon from '@/assets/images/home/fund/transactions.svg';
 import { IconButton } from '@/components/app/_shared';
+import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
+import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { Page, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
-import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 
 function MetaDot() {
   return <View className="h-3 w-px bg-border" />;
@@ -50,7 +50,7 @@ function StatColumn({
         : 'items-start';
   return (
     <View className={`flex-1 ${alignClass}`}>
-      <Text className="text-[8px] font-mulish-bold uppercase text-text-secondary">
+      <Text className="font-mulish-bold text-[8px] uppercase text-text-secondary">
         {label}
       </Text>
       <Text className="font-mulish-bold text-[14px] text-text-primary">
@@ -124,7 +124,9 @@ export default function FundDetailScreen() {
                   {fundName}
                 </Text>
                 <View className="flex-row items-center gap-space-8">
-                  <Text className="text-[12px] text-text-secondary">Stocks</Text>
+                  <Text className="text-[12px] text-text-secondary">
+                    Stocks
+                  </Text>
                   <MetaDot />
                   <Text className="text-[12px] text-text-secondary">FD</Text>
                   <MetaDot />
@@ -135,7 +137,7 @@ export default function FundDetailScreen() {
 
             <View className="items-end gap-space-8">
               <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-                <Text className="text-[12px] font-mulish-bold text-[#2d7100]">
+                <Text className="font-mulish-bold text-[12px] text-[#2d7100]">
                   DAILY
                 </Text>
               </View>
@@ -147,13 +149,15 @@ export default function FundDetailScreen() {
           </View>
 
           <View className="w-full gap-0.5 px-space-16">
-            <Text className="text-[10px] text-text-secondary">CURRENT VALUE</Text>
+            <Text className="text-[10px] text-text-secondary">
+              CURRENT VALUE
+            </Text>
             <View className="flex-row items-baseline gap-1">
               <Text className="font-mulish-bold text-[32px] text-text-primary">
                 ₹800
               </Text>
               <View className="flex-row items-center gap-1">
-                <Text className="text-[12px] font-mulish-bold text-[#039855]">
+                <Text className="font-mulish-bold text-[12px] text-[#039855]">
                   +₹1.56
                 </Text>
                 <Ionicons color="#039855" name="arrow-up" size={12} />
@@ -191,11 +195,13 @@ export default function FundDetailScreen() {
         </Text>
         <View className="w-full gap-space-8">
           <View className="w-full flex-row items-center gap-space-16">
-            <Text className="flex-1 text-[12px] text-text-primary">This fund</Text>
+            <Text className="flex-1 text-[12px] text-text-primary">
+              This fund
+            </Text>
             <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
               <View className="h-full w-[92%] rounded-pill bg-brand-accent" />
             </View>
-            <Text className="w-9 text-[12px] font-mulish-bold text-[#296700]">
+            <Text className="w-9 font-mulish-bold text-[12px] text-[#296700]">
               39.1%
             </Text>
           </View>
@@ -213,18 +219,18 @@ export default function FundDetailScreen() {
         </View>
         <Text className="text-[10px] text-text-secondary">
           Returns shown are annualized & indicative. FD rate is for comparison
-          only. Past returns doesn't guarantee future returns.
+          only. Past returns doesn&apos;t guarantee future returns.
         </Text>
       </View>
 
-      {/* What's inside */}
+      {/* What&apos;s inside */}
       <View className="w-full gap-space-8">
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {
             colorClass: 'text-text-primary',
           })}
         >
-          What's inside
+          What&apos;s inside
         </Text>
         <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16">
           <View className="w-full flex-row gap-space-8">
@@ -294,8 +300,15 @@ export default function FundDetailScreen() {
 
       {/* Links */}
       <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-space-16">
-        <ActionRow Icon={TransactionsIcon} label="View all transactions" showDivider />
-        <ActionRow Icon={DownloadIcon} label="Download investment certificate" />
+        <ActionRow
+          Icon={TransactionsIcon}
+          label="View all transactions"
+          showDivider
+        />
+        <ActionRow
+          Icon={DownloadIcon}
+          label="Download investment certificate"
+        />
       </View>
 
       <CancelPlanDrawer

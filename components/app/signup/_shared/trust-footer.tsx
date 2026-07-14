@@ -27,7 +27,7 @@ function BankLogo({ source }: { source: { uri: string } }) {
 function ComplianceTag({ children }: { children: string }) {
   return (
     <Badge
-      className="gap-0 border-[0.5px] px-0 border-brand-accent bg-semantic-succ-bg"
+      className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-0"
       icon={<Text className="leading-[100%] text-brand-icons">✦</Text>}
       shape="pill"
       size="xs"

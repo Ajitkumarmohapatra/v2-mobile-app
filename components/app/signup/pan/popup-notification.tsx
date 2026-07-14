@@ -22,7 +22,9 @@ export interface PopupNotificationProps {
 }
 
 const titleClass = cn(
-  textStyleClassName(mobileTextStyles.body, { colorClass: 'text-text-primary' }),
+  textStyleClassName(mobileTextStyles.body, {
+    colorClass: 'text-text-primary',
+  }),
   'font-mulish-bold',
 );
 const descriptionClass = textStyleClassName(mobileTextStyles.secondary, {

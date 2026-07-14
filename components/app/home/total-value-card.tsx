@@ -47,7 +47,7 @@ export function TotalValueCard() {
           </View>
         </View>
 
-        <View className="mt-0 self-start flex-row items-center gap-1 rounded-[22px] bg-neutrals-white/75 px-1 py-0.5">
+        <View className="mt-0 flex-row items-center gap-1 self-start rounded-[22px] bg-neutrals-white/75 px-1 py-0.5">
           <TrendArrow height={4} width={8} />
           <Text className="font-mulish-bold text-[8px] leading-none text-brand-decorative">
             + ₹580 (2.2%)

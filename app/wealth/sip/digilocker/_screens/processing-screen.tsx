@@ -1,7 +1,7 @@
 import { Image, Text, View } from 'react-native';
 
-import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 import { Stepper } from '@/components/app/signup/_shared';
+import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 import { Page } from '@/components/ui-v2/page';
 import {
   mobileTextStyles,

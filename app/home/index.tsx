@@ -4,7 +4,6 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { ACTIVE_SIPS, PENDING_SIP } from './_shared/home-data';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HomeBottomNav } from '@/components/app/home/home-bottom-nav';
 import { HomeFaq } from '@/components/app/home/home-faq';
@@ -14,6 +13,7 @@ import { OverviewCarousel } from '@/components/app/home/overview-carousel';
 import { QuickAccessRow } from '@/components/app/home/quick-access-row';
 import { SipBasketCard } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
+import { ACTIVE_SIPS, PENDING_SIP } from '@/lib/mock/home-data';
 
 /**
  * Home dashboard (`5723:20630`).
@@ -26,50 +26,50 @@ export default function HomeScreen() {
         leftContent={<HomeAvatarButton />}
         rightContent={<IconButton variant="help" onPress={() => {}} />}
       />
-        <HomePromoCarousel />
-        <TotalValueCard />
-        <HomeActionButtons />
+      <HomePromoCarousel />
+      <TotalValueCard />
+      <HomeActionButtons />
 
-        <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            Pending SIP
-          </Text>
-          <SipBasketCard
-            className="rounded-small-card border-[0.5px] border-brand-secondary"
-            item={PENDING_SIP}
-            showChevron
-          />
-        </View>
+      <View className="w-full gap-space-8">
+        <Text
+          className={textStyleClassName(mobileTextStyles.h3, {
+            colorClass: 'text-text-primary',
+          })}
+        >
+          Pending SIP
+        </Text>
+        <SipBasketCard
+          className="rounded-small-card border-[0.5px] border-brand-secondary"
+          item={PENDING_SIP}
+          showChevron
+        />
+      </View>
 
+      <View className="w-full gap-space-8">
+        <Text
+          className={textStyleClassName(mobileTextStyles.h3, {
+            colorClass: 'text-text-primary',
+          })}
+        >
+          Your SIP
+        </Text>
         <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            Your SIP
-          </Text>
-          <View className="w-full gap-space-8">
-            {ACTIVE_SIPS.map((sip) => (
-              <SipBasketCard
-                key={sip.id}
-                className="rounded-small-card border-[0.5px] border-border"
-                item={sip}
-                onPress={() =>
-                  router.push({
-                    pathname: '/home/fund/[id]',
-                    params: { id: sip.id, name: sip.name },
-                  })
-                }
-                showChevron
-              />
-            ))}
-          </View>
+          {ACTIVE_SIPS.map((sip) => (
+            <SipBasketCard
+              key={sip.id}
+              className="rounded-small-card border-[0.5px] border-border"
+              item={sip}
+              onPress={() =>
+                router.push({
+                  pathname: '/home/fund/[id]',
+                  params: { id: sip.id, name: sip.name },
+                })
+              }
+              showChevron
+            />
+          ))}
         </View>
+      </View>
 
       <QuickAccessRow />
       <OverviewCarousel />

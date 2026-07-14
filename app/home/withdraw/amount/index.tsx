@@ -1,22 +1,25 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { IconButton } from '@/components/app/_shared';
-import { TextInput } from '@/components/ui-v2/input/text-input';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
-import { HelpDrawer } from '@/components/app/_shared';
-import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
+import { TextInput } from '@/components/ui-v2/input/text-input';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
 import {
   DEFAULT_SELECTED_FOLIO_IDS,
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
-} from '../_shared/withdraw-data';
+} from '@/lib/mock/withdraw-data';
 import { formatRupees, parseRupees } from '@/lib/utils';
-import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
 
 /** Amount to withdraw (`5231:379013`). */
 export default function WithdrawAmountScreen() {
@@ -25,7 +28,8 @@ export default function WithdrawAmountScreen() {
   const [amountText, setAmountText] = useState('25,000');
 
   const selectedFolios = useMemo(
-    () => WITHDRAW_FOLIOS.filter((f) => DEFAULT_SELECTED_FOLIO_IDS.includes(f.id)),
+    () =>
+      WITHDRAW_FOLIOS.filter((f) => DEFAULT_SELECTED_FOLIO_IDS.includes(f.id)),
     [],
   );
 
@@ -56,8 +60,12 @@ export default function WithdrawAmountScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw funds"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
         />
 
         <View className="w-full overflow-hidden rounded-small-card bg-bg-card px-space-12 py-space-16">
@@ -137,11 +145,12 @@ export default function WithdrawAmountScreen() {
             />
           ))}
         </View>
-      
+
         <PageFooter>
           <Button
             status={amount <= 0 ? 'disabled' : 'default'}
-            size="lg" widthStyle="fill"
+            size="lg"
+            widthStyle="fill"
             onPress={() => router.push(ROUTES.homeWithdrawOtp)}
           >
             {`Withdraw ${formatRupees(amount)}`}

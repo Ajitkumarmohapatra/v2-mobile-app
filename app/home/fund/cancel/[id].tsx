@@ -1,8 +1,8 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
-import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Button } from '@/components/ui-v2/button';
+import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -37,22 +37,25 @@ function ConsequenceItem({
 
 /** Cancel confirmation screen (`5723:21896`). */
 export default function CancelPlanScreen() {
-  const { id, dailyAmount = '₹200', investedValue = '₹452', streakDays = '24' } =
-    useLocalSearchParams<{
-      id: string;
-      dailyAmount?: string;
-      investedValue?: string;
-      streakDays?: string;
-    }>();
+  const {
+    dailyAmount = '₹200',
+    investedValue = '₹452',
+    streakDays = '24',
+  } = useLocalSearchParams<{
+    id: string;
+    dailyAmount?: string;
+    investedValue?: string;
+    streakDays?: string;
+  }>();
 
   const [acknowledged, setAcknowledged] = useState(false);
   // `confirm` → `success` is a state change, not a route change; the success
   // view auto-continues home.
   const [step, setStep] = useState<'confirm' | 'success'>('confirm');
   const numericDaily = dailyAmount.replace(/[^\d]/g, '') || '200';
-  const projectedReturns = `~₹${(
-    Number(numericDaily) * 365
-  ).toLocaleString('en-IN')}`;
+  const projectedReturns = `~₹${(Number(numericDaily) * 365).toLocaleString(
+    'en-IN',
+  )}`;
 
   useEffect(() => {
     if (step !== 'success') return;
@@ -66,11 +69,13 @@ export default function CancelPlanScreen() {
 
   return (
     <Page className="bg-bg-page" contentClassName="gap-space-24">
-        <PageHeader
-          pageName="Cancel my plan"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => {}} />}
-        />
+      <PageHeader
+        pageName="Cancel my plan"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
 
       <View className="w-full gap-space-8">
         <Text
@@ -104,9 +109,9 @@ export default function CancelPlanScreen() {
           />
         </View>
       </View>
-    
-        <PageFooter className="gap-space-16 px-space-16 pb-space-32 pt-space-16">
-          <View className="w-full gap-space-16">
+
+      <PageFooter className="gap-space-16 px-space-16 pb-space-32 pt-space-16">
+        <View className="w-full gap-space-16">
           <CheckboxInput
             boxClassName="h-5 w-5 rounded-[4px]"
             checked={acknowledged}
@@ -152,7 +157,7 @@ export default function CancelPlanScreen() {
             </Pressable>
           </View>
         </View>
-        </PageFooter>
-      </Page>
+      </PageFooter>
+    </Page>
   );
 }

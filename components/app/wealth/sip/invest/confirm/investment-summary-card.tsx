@@ -16,13 +16,7 @@ const valueClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-primary',
 });
 
-function SummaryRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="w-full flex-row items-center justify-between">
       <Text className={labelClass}>{label}</Text>

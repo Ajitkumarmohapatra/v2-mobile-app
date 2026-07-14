@@ -1,8 +1,8 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
 import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -18,7 +18,7 @@ import {
   BankVerificationDrawer,
   type BankVerificationDrawerPhase,
 } from '@/components/app/wealth/sip/bank-account/accounts/bank-verification-drawer';
-import { buildAccountsFromManualEntry } from './_shared/bank-accounts';
+import { buildAccountsFromManualEntry } from '@/lib/mock/bank-accounts';
 import { MandateSuccessScreen } from './_screens/mandate-success-screen';
 
 const VERIFY_MS = 1500;
@@ -80,9 +80,7 @@ export default function SelectLinkedBankAccountsScreen() {
     );
   }, [accounts]);
 
-  const selectedAccount = accounts.find(
-    (account) => account.id === selectedId,
-  );
+  const selectedAccount = accounts.find((account) => account.id === selectedId);
   const selectedVerified = selectedAccount?.verified ?? false;
 
   const maskedSuffix = useMemo(() => {
@@ -133,67 +131,70 @@ export default function SelectLinkedBankAccountsScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Select bank account"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
           rightContent={<IconButton variant="help" onPress={() => {}} />}
         />
 
-      <Stepper currentStep={3} totalSteps={7} />
+        <Stepper currentStep={3} totalSteps={7} />
 
-      <View className="gap-space-16">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          Your linked bank accounts
-        </Text>
-
-        <View className="gap-space-8">
-          {accounts.map((account) => (
-            <BankAccountCard
-              key={account.id}
-              account={account}
-              selected={selectedId === account.id}
-              onPress={() => setSelectedId(account.id)}
-            />
-          ))}
-        </View>
-
-        <Pressable accessibilityRole="button" onPress={handleAddAnother}>
+        <View className="gap-space-16">
           <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-link underline',
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
             })}
           >
-            + Add another bank account
+            Your linked bank accounts
           </Text>
-        </Pressable>
-      </View>
-    
-        <PageFooter>
-          <View className="w-full gap-space-16">
-          <Button
-            size="lg" widthStyle="fill"
-            status={!selectedId || drawerVisible ? 'disabled' : 'default'}
-            onPress={handleCta}
-          >
-            {selectedVerified ? 'Proceed to mandate' : 'Verify account'}
-          </Button>
-          <View className="flex-row items-center justify-center gap-space-4">
-            <Ionicons
-              color={colors.brand.secondary}
-              name="shield-checkmark"
-              size={16}
-            />
+
+          <View className="gap-space-8">
+            {accounts.map((account) => (
+              <BankAccountCard
+                key={account.id}
+                account={account}
+                selected={selectedId === account.id}
+                onPress={() => setSelectedId(account.id)}
+              />
+            ))}
+          </View>
+
+          <Pressable accessibilityRole="button" onPress={handleAddAnother}>
             <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
+              className={textStyleClassName(mobileTextStyles.body, {
+                colorClass: 'text-text-link underline',
               })}
             >
-              100% Secure payment
+              + Add another bank account
             </Text>
-          </View>
+          </Pressable>
         </View>
+
+        <PageFooter>
+          <View className="w-full gap-space-16">
+            <Button
+              size="lg"
+              widthStyle="fill"
+              status={!selectedId || drawerVisible ? 'disabled' : 'default'}
+              onPress={handleCta}
+            >
+              {selectedVerified ? 'Proceed to mandate' : 'Verify account'}
+            </Button>
+            <View className="flex-row items-center justify-center gap-space-4">
+              <Ionicons
+                color={colors.brand.secondary}
+                name="shield-checkmark"
+                size={16}
+              />
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                100% Secure payment
+              </Text>
+            </View>
+          </View>
         </PageFooter>
       </Page>
 

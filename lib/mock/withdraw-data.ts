@@ -28,7 +28,11 @@ export const WITHDRAW_COMPARISON_ROWS: ComparisonRow[] = [
     id: 'goals',
     feature: 'Investment goals',
     withdraw: { lines: ['Breaks'], tone: 'error', emphasis: 'semibold' },
-    borrow: { lines: ['Stays', 'intact'], tone: 'brand', emphasis: 'extrabold' },
+    borrow: {
+      lines: ['Stays', 'intact'],
+      tone: 'brand',
+      emphasis: 'extrabold',
+    },
   },
   {
     id: 'cost',
@@ -48,7 +52,11 @@ export const WITHDRAW_COMPARISON_ROWS: ComparisonRow[] = [
       tone: 'error',
       emphasis: 'semibold',
     },
-    borrow: { lines: ['No tax', 'event'], tone: 'brand', emphasis: 'extrabold' },
+    borrow: {
+      lines: ['No tax', 'event'],
+      tone: 'brand',
+      emphasis: 'extrabold',
+    },
   },
   {
     id: 'growth',

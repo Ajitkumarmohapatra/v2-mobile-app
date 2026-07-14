@@ -63,7 +63,11 @@ const SLIDES: PromoSlide[] = [
   },
 ];
 
-function ReturnsSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'returns' }> }) {
+function ReturnsSlide({
+  slide,
+}: {
+  slide: Extract<PromoSlide, { kind: 'returns' }>;
+}) {
   return (
     <>
       <Text
@@ -76,27 +80,50 @@ function ReturnsSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'returns' 
         }}
       >
         {slide.title}
-        <Text style={{ fontFamily: fontFamilies.denton.medium, fontStyle: 'italic', color: '#9FE470' }}>
+        <Text
+          style={{
+            fontFamily: fontFamilies.denton.medium,
+            fontStyle: 'italic',
+            color: '#9FE470',
+          }}
+        >
           {slide.titleAccent}
         </Text>
         {slide.titleSuffix}
       </Text>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text className="text-brand-accent" style={{ fontFamily: fontFamilies.denton.medium, fontSize: 33, lineHeight: 33 }}>
+          <Text
+            className="text-brand-accent"
+            style={{
+              fontFamily: fontFamilies.denton.medium,
+              fontSize: 33,
+              lineHeight: 33,
+            }}
+          >
             ~
           </Text>
           <Text
             className="text-brand-accent"
-            style={{ fontFamily: fontFamilies.denton.bold, fontSize: 60, lineHeight: 60 }}
+            style={{
+              fontFamily: fontFamilies.denton.bold,
+              fontSize: 60,
+              lineHeight: 60,
+            }}
           >
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text className="text-brand-accent" style={{ fontSize: 12, lineHeight: 18 }}>
+            <Text
+              className="text-brand-accent"
+              style={{ fontSize: 12, lineHeight: 18 }}
+            >
               % p.a.*
             </Text>
-            <Text className="text-brand-accent" style={{ fontSize: 12, lineHeight: 18 }}>
+            <Text
+              className="text-brand-accent"
+              style={{ fontSize: 12, lineHeight: 18 }}
+            >
               Returns
             </Text>
           </View>
@@ -106,13 +133,30 @@ function ReturnsSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'returns' 
   );
 }
 
-function BorrowSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'borrow' }> }) {
+function BorrowSlide({
+  slide,
+}: {
+  slide: Extract<PromoSlide, { kind: 'borrow' }>;
+}) {
   return (
     <View className="w-full flex-row items-center justify-between">
       <View className="max-w-[151px] gap-space-8">
-        <Text style={{ fontFamily: fontFamilies.denton.medium, fontSize: 16, lineHeight: 19.2, color: '#FFFFFF' }}>
+        <Text
+          style={{
+            fontFamily: fontFamilies.denton.medium,
+            fontSize: 16,
+            lineHeight: 19.2,
+            color: '#FFFFFF',
+          }}
+        >
           {slide.title}
-          <Text style={{ fontFamily: fontFamilies.denton.medium, fontStyle: 'italic', color: '#296700' }}>
+          <Text
+            style={{
+              fontFamily: fontFamilies.denton.medium,
+              fontStyle: 'italic',
+              color: '#296700',
+            }}
+          >
             {slide.titleAccent}
           </Text>
         </Text>
@@ -124,20 +168,33 @@ function BorrowSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'borrow' }>
       </View>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text className="text-brand-accent" style={{ fontSize: 13.6, lineHeight: 13.6 }}>
+          <Text
+            className="text-brand-accent"
+            style={{ fontSize: 13.6, lineHeight: 13.6 }}
+          >
             @
           </Text>
           <Text
             className="text-brand-accent"
-            style={{ fontFamily: fontFamilies.denton.bold, fontSize: 42, lineHeight: 42 }}
+            style={{
+              fontFamily: fontFamilies.denton.bold,
+              fontSize: 42,
+              lineHeight: 42,
+            }}
           >
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text className="text-brand-accent" style={{ fontSize: 12, lineHeight: 18 }}>
+            <Text
+              className="text-brand-accent"
+              style={{ fontSize: 12, lineHeight: 18 }}
+            >
               % p.a.*
             </Text>
-            <Text className="text-brand-accent" style={{ fontSize: 12, lineHeight: 18 }}>
+            <Text
+              className="text-brand-accent"
+              style={{ fontSize: 12, lineHeight: 18 }}
+            >
               Interest
             </Text>
           </View>
@@ -147,7 +204,11 @@ function BorrowSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'borrow' }>
   );
 }
 
-function FundsSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'funds' }> }) {
+function FundsSlide({
+  slide,
+}: {
+  slide: Extract<PromoSlide, { kind: 'funds' }>;
+}) {
   return (
     <View className="w-full flex-row items-center justify-between">
       <FundPartnerLogos size={35} />
@@ -161,7 +222,13 @@ function FundsSlide({ slide }: { slide: Extract<PromoSlide, { kind: 'funds' }> }
         }}
       >
         {slide.title}
-        <Text style={{ fontFamily: fontFamilies.denton.medium, fontStyle: 'italic', color: '#9FE870' }}>
+        <Text
+          style={{
+            fontFamily: fontFamilies.denton.medium,
+            fontStyle: 'italic',
+            color: '#9FE870',
+          }}
+        >
           {slide.titleAccent}
         </Text>
       </Text>
@@ -177,7 +244,12 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
         end={{ x: 1, y: 1 }}
         locations={[0.06, 0.71, 0.96]}
         start={{ x: 0, y: 0 }}
-        style={{ flex: 1, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center' }}
+        style={{
+          flex: 1,
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          justifyContent: 'center',
+        }}
       >
         {slide.kind === 'returns' ? <ReturnsSlide slide={slide} /> : null}
         {slide.kind === 'borrow' ? <BorrowSlide slide={slide} /> : null}

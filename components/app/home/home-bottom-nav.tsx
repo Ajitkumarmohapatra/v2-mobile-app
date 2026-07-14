@@ -1,8 +1,8 @@
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { FC } from 'react';
-import type { SvgProps } from 'react-native-svg';
 import { Pressable, Text, View } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 
 import ActivityIcon from '@/assets/images/home/nav/activity.svg';
 import BorrowIcon from '@/assets/images/home/nav/borrow.svg';
@@ -45,7 +45,10 @@ export function HomeBottomNav({
           <Pressable
             key={tab.id}
             accessibilityRole="button"
-            className={cn('items-center gap-1', !isActive && 'pt-1.5 opacity-50')}
+            className={cn(
+              'items-center gap-1',
+              !isActive && 'pt-1.5 opacity-50',
+            )}
             onPress={() => onTabChange?.(tab.id)}
           >
             {isActive ? (

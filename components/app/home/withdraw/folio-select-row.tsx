@@ -4,7 +4,7 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
-import type { WithdrawFolio } from '@/app/home/withdraw/_shared/withdraw-data';
+import type { WithdrawFolio } from '@/lib/mock/withdraw-data';
 
 export function FolioSelectRow({
   folio,
@@ -18,9 +18,7 @@ export function FolioSelectRow({
   return (
     <View className="w-full flex-row items-center gap-space-8">
       <CheckboxInput
-        boxClassName={cn(
-          !selected && 'border-border-accent bg-neutrals-white',
-        )}
+        boxClassName={cn(!selected && 'border-border-accent bg-neutrals-white')}
         checked={selected}
         className="w-auto shrink-0"
         size="sm"

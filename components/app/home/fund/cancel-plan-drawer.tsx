@@ -7,7 +7,9 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 const CANCEL_ALERT = require('@/assets/images/home/fund/cancel-alert.png');
 
 function Divider() {
-  return <View className="h-px w-full" style={{ backgroundColor: '#edefeb' }} />;
+  return (
+    <View className="h-px w-full" style={{ backgroundColor: '#edefeb' }} />
+  );
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -93,8 +95,8 @@ export function CancelPlanDrawer({
                 className="text-center text-[14px]"
                 style={{ color: '#5a5d58' }}
               >
-                Your daily {dailyAmount} auto-payment stops permanently. Units you
-                already own stay safe.
+                Your daily {dailyAmount} auto-payment stops permanently. Units
+                you already own stay safe.
               </Text>
 
               <View className="w-full gap-space-8">
@@ -117,7 +119,9 @@ export function CancelPlanDrawer({
                       style={{ borderColor: '#E2E5E0' }}
                     >
                       <Text className="text-[12px]">🚗</Text>
-                      <Text className="text-[12px] text-text-primary">{goal}</Text>
+                      <Text className="text-[12px] text-text-primary">
+                        {goal}
+                      </Text>
                     </View>
                   </Row>
                   <Divider />
@@ -138,7 +142,10 @@ export function CancelPlanDrawer({
                       className="rounded-pill px-space-8 py-0.5"
                       style={{ backgroundColor: '#9FE870' }}
                     >
-                      <Text className="text-[10px]" style={{ color: '#039855' }}>
+                      <Text
+                        className="text-[10px]"
+                        style={{ color: '#039855' }}
+                      >
                         Safe & intact
                       </Text>
                     </View>

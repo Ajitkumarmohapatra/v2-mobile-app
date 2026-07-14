@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
-import { ALLOCATION_ITEMS } from '@/app/home/_shared/home-data';
+import { ALLOCATION_ITEMS } from '@/lib/mock/home-data';
 
 const SIZE = 100;
 const STROKE = 12;

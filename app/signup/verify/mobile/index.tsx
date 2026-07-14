@@ -8,10 +8,9 @@ import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { VerifiedPage } from '@/components/ui-v2/page';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { getErrorMessage } from '@/lib/observability';
-import { formatMobileDisplay } from '@/lib/utils';
+import { formatMobileDisplay, isValidIndianMobile } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 
-import { isValidIndianMobile } from '@/lib/utils';
 import type { DetectedReferral } from './_screens/mobile-input-screen';
 import { MobileInputScreen } from './_screens/mobile-input-screen';
 import { MobileOtpScreen } from './_screens/mobile-otp-screen';

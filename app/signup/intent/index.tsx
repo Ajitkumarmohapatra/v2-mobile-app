@@ -1,12 +1,12 @@
-import { ArrowRight } from 'lucide-react-native';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo } from '@/components/app/signup/_shared';
-import { Button } from '@/components/ui-v2/button';
-import { Toast } from '@/components/app/signup/intent/toast';
-import { router, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
 import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
+import { Toast } from '@/components/app/signup/intent/toast';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { router, type Href } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 
 import { IntentHeading } from '@/components/app/signup/intent/intent-heading';
 import { IntentOptions } from '@/components/app/signup/intent/intent-options';
@@ -28,16 +28,16 @@ export default function IntentScreen() {
 
   return (
     <Page className="bg-bg-card" contentClassName="gap-space-24">
-        <PageHeader
-          leftContent={<BmHeaderLogo size="mark" />}
-          rightContent={<IconButton variant="help" onPress={() => {}} />}
-        />
+      <PageHeader
+        leftContent={<BmHeaderLogo size="mark" />}
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
 
       <IntentHeading />
       <IntentOptions selected={intent} onSelect={setIntent} />
-    
-        <PageFooter className="mx-auto w-full max-w-[358px]">
-          <>
+
+      <PageFooter className="mx-auto w-full max-w-[358px]">
+        <>
           <Toast
             highlight="can do both"
             title="You "
@@ -46,13 +46,14 @@ export default function IntentScreen() {
           />
           <Button
             icon={ArrowRight}
-            size="lg" widthStyle="fill"
+            size="lg"
+            widthStyle="fill"
             onPress={() => router.push(CTA_ROUTE[intent])}
           >
             {ctaLabel}
           </Button>
         </>
-        </PageFooter>
-      </Page>
+      </PageFooter>
+    </Page>
   );
 }

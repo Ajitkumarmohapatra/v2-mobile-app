@@ -1,9 +1,8 @@
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { cn, formatRupees } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
-import type { WithdrawFolio } from '@/app/home/withdraw/_shared/withdraw-data';
-import { formatRupees } from '@/lib/utils';
+import type { WithdrawFolio } from '@/lib/mock/withdraw-data';
 
 /** Selected fund card with deduction pill (`5723:21226`). */
 export function SelectedFundCard({

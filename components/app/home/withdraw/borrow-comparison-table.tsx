@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import {
   WITHDRAW_COMPARISON_ROWS,
   type ComparisonCell,
-} from '@/app/home/withdraw/_shared/withdraw-data';
+} from '@/lib/mock/withdraw-data';
 
 const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
   primary: 'text-text-primary',
@@ -17,7 +17,9 @@ const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
 function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   const tone = cell.tone ?? 'primary';
   const fontClass =
-    cell.emphasis === 'extrabold' ? 'font-mulish-extrabold' : 'font-mulish-semibold';
+    cell.emphasis === 'extrabold'
+      ? 'font-mulish-extrabold'
+      : 'font-mulish-semibold';
 
   return (
     <View className="w-[110px] items-end">
@@ -77,7 +79,7 @@ export function BorrowComparisonTable() {
               <View className="w-full flex-row items-center px-space-8 py-[14px]">
                 <Text
                   className={cn(
-                    'flex-1 font-mulish-semibold text-[12px]',
+                    'font-mulish-semibold flex-1 text-[12px]',
                     row.featureTone === 'primary'
                       ? 'text-text-primary'
                       : 'text-text-secondary',

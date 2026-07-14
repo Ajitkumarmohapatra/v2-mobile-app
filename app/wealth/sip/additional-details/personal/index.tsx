@@ -1,10 +1,14 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
 import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -37,7 +41,9 @@ export default function PersonalDetailsScreen() {
   const addressError =
     touched.address && !addressValid ? 'Enter your address' : undefined;
   const pinCodeError =
-    touched.pinCode && !pinCodeValid ? 'Enter a valid 6-digit pin code' : undefined;
+    touched.pinCode && !pinCodeValid
+      ? 'Enter a valid 6-digit pin code'
+      : undefined;
 
   const canContinue = useMemo(
     () => fathersNameValid && addressValid && pinCodeValid,
@@ -51,18 +57,18 @@ export default function PersonalDetailsScreen() {
 
   return (
     <Page contentClassName="gap-space-24">
-        <PageHeader
-          pageName="Your details"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => {}} />}
-        />
+      <PageHeader
+        pageName="Your details"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
 
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text style={textStyleProps(mobileTextStyles.h1)}>
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
@@ -115,16 +121,17 @@ export default function PersonalDetailsScreen() {
           error={pinCodeError}
         />
       </View>
-    
-        <PageFooter>
-          <Button
-          size="lg" widthStyle="fill"
+
+      <PageFooter>
+        <Button
+          size="lg"
+          widthStyle="fill"
           status={!canContinue ? 'disabled' : 'default'}
           onPress={handleContinue}
         >
           Continue
         </Button>
-        </PageFooter>
-      </Page>
+      </PageFooter>
+    </Page>
   );
 }

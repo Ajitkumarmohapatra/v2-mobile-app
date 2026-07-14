@@ -2,14 +2,17 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
-import { RadioButton, type RadioAccent } from '@/components/app/signup/intent/radio-button';
-import { FlowChip } from '@/components/app/signup/intent/flow-chip';
-import { Tag, type TagVariant } from '@/components/app/signup/intent/tag';
 import {
   AxisTrustLogo,
   IciciTrustLogo,
   SbiTrustLogo,
 } from '@/components/app/_shared';
+import { FlowChip } from '@/components/app/signup/intent/flow-chip';
+import {
+  RadioButton,
+  type RadioAccent,
+} from '@/components/app/signup/intent/radio-button';
+import { Tag, type TagVariant } from '@/components/app/signup/intent/tag';
 
 import { IntentCalculatorButton } from '@/components/app/signup/intent/intent-calculator-button';
 import { IntentCardBackground } from '@/components/app/signup/intent/intent-card-background';

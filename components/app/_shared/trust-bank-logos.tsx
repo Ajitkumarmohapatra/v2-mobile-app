@@ -1,102 +1,15 @@
-import { useThemeColors } from '@/lib/theme';
-import Svg, { Circle, G, Path } from 'react-native-svg';
-
-const VIEW_SIZE = 21.039;
-
-function LogoCircle({ stroke }: { stroke: string }) {
-  return (
-    <Circle
-      cx={10.5195}
-      cy={10.5195}
-      fill="#FFFFFF"
-      r={10}
-      stroke={stroke}
-      strokeWidth={1.039}
-    />
-  );
-}
+import AxisRing from '@/assets/images/trust/axis-ring.svg';
+import IciciRing from '@/assets/images/trust/icici-ring.svg';
+import SbiRing from '@/assets/images/trust/sbi-ring.svg';
 
 export function IciciTrustLogo({ size = 20 }: { size?: number }) {
-  const { brand } = useThemeColors();
-
-  return (
-    <Svg
-      fill="none"
-      height={size}
-      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
-      width={size}
-    >
-      <G>
-        <LogoCircle stroke={brand.secondary} />
-        <Path
-          clipRule="evenodd"
-          d="M7.98328 7.54242C10.2754 5.25031 13.052 4.66687 14.1876 6.21404C15.2972 7.78205 14.3074 10.9233 12.0153 13.1946C9.7232 15.4867 6.92058 16.091 5.81099 14.5229C4.69619 12.9549 5.66512 9.8137 7.98328 7.54242Z"
-          fill="#EF8022"
-          fillRule="evenodd"
-        />
-        <Path
-          clipRule="evenodd"
-          d="M9.50501 6.31306C9.23933 6.50581 8.9997 6.7246 8.73403 6.96423C6.72322 8.96982 5.87931 11.6995 6.86908 13.0487C7.90574 14.424 10.3698 13.9447 12.4483 11.9131C13.537 10.8243 14.282 9.5689 14.5997 8.41242C14.6987 7.56851 14.5737 6.79232 14.1882 6.21408C13.2922 5.01072 11.3856 5.10449 9.50501 6.31306Z"
-          fill="#AC2930"
-          fillRule="evenodd"
-        />
-        <Path
-          clipRule="evenodd"
-          d="M12.2818 6.24041C12.5474 6.53213 12.3807 7.11037 11.9171 7.56879C11.4587 8.02722 10.8544 8.17308 10.5887 7.93345C10.323 7.64172 10.4689 7.06349 10.9273 6.57902C11.4118 6.1206 12.0161 6.00078 12.2818 6.24041ZM10.6356 14.3305C9.5729 15.1536 8.43726 15.5599 7.35372 15.3672C7.81214 15.3932 8.17679 14.8827 8.48935 14.2107C8.80191 13.5126 8.97382 12.8823 9.14052 12.278C9.33327 11.3143 9.35931 10.6371 9.2395 10.4652C9.0728 10.2464 8.66126 10.2985 8.17679 10.5642C7.93716 10.71 7.64544 10.611 8.01009 10.1787C8.37475 9.7463 9.7969 8.68359 10.3283 8.53773C10.8856 8.37103 11.5368 8.58461 11.318 9.21494C11.1461 9.66816 9.16657 14.8879 10.6356 14.3305Z"
-          fill="#FFFFFF"
-          fillRule="evenodd"
-        />
-      </G>
-    </Svg>
-  );
+  return <IciciRing height={size} width={size} />;
 }
 
 export function SbiTrustLogo({ size = 20 }: { size?: number }) {
-  const { brand } = useThemeColors();
-
-  return (
-    <Svg
-      fill="none"
-      height={size}
-      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
-      width={size}
-    >
-      <G>
-        <LogoCircle stroke={brand.secondary} />
-        <Path
-          d="M10.2543 15.8166C8.95047 15.7326 7.73037 15.1442 6.8521 14.1758C5.97382 13.2075 5.50624 11.9351 5.54824 10.6279C5.59024 9.32061 6.13853 8.08096 7.07715 7.1711C8.01577 6.26125 9.27111 5.75252 10.5777 5.75252C11.8843 5.75252 13.1396 6.26125 14.0782 7.1711C15.0168 8.08096 15.5651 9.32061 15.6071 10.6279C15.6491 11.9351 15.1816 13.2075 14.3033 14.1758C13.425 15.1442 12.2049 15.7326 10.901 15.8166V11.6897C11.0998 11.614 11.2658 11.471 11.3701 11.2855C11.4745 11.0999 11.5106 10.8837 11.4721 10.6743C11.4337 10.4649 11.3231 10.2756 11.1597 10.1394C10.9963 10.0031 10.7904 9.92851 10.5777 9.92851C10.365 9.92851 10.1591 10.0031 9.99565 10.1394C9.83224 10.2756 9.7217 10.4649 9.68326 10.6743C9.64482 10.8837 9.6809 11.0999 9.78524 11.2855C9.88958 11.471 10.0556 11.614 10.2543 11.6897"
-          fill="#1166DD"
-        />
-      </G>
-    </Svg>
-  );
+  return <SbiRing height={size} width={size} />;
 }
 
 export function AxisTrustLogo({ size = 20 }: { size?: number }) {
-  const { brand } = useThemeColors();
-
-  return (
-    <Svg
-      fill="none"
-      height={size}
-      viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
-      width={size}
-    >
-      <LogoCircle stroke={brand.secondary} />
-      <G transform="translate(5.5, 5.48) scale(1.05)">
-        <Path
-          clipRule="evenodd"
-          d="M7.80482 10.0641H2.25929C1.49935 10.0641 0.842099 9.6944 0.431319 9.11931C0.164312 8.74961 0 8.29775 0 7.80482V2.25929C0 1.43773 0.431319 0.739404 1.06803 0.328624C1.41719 0.123234 1.80743 0 2.23875 0H7.76374C8.21559 0 8.64691 0.123234 8.99608 0.369702C9.61225 0.780482 10.023 1.47881 10.023 2.25929V7.78428C10.0641 9.03716 9.03715 10.0641 7.80482 10.0641Z"
-          fill="#971C4F"
-          fillRule="evenodd"
-        />
-        <Path
-          clipRule="evenodd"
-          d="M8.11293 6.94265L6.96275 4.76552H5.11424L6.10011 3.06078L5.11424 1.37659L1.95123 6.79888H3.92298L5.07316 4.82714L6.2028 6.94265H8.11293Z"
-          fill="#FFFFFF"
-          fillRule="evenodd"
-        />
-      </G>
-    </Svg>
-  );
+  return <AxisRing height={size} width={size} />;
 }

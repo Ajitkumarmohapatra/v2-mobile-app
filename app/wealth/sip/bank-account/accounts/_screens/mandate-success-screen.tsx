@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
-import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Stepper } from '@/components/app/signup/_shared';
+import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Page } from '@/components/ui-v2/page';
 import {
   mobileTextStyles,

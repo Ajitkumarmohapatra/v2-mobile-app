@@ -47,7 +47,7 @@ export function AddBankChoiceDrawer({
       <View className="flex-1 justify-end bg-black/50">
         <View className="flex-1" />
         <View
-          className="border-t-2 border-border-strong rounded-t-large-card bg-bg-card px-space-16 pt-space-16"
+          className="rounded-t-large-card border-t-2 border-border-strong bg-bg-card px-space-16 pt-space-16"
           style={{ paddingBottom: Math.max(insets.bottom, 32) }}
         >
           <View className="items-center gap-space-24 px-space-16 pt-space-16">
@@ -72,7 +72,8 @@ export function AddBankChoiceDrawer({
                 Fetch using UPI
               </Button>
               <Button
-                size="lg" widthStyle="fill"
+                size="lg"
+                widthStyle="fill"
                 variant="secondary"
                 onPress={onEnterManually}
               >

@@ -1,9 +1,13 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
 import { Stepper } from '@/components/app/signup/_shared';
-import { mobileTextStyles, textStyleClassName, textStyleProps } from '@/lib/theme';
+import { Button } from '@/components/ui-v2/button';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -66,18 +70,18 @@ export default function AdditionalDetailsScreen() {
 
   return (
     <Page contentClassName="gap-space-24">
-        <PageHeader
-          pageName="Your details"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => {}} />}
-        />
+      <PageHeader
+        pageName="Your details"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={() => {}} />}
+      />
 
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text style={textStyleProps(mobileTextStyles.h1)}>
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
@@ -122,26 +126,27 @@ export default function AdditionalDetailsScreen() {
           onChange={setOccupation}
         />
       </View>
-    
-        <PageFooter>
-          <View className="w-full gap-space-16">
+
+      <PageFooter>
+        <View className="w-full gap-space-16">
           <Text
             className={textStyleClassName(mobileTextStyles.secondary, {
               colorClass: 'text-text-primary',
             })}
           >
-            I, confirm above information is accurate, I am an Indian Resident and
-            I am not a politically exposed person (PEP) or related to one.
+            I, confirm above information is accurate, I am an Indian Resident
+            and I am not a politically exposed person (PEP) or related to one.
           </Text>
           <Button
-            size="lg" widthStyle="fill"
+            size="lg"
+            widthStyle="fill"
             status={!canContinue ? 'disabled' : 'default'}
             onPress={handleContinue}
           >
             Continue
           </Button>
         </View>
-        </PageFooter>
-      </Page>
+      </PageFooter>
+    </Page>
   );
 }

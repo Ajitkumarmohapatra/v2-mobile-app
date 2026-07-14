@@ -9,7 +9,7 @@ import {
 } from '@/lib/theme';
 
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
-import { useKycPreviewData } from '../../_shared/kyc-preview-data';
+import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 
 const labelClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',

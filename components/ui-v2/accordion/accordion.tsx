@@ -363,8 +363,15 @@ export function AccordionTrigger({
   onPress,
   testID,
 }: AccordionTriggerProps) {
-  const { toggle, size, durationMs, animation, isRtl, triggerClassName, variant } =
-    useAccordion();
+  const {
+    toggle,
+    size,
+    durationMs,
+    animation,
+    isRtl,
+    triggerClassName,
+    variant,
+  } = useAccordion();
   const { value, open, disabled: itemDisabled } = useAccordionItem();
   const disabled = itemDisabled || triggerDisabled;
 

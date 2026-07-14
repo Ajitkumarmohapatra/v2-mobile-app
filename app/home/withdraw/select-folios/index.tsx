@@ -1,24 +1,23 @@
-import { ROUTES } from '@/lib/routes';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { IconButton } from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { HelpDrawer } from '@/components/app/_shared';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import {
-  DEFAULT_SELECTED_FOLIO_IDS,
-  WITHDRAW_FAQ_ITEMS,
-  WITHDRAW_FOLIOS,
-} from '../_shared/withdraw-data';
 import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
 import { BorrowFundsBanner } from '@/components/app/home/withdraw/borrow-funds-banner';
 import { FolioSelectRow } from '@/components/app/home/withdraw/folio-select-row';
 import { OrDivider } from '@/components/app/home/withdraw/or-divider';
+import {
+  DEFAULT_SELECTED_FOLIO_IDS,
+  WITHDRAW_FAQ_ITEMS,
+  WITHDRAW_FOLIOS,
+} from '@/lib/mock/withdraw-data';
 
 /** Select folios to withdraw (`4960:26531`). */
 export default function SelectFoliosScreen() {
@@ -47,8 +46,12 @@ export default function SelectFoliosScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw funds"
-          leftContent={<IconButton variant="back" onPress={() => router.back()} />}
-          rightContent={<IconButton variant="help" onPress={() => setHelpVisible(true)} />}
+          leftContent={
+            <IconButton variant="back" onPress={() => router.back()} />
+          }
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
         />
 
         <AvailableToWithdrawCard infoMessage="You'll lose the power of compounding on your investments. Try LAMF instead" />
@@ -85,11 +88,12 @@ export default function SelectFoliosScreen() {
 
         <OrDivider />
         <BorrowFundsBanner />
-      
+
         <PageFooter>
           <Button
             status={!someSelected ? 'disabled' : 'default'}
-            size="lg" widthStyle="fill"
+            size="lg"
+            widthStyle="fill"
             onPress={() => router.push(ROUTES.homeWithdrawAmount)}
           >
             Continue
