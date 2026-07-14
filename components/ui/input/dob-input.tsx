@@ -112,7 +112,7 @@ function DobField({
 export function DobInput({
   label = 'Date of birth',
   required = true,
-  hint = 'You must be 18 or older to open an account',
+  hint,
   value,
   onChangeValue,
   error,

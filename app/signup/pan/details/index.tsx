@@ -133,7 +133,10 @@ export default function PanDetailsScreen() {
   );
   const preVerification = useTriggerWealthPreVerificationMutation();
 
-  const [mode, setMode] = useState<PanState>(initialState);
+  // `manual` (fetch failed → type it) vs `verify` (fetched → confirm/fix).
+  // Fixed for the screen's lifetime; the two are separate branches, never
+  // sequential steps.
+  const mode = initialState;
 
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(panDraft?.fullName ?? '');
@@ -256,13 +259,6 @@ export default function PanDetailsScreen() {
 
     saveDraft();
 
-    // Manual entry inside the PAN-fetch flow just hands off to the pre-filled
-    // confirm state on the same screen.
-    if (mode === 'manual' && next === 'verified') {
-      setMode('verify');
-      return;
-    }
-
     const result = await runPreVerification();
 
     if (result != null && isPanAlreadyInUse(result)) {
@@ -328,7 +324,7 @@ export default function PanDetailsScreen() {
           <>
             <PageHeader
               showBack
-              title="Verify identity"
+              title={variant === 'confirm' ? 'Verify' : 'Enter PAN'}
               onBackPress={() => router.back()}
               onHelpPress={() => {}}
             />
@@ -354,7 +350,6 @@ export default function PanDetailsScreen() {
         <InputField
           autoCapitalize="characters"
           error={panError}
-          hint="Example: ABCDE1234F"
           label="PAN"
           required
           value={pan}
@@ -367,11 +362,6 @@ export default function PanDetailsScreen() {
 
         <InputField
           error={nameError}
-          hint={
-            nameError
-              ? undefined
-              : 'As it appears on your PAN card. Mention your middle-name if applies.'
-          }
           label="Full name"
           required
           value={fullName}
@@ -383,7 +373,6 @@ export default function PanDetailsScreen() {
 
         <DobInput
           error={dobError}
-          hint="You must be 18 or older to open an account"
           label="Date of birth"
           required
           value={dob}

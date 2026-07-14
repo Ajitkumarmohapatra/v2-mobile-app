@@ -56,21 +56,19 @@ export default function PanProcessingScreen() {
       const [result] = await Promise.all([verification, minDelay]);
       if (cancelled) return;
 
-      // Fetched + fully verified → straight to the success screen.
-      if (isPanDetailsFetched(result)) {
-        router.replace('/signup/pan/verified' as Href);
-        return;
-      }
-
-      // Fetched but a field failed verification → pre-filled review + verify.
-      if (isPanDetailsFetchedButNotVerified(result)) {
+      // Details came back — verified, or with a fixable mismatch → the single
+      // "Confirm your details" screen, then straight to verified on submit.
+      if (
+        isPanDetailsFetched(result) ||
+        isPanDetailsFetchedButNotVerified(result)
+      ) {
         router.replace(
           '/signup/pan/details?state=verify&next=verified' as Href,
         );
         return;
       }
 
-      // Nothing came back → manual entry.
+      // Nothing came back → the single "Enter manually" screen instead.
       router.replace('/signup/pan/details?state=manual&next=verified' as Href);
     };
 
