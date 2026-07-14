@@ -13,14 +13,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { BankAccountCard } from './_components/bank-account-card';
+import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import {
   BankVerificationDrawer,
   type BankVerificationDrawerPhase,
-} from './_components/bank-verification-drawer';
+} from '@/components/app/wealth/sip/bank-account/accounts/bank-verification-drawer';
 import { buildAccountsFromManualEntry } from './_shared/bank-accounts';
+import { MandateSuccessScreen } from './_screens/mandate-success-screen';
 
 const VERIFY_MS = 1500;
+const MANDATE_SUCCESS_MIN_MS = 2500;
 
 /**
  * App screen — select from linked bank accounts (`4960:24809`).
@@ -33,6 +35,18 @@ export default function SelectLinkedBankAccountsScreen() {
     lastFour?: string;
     ifsc?: string;
   }>();
+
+  // `select` → `mandate-success` is a state change, not a route change; the
+  // success view auto-continues to additional details.
+  const [step, setStep] = useState<'select' | 'mandate-success'>('select');
+
+  useEffect(() => {
+    if (step !== 'mandate-success') return;
+    const timer = setTimeout(() => {
+      router.replace(ROUTES.sipAdditionalDetails);
+    }, MANDATE_SUCCESS_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [step]);
 
   const baseAccounts = useMemo(
     () => buildAccountsFromManualEntry({ holderName, lastFour, ifsc }),
@@ -87,7 +101,7 @@ export default function SelectLinkedBankAccountsScreen() {
     if (!selectedAccount || drawerVisible) return;
 
     if (selectedVerified) {
-      router.replace(ROUTES.bankAccountMandateSuccess);
+      setStep('mandate-success');
       return;
     }
 
@@ -105,12 +119,14 @@ export default function SelectLinkedBankAccountsScreen() {
 
   const handleDrawerProceed = () => {
     setDrawerVisible(false);
-    router.replace(ROUTES.bankAccountMandateSuccess);
+    setStep('mandate-success');
   };
 
   const handleAddAnother = () => {
     router.push(ROUTES.bankAccountAdd);
   };
+
+  if (step === 'mandate-success') return <MandateSuccessScreen />;
 
   return (
     <>

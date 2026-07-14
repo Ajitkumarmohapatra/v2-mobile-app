@@ -5,8 +5,12 @@ import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Button } from '@/components/ui-v2/button';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+
+import { CancelSuccessScreen } from './_screens/cancel-success-screen';
+
+const SUCCESS_REDIRECT_MS = 2500;
 
 function Divider() {
   return <View className="h-px w-full bg-border-subtle" />;
@@ -42,10 +46,23 @@ export default function CancelPlanScreen() {
     }>();
 
   const [acknowledged, setAcknowledged] = useState(false);
+  // `confirm` → `success` is a state change, not a route change; the success
+  // view auto-continues home.
+  const [step, setStep] = useState<'confirm' | 'success'>('confirm');
   const numericDaily = dailyAmount.replace(/[^\d]/g, '') || '200';
   const projectedReturns = `~₹${(
     Number(numericDaily) * 365
   ).toLocaleString('en-IN')}`;
+
+  useEffect(() => {
+    if (step !== 'success') return;
+    const timer = setTimeout(() => {
+      router.replace(ROUTES.home);
+    }, SUCCESS_REDIRECT_MS);
+    return () => clearTimeout(timer);
+  }, [step]);
+
+  if (step === 'success') return <CancelSuccessScreen />;
 
   return (
     <Page className="bg-bg-page" contentClassName="gap-space-24">
@@ -118,7 +135,7 @@ export default function CancelPlanScreen() {
               disabled={!acknowledged}
               onPress={() => {
                 if (!acknowledged) return;
-                router.replace(ROUTES.homeFundCancelSuccess);
+                setStep('success');
               }}
               style={{
                 backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',

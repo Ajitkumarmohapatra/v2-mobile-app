@@ -16,9 +16,9 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { WITHDRAW_FAQ_ITEMS } from './_shared/withdraw-data';
-import { AvailableToWithdrawCard } from './_components/available-to-withdraw-card';
-import { BorrowComparisonTable } from './_components/borrow-comparison-table';
-import { BorrowPromoBanner } from './_components/borrow-promo-banner';
+import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
+import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-comparison-table';
+import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
 
 /** Redeem / withdraw holding screen (`4960:27187`). */
 export default function WithdrawScreen() {

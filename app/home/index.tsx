@@ -5,15 +5,15 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { ACTIVE_SIPS, PENDING_SIP } from './_shared/home-data';
-import { HomeActionButtons } from './_components/home-action-buttons';
-import { HomeBottomNav } from './_components/home-bottom-nav';
-import { HomeFaq } from './_components/home-faq';
-import { HomeAvatarButton } from './_components/home-header';
-import { HomePromoCarousel } from './_components/home-promo-carousel';
-import { OverviewCarousel } from './_components/overview-carousel';
-import { QuickAccessRow } from './_components/quick-access-row';
-import { SipBasketCard } from './_components/sip-basket-card';
-import { TotalValueCard } from './_components/total-value-card';
+import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
+import { HomeBottomNav } from '@/components/app/home/home-bottom-nav';
+import { HomeFaq } from '@/components/app/home/home-faq';
+import { HomeAvatarButton } from '@/components/app/home/home-header';
+import { HomePromoCarousel } from '@/components/app/home/home-promo-carousel';
+import { OverviewCarousel } from '@/components/app/home/overview-carousel';
+import { QuickAccessRow } from '@/components/app/home/quick-access-row';
+import { SipBasketCard } from '@/components/app/home/sip-basket-card';
+import { TotalValueCard } from '@/components/app/home/total-value-card';
 
 /**
  * Home dashboard (`5723:20630`).

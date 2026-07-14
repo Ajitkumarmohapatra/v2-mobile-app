@@ -7,15 +7,15 @@ import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { ROUTES } from '@/lib/routes';
 
-import { SIP_HELP_ITEMS } from '../create/_components/sip-help-items';
-import { FundDetailsContent } from './_components/fund-details-content';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
 import {
   FundDetailsTabs,
   type FundDetailsTab,
-} from './_components/fund-details-tabs';
-import { FundHoldingsContent } from './_components/fund-holdings-content';
-import { FundOverviewContent } from './_components/fund-overview-content';
-import { FundSummaryHeader } from './_components/fund-summary-header';
+} from '@/components/app/wealth/sip/invest/fund-details/fund-details-tabs';
+import { FundHoldingsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-holdings-content';
+import { FundOverviewContent } from '@/components/app/wealth/sip/invest/fund-details/fund-overview-content';
+import { FundSummaryHeader } from '@/components/app/wealth/sip/invest/fund-details/fund-summary-header';
 
 /** App screen — Fund details Overview (`4960:22271`). */
 export default function FundDetailsScreen() {

@@ -16,7 +16,7 @@ import {
   WITHDRAW_FOLIOS,
 } from '../_shared/withdraw-data';
 import { formatRupees, parseRupees } from '@/lib/utils';
-import { SelectedFundCard } from '../_components/selected-fund-card';
+import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
 
 /** Amount to withdraw (`5231:379013`). */
 export default function WithdrawAmountScreen() {

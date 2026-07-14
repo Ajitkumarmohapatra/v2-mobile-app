@@ -1,4 +1,4 @@
-import type { BankAccountItem } from '../_components/bank-account-card';
+import type { BankAccountItem } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 
 const SBI_LOGO = require('@/assets/images/trust/sbi.png');
 const AXIS_LOGO = require('@/assets/images/trust/axis-logo.png');

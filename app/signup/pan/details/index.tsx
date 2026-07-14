@@ -4,10 +4,10 @@ import { IconButton } from '@/components/app/_shared';
 import { ROUTES } from '@/lib/routes';
 import { useTriggerWealthPreVerificationMutation } from '@/api/queries/wealth/useWealthQueries';
 import { Button } from '@/components/ui-v2/button';
-import { PanAlreadyInUsePopup } from '@/components/app/_shared';
-import { PanNotFoundPopup } from '@/components/app/_shared';
+import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
+import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
 import { Stepper } from '@/components/app/signup/_shared';
-import { Under18Popup } from '@/components/app/_shared';
+import { Under18Popup } from '@/components/app/signup/pan/under-18-popup';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import {
@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type Dispatch,
@@ -32,14 +33,20 @@ import { Text, View } from 'react-native';
 import {
   PanDetailsHeading,
   type PanDetailsHeadingVariant,
-} from '../_components/pan-details-heading';
+} from '@/components/app/signup/pan/pan-details-heading';
 import {
   getFieldErrorsFromPreVerification,
   getLinkedPhoneFromPreVerification,
   isPanAlreadyInUse,
+  isPanDetailsFetched,
+  isPanDetailsFetchedButNotVerified,
   isPanNotFound,
   type PanVerificationFieldKey,
 } from '@/lib/kyc';
+import { verifyEmailRoute } from '@/lib/routes';
+
+import { PanFetchingScreen } from './_screens/fetching-screen';
+import { PanVerifiedScreen } from './_screens/verified-screen';
 
 type PanState = 'manual' | 'verify';
 type PanNext = 'create' | 'verified';
@@ -89,20 +96,32 @@ function applyFieldErrors(
   });
 }
 
+type PanStep = 'fetching' | 'form' | 'verified';
+
+const FETCHING_MIN_MS = 2500;
+const VERIFIED_MIN_MS = 2500;
+
 /**
- * Consolidated PAN identity screen. One screen, three states:
- * - manual entry when PAN wasn't fetched (`5674:21451` / `4960:23046`),
- * - pre-filled confirm when details were fetched (`4960:23046`),
- * - pre-filled with inline errors when a fetched field mismatched (`5674:21617`).
+ * PAN identity — one route, state-driven
+ * (`5174:235762` → `5674:21451`/`4960:23046` → `5674:21781`):
+ * - `fetching`: pre-verification lookup interstitial,
+ * - `form`: manual entry (nothing fetched) or pre-filled confirm/fix,
+ * - `verified`: success, auto-continues to email verify.
  *
- * Driven by query params: `state` (`manual` | `verify`) and `next`
- * (`create` — fresh signup → SIP setup, `verified` — PAN fetch flow → success).
+ * Entering with a `state` query param (`manual` | `verify`) skips the fetch
+ * and opens the form directly; `next=create` then exits to SIP create.
  */
 export default function PanDetailsScreen() {
   const colors = useThemeColors();
   const params = useLocalSearchParams<{ state?: string; next?: string }>();
+  const hasStateParam = params.state != null;
   const initialState: PanState = params.state === 'verify' ? 'verify' : 'manual';
-  const next: PanNext = params.next === 'verified' ? 'verified' : 'create';
+  // The fetch entry (no params) always exits via the verified state.
+  const next: PanNext = hasStateParam
+    ? params.next === 'verified'
+      ? 'verified'
+      : 'create'
+    : 'verified';
 
   const panDraft = useSignupDraftStore((s) => s.panDetails);
   const aadhaarName = useSignupDraftStore((s) => s.aadhaarName);
@@ -113,10 +132,62 @@ export default function PanDetailsScreen() {
   );
   const preVerification = useTriggerWealthPreVerificationMutation();
 
+  const [step, setStep] = useState<PanStep>(
+    hasStateParam ? 'form' : 'fetching',
+  );
   // `manual` (fetch failed → type it) vs `verify` (fetched → confirm/fix).
-  // Fixed for the screen's lifetime; the two are separate branches, never
-  // sequential steps.
-  const mode = initialState;
+  // Decided once — by the fetch result or the entry param — never a
+  // sequential step inside the form.
+  const [mode, setMode] = useState<PanState>(initialState);
+
+  // Fetch entry: run the pre-verification lookup, then open the form in the
+  // mode the result dictates.
+  useEffect(() => {
+    if (step !== 'fetching') return;
+    let cancelled = false;
+
+    const run = async () => {
+      const minDelay = new Promise((resolve) =>
+        setTimeout(resolve, FETCHING_MIN_MS),
+      );
+      const panNumber = panDraft?.pan?.trim().toUpperCase();
+      const verification = preVerification
+        .mutateAsync(panNumber ? { panNumber } : {})
+        .then((result) => {
+          setPreVerificationResult(result);
+          return result;
+        })
+        .catch(() => null);
+
+      const [result] = await Promise.all([verification, minDelay]);
+      if (cancelled) return;
+
+      setMode(
+        isPanDetailsFetched(result) ||
+          isPanDetailsFetchedButNotVerified(result)
+          ? 'verify'
+          : 'manual',
+      );
+      setStep('form');
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+    // The mutation object changes identity every render; the step guard +
+    // cancelled flag make this safe to key on `step` alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  // Verified: brief success beat, then continue to email verify.
+  useEffect(() => {
+    if (step !== 'verified') return;
+    const timer = setTimeout(() => {
+      router.replace(verifyEmailRoute({ redirect: ROUTES.bankAccountAdd }));
+    }, VERIFIED_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [step]);
 
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(
@@ -265,8 +336,11 @@ export default function PanDetailsScreen() {
       }
     }
 
-    router.replace(ROUTES.panVerified);
+    setStep('verified');
   };
+
+  if (step === 'fetching') return <PanFetchingScreen />;
+  if (step === 'verified') return <PanVerifiedScreen />;
 
   return (
     <>

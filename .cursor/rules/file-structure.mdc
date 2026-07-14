@@ -1,0 +1,38 @@
+---
+description: Where every kind of file lives — app/ is routes-only; components go under components/.
+alwaysApply: true
+---
+
+# File structure
+
+## `app/` is the routing layer — routes only
+
+Files allowed in `app/`:
+
+- Route files: `index.tsx`, `[param].tsx`, `_layout.tsx`. The route file IS the
+  screen — it owns state, hooks, and orchestration.
+- `_screens/` — presentational views for a multi-state route (state machines
+  like verify/mobile, digilocker, pan/details). The route's `index.tsx` owns
+  the step state; views stay dumb.
+- `_shared/` — route-scoped **data/logic `.ts` files only** (mock fixtures,
+  hooks). Never `.tsx` components.
+
+**No components in `app/`.** No `_components/` folders. A `.tsx` file in `app/`
+that isn't a route or a `_screens/` view is in the wrong place.
+
+## Components live under `components/`
+
+| Kind | Location |
+|------|----------|
+| Design-system primitive (generic, reusable) | `components/ui-v2/<name>/` |
+| App-specific component for one flow/screen | `components/app/<flow-path>/` — mirror the route path (e.g. pieces of `app/wealth/sip/invest/create` → `components/app/wealth/sip/invest/create/`) |
+| App-specific, shared across a flow | `components/app/<flow>/_shared/` (e.g. `components/app/signup/_shared/`) |
+| App-specific, shared across flows | `components/app/_shared/` (keep this small — only truly cross-flow: icon-button, drawer-sheet, splash-screen, trust logos) |
+| Pure logic (formatters, validators, domain helpers) | `lib/` — never under `components/` |
+
+## One route per screen — states, not routes
+
+Sequential UI states of one flow (fetching → form → success, otp → status)
+are **state changes on one route**, never separate routes. No
+interstitial/success screens as routes; no `setTimeout`-and-`router.replace`
+redirect screens. Follow the pattern in `app/signup/verify/mobile/index.tsx`.

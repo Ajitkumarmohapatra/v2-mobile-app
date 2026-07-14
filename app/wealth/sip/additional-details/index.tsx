@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { McqFieldGroup } from './_components/mcq-field-group';
+import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 
 type MaritalStatus = 'single' | 'married';
 type Gender = 'male' | 'female' | 'other';

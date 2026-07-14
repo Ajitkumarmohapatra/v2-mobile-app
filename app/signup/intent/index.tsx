@@ -3,13 +3,13 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
-import { Toast } from '@/components/app/_shared';
+import { Toast } from '@/components/app/signup/intent/toast';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import type { IntentFlow } from './_components/intent-card';
+import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
 
-import { IntentHeading } from './_components/intent-heading';
-import { IntentOptions } from './_components/intent-options';
+import { IntentHeading } from '@/components/app/signup/intent/intent-heading';
+import { IntentOptions } from '@/components/app/signup/intent/intent-options';
 
 const CTA_LABEL: Record<IntentFlow, string> = {
   save: 'Start Building Wealth',

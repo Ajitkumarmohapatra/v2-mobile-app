@@ -36,14 +36,13 @@ export default function RootLayout() {
   const systemScheme = useSystemColorScheme();
   const { setColorScheme } = useColorScheme();
   const prevPath = useRef<string | null>(null);
-  const isComponentGallery = pathname === '/component-gallery';
   const isSignup = pathname.startsWith('/signup');
   // SIP setup is the light-only continuation of onboarding (7-step stepper).
   const isOnboardingSip = pathname.startsWith('/wealth/sip/');
   const isHome = pathname.startsWith('/home');
 
   useEffect(() => {
-    if (isComponentGallery || isSignup || isOnboardingSip || isHome) {
+    if (isSignup || isOnboardingSip || isHome) {
       setColorScheme('light');
       return;
     }
@@ -56,7 +55,6 @@ export default function RootLayout() {
       themePreference === 'system' ? resolvedSystem : themePreference;
     setColorScheme(scheme);
   }, [
-    isComponentGallery,
     isSignup,
     isOnboardingSip,
     isHome,

@@ -1,5 +1,5 @@
 import { ROUTES } from '@/lib/routes';
-import { FundPartnerLogos } from '@/app/wealth/sip/_shared/fund-partner-logos';
+import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import CancelIcon from '@/assets/images/home/fund/cancel.svg';
 import FundChart from '@/assets/images/home/fund/chart.svg';
 import ChevronIcon from '@/assets/images/home/fund/chevron.svg';
@@ -17,7 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type FC } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
-import { CancelPlanDrawer } from './_components/cancel-plan-drawer';
+import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 
 function MetaDot() {
   return <View className="h-3 w-px bg-border" />;

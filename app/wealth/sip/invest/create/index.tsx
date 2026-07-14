@@ -4,15 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import {
-  GoalsPicker,
-  type GoalOption,
-  HelpDrawer,
-  IconButton,
-  PromoBannerCarousel,
-  TagPopular,
-  TopSelection,
-} from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
+import { GoalsPicker, type GoalOption } from '@/components/app/wealth/sip/invest/create/goals-picker';
+import { PromoBannerCarousel } from '@/components/app/wealth/sip/invest/create/promo-banner-carousel';
+import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
+import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -20,10 +16,10 @@ import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName, useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-import { BasketCard } from './_components/basket-card';
-import { ComparisonChart } from './_components/comparison-chart';
-import { EnterAmountCard } from './_components/enter-amount-card';
-import { SIP_HELP_ITEMS } from './_components/sip-help-items';
+import { BasketCard } from '@/components/app/wealth/sip/invest/create/basket-card';
+import { ComparisonChart } from '@/components/app/wealth/sip/invest/create/comparison-chart';
+import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 
 type SipFrequency = 'daily' | 'monthly' | 'onetime';
 
@@ -173,7 +169,7 @@ export default function CreateSipScreen() {
               icon={ArrowRight}
               size="lg"
               widthStyle="fill"
-              onPress={() => router.push(ROUTES.panProcessing)}
+              onPress={() => router.push(ROUTES.panDetails)}
             >
               {ctaLabel}
             </Button>

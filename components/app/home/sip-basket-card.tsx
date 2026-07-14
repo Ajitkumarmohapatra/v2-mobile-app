@@ -1,0 +1,111 @@
+import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import TrendArrow from '@/assets/images/home/trend-arrow.svg';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { Pressable, Text, View } from 'react-native';
+
+import type { HomeSipItem } from '@/app/home/_shared/home-data';
+
+function MetaDivider() {
+  return <View className="h-3 w-px bg-border" />;
+}
+
+/**
+ * SIP basket row (`5723:20786`). Renders only the row content — the caller
+ * supplies border / rounding so rows can be grouped into one joined card.
+ */
+export function SipBasketCard({
+  item,
+  showChevron = false,
+  className,
+  onPress,
+}: {
+  item: HomeSipItem;
+  showChevron?: boolean;
+  className?: string;
+  onPress?: () => void;
+}) {
+  const isPending = item.status === 'mandate-pending';
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className={cn(
+        'w-full flex-row items-center gap-space-8 bg-bg-card p-space-12',
+        className,
+      )}
+      onPress={onPress}
+    >
+      <FundPartnerLogos size={16} />
+
+      <View className="min-w-0 flex-1 gap-0.5">
+        <View className="w-full flex-row items-center justify-between gap-space-8">
+          <Text
+            className={cn(
+              'min-w-0 flex-1 font-mulish-bold',
+              textStyleClassName(mobileTextStyles.body, {
+                colorClass: 'text-text-primary',
+              }),
+            )}
+            numberOfLines={1}
+          >
+            {item.name}
+          </Text>
+          {item.value ? (
+            <Text
+              className={cn(
+                'font-mulish-bold',
+                textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-primary',
+                }),
+              )}
+            >
+              {item.value}
+            </Text>
+          ) : null}
+        </View>
+
+        <View className="w-full flex-row items-center justify-between">
+          <View className="flex-row items-center gap-space-8">
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              {item.amount}
+            </Text>
+            <MetaDivider />
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              {item.cadence}
+            </Text>
+            {isPending ? (
+              <>
+                <MetaDivider />
+                <View className="rounded-small-card bg-semantic-warn-bg px-space-8">
+                  <Text className="text-[8px] text-semantic-warning">
+                    Mandate pending
+                  </Text>
+                </View>
+              </>
+            ) : null}
+          </View>
+
+          {item.returns ? (
+            <View className="flex-row items-center gap-1 rounded-[20px] bg-bg-page px-1 py-0.5">
+              <TrendArrow height={5} width={9} />
+              <Text className="text-[10px] text-brand-decorative">
+                {item.returns}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {showChevron ? <Text className="text-text-secondary">›</Text> : null}
+    </Pressable>
+  );
+}

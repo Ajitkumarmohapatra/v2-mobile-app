@@ -15,10 +15,10 @@ import {
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
 } from '../_shared/withdraw-data';
-import { AvailableToWithdrawCard } from '../_components/available-to-withdraw-card';
-import { BorrowFundsBanner } from '../_components/borrow-funds-banner';
-import { FolioSelectRow } from '../_components/folio-select-row';
-import { OrDivider } from '../_components/or-divider';
+import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
+import { BorrowFundsBanner } from '@/components/app/home/withdraw/borrow-funds-banner';
+import { FolioSelectRow } from '@/components/app/home/withdraw/folio-select-row';
+import { OrDivider } from '@/components/app/home/withdraw/or-divider';
 
 /** Select folios to withdraw (`4960:26531`). */
 export default function SelectFoliosScreen() {
