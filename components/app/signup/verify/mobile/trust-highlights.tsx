@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native';
 
-import { TrustFooter } from '@/components/app/signup/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -51,8 +50,4 @@ export function SocialProofStrip({ className }: { className?: string }) {
       </Text>
     </View>
   );
-}
-
-export function TrustHighlights({ className }: { className?: string }) {
-  return <TrustFooter className={className} />;
 }

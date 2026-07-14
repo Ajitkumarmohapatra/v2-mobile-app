@@ -9,12 +9,6 @@ const ICICI = { uri: `${AMC_BASE}/icici_blinkmoney.png` };
 const SBI = { uri: `${AMC_BASE}/sbi_blinkmoney.png` };
 const AXIS = { uri: `${AMC_BASE}/axis_blinkmoney.png` };
 
-export interface TrustFooterProps {
-  className?: string;
-  /** Referral expanded shows SEBI + RBI only. Default shows all three. */
-  showSecureTag?: boolean;
-}
-
 function BankLogo({ source }: { source: { uri: string } }) {
   return (
     <Image
@@ -22,8 +16,8 @@ function BankLogo({ source }: { source: { uri: string } }) {
       contentFit="contain"
       source={source}
       style={{
-        width: 20,
-        height: 20,
+        width: 18,
+        height: 18,
         borderRadius: 20,
       }}
     />
@@ -33,7 +27,7 @@ function BankLogo({ source }: { source: { uri: string } }) {
 function ComplianceTag({ children }: { children: string }) {
   return (
     <Badge
-      className="border-[0.5px] border-brand-accent bg-semantic-succ-bg"
+      className="gap-0 border-[0.5px] px-0 border-brand-accent bg-semantic-succ-bg"
       icon={<Text className="leading-[100%] text-brand-icons">✦</Text>}
       shape="pill"
       size="xs"
@@ -46,18 +40,14 @@ function ComplianceTag({ children }: { children: string }) {
 }
 
 /** Enter Mobile / OTP footer — partner logos + SEBI/RBI compliance tags. */
-export function TrustFooter({
-  className,
-  showSecureTag = true,
-}: TrustFooterProps) {
+export function TrustFooter() {
   return (
     <View
       className={cn(
-        'flex w-full flex-row items-center justify-start gap-2',
-        className,
+        'relative flex w-full flex-row items-center justify-start gap-2',
       )}
     >
-      <View className="relative flex flex-row items-center justify-center -space-x-1">
+      <View className="relative flex w-fit flex-row items-center justify-center -space-x-1">
         <View className="z-[3]">
           <BankLogo source={ICICI} />
         </View>
@@ -68,7 +58,7 @@ export function TrustFooter({
           <BankLogo source={AXIS} />
         </View>
       </View>
-      <View className="flex w-full flex-row flex-wrap items-center justify-start gap-2">
+      <View className="flex w-fit flex-row flex-wrap items-center justify-start gap-1">
         <ComplianceTag>SEBI compliant</ComplianceTag>
         <ComplianceTag>RBI compliant</ComplianceTag>
         <ComplianceTag>100% secure</ComplianceTag>

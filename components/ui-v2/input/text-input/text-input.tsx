@@ -232,9 +232,9 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
       autoComplete ?? getTextInputAutoComplete(variant);
 
     return (
-      <View className={cn('w-full gap-space-8', className)}>
+      <View className={cn('w-full gap-2', className)}>
         {labelText || (required && showRequiredIndicator) ? (
-          <View className="flex-row items-center gap-space-4">
+          <View className="flex-row items-center gap-1">
             {labelText}
             {required && showRequiredIndicator ? (
               <Text className={textClass.required}>*</Text>
@@ -242,7 +242,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           </View>
         ) : null}
 
-        <View className="flex-row items-center gap-space-8">
+        <View className="flex-row items-center gap-2">
           {prefix && prefixPosition === 'outside' ? (
             <InputAddon className={addonClassName} position="outside">
               {prefix}
@@ -251,7 +251,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           <View
             className={cn(
-              'h-space-48 min-w-0 flex-1 flex-row items-center gap-space-8 rounded-input border bg-bg-input-field px-space-12',
+              'min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-4',
               isFocused ? 'border-border-focus' : 'border-border-input',
               isInvalid && 'border-semantic-error bg-semantic-error-bg',
               disabled && 'opacity-50',

@@ -6,11 +6,11 @@ import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 
+import { TrustFooter } from '@/components/app/signup/_shared';
 import {
   EnterMobileHeading,
   InviteCard,
   SocialProofStrip,
-  TrustHighlights,
 } from '@/components/app/signup/verify/mobile';
 
 export interface DetectedReferral {
@@ -64,7 +64,7 @@ export function MobileInputScreen({
             autoFocus
             error={error}
             className="w-full"
-            inputClassName="text-left text-lg"
+            inputClassName="text-left text-base "
             inputMode="numeric"
             keyboardType="phone-pad"
             maxLength={10}
@@ -72,14 +72,13 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <View className="flex-row items-center gap-2">
-                <Text className="text-sm text-text-primary">🇮🇳 +91</Text>
-                <View className="h-[24px] w-[1px] bg-border-input" />
-              </View>
+              <Text className="text-center text-base leading-[100%] text-text-primary">
+                🇮🇳 +91
+              </Text>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="text-sm text-text-secondary">
+              <Text className="text-center text-base leading-[100%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
@@ -118,7 +117,7 @@ export function MobileInputScreen({
       </View>
 
       <PageFooter>
-        <TrustHighlights />
+        <TrustFooter />
         <CheckboxInput
           checked={consent}
           label={
