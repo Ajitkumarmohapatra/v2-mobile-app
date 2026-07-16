@@ -12,12 +12,28 @@ interface StatItem {
   value: string;
 }
 
+const DEFAULT_ABOUT =
+  'A hybrid fund blending equity growth with debt stability. Good for ' +
+  'first-time investors who want growth with a safety cushion.';
+
+const DEFAULT_MANAGER = {
+  name: 'Diljeet Dosanjh',
+  bio: '30+ yrs managing funds · ICICI Pru',
+  yearsExp: 30,
+};
+
 const FUND_STATS: StatItem[] = [
   { label: 'Fund house', value: 'ICICI Pru' },
   { label: 'Category', value: 'Hybrid' },
   { label: 'Minimum SIP', value: '₹100/day' },
   { label: 'Exit load', value: '1% < 1yr' },
 ];
+
+export interface FundOverviewContentProps {
+  about?: string;
+  manager?: { name: string; bio: string; yearsExp: number };
+  stats?: StatItem[];
+}
 
 function InfoCard({
   children,
@@ -61,7 +77,11 @@ function StatCard({ label, value }: StatItem) {
 }
 
 /** Overview tab body from Figma `4960:22276`. */
-export function FundOverviewContent() {
+export function FundOverviewContent({
+  about = DEFAULT_ABOUT,
+  manager = DEFAULT_MANAGER,
+  stats = FUND_STATS,
+}: FundOverviewContentProps = {}) {
   return (
     <View className="w-full gap-space-16 px-space-16">
       <InfoCard>
@@ -77,8 +97,7 @@ export function FundOverviewContent() {
             colorClass: 'text-text-secondary',
           })}
         >
-          A hybrid fund blending equity growth with debt stability. Good for
-          first-time investors who want growth with a safety cushion.
+          {about}
         </Text>
       </InfoCard>
 
@@ -104,14 +123,14 @@ export function FundOverviewContent() {
               })}
               style={{ fontWeight: '700' }}
             >
-              Diljeet Dosanjh
+              {manager.name}
             </Text>
             <Text
               className={textStyleClassName(mobileTextStyles.secondary, {
                 colorClass: 'text-text-secondary',
               })}
             >
-              30+ yrs managing funds · ICICI Pru
+              {manager.bio}
             </Text>
           </View>
           <View className="items-center rounded-button bg-brand-accent/30 px-space-8 py-1">
@@ -120,7 +139,7 @@ export function FundOverviewContent() {
                 colorClass: 'text-text-highlighted-text',
               })}
             >
-              30+
+              {manager.yearsExp}+
             </Text>
             <Text
               className={textStyleClassName(mobileTextStyles.tertiary, {
@@ -158,7 +177,7 @@ export function FundOverviewContent() {
       </InfoCard>
 
       <View className="w-full flex-row flex-wrap gap-space-8">
-        {FUND_STATS.map((stat) => (
+        {stats.map((stat) => (
           <View key={stat.label} className="w-[48%]">
             <StatCard {...stat} />
           </View>

@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/store/auth';
 import { useSignupDraftStore } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import { useMemo } from 'react';
 
 export function maskPan(value: string): string {
@@ -27,17 +28,33 @@ export function formatDobDisplay(iso: string | null | undefined): string {
 
 export function useKycPreviewData() {
   const panDraft = useSignupDraftStore((s) => s.panDetails);
+  const profile = useUserStore((s) => s.user);
   const userPhone = useAuthStore(
     (s) => s.user?.phone ?? s.otpRequest.identifier,
   );
 
   return useMemo(
     () => ({
-      name: panDraft?.fullName?.trim() || 'Rishabh Roy',
-      pan: maskPan(panDraft?.pan ?? 'ABCD1234F'),
-      dob: formatDobDisplay(panDraft?.dob),
+      name:
+        panDraft?.fullName?.trim() ||
+        [profile?.firstName, profile?.middleName, profile?.lastName]
+          .filter(Boolean)
+          .join(' ') ||
+        '—',
+      pan: maskPan(panDraft?.pan || profile?.panNumber || ''),
+      dob: formatDobDisplay(panDraft?.dob || profile?.dateOfBirth),
       phone: maskPhoneForKyc(userPhone),
     }),
-    [panDraft?.dob, panDraft?.fullName, panDraft?.pan, userPhone],
+    [
+      panDraft?.dob,
+      panDraft?.fullName,
+      panDraft?.pan,
+      profile?.dateOfBirth,
+      profile?.firstName,
+      profile?.lastName,
+      profile?.middleName,
+      profile?.panNumber,
+      userPhone,
+    ],
   );
 }

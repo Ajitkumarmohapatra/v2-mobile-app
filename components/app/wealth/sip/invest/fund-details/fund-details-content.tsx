@@ -12,9 +12,9 @@ interface DetailItem {
   value: string;
 }
 
-const FUND_DETAILS: DetailItem[] = [
+const DEFAULT_FUND_DETAILS: DetailItem[] = [
   { label: 'Fund manager', value: 'Diljeet Dosanjh' },
-  { label: 'AMU', value: '₹42,568 Cr' },
+  { label: 'AUM', value: '₹42,568 Cr' },
   { label: 'NAV', value: '₹87.42 (as of today)' },
   { label: 'Inception date', value: '15 May 2008' },
   { label: 'Benchmark', value: 'NIFTY 50 TR Index' },
@@ -23,6 +23,10 @@ const FUND_DETAILS: DetailItem[] = [
   { label: 'Lock-in', value: 'None' },
   { label: 'Exit load', value: '1% if redeemed < 1yr' },
 ];
+
+export interface FundDetailsContentProps {
+  details?: DetailItem[];
+}
 
 const SEBI_DISCLAIMER =
   'SEBI registered. Distributed by Capline Ventures Pvt Ltd (ARN319535).';
@@ -82,14 +86,16 @@ function SebiInfoBanner() {
 }
 
 /** Details tab body from Figma `4960:22338`. */
-export function FundDetailsContent() {
+export function FundDetailsContent({
+  details = DEFAULT_FUND_DETAILS,
+}: FundDetailsContentProps = {}) {
   return (
     <View className="w-full gap-space-16 px-space-16">
       <View className="w-full gap-space-16 rounded-small-card bg-bg-card px-space-16 py-space-24">
-        {FUND_DETAILS.map((item, index) => (
+        {details.map((item, index) => (
           <View key={item.label} className="w-full gap-space-16">
             <DetailRow {...item} />
-            {index < FUND_DETAILS.length - 1 ? (
+            {index < details.length - 1 ? (
               <View className="bg-border-default h-px w-full" />
             ) : null}
           </View>

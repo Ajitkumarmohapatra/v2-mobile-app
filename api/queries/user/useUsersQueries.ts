@@ -2,11 +2,15 @@ import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import {
   createBankAccountApi,
   getBankAccountVerificationStatusApi,
+  getBankFetchStatusApi,
   getPanFromMobileApi,
   getUserApi,
   getUserBankAccountsApi,
+  initiateBankFetchApi,
+  populateUserDetailsApi,
   submitBasicDetailsApi,
   updateUserApi,
+  verifyPanApi,
 } from '@/api/services/users.service';
 import type {
   BankVerificationStatusResponseDto,
@@ -67,6 +71,20 @@ export function useGetUserBankAccountsQuery(userId: string | undefined) {
   });
 }
 
+export function useBankFetchStatusQuery(options?: {
+  enabled?: boolean;
+  refetchInterval?: number | false;
+}) {
+  return useQuery({
+    queryKey: [...USERS_QUERY_KEYS.all, 'bank-fetch-status'],
+    queryFn: getBankFetchStatusApi,
+    enabled: options?.enabled ?? true,
+    refetchInterval: options?.refetchInterval,
+    retry: false,
+    staleTime: 0,
+  });
+}
+
 export function useGetBankAccountVerificationStatusQuery(
   bankAccountId: string | undefined,
   options?: BankVerificationStatusQueryOptions,
@@ -112,6 +130,10 @@ export function useUpdateUserMutation() {
   });
 }
 
+export function useInitiateBankFetchMutation() {
+  return useMutation({ mutationFn: initiateBankFetchApi });
+}
+
 export function useSubmitBasicDetailsMutation(userId?: string) {
   const queryClient = useQueryClient();
 
@@ -133,6 +155,37 @@ export function useSubmitBasicDetailsMutation(userId?: string) {
 export function useGetPanFromMobileMutation() {
   return useMutation({
     mutationFn: (mobile: string) => getPanFromMobileApi(mobile),
+  });
+}
+
+export function usePopulateUserDetailsMutation(userId?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: populateUserDetailsApi,
+    onSuccess: () => {
+      if (userId) {
+        queryClient.invalidateQueries({
+          queryKey: USERS_QUERY_KEYS.detail(userId),
+        });
+      }
+    },
+  });
+}
+
+export function useVerifyPanMutation(userId?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: verifyPanApi,
+    onSuccess: () => {
+      logAnalyticsEvent('USER_PAN_VERIFIED');
+      if (userId) {
+        queryClient.invalidateQueries({
+          queryKey: USERS_QUERY_KEYS.detail(userId),
+        });
+      }
+    },
   });
 }
 

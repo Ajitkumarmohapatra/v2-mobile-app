@@ -2,6 +2,7 @@ import { queryClient } from '@/lib/http';
 import {
   useConsentsStore,
   useLeadStore,
+  useOnboardingStore,
   useSignupDraftStore,
 } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
@@ -53,6 +54,7 @@ export const clearAllStores = (): void => {
     () => useUserStore.getState().resetUsersState(),
     () => useConsentsStore.getState().resetConsentsState(),
     () => useLeadStore.getState().clearLead(),
+    () => useOnboardingStore.getState().clearProductInterest(),
     () => useSignupDraftStore.getState().clearPanDetailsDraft(),
     () => useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow(),
     () => useWealthPreVerificationStore.getState().clearPreVerification(),

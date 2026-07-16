@@ -19,18 +19,20 @@ interface HoldingItem {
   percent: string;
 }
 
-const ASSET_ALLOCATION: AllocationItem[] = [
-  { label: 'Debt', percent: 30, color: ALLOCATION_COLORS.debt },
-  { label: 'Equity', percent: 70, color: ALLOCATION_COLORS.equity },
-];
+const DEFAULT_ALLOCATION = { equityPercent: 70, debtPercent: 30 };
 
-const TOP_HOLDINGS: HoldingItem[] = [
+const DEFAULT_HOLDINGS: HoldingItem[] = [
   { name: 'Reliance Industries', percent: '8.2%' },
   { name: 'HDFC Bank', percent: '7.1%' },
   { name: 'Infosys', percent: '6.8%' },
   { name: 'ICICI Bank', percent: '6.3%' },
   { name: 'TCS', percent: '5.9%' },
 ];
+
+export interface FundHoldingsContentProps {
+  allocation?: { equityPercent: number; debtPercent: number };
+  holdings?: HoldingItem[];
+}
 
 function InfoCard({
   children,
@@ -97,7 +99,23 @@ function HoldingRow({ name, percent }: HoldingItem) {
 }
 
 /** Holdings tab body from Figma `4960:22419`. */
-export function FundHoldingsContent() {
+export function FundHoldingsContent({
+  allocation = DEFAULT_ALLOCATION,
+  holdings = DEFAULT_HOLDINGS,
+}: FundHoldingsContentProps = {}) {
+  const assetAllocation: AllocationItem[] = [
+    {
+      label: 'Debt',
+      percent: allocation.debtPercent,
+      color: ALLOCATION_COLORS.debt,
+    },
+    {
+      label: 'Equity',
+      percent: allocation.equityPercent,
+      color: ALLOCATION_COLORS.equity,
+    },
+  ];
+
   return (
     <View className="w-full gap-space-16 px-space-16">
       <InfoCard className="items-center">
@@ -113,12 +131,15 @@ export function FundHoldingsContent() {
         </Text>
 
         <View className="flex-row gap-space-32">
-          {ASSET_ALLOCATION.map((item) => (
+          {assetAllocation.map((item) => (
             <AllocationLegendItem key={item.label} {...item} />
           ))}
         </View>
 
-        <FundAllocationDonut />
+        <FundAllocationDonut
+          debtPercent={allocation.debtPercent}
+          equityPercent={allocation.equityPercent}
+        />
 
         <Text
           className={cn(
@@ -142,10 +163,10 @@ export function FundHoldingsContent() {
         </Text>
 
         <View className="w-full gap-space-16">
-          {TOP_HOLDINGS.map((holding, index) => (
+          {holdings.map((holding, index) => (
             <View key={holding.name} className="w-full gap-space-16">
               <HoldingRow {...holding} />
-              {index < TOP_HOLDINGS.length - 1 ? (
+              {index < holdings.length - 1 ? (
                 <View className="bg-border-default h-px w-full" />
               ) : null}
             </View>

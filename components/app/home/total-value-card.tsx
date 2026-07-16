@@ -8,7 +8,17 @@ import { Image, Pressable, Text, View } from 'react-native';
 const STREAK_FLAME = require('@/assets/images/home/streak-flame.png');
 
 /** Portfolio total value card (`5723:20691`). */
-export function TotalValueCard() {
+export function TotalValueCard({
+  totalValue = 0,
+  returns = 0,
+  returnsPercentage = 0,
+  pendingAmount = 0,
+}: {
+  totalValue?: number;
+  returns?: number;
+  returnsPercentage?: number;
+  pendingAmount?: number;
+}) {
   return (
     <View className="relative w-full gap-space-16 overflow-hidden rounded-small-card bg-brand-secondary px-space-12 py-space-16">
       <View
@@ -35,7 +45,7 @@ export function TotalValueCard() {
                 colorClass: 'text-bg-card',
               })}
             >
-              ₹26,580
+              ₹{Math.round(totalValue).toLocaleString('en-IN')}
             </Text>
           </View>
 
@@ -50,7 +60,9 @@ export function TotalValueCard() {
         <View className="mt-0 flex-row items-center gap-1 self-start rounded-[22px] bg-neutrals-white/75 px-1 py-0.5">
           <TrendArrow height={4} width={8} />
           <Text className="font-mulish-bold text-[8px] leading-none text-brand-decorative">
-            + ₹580 (2.2%)
+            {returns >= 0 ? '+' : '-'} ₹
+            {Math.abs(Math.round(returns)).toLocaleString('en-IN')} (
+            {returnsPercentage.toFixed(2)}%)
           </Text>
         </View>
       </View>
@@ -67,7 +79,7 @@ export function TotalValueCard() {
         </View>
         <View className="flex-row items-center gap-space-8">
           <Text className="font-mulish-bold text-[10px] text-brand-secondary">
-            ₹151
+            ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
           </Text>
           <ChevronRight height={8} width={4} />
         </View>

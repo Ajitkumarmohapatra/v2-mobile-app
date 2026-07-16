@@ -3,6 +3,7 @@ import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
 import { ROUTES } from '@/lib/routes';
 import {
   mobileTextStyles,
@@ -10,50 +11,34 @@ import {
   textStyleProps,
 } from '@/lib/theme';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-
-const PIN_REGEX = /^[0-9]{6}$/;
 
 /**
  * App screen — personal KYC text fields (`4960:25552`).
  * Shown after MCQ additional-details step.
  */
 export default function PersonalDetailsScreen() {
-  const [fathersName, setFathersName] = useState('');
-  const [address, setAddress] = useState('');
-  const [pinCode, setPinCode] = useState('');
+  const flow = usePersonalDetails(() => router.push(ROUTES.digilocker));
 
-  const [touched, setTouched] = useState({
-    fathersName: false,
-    address: false,
-    pinCode: false,
-  });
-
-  const fathersNameValid = fathersName.trim().length >= 2;
-  const addressValid = address.trim().length >= 5;
-  const pinCodeValid = PIN_REGEX.test(pinCode);
-
-  const fathersNameError =
-    touched.fathersName && !fathersNameValid
-      ? "Enter your father's name"
-      : undefined;
-  const addressError =
-    touched.address && !addressValid ? 'Enter your address' : undefined;
-  const pinCodeError =
-    touched.pinCode && !pinCodeValid
-      ? 'Enter a valid 6-digit pin code'
-      : undefined;
-
-  const canContinue = useMemo(
-    () => fathersNameValid && addressValid && pinCodeValid,
-    [addressValid, fathersNameValid, pinCodeValid],
-  );
-
-  const handleContinue = () => {
-    if (!canContinue) return;
-    router.push(ROUTES.digilocker);
-  };
+  if (flow.initialLoading) {
+    return (
+      <Page>
+        <View className="bg-bg-muted h-80 w-full animate-pulse rounded-small-card" />
+      </Page>
+    );
+  }
+  if (flow.loadError) {
+    return (
+      <Page>
+        <View className="gap-space-16">
+          <Text className="text-semantic-error">
+            We couldn&apos;t load your KYC requirements.
+          </Text>
+          <Button onPress={() => void flow.retryLoad()}>Retry</Button>
+        </View>
+      </Page>
+    );
+  }
 
   return (
     <Page contentClassName="gap-space-24">
@@ -95,41 +80,46 @@ export default function PersonalDetailsScreen() {
         <TextInput
           label="Father's name"
           required
-          value={fathersName}
-          onBlur={() => setTouched((prev) => ({ ...prev, fathersName: true }))}
-          onChangeText={setFathersName}
-          error={fathersNameError}
+          value={flow.fatherName}
+          onChangeText={flow.setFatherName}
         />
         <TextInput
           label="Address"
           required
-          value={address}
-          onBlur={() => setTouched((prev) => ({ ...prev, address: true }))}
-          onChangeText={setAddress}
-          error={addressError}
+          value={flow.address}
+          onChangeText={flow.setAddress}
         />
         <TextInput
           keyboardType="number-pad"
           label="Pin code"
           maxLength={6}
           required
-          value={pinCode}
-          onBlur={() => setTouched((prev) => ({ ...prev, pinCode: true }))}
-          onChangeText={(value) =>
-            setPinCode(value.replace(/[^0-9]/g, '').slice(0, 6))
-          }
-          error={pinCodeError}
+          value={flow.pincode}
+          onChangeText={flow.setPincode}
         />
+        {flow.aadhaarRequired ? (
+          <TextInput
+            keyboardType="number-pad"
+            label="Last 4 digits of Aadhaar"
+            maxLength={4}
+            required
+            value={flow.aadhaarLastFour}
+            onChangeText={flow.setAadhaarLastFour}
+          />
+        ) : null}
       </View>
 
       <PageFooter>
+        {flow.error ? (
+          <Text className="text-semantic-error">{flow.error}</Text>
+        ) : null}
         <Button
           size="lg"
           widthStyle="fill"
-          status={!canContinue ? 'disabled' : 'default'}
-          onPress={handleContinue}
+          status={!flow.canSubmit || flow.loading ? 'disabled' : 'default'}
+          onPress={() => void flow.submit()}
         >
-          Continue
+          {flow.loading ? 'Saving…' : 'Continue'}
         </Button>
       </PageFooter>
     </Page>

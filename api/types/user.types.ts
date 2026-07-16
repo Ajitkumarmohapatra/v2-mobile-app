@@ -305,3 +305,19 @@ export interface BankVerificationStatusResponseDto {
   remarks: string | null;
   updatedAt: string | null;
 }
+
+export type BankFetchStatus =
+  'CREATED' | 'SUCCESS' | 'FAILURE' | 'EXPIRED' | 'ERROR';
+
+export interface InitiateBankFetchResponseDto {
+  transactionId: string;
+  status: BankFetchStatus;
+  verificationLink: string;
+  expiresAt: string;
+}
+
+export interface BankFetchStatusResponseDto {
+  transactionId: string;
+  status: BankFetchStatus;
+  failureReason?: string | null;
+}

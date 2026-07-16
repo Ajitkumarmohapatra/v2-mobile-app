@@ -1,0 +1,207 @@
+import { useCallback, useMemo, useState } from 'react';
+
+import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
+import { useCreateLead } from '@/api/queries/lead/useCreateLead';
+import { buildSignupLeadPayload } from '@/api/services/lead';
+import { ChannelEnum } from '@/api/types/auth.types';
+import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
+import { otpErrorCopy } from '@/lib/auth/otp-errors';
+import { isMockAuthEnabled } from '@/lib/mock-auth';
+import { logApiError } from '@/lib/observability';
+import { isValidIndianMobile } from '@/lib/utils';
+import { useAuthStore } from '@/store/auth';
+import { useInstallAttributionStore } from '@/store/onboarding';
+
+import { useReferralResolve } from './useReferralResolve';
+
+const FLOW = 'signup_mobile_verify';
+const MOCK_REQUEST_ID = 'mock-request-id';
+
+/** Referrer card shown when a referral code resolves to a real referrer. */
+export interface DetectedReferral {
+  code: string;
+  referredByName: string;
+}
+
+export interface UseMobileInputParams {
+  /** Called with the 10-digit mobile once an OTP has been requested. */
+  onOtpSent: (mobileDigits: string) => void;
+}
+
+export interface UseMobileInput {
+  mobile: string;
+  consent: boolean;
+  referralOpen: boolean;
+  referralCode: string;
+  detectedReferral: DetectedReferral | null;
+  /** True while the entered referral code is being resolved. */
+  referralResolving: boolean;
+  /** Set when the code resolved but is not a valid referral. */
+  referralInvalid: boolean;
+  error: string | undefined;
+  canSubmit: boolean;
+  loading: boolean;
+  setMobile: (value: string) => void;
+  setConsent: (checked: boolean) => void;
+  setReferralCode: (code: string) => void;
+  toggleReferral: () => void;
+  markTouched: () => void;
+  sendOtp: () => Promise<void>;
+}
+
+/**
+ * Mobile-number entry step of signup verification. Owns validation, referral
+ * resolution, the lead capture (`POST /leads`) and the `/auth/otp/request`
+ * call — the last two share one loading flag so the UI shows a single loader.
+ * The screen is presentational.
+ */
+export function useMobileInput({
+  onOtpSent,
+}: UseMobileInputParams): UseMobileInput {
+  const createLead = useCreateLead();
+  const requestOtp = useRequestOtp();
+  const setOtpRequest = useAuthStore((s) => s.setOtpRequest);
+
+  const [mobileInput, setMobileInput] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  const [submitError, setSubmitError] = useState<string | undefined>();
+
+  const digits = sanitizeTextInputValue('phone', mobileInput);
+  const isValid = isValidIndianMobile(digits);
+
+  const referral = useReferralResolve(referralCode);
+
+  const error = useMemo(() => {
+    if (submitError) return submitError;
+    if (touched && digits.length === 10 && !isValid) {
+      return 'Enter a valid 10-digit Indian mobile number';
+    }
+    return undefined;
+  }, [digits.length, isValid, submitError, touched]);
+
+  const detectedReferral = useMemo<DetectedReferral | null>(
+    () =>
+      referral.valid && referral.referrerName
+        ? { code: referralCode.trim(), referredByName: referral.referrerName }
+        : null,
+    [referral.valid, referral.referrerName, referralCode],
+  );
+
+  // One shared flag for the lead + OTP calls fired on submit.
+  const loading = createLead.isPending || requestOtp.isPending;
+  const canSubmit = isValid && consent && !loading;
+
+  const setMobile = useCallback((value: string) => {
+    setMobileInput(value);
+    setSubmitError(undefined);
+  }, []);
+
+  // Best-effort lead capture with UTM attribution. Never blocks OTP: on failure
+  // we log and continue — `/otp/request` also ensures a lead server-side.
+  const captureLead = useCallback(
+    async (mobileDigits: string, referralForLead?: string) => {
+      try {
+        const utm = useInstallAttributionStore.getState().utm ?? undefined;
+        await createLead.mutateAsync(
+          buildSignupLeadPayload({
+            mobile: mobileDigits,
+            referralCode: referralForLead ?? '',
+            utm,
+          }),
+        );
+      } catch (err) {
+        logApiError(err, {
+          api: 'leads',
+          flow: FLOW,
+          screen: 'mobile',
+          action: 'create_lead',
+          safePayload: { has_referral: !!referralForLead },
+        });
+      }
+    },
+    [createLead],
+  );
+
+  const sendOtp = useCallback(async () => {
+    setTouched(true);
+    setSubmitError(undefined);
+    if (!canSubmit) return;
+
+    const identifier = `+91${digits}`;
+    const referralForOtp = referralCode.trim() || undefined;
+
+    if (isMockAuthEnabled()) {
+      setOtpRequest({
+        requestId: MOCK_REQUEST_ID,
+        identifier,
+        channel: 'mobile',
+        referralCode: referralForOtp ?? null,
+      });
+      onOtpSent(digits);
+      return;
+    }
+
+    // 1) Capture the lead (best-effort), then 2) request the OTP.
+    await captureLead(digits, referralForOtp);
+
+    try {
+      const response = await requestOtp.mutateAsync({
+        channel: ChannelEnum.MOBILE,
+        identifier,
+        referralCode: referralForOtp,
+      });
+      // `/otp/request` never throws — failures arrive as { success: false }.
+      if (!response.success) {
+        logApiError(response.error ?? 'otp_request_unsuccessful', {
+          api: 'auth/otp/request',
+          flow: FLOW,
+          screen: 'mobile',
+          action: 'request',
+          safePayload: { channel: 'mobile', has_referral: !!referralForOtp },
+        });
+        setSubmitError(response.error ?? 'Could not send OTP. Try again.');
+        return;
+      }
+      onOtpSent(digits);
+    } catch (err) {
+      logApiError(err, {
+        api: 'auth/otp/request',
+        flow: FLOW,
+        screen: 'mobile',
+        action: 'request',
+        safePayload: { channel: 'mobile', has_referral: !!referralForOtp },
+      });
+      setSubmitError(otpErrorCopy(err, 'Could not send OTP. Try again.'));
+    }
+  }, [
+    canSubmit,
+    captureLead,
+    digits,
+    onOtpSent,
+    referralCode,
+    requestOtp,
+    setOtpRequest,
+  ]);
+
+  return {
+    mobile: mobileInput,
+    consent,
+    referralOpen,
+    referralCode,
+    detectedReferral,
+    referralResolving: referral.resolving,
+    referralInvalid: referral.invalidCode,
+    error,
+    canSubmit,
+    loading,
+    setMobile,
+    setConsent,
+    setReferralCode,
+    toggleReferral: () => setReferralOpen((open) => !open),
+    markTouched: () => setTouched(true),
+    sendOtp,
+  };
+}

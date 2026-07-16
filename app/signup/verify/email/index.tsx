@@ -1,157 +1,30 @@
-import { useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { isMockAuthEnabled, verifyMockOtp } from '@/lib/mock-auth';
+import { useEmailOtp } from '@/hooks/signup/verify/email';
+
 import { EmailVerificationView } from './_screens/email-verification-screen';
+import { EmailOtpErrorScreen } from './_screens/error-screen';
+import { EmailOtpLoadingScreen } from './_screens/loading-screen';
 
-import { validateEmailAddress } from '@/lib/utils';
-
-const RESEND_SECONDS = 30;
-const OTP_LENGTH = 6;
-const OTP_ERROR_INCORRECT =
-  'Incorrect code: Double-check the email and re-enter.';
-const OTP_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
-
-type ScreenType = 'email' | 'success';
-
-function resolveRedirect(redirect: string | string[] | undefined): Href {
-  const value = Array.isArray(redirect) ? redirect[0] : redirect;
-  if (value?.startsWith('/')) return value as Href;
-  return '/signup/pan/details?next=create';
-}
-
-/** Signup email verify — BM Design `5174:25003`. */
+/** Signup email verification — thin renderer over the real API flow hook. */
 export default function SignupVerifyEmailScreen() {
-  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
-  const successRoute = resolveRedirect(redirect);
+  const flow = useEmailOtp();
 
-  const [screen, setScreen] = useState<ScreenType>('email');
-  const [email, setEmail] = useState('');
-  const [touched, setTouched] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [otpError, setOtpError] = useState<string | undefined>();
-  const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
-  const [otpExpired, setOtpExpired] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const trimmedEmail = email.trim().toLowerCase();
-  const isValidEmail = validateEmailAddress(trimmedEmail);
-  const emailError =
-    touched && trimmedEmail.length > 0 && !isValidEmail
-      ? 'Enter a valid email address'
-      : undefined;
-
-  useEffect(() => {
-    if (!otpSent) return;
-    if (secondsRemaining <= 0) {
-      setOtpExpired(true);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setSecondsRemaining((current) => current - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [otpSent, secondsRemaining]);
-
-  const resetOtpState = useCallback(() => {
-    setOtp('');
-    setOtpError(undefined);
-    setOtpExpired(false);
-    setSecondsRemaining(RESEND_SECONDS);
-  }, []);
-
-  const handleEmailChange = useCallback(
-    (value: string) => {
-      setEmail(value);
-      if (!otpSent) return;
-      setOtpSent(false);
-      resetOtpState();
-    },
-    [otpSent, resetOtpState],
-  );
-
-  const handleSendOtp = useCallback(async () => {
-    setTouched(true);
-    setOtpError(undefined);
-    if (!isValidEmail || loading) return;
-
-    setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    resetOtpState();
-    setOtpSent(true);
-    setLoading(false);
-  }, [isValidEmail, loading, resetOtpState]);
-
-  const handleEditEmail = useCallback(() => {
-    setOtpSent(false);
-    resetOtpState();
-  }, [resetOtpState]);
-
-  const handleOtpChange = useCallback((value: string) => {
-    setOtp(sanitizeOtpInputValue(value, OTP_LENGTH));
-    setOtpError(undefined);
-  }, []);
-
-  const handleResend = useCallback(() => {
-    if (secondsRemaining > 0 || loading) return;
-    resetOtpState();
-  }, [loading, resetOtpState, secondsRemaining]);
-
-  const handleVerified = useCallback(() => {
-    setScreen('success');
-  }, []);
-
-  const handleVerifyOtp = useCallback(
-    async (code?: string) => {
-      const digits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
-      if (digits.length !== OTP_LENGTH || loading) return;
-
-      setLoading(true);
-      try {
-        if (isMockAuthEnabled()) {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          const result = verifyMockOtp(digits, { expired: otpExpired });
-          if (result === 'expired') {
-            setOtpError(OTP_ERROR_EXPIRED);
-            return;
-          }
-          if (result === 'incorrect') {
-            setOtpError(OTP_ERROR_INCORRECT);
-            return;
-          }
-        }
-        handleVerified();
-      } finally {
-        setLoading(false);
-      }
-    },
-    [handleVerified, loading, otp, otpExpired],
-  );
-
-  const handleSubmit = useCallback(() => {
-    if (otpSent) {
-      void handleVerifyOtp();
-      return;
-    }
-    void handleSendOtp();
-  }, [handleSendOtp, handleVerifyOtp, otpSent]);
-
-  const canSubmit = useMemo(() => {
-    if (loading) return false;
-    if (otpSent) return otp.length === OTP_LENGTH;
-    return isValidEmail;
-  }, [isValidEmail, loading, otp.length, otpSent]);
-
-  if (screen === 'success') {
+  if (flow.step === 'loading') return <EmailOtpLoadingScreen />;
+  if (flow.step === 'error') {
+    return (
+      <EmailOtpErrorScreen
+        message={flow.loadError ?? "We couldn't load your email details."}
+        onRetry={() => void flow.retryLoad()}
+      />
+    );
+  }
+  if (flow.step === 'success') {
     return (
       <VerifiedPage
         accent="verified"
         description="Just few more taps & you're all set"
         heading="Email address"
-        route={successRoute}
+        route={flow.successRoute}
         routeSeconds={2000}
       />
     );
@@ -159,21 +32,22 @@ export default function SignupVerifyEmailScreen() {
 
   return (
     <EmailVerificationView
-      canSubmit={canSubmit}
-      email={email}
-      emailError={emailError}
-      loading={loading}
-      otp={otp}
-      otpError={otpError}
-      otpSent={otpSent}
-      secondsRemaining={secondsRemaining}
-      onEditEmail={handleEditEmail}
-      onEmailBlur={() => setTouched(true)}
-      onEmailChange={handleEmailChange}
-      onOtpChange={handleOtpChange}
-      onOtpComplete={handleVerifyOtp}
-      onResend={handleResend}
-      onSubmit={handleSubmit}
+      actionError={flow.actionError}
+      canSubmit={flow.canSubmit}
+      email={flow.email}
+      emailError={flow.emailError}
+      loading={flow.actionLoading}
+      otp={flow.otp}
+      otpError={flow.otpError}
+      otpSent={flow.otpSent}
+      secondsRemaining={flow.secondsRemaining}
+      onEditEmail={flow.editEmail}
+      onEmailBlur={flow.markEmailTouched}
+      onEmailChange={flow.setEmailValue}
+      onOtpChange={flow.setOtpValue}
+      onOtpComplete={(code) => void flow.verifyOtpCode(code)}
+      onResend={() => void flow.resendOtp()}
+      onSubmit={() => void flow.submit()}
     />
   );
 }

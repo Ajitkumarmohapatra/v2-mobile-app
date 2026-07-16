@@ -11,6 +11,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_COMPLETED: 'signup_completed',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
+  API_ERROR: 'api_error',
 } as const;
 
 export type AnalyticsEventName =

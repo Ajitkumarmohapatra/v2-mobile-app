@@ -16,8 +16,6 @@ import { cn } from '@/lib/utils';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
 
-const MOBILE_DISPLAY = '+91 9876543210';
-
 const resendClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
@@ -32,6 +30,11 @@ export interface InvestmentOtpScreenProps {
   onOtpChange: (otp: string) => void;
   canVerify: boolean;
   onVerify: () => void;
+  onResend: () => void;
+  secondsRemaining: number;
+  loading: boolean;
+  error?: string;
+  mobileDisplay: string;
 }
 
 /** Confirm investment OTP view (`5723:20013`). */
@@ -40,6 +43,11 @@ export function InvestmentOtpScreen({
   onOtpChange,
   canVerify,
   onVerify,
+  onResend,
+  secondsRemaining,
+  loading,
+  error,
+  mobileDisplay,
 }: InvestmentOtpScreenProps) {
   return (
     <Page contentClassName="gap-space-24">
@@ -69,7 +77,7 @@ export function InvestmentOtpScreen({
               colorClass: 'text-text-primary',
             })}
           >
-            {MOBILE_DISPLAY}
+            {mobileDisplay}
           </Text>
         </Text>
       </View>
@@ -78,10 +86,16 @@ export function InvestmentOtpScreen({
         <InvestmentOtpInput autoFocus value={otp} onChange={onOtpChange} />
         <Text className={resendClass}>
           Didn&apos;t get it?{' '}
-          <Text className={resendLinkClass} onPress={() => {}}>
-            Resend OTP
+          <Text
+            className={resendLinkClass}
+            onPress={secondsRemaining === 0 && !loading ? onResend : undefined}
+          >
+            {secondsRemaining > 0
+              ? `Resend in ${secondsRemaining}s`
+              : 'Resend OTP'}
           </Text>
         </Text>
+        {error ? <Text className="text-semantic-error">{error}</Text> : null}
       </View>
 
       <InvestmentSummaryCard />
@@ -90,11 +104,11 @@ export function InvestmentOtpScreen({
         <View className="w-full gap-space-16">
           <Button
             size="lg"
-            status={canVerify ? 'default' : 'disabled'}
+            status={canVerify && !loading ? 'default' : 'disabled'}
             widthStyle="fill"
             onPress={onVerify}
           >
-            Verify OTP
+            {loading ? 'Verifying…' : 'Verify OTP'}
           </Button>
           <View className="flex-row items-center justify-center gap-1">
             <SecurePaymentShield height={16} width={16} />

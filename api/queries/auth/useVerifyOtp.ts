@@ -10,13 +10,20 @@ export const useVerifyOtp = () => {
   const setSession = useAuthStore((s) => s.setSession);
   const clearOtpRequest = useAuthStore((s) => s.clearOtpRequest);
   const setUser = useUserStore((s) => s.setUser);
+  const mergeUser = useUserStore((s) => s.mergeUser);
 
   return useMutation({
     mutationFn: verifyOtpApi,
     onSuccess: (data, variables) => {
       const otpSnapshot = useAuthStore.getState().otpRequest;
-      setSession(data.token, data.refreshToken);
-      if (data.user && typeof data.user === 'object') {
+      if (variables.generateAuth && data.token && data.refreshToken) {
+        setSession(data.token, data.refreshToken);
+      }
+      if (
+        variables.generateAuth &&
+        data.user &&
+        typeof data.user === 'object'
+      ) {
         const dto = data.user as LoginUserDto;
         // Strip masked email/mobile from the DTO; verified identifier is the source of truth.
         const {
@@ -34,6 +41,11 @@ export const useVerifyOtp = () => {
           user.isEmailVerified = true;
         }
         setUser(user as User);
+      } else if (variables.channel === 'email' && otpSnapshot.identifier) {
+        mergeUser({
+          email: otpSnapshot.identifier.trim(),
+          isEmailVerified: true,
+        });
       }
       const params = {
         channel: variables.channel,
@@ -49,6 +61,9 @@ export const useVerifyOtp = () => {
       clearOtpRequest();
     },
     onError: (_error, variables) => {
+      // Structured `api_error` logging lives in the flow hooks (useOtpVerify)
+      // where screen/action context is available; keep the legacy funnel
+      // events here so existing dashboards are unaffected.
       const params = {
         channel: variables.channel,
         generate_auth: variables.generateAuth,

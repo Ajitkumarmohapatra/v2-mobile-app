@@ -1,20 +1,51 @@
 import { apiRequest } from '@/api/client';
 import type {
   BankAccountResponseDto,
+  BankFetchStatusResponseDto,
   BankVerificationStatusResponseDto,
   BasicDetailsDto,
   BasicDetailsResponseDto,
   CreateBankAccountDto,
+  InitiateBankFetchResponseDto,
   PanFromMobileResponseDto,
   UpdateBankAccountDto,
   UpdateUserDto,
   User,
 } from '@/api/types/user.types';
+import {
+  updateUserProductInterestMock,
+  type UserProductInterestResult,
+} from './users-product-interest.mock';
 
 const USERS_BASE = '/api/v1/users';
 
+/**
+ * `POST /users/:id` exists, but the backend user has no `productInterest` field
+ * yet, so the value can't be persisted. Keep mocked until it's added.
+ * See api/mocks/user-product-interest.post.md.
+ */
+const USE_MOCK_PRODUCT_INTEREST = true;
+
 export function getUserApi(id: string): Promise<User> {
   return apiRequest<User>(`${USERS_BASE}/${id}`, 'GET');
+}
+
+/**
+ * Persist the signup intent as the user's `productInterest`.
+ * ⚠️ MOCKED (backend field missing). The real call is `POST /users/:id`.
+ */
+export function updateUserProductInterestApi(
+  id: string,
+  productInterest: string,
+): Promise<UserProductInterestResult> {
+  if (USE_MOCK_PRODUCT_INTEREST) {
+    return updateUserProductInterestMock(id, productInterest);
+  }
+  return apiRequest<UserProductInterestResult, { productInterest: string }>(
+    `${USERS_BASE}/${id}`,
+    'POST',
+    { productInterest },
+  );
 }
 
 export function updateUserApi(
@@ -58,6 +89,18 @@ export function verifyPanApi(
     `${USERS_BASE}/pan/verify`,
     'POST',
     payload,
+  );
+}
+
+export interface PopulateUserDetailsResponse {
+  success: boolean;
+  reason?: string;
+}
+
+export function populateUserDetailsApi(): Promise<PopulateUserDetailsResponse> {
+  return apiRequest<PopulateUserDetailsResponse>(
+    `${USERS_BASE}/populate-details`,
+    'POST',
   );
 }
 
@@ -116,6 +159,20 @@ export function getBankAccountVerificationStatusApi(
 ): Promise<BankVerificationStatusResponseDto> {
   return apiRequest<BankVerificationStatusResponseDto>(
     `${USERS_BASE}/bank-accounts/${bankAccountId}/verification-status`,
+    'GET',
+  );
+}
+
+export function initiateBankFetchApi(): Promise<InitiateBankFetchResponseDto> {
+  return apiRequest<InitiateBankFetchResponseDto>(
+    '/api/v1/bank/verification/initiate',
+    'POST',
+  );
+}
+
+export function getBankFetchStatusApi(): Promise<BankFetchStatusResponseDto> {
+  return apiRequest<BankFetchStatusResponseDto>(
+    '/api/v1/bank/verification/status',
     'GET',
   );
 }

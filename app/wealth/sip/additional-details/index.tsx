@@ -9,15 +9,10 @@ import {
   textStyleProps,
 } from '@/lib/theme';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
-
-type MaritalStatus = 'single' | 'married';
-type Gender = 'male' | 'female' | 'other';
-type AnnualIncome = 'lt_1l' | '1_10l' | 'gt_10l';
-type Occupation = 'salaried' | 'business' | 'other';
+import { useAdditionalDetails } from '@/hooks/wealth/sip/additional-details';
 
 const MARITAL_OPTIONS = [
   { value: 'single' as const, label: 'Single' },
@@ -47,26 +42,27 @@ const OCCUPATION_OPTIONS = [
  * Shown after AutoPay mandate success.
  */
 export default function AdditionalDetailsScreen() {
-  const [maritalStatus, setMaritalStatus] = useState<MaritalStatus | null>(
-    null,
-  );
-  const [gender, setGender] = useState<Gender | null>(null);
-  const [annualIncome, setAnnualIncome] = useState<AnnualIncome | null>(null);
-  const [occupation, setOccupation] = useState<Occupation | null>(null);
-
-  const canContinue = useMemo(
-    () =>
-      maritalStatus !== null &&
-      gender !== null &&
-      annualIncome !== null &&
-      occupation !== null,
-    [annualIncome, gender, maritalStatus, occupation],
+  const flow = useAdditionalDetails(() =>
+    router.push(ROUTES.sipAdditionalDetailsPersonal),
   );
 
-  const handleContinue = () => {
-    if (!canContinue) return;
-    router.push(ROUTES.sipAdditionalDetailsPersonal);
-  };
+  if (flow.loading)
+    return (
+      <Page>
+        <View className="bg-bg-muted h-80 w-full animate-pulse rounded-small-card" />
+      </Page>
+    );
+  if (flow.loadError)
+    return (
+      <Page>
+        <View className="gap-space-16">
+          <Text className="text-semantic-error">
+            We couldn&apos;t load your details.
+          </Text>
+          <Button onPress={() => void flow.retry()}>Retry</Button>
+        </View>
+      </Page>
+    );
 
   return (
     <Page contentClassName="gap-space-24">
@@ -101,29 +97,29 @@ export default function AdditionalDetailsScreen() {
           label="Marital status"
           options={MARITAL_OPTIONS}
           required
-          value={maritalStatus}
-          onChange={setMaritalStatus}
+          value={flow.maritalStatus}
+          onChange={flow.setMaritalStatus}
         />
         <McqFieldGroup
           label="Gender"
           options={GENDER_OPTIONS}
           required
-          value={gender}
-          onChange={setGender}
+          value={flow.gender}
+          onChange={flow.setGender}
         />
         <McqFieldGroup
           label="Annual Income"
           options={INCOME_OPTIONS}
           required
-          value={annualIncome}
-          onChange={setAnnualIncome}
+          value={flow.income}
+          onChange={flow.setIncome}
         />
         <McqFieldGroup
           label="Your occupation"
           options={OCCUPATION_OPTIONS}
           required
-          value={occupation}
-          onChange={setOccupation}
+          value={flow.occupation}
+          onChange={flow.setOccupation}
         />
       </View>
 
@@ -137,13 +133,18 @@ export default function AdditionalDetailsScreen() {
             I, confirm above information is accurate, I am an Indian Resident
             and I am not a politically exposed person (PEP) or related to one.
           </Text>
+          {flow.error ? (
+            <Text className="text-semantic-error">{flow.error}</Text>
+          ) : null}
           <Button
             size="lg"
             widthStyle="fill"
-            status={!canContinue ? 'disabled' : 'default'}
-            onPress={handleContinue}
+            status={
+              !flow.canSubmit || flow.actionLoading ? 'disabled' : 'default'
+            }
+            onPress={() => void flow.submit()}
           >
-            Continue
+            {flow.actionLoading ? 'Saving…' : 'Continue'}
           </Button>
         </View>
       </PageFooter>

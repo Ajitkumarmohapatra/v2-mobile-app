@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
+import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { Page } from '@/components/ui-v2/page';
 import {
   mobileTextStyles,
@@ -40,6 +41,11 @@ export function PanFetchingScreen() {
             This usually takes a few seconds. Please don&apos;t{'\n'}close this
             screen.
           </Text>
+          <View className="mt-space-24 w-full gap-space-8">
+            <CardSkeleton height={3.5} />
+            <CardSkeleton height={3.5} />
+            <CardSkeleton height={3.5} />
+          </View>
         </View>
       </View>
     </Page>

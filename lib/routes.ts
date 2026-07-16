@@ -19,11 +19,15 @@ export const ROUTES = {
   signupName: r('/signup/name'),
   signupIntent: r('/signup/intent'),
 
-  panDetails: r('/signup/pan/details'),
+  panDetails: r('/signup/verify/pan/details'),
+
+  /** LAMF unlock-credit screen — borrow users land here after bank setup. Stub. */
+  borrowUnlock: r('/wealth/borrow/unlock'),
 
   sipAdditionalDetails: r('/wealth/sip/additional-details'),
   sipAdditionalDetailsPersonal: r('/wealth/sip/additional-details/personal'),
   bankAccountAdd: r('/wealth/sip/bank-account/add'),
+  bankAccounts: r('/wealth/sip/bank-account/accounts'),
   digilocker: r('/wealth/sip/digilocker'),
   investCreate: r('/wealth/sip/invest/create'),
   investConfirm: r('/wealth/sip/invest/confirm'),
@@ -33,3 +37,6 @@ export const ROUTES = {
 /** Email verify, carrying the post-verify redirect target. */
 export const verifyEmailRoute = (params: { redirect: Href }): Href =>
   r(`/signup/verify/email?redirect=${String(params.redirect)}`);
+
+export const fundDetailsRoute = (isin: string): Href =>
+  r(`/wealth/sip/invest/fund-details?isin=${encodeURIComponent(isin)}`);

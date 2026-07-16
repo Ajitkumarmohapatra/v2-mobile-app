@@ -26,6 +26,7 @@ export interface EmailVerificationViewProps {
   emailError?: string;
   otp: string;
   otpError?: string;
+  actionError?: string;
   otpSent: boolean;
   secondsRemaining: number;
   canSubmit: boolean;
@@ -89,6 +90,7 @@ export function EmailVerificationView({
   emailError,
   otp,
   otpError,
+  actionError,
   otpSent,
   secondsRemaining,
   canSubmit,
@@ -188,6 +190,13 @@ export function EmailVerificationView({
       </View>
 
       <PageFooter>
+        {actionError ? (
+          <Text
+            className={`${textStyleClassName(mobileTextStyles.secondary)} text-center text-semantic-error`}
+          >
+            {actionError}
+          </Text>
+        ) : null}
         <SecureFooterText />
         <Button
           icon={ArrowRight}

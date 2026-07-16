@@ -1,4 +1,6 @@
 import type { User } from '@/api/types/user.types';
+import { ROUTES } from '@/lib/routes';
+import type { Href } from 'expo-router';
 
 type BasicProfileUser = Pick<
   User,
@@ -42,12 +44,17 @@ export const hasCompleteBasicProfile = (
 
 export const getPostLoginRoute = (
   user: BasicProfileUser | null | undefined,
-): '/signup/verify/email' | '/signup/pan/details' | null => {
+): Href | null => {
   if (!user?.isEmailVerified) return '/signup/verify/email';
-  if (!user.isPanVerified || !hasCompleteBasicProfile(user))
-    return '/signup/pan/details';
+  if (!user.isPanVerified || !hasCompleteBasicProfile(user)) {
+    return ROUTES.panDetails;
+  }
   return null;
 };
+
+export const getMobileOtpSuccessRoute = (
+  user: Pick<User, 'firstName' | 'lastName'> | null | undefined,
+): Href => (hasName(user) ? ROUTES.home : ROUTES.signupName);
 
 export const resolveOtpRequestId = (requestId: unknown): string | null => {
   if (typeof requestId === 'string') {

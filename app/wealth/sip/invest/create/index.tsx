@@ -1,46 +1,39 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import {
   GoalsPicker,
   type GoalOption,
 } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { PromoBannerCarousel } from '@/components/app/wealth/sip/invest/create/promo-banner-carousel';
-import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import {
+  SIP_FREQUENCY_OPTIONS,
+  useCreateSip,
+} from '@/hooks/wealth/sip/invest/create';
+import { fundDetailsRoute } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
 } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
-import { BasketCard } from '@/components/app/wealth/sip/invest/create/basket-card';
 import { ComparisonChart } from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
+import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
-
-type SipFrequency = 'daily' | 'monthly' | 'onetime';
-
-const FREQUENCY_OPTIONS = [
-  { value: 'daily' as const, label: 'Daily' },
-  { value: 'monthly' as const, label: 'Monthly' },
-  { value: 'onetime' as const, label: 'One time' },
-];
-
-const FREQUENCY_CTA: Record<SipFrequency, (amount: string) => string> = {
-  daily: (amount) => `Set-up ${amount} daily savings`,
-  monthly: (amount) => `Set-up ${amount} monthly savings`,
-  onetime: (amount) => `Invest ${amount}`,
-};
+import { CreateSipLoadingScreen } from './_screens/loading-screen';
 
 const GOALS: GoalOption[] = [
   { id: 'freedom', label: 'Freedom', icon: '🎯' },
@@ -51,19 +44,13 @@ const GOALS: GoalOption[] = [
   { id: 'vacation', label: 'Vacation', icon: '✈️' },
 ];
 
-/** App screen — SIP setup (`5170:23538`). */
+/** App screen — amount + active-fund selection (`5170:23538`). */
 export default function CreateSipScreen() {
   const colors = useThemeColors();
-  const [frequency, setFrequency] = useState<SipFrequency>('daily');
-  const [amount, setAmount] = useState(151);
-  const [amountExpanded, setAmountExpanded] = useState(false);
-  const [goal, setGoal] = useState('freedom');
   const [helpVisible, setHelpVisible] = useState(false);
+  const sip = useCreateSip();
 
-  const ctaLabel = useMemo(
-    () => FREQUENCY_CTA[frequency](`₹${amount.toLocaleString('en-IN')}`),
-    [frequency, amount],
-  );
+  if (sip.loading) return <CreateSipLoadingScreen />;
 
   return (
     <>
@@ -78,22 +65,29 @@ export default function CreateSipScreen() {
         />
 
         <Stepper currentStep={1} totalSteps={7} />
-
         <PromoBannerCarousel />
 
         <View className="gap-space-8">
           <TopSelection
-            options={FREQUENCY_OPTIONS}
-            value={frequency}
-            onValueChange={setFrequency}
+            options={SIP_FREQUENCY_OPTIONS}
+            value={sip.frequency}
+            onValueChange={sip.setFrequency}
           />
-
           <EnterAmountCard
-            amount={amount}
-            expanded={amountExpanded}
-            onAmountChange={setAmount}
-            onExpandedChange={setAmountExpanded}
+            amount={sip.amount}
+            expanded={sip.amountExpanded}
+            onAmountChange={sip.setAmount}
+            onExpandedChange={sip.setAmountExpanded}
           />
+          {sip.amountError ? (
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-semantic-error',
+              })}
+            >
+              {sip.amountError}
+            </Text>
+          ) : null}
         </View>
 
         <View className="gap-space-8">
@@ -106,59 +100,61 @@ export default function CreateSipScreen() {
           </Text>
           <GoalsPicker
             goals={GOALS}
-            selectedId={goal}
+            selectedId={sip.goal}
             showAddGoal={false}
-            onSelect={setGoal}
+            onSelect={sip.setGoal}
           />
         </View>
 
-        <View className="relative gap-space-8">
+        <View className="gap-space-8">
           <View className="flex-row items-center justify-between">
             <Text
               className={textStyleClassName(mobileTextStyles.h3, {
                 colorClass: 'text-text-primary',
               })}
             >
-              Saving in
+              Choose a fund
             </Text>
-            <Pressable
-              accessibilityRole="link"
-              className="flex-row items-center gap-1"
-              onPress={() => {}}
-            >
+            {sip.refreshing ? (
               <Text
-                className={cn(
-                  'underline',
-                  textStyleClassName(mobileTextStyles.button, {
-                    colorClass: 'text-brand-secondary',
-                  }),
-                )}
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-text-secondary',
+                })}
               >
-                Explore more funds
+                Refreshing…
               </Text>
-              <Ionicons
-                color={colors.brand.secondary}
-                name="chevron-forward"
-                size={8}
-              />
-            </Pressable>
+            ) : null}
           </View>
 
-          <View
-            className="absolute left-0 right-0 z-10 items-center"
-            pointerEvents="none"
-            style={{ top: 27 }}
-          >
-            <TagPopular variant="basket" />
-          </View>
-
-          <BasketCard
-            returns="~15% p.a.*"
-            subtitle="A SEBI Regulated Fund"
-            title="InstaGrowth Fund Basket"
-            variant="sip"
-            onPress={() => router.push(ROUTES.investFundDetails)}
-          />
+          {sip.fetchError || sip.empty ? (
+            <FeedbackState
+              actionLabel={sip.fetchError ? 'Retry' : 'Refresh'}
+              description={
+                sip.fetchError
+                  ? 'Check your connection and try again.'
+                  : 'No funds are available right now.'
+              }
+              loading={sip.refreshing}
+              title={sip.fetchError ? "Couldn't load funds" : 'No funds yet'}
+              onAction={sip.refetch}
+            />
+          ) : (
+            <View accessibilityRole="radiogroup" className="gap-space-8">
+              {sip.fundOptions.map(({ fund, minimum, supported }) => (
+                <FundOptionCard
+                  key={fund.fundId}
+                  minimum={minimum}
+                  planType={fund.planType}
+                  selected={sip.selectedFundId === fund.fundId}
+                  subtitle={fund.fundName}
+                  supported={supported}
+                  title={fund.schemeName}
+                  onDetails={() => router.push(fundDetailsRoute(fund.isin))}
+                  onSelect={() => sip.selectFund(fund.fundId)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
         <ComparisonChart />
@@ -175,11 +171,41 @@ export default function CreateSipScreen() {
             <Button
               icon={ArrowRight}
               size="lg"
+              status={
+                sip.submitting
+                  ? 'loading'
+                  : sip.canSubmit
+                    ? 'default'
+                    : 'disabled'
+              }
               widthStyle="fill"
-              onPress={() => router.push(ROUTES.panDetails)}
+              onPress={sip.submit}
             >
-              {ctaLabel}
+              {sip.ctaLabel}
             </Button>
+            {sip.submitError ? (
+              <Text
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-semantic-error',
+                })}
+              >
+                {sip.submitError}
+              </Text>
+            ) : null}
+            <View className="flex-row items-center justify-center gap-space-4">
+              <Ionicons
+                color={colors.brand.secondary}
+                name="shield-checkmark"
+                size={16}
+              />
+              <Text
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-text-secondary',
+                })}
+              >
+                Order details are saved securely before verification.
+              </Text>
+            </View>
           </View>
         </PageFooter>
       </Page>

@@ -47,9 +47,9 @@ export interface OtpVerifyPayload {
 }
 
 export interface OtpVerifyResponse {
-  token: string;
-  refreshToken: string;
-  tokenExpires: number;
-  loggedInAt: string;
+  token?: string;
+  refreshToken?: string;
+  tokenExpires?: number;
+  loggedInAt?: string;
   user: LoginUserDto;
 }

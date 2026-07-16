@@ -18,7 +18,6 @@ const subtitleClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
 
-/** Signup — capture the user's name as per Aadhaar, before the intent screen. */
 export default function SignupNameScreen() {
   const savedName = useSignupDraftStore((s) => s.aadhaarName);
   const setAadhaarName = useSignupDraftStore((s) => s.setAadhaarName);
@@ -28,8 +27,7 @@ export default function SignupNameScreen() {
 
   const trimmed = value.trim();
   const canContinue = trimmed.length >= 2;
-  // Only nag once they've typed something too short — an empty field is guided
-  // by the disabled CTA, not an error.
+
   const error =
     touched && trimmed.length > 0 && !canContinue
       ? 'Enter your name as it appears on your Aadhaar'

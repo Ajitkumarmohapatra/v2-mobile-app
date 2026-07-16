@@ -25,6 +25,10 @@ export interface MobileInputScreenProps {
   detectedReferral?: DetectedReferral | null;
   referralOpen?: boolean;
   referralCode?: string;
+  /** True while the entered referral code is being resolved. */
+  referralResolving?: boolean;
+  /** True when the code resolved but is not a valid referral. */
+  referralInvalid?: boolean;
   canSubmit: boolean;
   loading?: boolean;
   onMobileBlur: () => void;
@@ -42,6 +46,8 @@ export function MobileInputScreen({
   detectedReferral,
   referralOpen = false,
   referralCode = '',
+  referralResolving = false,
+  referralInvalid = false,
   canSubmit,
   loading = false,
   onMobileBlur,
@@ -99,7 +105,12 @@ export function MobileInputScreen({
             {referralOpen ? (
               <TextInput
                 autoCapitalize="characters"
-
+                error={
+                  referralInvalid
+                    ? "This referral code isn't valid."
+                    : undefined
+                }
+                helperText={referralResolving ? 'Checking code…' : undefined}
                 inputClassName="text-lg"
                 onChangeText={onReferralCodeChange}
                 placeholder="Enter referral code"

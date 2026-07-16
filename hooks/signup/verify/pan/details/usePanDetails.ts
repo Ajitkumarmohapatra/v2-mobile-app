@@ -1,0 +1,444 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import {
+  useGetUserQuery,
+  usePopulateUserDetailsMutation,
+  useUpdateUserMutation,
+  useVerifyPanMutation,
+} from '@/api/queries/user/useUsersQueries';
+import type { User } from '@/api/types/user.types';
+import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
+import { logApiError } from '@/lib/observability';
+import { sanitizePan, validatePan } from '@/lib/utils';
+import { useSignupDraftStore } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
+
+import {
+  buildPanProfilePayload,
+  formatProfileName,
+  getPanVerificationError,
+  splitFullName,
+} from './pan-details.helpers';
+
+const FLOW = 'signup_pan';
+
+export type PanStep = 'fetching' | 'form' | 'verified' | 'error';
+
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function normalizeIsoDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return value.slice(0, 10);
+}
+
+function isAdult(iso: string): boolean {
+  const birth = new Date(iso);
+  if (Number.isNaN(birth.getTime())) return false;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const monthDiff = now.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
+    age -= 1;
+  }
+  return age >= 18;
+}
+
+export interface UsePanDetails {
+  step: PanStep;
+  variant: PanDetailsHeadingVariant;
+  pan: string;
+  fullName: string;
+  defaultDob: string | undefined;
+  panError: string | undefined;
+  nameError: string | undefined;
+  dobError: string | undefined;
+  submitError: string | undefined;
+  loadError: string | undefined;
+  canSubmit: boolean;
+  submitting: boolean;
+  under18Visible: boolean;
+  panInUseVisible: boolean;
+  panNotFoundVisible: boolean;
+  linkedPhone: string;
+  setPanValue: (value: string) => void;
+  setNameValue: (value: string) => void;
+  onPanBlur: () => void;
+  onDobChange: (date: Date | null) => void;
+  handleContinue: () => Promise<void>;
+  retryLoad: () => Promise<void>;
+  dismissPanInUse: () => void;
+  dismissPanNotFound: () => void;
+}
+
+/**
+ * PAN identity flow. Auto-population uses the backend's name+mobile endpoint;
+ * manual submission persists identity first and then uses `/users/pan/verify`.
+ * Consecutive calls share one loading state and the screen stays presentational.
+ */
+export function usePanDetails(): UsePanDetails {
+  const storedUser = useUserStore((state) => state.user);
+  const userId = storedUser?.id;
+  const setUser = useUserStore((state) => state.setUser);
+  const panDraft = useSignupDraftStore((state) => state.panDetails);
+  const aadhaarName = useSignupDraftStore((state) => state.aadhaarName);
+  const setPanDetailsDraft = useSignupDraftStore(
+    (state) => state.setPanDetailsDraft,
+  );
+
+  const profileQuery = useGetUserQuery(userId);
+  const updateUser = useUpdateUserMutation();
+  const populateDetails = usePopulateUserDetailsMutation(userId);
+  const verifyPan = useVerifyPanMutation(userId);
+  const initialRunStarted = useRef(false);
+
+  const [step, setStep] = useState<PanStep>('fetching');
+  const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
+  const [fullName, setFullName] = useState(
+    panDraft?.fullName || aadhaarName || '',
+  );
+  const [dobIso, setDobIso] = useState<string | null>(panDraft?.dob ?? null);
+  const [panTouched, setPanTouched] = useState(false);
+  const [dobTouched, setDobTouched] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [under18Visible, setUnder18Visible] = useState(false);
+  const [panInUseVisible, setPanInUseVisible] = useState(false);
+  const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
+  const [submitError, setSubmitError] = useState<string | undefined>();
+  const [loadError, setLoadError] = useState<string | undefined>();
+  const [serverPanError, setServerPanError] = useState<string | undefined>();
+  const [serverNameError, setServerNameError] = useState<string | undefined>();
+  const [serverDobError, setServerDobError] = useState<string | undefined>();
+
+  const hydrateFromProfile = useCallback(
+    (profile: User, options?: { verified?: boolean }) => {
+      const profileName = formatProfileName(profile);
+      const profileDob = normalizeIsoDate(profile.dateOfBirth);
+      const nextName = profileName || fullName;
+      const nextDob = profileDob || dobIso;
+      const nextPan = validatePan(profile.panNumber ?? '')
+        ? profile.panNumber!
+        : pan;
+
+      setUser(profile);
+      setFullName(nextName);
+      setDobIso(nextDob);
+      if (nextPan) setPan(nextPan);
+
+      if (options?.verified) {
+        setPanDetailsDraft({
+          pan: profile.panNumber || nextPan,
+          fullName: nextName,
+          dob: nextDob,
+          gender: profile.gender ?? panDraft?.gender ?? '',
+        });
+      }
+    },
+    [dobIso, fullName, pan, panDraft?.gender, setPanDetailsDraft, setUser],
+  );
+
+  const openManualForm = useCallback(
+    (profile?: User | null) => {
+      if (profile) hydrateFromProfile(profile);
+      setLoadError(undefined);
+      setStep('form');
+    },
+    [hydrateFromProfile],
+  );
+
+  const runAutoPopulation = useCallback(
+    async (profile: User) => {
+      if (profile.isPanVerified) {
+        hydrateFromProfile(profile, { verified: true });
+        setStep('verified');
+        return;
+      }
+
+      const profileName = formatProfileName(profile);
+      const nameForLookup = profileName || aadhaarName?.trim() || '';
+      if (!nameForLookup) {
+        openManualForm(profile);
+        return;
+      }
+
+      if (!profileName) {
+        try {
+          await updateUser.mutateAsync({
+            id: profile.id,
+            data: splitFullName(nameForLookup),
+          });
+        } catch (error) {
+          logApiError(error, {
+            api: 'users/:id',
+            flow: FLOW,
+            screen: 'pan_fetching',
+            action: 'persist_name_for_auto_fetch',
+            safePayload: { fields_count: 3 },
+          });
+          openManualForm(profile);
+          return;
+        }
+      }
+
+      try {
+        const result = await populateDetails.mutateAsync();
+        if (!result.success) {
+          logApiError(result.reason ?? 'pan_auto_population_unsuccessful', {
+            api: 'users/populate-details',
+            flow: FLOW,
+            screen: 'pan_fetching',
+            action: 'auto_populate',
+            safePayload: { has_saved_name: true },
+          });
+        }
+      } catch (error) {
+        logApiError(error, {
+          api: 'users/populate-details',
+          flow: FLOW,
+          screen: 'pan_fetching',
+          action: 'auto_populate',
+          safePayload: { has_saved_name: true },
+        });
+      }
+
+      try {
+        const refreshed = await profileQuery.refetch({ throwOnError: true });
+        const nextProfile = refreshed.data ?? profile;
+        if (nextProfile.isPanVerified) {
+          hydrateFromProfile(nextProfile, { verified: true });
+          setStep('verified');
+          return;
+        }
+        openManualForm(nextProfile);
+      } catch (error) {
+        logApiError(error, {
+          api: 'users/:id',
+          flow: FLOW,
+          screen: 'pan_fetching',
+          action: 'refresh_after_auto_populate',
+          safePayload: { user_id_present: true },
+        });
+        openManualForm(profile);
+      }
+    },
+    [
+      aadhaarName,
+      hydrateFromProfile,
+      openManualForm,
+      populateDetails,
+      profileQuery,
+      updateUser,
+    ],
+  );
+
+  useEffect(() => {
+    if (
+      step !== 'fetching' ||
+      profileQuery.isLoading ||
+      profileQuery.isFetching
+    ) {
+      return;
+    }
+    if (!userId) {
+      setLoadError(
+        'Your session details are unavailable. Please sign in again.',
+      );
+      setStep('error');
+      return;
+    }
+    if (profileQuery.isError) {
+      if (profileQuery.error) {
+        logApiError(profileQuery.error, {
+          api: 'users/:id',
+          flow: FLOW,
+          screen: 'pan_fetching',
+          action: 'fetch_profile',
+          safePayload: { user_id_present: true },
+        });
+      }
+      setLoadError("We couldn't load your PAN details. Please try again.");
+      setStep('error');
+      return;
+    }
+    if (!profileQuery.data || initialRunStarted.current) return;
+
+    initialRunStarted.current = true;
+    void runAutoPopulation(profileQuery.data);
+  }, [
+    profileQuery.data,
+    profileQuery.error,
+    profileQuery.isError,
+    profileQuery.isFetching,
+    profileQuery.isLoading,
+    runAutoPopulation,
+    step,
+    userId,
+  ]);
+
+  const panValidationError = useMemo(() => {
+    if (serverPanError) return serverPanError;
+    if (!panTouched || pan.length === 0) return undefined;
+    return validatePan(pan) ? undefined : 'Enter a valid PAN number';
+  }, [pan, panTouched, serverPanError]);
+
+  const nameValidationError = useMemo(() => {
+    if (serverNameError) return serverNameError;
+    if (fullName.trim().length === 0) return undefined;
+    return fullName.trim().length < 2 ? 'Enter your full name' : undefined;
+  }, [fullName, serverNameError]);
+
+  const dobValidationError = useMemo(() => {
+    if (serverDobError) return serverDobError;
+    if (!dobTouched) return undefined;
+    if (!dobIso) return 'Enter a valid date of birth';
+    return isAdult(dobIso)
+      ? undefined
+      : 'You must be 18 or older to open an account';
+  }, [dobIso, dobTouched, serverDobError]);
+
+  const canSubmit =
+    validatePan(pan) &&
+    fullName.trim().length >= 2 &&
+    dobIso !== null &&
+    isAdult(dobIso) &&
+    !submitting;
+
+  const handleContinue = useCallback(async () => {
+    setPanTouched(true);
+    setDobTouched(true);
+    setSubmitError(undefined);
+    setServerPanError(undefined);
+    setServerNameError(undefined);
+    setServerDobError(undefined);
+    if (!canSubmit || !dobIso || !userId) return;
+
+    if (!isAdult(dobIso)) {
+      setUnder18Visible(true);
+      return;
+    }
+
+    setPanDetailsDraft({
+      pan: pan.toUpperCase(),
+      fullName: fullName.trim(),
+      dob: dobIso,
+      gender: panDraft?.gender ?? '',
+    });
+
+    setSubmitting(true);
+    let stage: 'update_identity' | 'verify_pan' | 'refresh_profile' =
+      'update_identity';
+    try {
+      await updateUser.mutateAsync({
+        id: userId,
+        data: buildPanProfilePayload(fullName, dobIso, pan),
+      });
+
+      stage = 'verify_pan';
+      await verifyPan.mutateAsync({ panNumber: pan.toUpperCase() });
+
+      stage = 'refresh_profile';
+      const refreshed = await profileQuery.refetch({ throwOnError: true });
+      if (!refreshed.data?.isPanVerified) {
+        throw new Error('PAN verification did not complete');
+      }
+
+      hydrateFromProfile(refreshed.data, { verified: true });
+      setStep('verified');
+    } catch (error) {
+      const apiByStage = {
+        update_identity: 'users/:id',
+        verify_pan: 'users/pan/verify',
+        refresh_profile: 'users/:id',
+      } as const;
+      logApiError(error, {
+        api: apiByStage[stage],
+        flow: FLOW,
+        screen: 'pan_details',
+        action: stage,
+        safePayload: {
+          has_pan: true,
+          has_name: true,
+          has_dob: true,
+        },
+      });
+
+      const mapped = getPanVerificationError(error);
+      if (mapped.kind === 'duplicate') {
+        setPanInUseVisible(true);
+      } else if (mapped.kind === 'pan_not_found') {
+        setPanNotFoundVisible(true);
+      } else if (mapped.kind === 'dob') {
+        setServerDobError(mapped.message);
+      } else if (mapped.kind === 'name' || mapped.kind === 'identity') {
+        setServerNameError(mapped.message);
+      } else {
+        setSubmitError(mapped.message);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }, [
+    canSubmit,
+    dobIso,
+    fullName,
+    hydrateFromProfile,
+    pan,
+    panDraft?.gender,
+    profileQuery,
+    setPanDetailsDraft,
+    updateUser,
+    userId,
+    verifyPan,
+  ]);
+
+  const retryLoad = useCallback(async () => {
+    if (!userId) return;
+    setLoadError(undefined);
+    setStep('fetching');
+    initialRunStarted.current = false;
+    await profileQuery.refetch();
+  }, [profileQuery, userId]);
+
+  return {
+    step,
+    variant: 'manual',
+    pan,
+    fullName,
+    defaultDob: dobIso ?? undefined,
+    panError: panValidationError,
+    nameError: nameValidationError,
+    dobError: dobValidationError,
+    submitError,
+    loadError,
+    canSubmit,
+    submitting,
+    under18Visible,
+    panInUseVisible,
+    panNotFoundVisible,
+    linkedPhone: '+91.....***',
+    setPanValue: (value: string) => {
+      setServerPanError(undefined);
+      setSubmitError(undefined);
+      setPan(sanitizePan(value));
+    },
+    setNameValue: (value: string) => {
+      setServerNameError(undefined);
+      setSubmitError(undefined);
+      setFullName(value);
+    },
+    onPanBlur: () => setPanTouched(true),
+    onDobChange: (date: Date | null) => {
+      setServerDobError(undefined);
+      setSubmitError(undefined);
+      setDobTouched(true);
+      setDobIso(date ? toIsoDate(date) : null);
+    },
+    handleContinue,
+    retryLoad,
+    dismissPanInUse: () => setPanInUseVisible(false),
+    dismissPanNotFound: () => setPanNotFoundVisible(false),
+  };
+}
