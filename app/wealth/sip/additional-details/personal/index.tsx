@@ -1,6 +1,7 @@
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
@@ -22,20 +23,21 @@ export default function PersonalDetailsScreen() {
 
   if (flow.initialLoading) {
     return (
-      <Page>
-        <View className="bg-bg-muted h-80 w-full animate-pulse rounded-small-card" />
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={5} />
+        <CardSkeleton height={9} />
       </Page>
     );
   }
   if (flow.loadError) {
     return (
       <Page>
-        <View className="gap-space-16">
-          <Text className="text-semantic-error">
-            We couldn&apos;t load your KYC requirements.
-          </Text>
-          <Button onPress={() => void flow.retryLoad()}>Retry</Button>
-        </View>
+        <FeedbackState
+          actionLabel="Retry"
+          description="Check your connection and try again."
+          title="Couldn't load your KYC requirements"
+          onAction={() => void flow.retryLoad()}
+        />
       </Page>
     );
   }

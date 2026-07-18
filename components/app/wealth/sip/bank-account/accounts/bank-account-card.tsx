@@ -7,13 +7,14 @@ import {
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type ImageSourcePropType } from 'react-native';
 
 export interface BankAccountItem {
   id: string;
   holderName: string;
   bankLabel: string;
-  logo: number;
+  /** Resolved from the account's IFSC — see lib/wealth/bank-branding. */
+  logo: ImageSourcePropType;
   verified: boolean;
 }
 
@@ -23,7 +24,7 @@ export interface BankAccountCardProps {
   onPress: () => void;
 }
 
-function BankLogoBadge({ source }: { source: number }) {
+function BankLogoBadge({ source }: { source: ImageSourcePropType }) {
   return (
     <View className="size-9 items-center justify-center rounded-full border border-border bg-white p-[7px]">
       <Image

@@ -45,6 +45,13 @@ const createEmptyDraft = (): WealthInvestmentOrderDraft => ({
 
 interface InvestmentOrderFlowState {
   draft: WealthInvestmentOrderDraftData;
+  /**
+   * False until the persisted draft has been read back. Screens that seed local
+   * state from `draft` must wait for this, else a cold start reads `null` and
+   * silently discards the user's saved amount/fund.
+   */
+  _hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
 
   setDraft: (draft: WealthInvestmentOrderDraftData) => void;
   patchDraft: (patch: Partial<WealthInvestmentOrderDraft>) => void;
@@ -56,6 +63,8 @@ export const useInvestmentOrderFlowStore = create<InvestmentOrderFlowState>()(
   persist(
     (set) => ({
       draft: null,
+      _hasHydrated: false,
+      setHasHydrated: (value) => set({ _hasHydrated: value }),
       setDraft: (draft) =>
         set({
           draft:
@@ -113,6 +122,9 @@ export const useInvestmentOrderFlowStore = create<InvestmentOrderFlowState>()(
             frequency: coerceWealthFrequency(d.frequency ?? null),
           },
         };
+      },
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
       },
     },
   ),

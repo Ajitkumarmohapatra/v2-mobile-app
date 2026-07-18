@@ -1,16 +1,35 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { ROUTES } from '@/lib/routes';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 export default function AddBankScreen() {
   const flow = useAddBankAccount(() => router.replace(ROUTES.bankAccounts));
+
+  // While the ₹1 pull is awaiting the UPI payment the screen owns a single
+  // waiting state — the poll, not the browser closing, decides the outcome.
+  if (flow.fetching) {
+    return (
+      <Page contentClassName="gap-space-24">
+        <PageHeader pageName="Add bank" />
+        <Stepper currentStep={3} totalSteps={7} />
+        <FeedbackState
+          actionLabel="Cancel"
+          description="Approve the ₹1 request in your UPI app. It's refunded automatically. Keep this screen open."
+          title="Verifying your bank…"
+          onAction={flow.resetFetch}
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
@@ -21,20 +40,29 @@ export default function AddBankScreen() {
       />
       <Stepper currentStep={3} totalSteps={7} />
       <View className="gap-space-8">
-        <Text className="font-mulish-bold text-2xl text-text-primary">
+        <Text
+          className={textStyleClassName(mobileTextStyles.h1, {
+            colorClass: 'text-text-primary',
+          })}
+        >
           Add your bank account
         </Text>
-        <Text className="text-text-secondary">
-          Fetch securely or enter the details manually.
+        <Text
+          className={textStyleClassName(mobileTextStyles.body, {
+            colorClass: 'text-text-secondary',
+          })}
+        >
+          Fetch securely with a ₹1 UPI check (auto-refunded), or enter the
+          details manually.
         </Text>
       </View>
       <Button
         size="lg"
         widthStyle="fill"
-        status={flow.loading ? 'disabled' : 'default'}
+        status={flow.loading ? 'loading' : 'default'}
         onPress={() => void flow.fetchBank()}
       >
-        {flow.loading ? 'Please wait…' : 'Fetch bank account securely'}
+        Fetch bank account securely
       </Button>
       <View className="items-center">
         <Text className="text-text-secondary">or enter manually</Text>
@@ -67,18 +95,22 @@ export default function AddBankScreen() {
         />
         <TextInput
           autoCapitalize="characters"
+          error={flow.ifscError}
+          helperText={flow.ifscLoading ? 'Looking up IFSC…' : undefined}
           label="IFSC code"
           required
           value={flow.ifsc}
           onChangeText={flow.setIfsc}
-          error={flow.ifscError}
         />
-        {flow.ifscLoading ? (
-          <View className="bg-bg-muted h-4 w-32 animate-pulse rounded" />
-        ) : null}
       </View>
       {flow.error ? (
-        <Text className="text-semantic-error">{flow.error}</Text>
+        <Text
+          className={textStyleClassName(mobileTextStyles.secondary, {
+            colorClass: 'text-semantic-error',
+          })}
+        >
+          {flow.error}
+        </Text>
       ) : null}
       <PageFooter>
         <Button

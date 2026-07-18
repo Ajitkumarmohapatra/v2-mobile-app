@@ -1,16 +1,27 @@
+import {
+  usePortfolioAllocationQuery,
+  useWealthOrdersQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import CreditLineIcon from '@/assets/images/home/credit-line.svg';
 import LockIcon from '@/assets/images/home/lock-small.svg';
-import { ALLOCATION_ITEMS } from '@/lib/mock/home-data';
 import {
   fontFamilies,
   mobileTextStyles,
   textStyleClassName,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import {
+  isActiveSipStatus,
+  isDailyFrequency,
+} from '@/lib/wealth/sip-order-status';
 import { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import { AllocationDonut } from '@/components/app/home/allocation-donut';
+import {
+  AllocationDonut,
+  allocationColor,
+} from '@/components/app/home/allocation-donut';
 import { HomeCarousel } from '@/components/app/home/home-carousel';
 
 function CreditLineCard() {
@@ -91,6 +102,14 @@ function CreditLineCard() {
 }
 
 function DailyAutoInvestCard() {
+  const ordersQuery = useWealthOrdersQuery();
+  const orders = ordersQuery.data?.data ?? [];
+  const activeOrders = orders.filter((o) => isActiveSipStatus(o.status));
+  const dailyTotal = activeOrders
+    .filter((o) => isDailyFrequency(o.frequency))
+    .reduce((sum, o) => sum + (o.sipAmount ?? 0), 0);
+  const activeCount = activeOrders.length;
+
   return (
     <View
       className="w-full justify-between rounded-small-card bg-bg-card p-space-16"
@@ -113,7 +132,7 @@ function DailyAutoInvestCard() {
               lineHeight: 46.8,
             }}
           >
-            ₹350
+            ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
           <Text
             className={textStyleClassName(mobileTextStyles.h3, {
@@ -127,7 +146,7 @@ function DailyAutoInvestCard() {
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
             <Text className="font-mulish-bold text-[16px] text-brand-accent">
-              5
+              {activeCount}
             </Text>
             <Text
               className="font-mulish-bold uppercase text-brand-accent"
@@ -154,6 +173,17 @@ function DailyAutoInvestCard() {
 }
 
 function AllocationCard() {
+  const allocationQuery = usePortfolioAllocationQuery();
+  const items = useMemo(
+    () =>
+      (allocationQuery.data?.allocation ?? []).map((item) => ({
+        ...item,
+        color: allocationColor(item.label),
+      })),
+    [allocationQuery.data],
+  );
+  const typesCount = allocationQuery.data?.typesCount ?? items.length;
+
   return (
     <View
       className="gap-space-20 w-full rounded-small-card bg-bg-card p-space-16"
@@ -177,14 +207,14 @@ function AllocationCard() {
 
       <View className="w-full flex-row items-center gap-space-24">
         <View className="size-[100px] items-center justify-center">
-          <AllocationDonut />
+          <AllocationDonut items={items} />
           <View className="absolute items-center">
             <Text
               className={textStyleClassName(mobileTextStyles.h2, {
                 colorClass: 'text-text-primary',
               })}
             >
-              4
+              {typesCount}
             </Text>
             <Text className="font-mulish-bold text-[10px] text-text-secondary">
               TYPES
@@ -193,7 +223,7 @@ function AllocationCard() {
         </View>
 
         <View className="min-w-0 flex-1 gap-space-12">
-          {ALLOCATION_ITEMS.map((item) => (
+          {items.map((item) => (
             <View
               key={item.label}
               className="w-full flex-row items-center justify-between"

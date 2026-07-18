@@ -1,5 +1,6 @@
 import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
 import { ROUTES } from '@/lib/routes';
@@ -25,12 +26,10 @@ export default function HomeScreen() {
   const dashboard = useWealthDashboard();
   if (dashboard.loading)
     return (
-      <Page className="bg-bg-page">
-        <View className="gap-space-16">
-          <View className="bg-bg-muted h-40 animate-pulse rounded-small-card" />
-          <View className="bg-bg-muted h-28 animate-pulse rounded-small-card" />
-          <View className="bg-bg-muted h-28 animate-pulse rounded-small-card" />
-        </View>
+      <Page className="bg-bg-page" contentClassName="gap-space-16">
+        <CardSkeleton height={10} />
+        <CardSkeleton height={7} />
+        <CardSkeleton height={7} />
       </Page>
     );
   return (

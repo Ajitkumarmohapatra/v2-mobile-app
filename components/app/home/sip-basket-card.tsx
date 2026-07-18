@@ -4,7 +4,16 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
-import type { HomeSipItem } from '@/lib/mock/home-data';
+/** View-model for a SIP row on the home dashboard (built from real orders). */
+export type HomeSipItem = {
+  id: string;
+  name: string;
+  amount: string;
+  cadence: string;
+  value?: string;
+  returns?: string;
+  status?: 'mandate-pending';
+};
 
 function MetaDivider() {
   return <View className="h-3 w-px bg-border" />;

@@ -96,7 +96,7 @@ function ActionRow({
 /** Fund / SIP details page (`5723:21241`). */
 export default function FundDetailScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
-  const fundName = (name ?? 'InstaGrowth').replace(' Fund Basket', '');
+  const fundName = (name ?? 'Your fund').replace(' Fund Basket', '');
   const [cancelOpen, setCancelOpen] = useState(false);
 
   return (

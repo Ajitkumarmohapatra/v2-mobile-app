@@ -30,6 +30,7 @@ import {
 import { createNomineesApi } from '@/api/services/wealth/nominee.service';
 import {
   getHoldingsApi,
+  getPortfolioAllocationApi,
   getPortfolioSummaryApi,
 } from '@/api/services/wealth/portfolio.service';
 import {
@@ -230,6 +231,7 @@ export const WEALTH_QUERY_KEYS = {
   order: (investmentOrderId: string) =>
     ['wealth', 'orders', investmentOrderId] as const,
   portfolioSummary: ['wealth', 'portfolio-summary'] as const,
+  portfolioAllocation: ['wealth', 'portfolio-allocation'] as const,
   holdings: ['wealth', 'holdings'] as const,
   kycEvaluation: ['wealth', 'kyc-evaluation'] as const,
   additionalDetailsEvaluation: [
@@ -382,6 +384,16 @@ export function useHoldingsQuery(options?: { enabled?: boolean }) {
     queryKey: WEALTH_QUERY_KEYS.holdings,
     queryFn: getHoldingsApi,
     enabled: options?.enabled ?? true,
+  });
+}
+
+/** Asset-class allocation for the home donut. ⚠️ MOCKED (see api/mocks/). */
+export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.portfolioAllocation,
+    queryFn: getPortfolioAllocationApi,
+    enabled: options?.enabled ?? true,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

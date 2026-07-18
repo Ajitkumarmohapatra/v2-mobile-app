@@ -3,12 +3,14 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface WealthMandateSessionSnapshot {
+  investmentOrderId: string | null;
   redirectUrl: string | null;
   status: string | null;
   failureReason: string | null;
 }
 
 const createEmptyMandateSession = (): WealthMandateSessionSnapshot => ({
+  investmentOrderId: null,
   redirectUrl: null,
   status: null,
   failureReason: null,

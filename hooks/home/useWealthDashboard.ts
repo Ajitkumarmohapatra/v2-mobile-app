@@ -3,17 +3,14 @@ import {
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { HomeSipItem } from '@/lib/mock/home-data';
+import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { logApiError } from '@/lib/observability';
+import {
+  isActiveSipStatus,
+  isPendingSipStatus,
+} from '@/lib/wealth/sip-order-status';
 import { useEffect, useMemo } from 'react';
 
-const pendingStatuses = new Set([
-  'amount_selected',
-  'bank_linked',
-  'mandate_pending',
-  'consent_pending',
-  'consent_verified',
-]);
 function money(value: number) {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
@@ -27,7 +24,7 @@ function toItem(order: {
   percentageGainsOrLoss: number;
   status: string;
 }): HomeSipItem {
-  const pending = pendingStatuses.has(order.status.toLowerCase());
+  const pending = isPendingSipStatus(order.status);
   return {
     id: order.id,
     name: order.fundName,
@@ -72,16 +69,10 @@ export function useWealthDashboard() {
     [orders.data],
   );
   const pending = items.filter((_, index) =>
-    pendingStatuses.has((orders.data?.data[index]?.status ?? '').toLowerCase()),
+    isPendingSipStatus(orders.data?.data[index]?.status),
   );
-  const active = items.filter(
-    (_, index) =>
-      !pendingStatuses.has(
-        (orders.data?.data[index]?.status ?? '').toLowerCase(),
-      ) &&
-      !['order_cancelled', 'order_failed'].includes(
-        (orders.data?.data[index]?.status ?? '').toLowerCase(),
-      ),
+  const active = items.filter((_, index) =>
+    isActiveSipStatus(orders.data?.data[index]?.status),
   );
   return {
     summary: summary.data,

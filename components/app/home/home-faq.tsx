@@ -8,7 +8,7 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
-import { HOME_FAQ_ITEMS } from '@/lib/mock/home-data';
+import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 
 /** FAQ section (`5723:21017`). */
 export function HomeFaq() {

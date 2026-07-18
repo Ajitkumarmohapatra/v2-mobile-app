@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { usePanLinkedAccount } from '@/api/queries/user/usePanLinkedAccount';
 import {
   useGetUserQuery,
   usePopulateUserDetailsMutation,
@@ -63,7 +64,8 @@ export interface UsePanDetails {
   under18Visible: boolean;
   panInUseVisible: boolean;
   panNotFoundVisible: boolean;
-  linkedPhone: string;
+  /** Masked mobile owning a duplicate PAN; null when it can't be resolved. */
+  linkedPhone: string | null;
   setPanValue: (value: string) => void;
   setNameValue: (value: string) => void;
   onPanBlur: () => void;
@@ -93,9 +95,15 @@ export function usePanDetails(): UsePanDetails {
   const updateUser = useUpdateUserMutation();
   const populateDetails = usePopulateUserDetailsMutation(userId);
   const verifyPan = useVerifyPanMutation(userId);
+  const panLinkedAccount = usePanLinkedAccount();
   const initialRunStarted = useRef(false);
 
   const [step, setStep] = useState<PanStep>('fetching');
+  // 'confirm' when auto-population prefilled the identity (user checks it),
+  // 'manual' when nothing came back and they must type it in. Drives the
+  // heading + subtitle copy.
+  const [mode, setMode] = useState<'manual' | 'confirm'>('manual');
+  const [linkedPhone, setLinkedPhone] = useState<string | null>(null);
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(
     panDraft?.fullName || aadhaarName || '',
@@ -140,9 +148,17 @@ export function usePanDetails(): UsePanDetails {
     [dobIso, fullName, pan, panDraft?.gender, setPanDetailsDraft, setUser],
   );
 
-  const openManualForm = useCallback(
+  const openForm = useCallback(
     (profile?: User | null) => {
       if (profile) hydrateFromProfile(profile);
+      // Everything already on file → the user is confirming, not entering.
+      const prefilled = Boolean(
+        profile &&
+        validatePan(profile.panNumber ?? '') &&
+        formatProfileName(profile) &&
+        profile.dateOfBirth,
+      );
+      setMode(prefilled ? 'confirm' : 'manual');
       setLoadError(undefined);
       setStep('form');
     },
@@ -160,7 +176,7 @@ export function usePanDetails(): UsePanDetails {
       const profileName = formatProfileName(profile);
       const nameForLookup = profileName || aadhaarName?.trim() || '';
       if (!nameForLookup) {
-        openManualForm(profile);
+        openForm(profile);
         return;
       }
 
@@ -178,7 +194,7 @@ export function usePanDetails(): UsePanDetails {
             action: 'persist_name_for_auto_fetch',
             safePayload: { fields_count: 3 },
           });
-          openManualForm(profile);
+          openForm(profile);
           return;
         }
       }
@@ -212,7 +228,7 @@ export function usePanDetails(): UsePanDetails {
           setStep('verified');
           return;
         }
-        openManualForm(nextProfile);
+        openForm(nextProfile);
       } catch (error) {
         logApiError(error, {
           api: 'users/:id',
@@ -221,13 +237,13 @@ export function usePanDetails(): UsePanDetails {
           action: 'refresh_after_auto_populate',
           safePayload: { user_id_present: true },
         });
-        openManualForm(profile);
+        openForm(profile);
       }
     },
     [
       aadhaarName,
       hydrateFromProfile,
-      openManualForm,
+      openForm,
       populateDetails,
       profileQuery,
       updateUser,
@@ -294,16 +310,18 @@ export function usePanDetails(): UsePanDetails {
     if (serverDobError) return serverDobError;
     if (!dobTouched) return undefined;
     if (!dobIso) return 'Enter a valid date of birth';
-    return isAdult(dobIso)
-      ? undefined
-      : 'You must be 18 or older to open an account';
+    // Under-18 is surfaced by Under18Popup on submit (it offers help/exit
+    // actions), so it is deliberately not duplicated as an inline error.
+    return undefined;
   }, [dobIso, dobTouched, serverDobError]);
 
+  // `isAdult` is intentionally NOT part of canSubmit: the CTA must stay
+  // pressable so submitting can open Under18Popup. Gating here instead would
+  // leave that popup unreachable.
   const canSubmit =
     validatePan(pan) &&
     fullName.trim().length >= 2 &&
     dobIso !== null &&
-    isAdult(dobIso) &&
     !submitting;
 
   const handleContinue = useCallback(async () => {
@@ -367,6 +385,22 @@ export function usePanDetails(): UsePanDetails {
 
       const mapped = getPanVerificationError(error);
       if (mapped.kind === 'duplicate') {
+        // Resolve the owning account's masked mobile before showing the popup,
+        // so it opens complete rather than popping the number in late. Still
+        // inside the shared `submitting` state; a failure just omits the number.
+        try {
+          const linked = await panLinkedAccount.mutateAsync(pan.toUpperCase());
+          setLinkedPhone(linked.maskedMobile);
+        } catch (lookupError) {
+          logApiError(lookupError, {
+            api: 'users/pan/linked-account',
+            flow: FLOW,
+            screen: 'pan_details',
+            action: 'resolve_linked_account',
+            safePayload: { has_pan: true, mocked: true },
+          });
+          setLinkedPhone(null);
+        }
         setPanInUseVisible(true);
       } else if (mapped.kind === 'pan_not_found') {
         setPanNotFoundVisible(true);
@@ -387,6 +421,7 @@ export function usePanDetails(): UsePanDetails {
     hydrateFromProfile,
     pan,
     panDraft?.gender,
+    panLinkedAccount,
     profileQuery,
     setPanDetailsDraft,
     updateUser,
@@ -404,7 +439,7 @@ export function usePanDetails(): UsePanDetails {
 
   return {
     step,
-    variant: 'manual',
+    variant: mode,
     pan,
     fullName,
     defaultDob: dobIso ?? undefined,
@@ -418,7 +453,7 @@ export function usePanDetails(): UsePanDetails {
     under18Visible,
     panInUseVisible,
     panNotFoundVisible,
-    linkedPhone: '+91.....***',
+    linkedPhone,
     setPanValue: (value: string) => {
       setServerPanError(undefined);
       setSubmitError(undefined);

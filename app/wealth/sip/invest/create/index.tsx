@@ -28,6 +28,7 @@ import {
   textStyleClassName,
   useThemeColors,
 } from '@/lib/theme';
+import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import { ComparisonChart } from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
@@ -44,8 +45,20 @@ const GOALS: GoalOption[] = [
   { id: 'vacation', label: 'Vacation', icon: '✈️' },
 ];
 
-/** App screen — amount + active-fund selection (`5170:23538`). */
+/**
+ * App screen — amount + active-fund selection (`5170:23538`).
+ *
+ * `useCreateSip` seeds its amount/fund from the persisted draft, so it must not
+ * mount until that draft has hydrated — otherwise a cold start reads `null` and
+ * silently resets the user's saved amount to the fund minimum.
+ */
 export default function CreateSipScreen() {
+  const draftHydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
+  if (!draftHydrated) return <CreateSipLoadingScreen />;
+  return <CreateSipScreenBody />;
+}
+
+function CreateSipScreenBody() {
   const colors = useThemeColors();
   const [helpVisible, setHelpVisible] = useState(false);
   const sip = useCreateSip();

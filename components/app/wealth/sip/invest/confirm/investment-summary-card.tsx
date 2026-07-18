@@ -45,14 +45,28 @@ function PartnerLogos() {
   );
 }
 
-/** Investment summary card (`5723:20032`). */
-export function InvestmentSummaryCard() {
+export interface InvestmentSummaryCardProps {
+  amount: string;
+  frequency: string;
+  fundName: string;
+  bankLabel?: string | null;
+  firstPaymentDate?: string | null;
+}
+
+/** Investment summary card (`5723:20032`). Values come from the real order. */
+export function InvestmentSummaryCard({
+  amount,
+  frequency,
+  fundName,
+  bankLabel,
+  firstPaymentDate,
+}: InvestmentSummaryCardProps) {
   return (
     <View className="w-full rounded-[16px] bg-bg-card px-space-16 py-space-16">
       <View className="w-full gap-space-12">
-        <SummaryRow label="Saving amount" value="₹50" />
+        <SummaryRow label="Saving amount" value={amount} />
         <SummaryDivider />
-        <SummaryRow label="Frequency" value="Daily" />
+        <SummaryRow label="Frequency" value={frequency} />
         <SummaryDivider />
         <View className="w-full flex-row items-center justify-between">
           <Text className={labelClass}>Goal</Text>
@@ -69,15 +83,23 @@ export function InvestmentSummaryCard() {
           <Text className={labelClass}>Growing in</Text>
           <View className="flex-row items-center gap-space-8">
             <PartnerLogos />
-            <Text className={`${valueClass} text-right`}>InstaGrowth</Text>
+            <Text className={`${valueClass} text-right`}>{fundName}</Text>
           </View>
         </View>
-        <SummaryDivider />
-        <SummaryRow label="Bank details" value="Ending 1234" />
+        {bankLabel ? (
+          <>
+            <SummaryDivider />
+            <SummaryRow label="Bank details" value={bankLabel} />
+          </>
+        ) : null}
         <SummaryDivider />
         <SummaryRow label="Mode of payment" value="UPI autopay" />
-        <SummaryDivider />
-        <SummaryRow label="1st payment date" value="17th June 2026" />
+        {firstPaymentDate ? (
+          <>
+            <SummaryDivider />
+            <SummaryRow label="1st payment date" value={firstPaymentDate} />
+          </>
+        ) : null}
       </View>
     </View>
   );

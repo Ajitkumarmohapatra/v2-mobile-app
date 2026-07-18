@@ -15,8 +15,20 @@ const bodyPrimary = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-primary',
 });
 
-/** Congratulations summary card (`5723:20340`). */
-export function CongratulationsCard() {
+export interface CongratulationsCardProps {
+  amount: string;
+  frequency: string;
+  fundName: string;
+  nextPaymentDate?: string | null;
+}
+
+/** Congratulations summary card (`5723:20340`). Values from the real order. */
+export function CongratulationsCard({
+  amount,
+  frequency,
+  fundName,
+  nextPaymentDate,
+}: CongratulationsCardProps) {
   return (
     <View className="w-full overflow-hidden rounded-[12px] bg-brand-accent">
       <View className="relative bg-bg-card px-space-16 pb-space-8 pt-space-24">
@@ -37,7 +49,7 @@ export function CongratulationsCard() {
                     colorClass: 'text-text-primary',
                   })}
                 >
-                  ₹50
+                  {amount}
                 </Text>
                 <View className="size-[5px] rounded-full bg-text-primary" />
                 <Text
@@ -45,7 +57,7 @@ export function CongratulationsCard() {
                     colorClass: 'text-text-primary',
                   })}
                 >
-                  Daily
+                  {frequency}
                 </Text>
               </View>
 
@@ -80,21 +92,23 @@ export function CongratulationsCard() {
           <Text className={bodySecondary}>Invested in</Text>
           <View className="flex-row items-center gap-space-8">
             <FundPartnerLogos />
-            <Text className={`${bodyPrimary} text-right`}>InstaGrowth</Text>
+            <Text className={`${bodyPrimary} text-right`}>{fundName}</Text>
           </View>
         </View>
       </View>
 
-      <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
-        <Text className={bodyPrimary}>Next payment date</Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          17th June 2026
-        </Text>
-      </View>
+      {nextPaymentDate ? (
+        <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
+          <Text className={bodyPrimary}>Next payment date</Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            {nextPaymentDate}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

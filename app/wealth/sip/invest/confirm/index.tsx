@@ -1,16 +1,18 @@
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page } from '@/components/ui-v2/page';
 import { useSipConsentOtp } from '@/hooks/wealth/sip/invest/confirm';
-import { View } from 'react-native';
 import { InvestmentOtpScreen } from './_screens/otp-screen';
 import { InvestmentSuccessScreen } from './_screens/success-screen';
 
 export default function ConfirmInvestmentScreen() {
   const flow = useSipConsentOtp();
   if (flow.success) return <InvestmentSuccessScreen />;
+  // Sending the consent OTP before the entry field is ready.
   if (!flow.requestId && flow.loading)
     return (
-      <Page>
-        <View className="bg-bg-muted h-80 w-full animate-pulse rounded-small-card" />
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={5} />
+        <CardSkeleton height={12} />
       </Page>
     );
   return (

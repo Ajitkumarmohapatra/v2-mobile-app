@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { ROUTES } from '@/lib/routes';
 
 import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
@@ -12,6 +13,8 @@ import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/proje
 
 /** Investment success view (`5723:20336`) — shown after SIP OTP is verified. */
 export function InvestmentSuccessScreen() {
+  const summary = useSipOrderSummary();
+
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
@@ -21,10 +24,19 @@ export function InvestmentSuccessScreen() {
         rightContent={<IconButton variant="help" onPress={() => {}} />}
       />
 
-      <CongratulationsCard />
+      <CongratulationsCard
+        amount={summary.amountLabel}
+        frequency={summary.frequencyLabel}
+        fundName={summary.fundName ?? 'your fund'}
+        nextPaymentDate={summary.firstPaymentDate}
+      />
       <InvestmentLiveBanner />
       <ImportantNotesCard />
-      <ProjectionCard />
+      <ProjectionCard
+        contributionLabel={summary.contributionLabel}
+        futureValueLabel={summary.projection.futureValueLabel}
+        years={summary.projection.years}
+      />
 
       <PageFooter>
         <Button

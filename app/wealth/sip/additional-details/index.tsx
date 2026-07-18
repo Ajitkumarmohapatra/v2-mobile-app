@@ -1,6 +1,7 @@
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { ROUTES } from '@/lib/routes';
 import {
@@ -26,9 +27,10 @@ const GENDER_OPTIONS = [
 ];
 
 const INCOME_OPTIONS = [
-  { value: 'lt_1l' as const, label: '< 1L' },
-  { value: '1_10l' as const, label: '1 - 10L' },
-  { value: 'gt_10l' as const, label: '> 10L' },
+  { value: 'lt_5l' as const, label: '< 5L' },
+  { value: '5_10l' as const, label: '5 - 10L' },
+  { value: '10_25l' as const, label: '10 - 25L' },
+  { value: 'gt_25l' as const, label: '> 25L' },
 ];
 
 const OCCUPATION_OPTIONS = [
@@ -48,19 +50,21 @@ export default function AdditionalDetailsScreen() {
 
   if (flow.loading)
     return (
-      <Page>
-        <View className="bg-bg-muted h-80 w-full animate-pulse rounded-small-card" />
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={5} />
+        <CardSkeleton height={9} />
+        <CardSkeleton height={9} />
       </Page>
     );
   if (flow.loadError)
     return (
       <Page>
-        <View className="gap-space-16">
-          <Text className="text-semantic-error">
-            We couldn&apos;t load your details.
-          </Text>
-          <Button onPress={() => void flow.retry()}>Retry</Button>
-        </View>
+        <FeedbackState
+          actionLabel="Retry"
+          description="Check your connection and try again."
+          title="Couldn't load your details"
+          onAction={() => void flow.retry()}
+        />
       </Page>
     );
 
@@ -93,34 +97,42 @@ export default function AdditionalDetailsScreen() {
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full gap-space-24 rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
-        <McqFieldGroup
-          label="Marital status"
-          options={MARITAL_OPTIONS}
-          required
-          value={flow.maritalStatus}
-          onChange={flow.setMaritalStatus}
-        />
-        <McqFieldGroup
-          label="Gender"
-          options={GENDER_OPTIONS}
-          required
-          value={flow.gender}
-          onChange={flow.setGender}
-        />
-        <McqFieldGroup
-          label="Annual Income"
-          options={INCOME_OPTIONS}
-          required
-          value={flow.income}
-          onChange={flow.setIncome}
-        />
-        <McqFieldGroup
-          label="Your occupation"
-          options={OCCUPATION_OPTIONS}
-          required
-          value={flow.occupation}
-          onChange={flow.setOccupation}
-        />
+        {flow.shows.maritalStatus ? (
+          <McqFieldGroup
+            label="Marital status"
+            options={MARITAL_OPTIONS}
+            required
+            value={flow.maritalStatus}
+            onChange={flow.setMaritalStatus}
+          />
+        ) : null}
+        {flow.shows.gender ? (
+          <McqFieldGroup
+            label="Gender"
+            options={GENDER_OPTIONS}
+            required
+            value={flow.gender}
+            onChange={flow.setGender}
+          />
+        ) : null}
+        {flow.shows.income ? (
+          <McqFieldGroup
+            label="Annual Income"
+            options={INCOME_OPTIONS}
+            required
+            value={flow.income}
+            onChange={flow.setIncome}
+          />
+        ) : null}
+        {flow.shows.occupation ? (
+          <McqFieldGroup
+            label="Your occupation"
+            options={OCCUPATION_OPTIONS}
+            required
+            value={flow.occupation}
+            onChange={flow.setOccupation}
+          />
+        ) : null}
       </View>
 
       <PageFooter>

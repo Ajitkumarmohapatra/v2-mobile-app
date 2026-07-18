@@ -52,12 +52,27 @@ export function formatProfileName(
     .trim();
 }
 
+/**
+ * Maps a PAN failure to a UI outcome.
+ *
+ * Backend throws plain `BadRequestException` strings with no error codes (see
+ * `users.service.ts` verifyPan), so message matching is the only option here.
+ * Replace with code checks if `pan/verify` ever returns structured errors —
+ * see api/mocks/users-pan-linked-account.get.md.
+ */
 export function getPanVerificationError(error: unknown): PanVerificationError {
   const message =
     error instanceof Error && error.message.trim()
       ? error.message.trim()
       : "We couldn't verify your PAN right now. Please try again.";
   const normalized = message.toLowerCase();
+
+  // `NotFoundException('User not found')` also contains "not found" — it is a
+  // session/account problem, not a bad PAN, so it must not open the
+  // PAN-not-found popup. Checked before the generic "not found" branch below.
+  if (normalized.includes('user not found')) {
+    return { kind: 'generic', message };
+  }
 
   if (
     normalized.includes('another user') ||

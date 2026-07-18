@@ -306,18 +306,28 @@ export interface BankVerificationStatusResponseDto {
   updatedAt: string | null;
 }
 
+/** Mirrors `BankVerificationAttemptStatus` in core-server. */
 export type BankFetchStatus =
   'CREATED' | 'SUCCESS' | 'FAILURE' | 'EXPIRED' | 'ERROR';
 
+/** `POST /api/v1/bank/verification/initiate` — starts the ₹1 UPI pull. */
 export interface InitiateBankFetchResponseDto {
   transactionId: string;
   status: BankFetchStatus;
-  verificationLink: string;
-  expiresAt: string;
+  /** UPI link to open. Nullable in core-server, so callers must guard. */
+  verificationLink: string | null;
+  /** ISO date; nullable in core-server. */
+  expiresAt: string | null;
 }
 
+/**
+ * `GET /api/v1/bank/verification/status`.
+ *
+ * Deliberately limited to id + status: core-server never sends the fetched bank
+ * details (or a failure reason) to the client, so failure copy is derived from
+ * `status` alone.
+ */
 export interface BankFetchStatusResponseDto {
   transactionId: string;
   status: BankFetchStatus;
-  failureReason?: string | null;
 }

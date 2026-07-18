@@ -1,13 +1,11 @@
-import * as WebBrowser from 'expo-web-browser';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
-import {
-  useCreateBankAccountMutation,
-  useInitiateBankFetchMutation,
-} from '@/api/queries/user/useUsersQueries';
+import { useCreateBankAccountMutation } from '@/api/queries/user/useUsersQueries';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
+
+import { useBankFetch } from './useBankFetch';
 
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
@@ -20,7 +18,10 @@ export function useAddBankAccount(onCreated: () => void) {
   const [error, setError] = useState<string>();
   const ifscQuery = useIfscLookupQuery(ifsc);
   const createMutation = useCreateBankAccountMutation(userId);
-  const fetchMutation = useInitiateBankFetchMutation();
+
+  const bankFetch = useBankFetch({
+    onSuccess: useCallback(() => onCreated(), [onCreated]),
+  });
 
   const canSubmit = useMemo(
     () =>
@@ -66,27 +67,14 @@ export function useAddBankAccount(onCreated: () => void) {
     }
   }
 
-  async function fetchBank() {
+  /**
+   * Starts the ₹1 UPI fetch. Completion is decided by polling inside
+   * `useBankFetch` — not by the browser closing — so this only kicks it off.
+   */
+  const fetchBank = useCallback(async () => {
     setError(undefined);
-    try {
-      const result = await fetchMutation.mutateAsync();
-      if (!result.verificationLink)
-        throw new Error('Missing verification link');
-      await WebBrowser.openBrowserAsync(result.verificationLink);
-      onCreated();
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'bank/verification/initiate',
-        flow: 'wealth_bank_setup',
-        screen: 'bank_add',
-        action: 'fetch_bank',
-        safePayload: {},
-      });
-      setError(
-        "We couldn't start bank fetch. Please retry or enter details manually.",
-      );
-    }
-  }
+    await bankFetch.start();
+  }, [bankFetch]);
 
   return {
     holderName,
@@ -109,9 +97,13 @@ export function useAddBankAccount(onCreated: () => void) {
     ifscError:
       IFSC_REGEX.test(ifsc) && ifscQuery.isError ? 'IFSC not found' : undefined,
     canSubmit,
-    loading: createMutation.isPending || fetchMutation.isPending,
-    error,
+    /** One flag for every call on this screen, so only a single loader shows. */
+    loading: createMutation.isPending || bankFetch.pending,
+    /** True while the ₹1 fetch is in flight/awaiting the UPI payment. */
+    fetching: bankFetch.pending,
+    error: error ?? bankFetch.error,
     submit,
     fetchBank,
+    resetFetch: bankFetch.reset,
   };
 }

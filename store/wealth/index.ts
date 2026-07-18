@@ -1,4 +1,9 @@
 export {
+  isBankFetchSessionActive,
+  useWealthBankFetchStore,
+  type WealthBankFetchSession,
+} from './wealth.bank-fetch.store';
+export {
   useWealthConsentPaymentStore,
   type WealthConsentPaymentSnapshot,
 } from './wealth.consent-payment.store';

@@ -17,11 +17,16 @@ import { useMemo, useState } from 'react';
 import { IntentHeading } from '@/components/app/signup/intent/intent-heading';
 import { IntentOptions } from '@/components/app/signup/intent/intent-options';
 
-/** Signup intent step (`4960:18547`) — first-time users only. */
 export default function IntentScreen() {
   const hydrated = useOnboardingStore((s) => s._hasHydrated);
-  const storedProductInterest = useOnboardingStore((s) => s.productInterest);
-  // Snapshot at mount: if product interest was chosen on a prior visit, skip.
+  // One frame at most; a skeleton would only flash.
+  if (!hydrated) return null;
+  return <IntentScreenBody />;
+}
+
+/** Mounted only after hydration, so the store reads below are the real values. */
+function IntentScreenBody() {
+  // Snapshot once: the user's own selection below must not trigger the skip.
   const [alreadySelected] = useState(
     () => useOnboardingStore.getState().productInterest,
   );
@@ -32,14 +37,12 @@ export default function IntentScreen() {
     submitting,
     continue: onContinue,
   } = useIntentSelection(
-    storedProductInterest
-      ? productInterestToIntent(storedProductInterest)
-      : 'save',
+    alreadySelected ? productInterestToIntent(alreadySelected) : 'save',
   );
 
   const ctaLabel = useMemo(() => INTENT_CTA_LABEL[intent], [intent]);
 
-  if (hydrated && alreadySelected) {
+  if (alreadySelected) {
     return <Redirect href={getIntentNextRoute(alreadySelected)} />;
   }
 

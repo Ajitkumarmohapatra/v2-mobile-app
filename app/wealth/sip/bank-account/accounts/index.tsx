@@ -1,18 +1,21 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { ROUTES } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  formatBankAccountLabel,
+  getBankLogoSource,
+} from '@/lib/wealth/bank-branding';
 import { useOnboardingStore } from '@/store/onboarding';
-
-const BANK_LOGO = require('@/assets/images/bank/sbi-logo.png');
 
 export default function SelectLinkedBankAccountsScreen() {
   const flow = useBankAccounts();
@@ -46,21 +49,25 @@ export default function SelectLinkedBankAccountsScreen() {
         Your linked bank accounts
       </Text>
       {flow.loading ? (
-        <View className="bg-bg-muted h-28 w-full animate-pulse rounded-small-card" />
+        <View className="gap-space-8">
+          <CardSkeleton height={7} />
+          <CardSkeleton height={7} />
+        </View>
       ) : flow.error ? (
-        <View className="gap-space-12 rounded-small-card bg-bg-card p-space-16">
-          <Text className="text-semantic-error">{flow.error}</Text>
-          <Button onPress={() => void flow.retry()}>Retry</Button>
-        </View>
+        <FeedbackState
+          actionLabel="Retry"
+          description="Check your connection and try again."
+          loading={flow.fetching}
+          title="Couldn't load your bank accounts"
+          onAction={() => void flow.retry()}
+        />
       ) : flow.empty ? (
-        <View className="gap-space-12 rounded-small-card bg-bg-card p-space-16">
-          <Text className="text-text-secondary">
-            No linked bank account found.
-          </Text>
-          <Button onPress={() => router.push(ROUTES.bankAccountAdd)}>
-            Add bank account
-          </Button>
-        </View>
+        <FeedbackState
+          actionLabel="Add bank account"
+          description="Fetch it securely with a ₹1 UPI check, or enter the details manually."
+          title="No linked bank account"
+          onAction={() => router.push(ROUTES.bankAccountAdd)}
+        />
       ) : (
         <View className="gap-space-8">
           {flow.accounts.map((account) => (
@@ -69,8 +76,11 @@ export default function SelectLinkedBankAccountsScreen() {
               account={{
                 id: account.id,
                 holderName: account.accountHolderName,
-                bankLabel: `${account.bankName} • ${account.accountNumber}`,
-                logo: BANK_LOGO,
+                bankLabel: formatBankAccountLabel(
+                  account.bankName,
+                  account.accountNumber,
+                ),
+                logo: getBankLogoSource(account.ifscCode),
                 verified: Boolean(account.isVerified),
               }}
               selected={flow.selectedId === account.id}
@@ -86,22 +96,35 @@ export default function SelectLinkedBankAccountsScreen() {
         </View>
       )}
       <PageFooter>
-        <Button
-          size="lg"
-          widthStyle="fill"
-          status={
-            !flow.selectedId || !flow.isVerified || flow.actionLoading
-              ? 'disabled'
-              : 'default'
-          }
-          onPress={() => void proceed()}
-        >
-          {flow.actionLoading
-            ? 'Checking account…'
-            : flow.isVerified
-              ? 'Continue'
-              : 'Verification in progress'}
-        </Button>
+        <View className="w-full gap-space-8">
+          {flow.verificationFailed ? (
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-semantic-error',
+              })}
+            >
+              {flow.verificationMessage}
+            </Text>
+          ) : null}
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={
+              !flow.selectedId || !flow.isVerified || flow.actionLoading
+                ? 'disabled'
+                : 'default'
+            }
+            onPress={() => void proceed()}
+          >
+            {flow.actionLoading
+              ? 'Checking account…'
+              : flow.isVerified
+                ? 'Continue'
+                : flow.verificationFailed
+                  ? 'Verification failed'
+                  : 'Verification in progress'}
+          </Button>
+        </View>
       </PageFooter>
     </Page>
   );

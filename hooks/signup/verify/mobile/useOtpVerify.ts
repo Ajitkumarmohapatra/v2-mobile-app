@@ -11,7 +11,7 @@ import { useAuthStore } from '@/store/auth';
 
 const FLOW = 'signup_mobile_verify';
 const OTP_LENGTH = 6;
-const RESEND_SECONDS = 28;
+const RESEND_SECONDS = 30;
 
 const MOCK_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
 const MOCK_ERROR_INCORRECT =

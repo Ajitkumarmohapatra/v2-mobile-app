@@ -8,21 +8,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import ProjectionCalculator from '@/assets/images/wealth/projection-calculator.svg';
 
-const PROJECTION_NOTES = [
-  {
-    accentClass: 'text-text-link',
-    text: "  That's ~₹80K more than what an FD would give you",
-  },
-  {
-    accentClass: 'text-brand-accent',
-    text: '  Your 80L invested is now worth 3.2 Cr',
-  },
-  {
-    accentClass: 'text-brand-accent',
-    text: '  There are no penalties for missed SIPs',
-  },
-] as const;
-
 const titleClass = cn(
   'min-w-0 flex-1 font-mulish-bold',
   textStyleClassName(mobileTextStyles.body, {
@@ -41,12 +26,26 @@ const footerClass = cn(
   }),
 );
 
-/** Future projection card (`5723:20467` / `5723:20468`). */
-export function ProjectionCard() {
+export interface ProjectionCardProps {
+  /** Real per-period contribution, e.g. `₹50/day`. */
+  contributionLabel: string;
+  /** Illustrative future value, e.g. `₹8,50,000`. */
+  futureValueLabel: string;
+  years: number;
+  assumedReturnPercent?: number;
+}
+
+/** Future projection card (`5723:20467`). Illustrative only — not a guarantee. */
+export function ProjectionCard({
+  contributionLabel,
+  futureValueLabel,
+  years,
+  assumedReturnPercent = 12,
+}: ProjectionCardProps) {
   return (
     <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-8">
-        <Text className={titleClass}>₹151/day could grow to</Text>
+        <Text className={titleClass}>{contributionLabel} could grow to</Text>
         <Pressable
           accessibilityRole="button"
           className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-space-8 py-1"
@@ -70,7 +69,7 @@ export function ProjectionCard() {
             colorClass: 'text-text-highlighted-text',
           })}
         >
-          ₹3.2Cr
+          {futureValueLabel}
         </Text>
         <Text
           className="font-mulish-extrabold"
@@ -80,22 +79,20 @@ export function ProjectionCard() {
             lineHeight: 26,
           }}
         >
-          in 30 years
+          in {years} years
         </Text>
       </View>
 
-      <View className="w-full gap-space-8">
-        {PROJECTION_NOTES.map((note) => (
-          <Text key={note.text} className={noteTextClass}>
-            <Text className={note.accentClass}>✦</Text>
-            {note.text}
-          </Text>
-        ))}
-      </View>
+      <Text className={noteTextClass}>
+        An illustrative estimate, not a guarantee. Actual returns vary with the
+        market.
+      </Text>
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <Text className={footerClass}>~15% p.a.* historical returns</Text>
+      <Text className={footerClass}>
+        Assumes ~{assumedReturnPercent}% p.a. returns over {years} years
+      </Text>
     </View>
   );
 }

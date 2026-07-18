@@ -5,7 +5,9 @@ import SecurePaymentShield from '@/assets/images/wealth/secure-payment-shield.sv
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -49,6 +51,7 @@ export function InvestmentOtpScreen({
   error,
   mobileDisplay,
 }: InvestmentOtpScreenProps) {
+  const summary = useSipOrderSummary();
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
@@ -95,10 +98,28 @@ export function InvestmentOtpScreen({
               : 'Resend OTP'}
           </Text>
         </Text>
-        {error ? <Text className="text-semantic-error">{error}</Text> : null}
+        {error ? (
+          <Text
+            className={textStyleClassName(mobileTextStyles.secondary, {
+              colorClass: 'text-semantic-error',
+            })}
+          >
+            {error}
+          </Text>
+        ) : null}
       </View>
 
-      <InvestmentSummaryCard />
+      {summary.loading ? (
+        <CardSkeleton height={14} />
+      ) : (
+        <InvestmentSummaryCard
+          amount={summary.amountLabel}
+          bankLabel={summary.bankLabel}
+          firstPaymentDate={summary.firstPaymentDate}
+          frequency={summary.frequencyLabel}
+          fundName={summary.fundName ?? 'your fund'}
+        />
+      )}
 
       <PageFooter>
         <View className="w-full gap-space-16">
