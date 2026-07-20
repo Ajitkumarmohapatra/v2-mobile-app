@@ -5,7 +5,12 @@ import {
   useGetUserBankAccountsQuery,
   useGetUserQuery,
 } from '@/api/queries/user/useUsersQueries';
+import { errorCopy, GENERIC_ERROR_COPY } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import {
+  isSignupProductInterest,
+  type SignupProductInterest,
+} from '@/lib/signup/intent';
 import {
   resolveOnboardingStep,
   stepToRoute,
@@ -30,7 +35,7 @@ export interface UseOnboardingGate {
    * part of the profile can re-resolve against its own fresh user without
    * waiting for the gate's query to refetch.
    */
-  productInterest: string | null | undefined;
+  productInterest: SignupProductInterest | null | undefined;
   bankAccountCount: number;
 }
 
@@ -64,8 +69,11 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
 
   const blockingError = userQuery.isError || bankQuery.isError;
 
-  const productInterest =
-    leadQuery.data?.productInterest ?? localProductInterest ?? undefined;
+  const serverProductInterest = leadQuery.data?.productInterest;
+  const productInterest = isSignupProductInterest(serverProductInterest)
+    ? serverProductInterest
+    : (localProductInterest ?? undefined);
+  const blockingErrorValue = userQuery.error ?? bankQuery.error;
 
   const step = useMemo<OnboardingStep | null>(() => {
     if (!enabled || loading) return null;
@@ -98,38 +106,72 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     ]);
   }, [bankQuery, leadId, leadQuery, userQuery]);
 
-  // Log once per failure, not once per render.
-  const errorLogged = useRef(false);
+  // Log each failure combination once, not once per render.
+  const loggedFailure = useRef('');
   useEffect(() => {
-    if (!blockingError) {
-      errorLogged.current = false;
+    const hasFailure = blockingError || leadQuery.isError;
+    if (!hasFailure) {
+      loggedFailure.current = '';
       return;
     }
-    if (errorLogged.current) return;
-    errorLogged.current = true;
-    logApiError(userQuery.error ?? bankQuery.error, {
+    const failureKey = [
+      userQuery.isError ? 'user' : '',
+      bankQuery.isError ? 'bank' : '',
+      leadQuery.isError ? 'lead' : '',
+    ].join(':');
+    if (loggedFailure.current === failureKey) return;
+    loggedFailure.current = failureKey;
+    logApiError(userQuery.error ?? bankQuery.error ?? leadQuery.error, {
       api: 'onboarding_gate',
       flow: FLOW,
       action: 'resolve_step',
       safePayload: {
         user_failed: userQuery.isError,
         bank_failed: bankQuery.isError,
+        lead_failed: leadQuery.isError,
       },
     });
   }, [
     bankQuery.error,
     bankQuery.isError,
     blockingError,
+    leadQuery.error,
+    leadQuery.isError,
     userQuery.error,
     userQuery.isError,
   ]);
+
+  const invalidInterestLogged = useRef(false);
+  useEffect(() => {
+    const invalid =
+      serverProductInterest != null &&
+      !isSignupProductInterest(serverProductInterest);
+    if (!invalid) {
+      invalidInterestLogged.current = false;
+      return;
+    }
+    if (invalidInterestLogged.current) return;
+    invalidInterestLogged.current = true;
+    logApiError('invalid_product_interest', {
+      api: 'leads/:id',
+      flow: FLOW,
+      action: 'validate_product_interest',
+      safePayload: {
+        invalid_product_interest: true,
+        has_local_fallback: Boolean(localProductInterest),
+      },
+    });
+  }, [localProductInterest, serverProductInterest]);
 
   return {
     route: step ? stepToRoute(step) : null,
     step,
     loading,
     error: blockingError
-      ? "We couldn't check your progress. Please try again."
+      ? errorCopy(blockingErrorValue, {
+          api: 'onboarding_gate',
+          fallback: GENERIC_ERROR_COPY,
+        })
       : undefined,
     retry,
     productInterest,

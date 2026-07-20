@@ -5,6 +5,12 @@ import type { Href } from 'expo-router';
 export type SignupProductInterest = 'invest' | 'lamf';
 export type PostBankAction = 'mandate' | 'unlock-credit';
 
+export function isSignupProductInterest(
+  value: unknown,
+): value is SignupProductInterest {
+  return value === 'invest' || value === 'lamf';
+}
+
 /**
  * Intent → domain mappings for the signup intent step.
  *

@@ -9,6 +9,8 @@ export const ANALYTICS_EVENT_NAMES = {
   LOGOUT: 'logout',
   SIGNUP_STARTED: 'signup_started',
   SIGNUP_COMPLETED: 'signup_completed',
+  SIGNUP_INTENT_OPTION_SELECTED: 'signup_intent_option_selected',
+  SIGNUP_INTENT_CONTINUE: 'signup_intent_continue',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
   API_ERROR: 'api_error',

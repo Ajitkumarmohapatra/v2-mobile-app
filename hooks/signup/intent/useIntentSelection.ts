@@ -1,26 +1,39 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { router } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useUpdateUserProductInterest } from '@/api/queries/user/useUpdateUserProductInterest';
 import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
+import { useSubmitGuard } from '@/hooks/shared';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { ROUTES } from '@/lib/routes';
 import {
   getIntentNextRoute,
   intentToProductInterest,
+  productInterestToIntent,
+  type SignupProductInterest,
 } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 
 const FLOW = 'signup_intent';
+const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';
+const SAVE_FAILED_COPY = "We couldn't save your choice. Please try again.";
 
 export interface UseIntentSelection {
   intent: IntentFlow;
   setIntent: (flow: IntentFlow) => void;
+  error: string | undefined;
+  hydrating: boolean;
+  canContinue: boolean;
   /** True while persisting the choice; keeps the CTA in a single loading state. */
-  submitting: boolean;
+  loading: boolean;
   continue: () => Promise<void>;
+  retry: () => Promise<void>;
 }
 
 /**
@@ -28,53 +41,156 @@ export interface UseIntentSelection {
  * analytics, and routing to the first step of the selected flow.
  */
 export function useIntentSelection(
-  initialIntent: IntentFlow = 'save',
+  savedProductInterest: SignupProductInterest | null = null,
 ): UseIntentSelection {
-  const [intent, setIntent] = useState<IntentFlow>(initialIntent);
+  const [intent, setIntentState] = useState<IntentFlow>(() =>
+    savedProductInterest
+      ? productInterestToIntent(savedProductInterest)
+      : 'save',
+  );
+  const [submitError, setSubmitError] = useState<string | undefined>();
+  const [retrying, setRetrying] = useState(false);
 
   const persistProductInterest = useOnboardingStore(
     (s) => s.setProductInterest,
   );
+  const onboardingHydrated = useOnboardingStore((s) => s._hasHydrated);
+  const userHydrated = useUserStore((s) => s._hasHydrated);
   const userId = useUserStore((s) => s.user?.id ?? null);
   const updateProductInterest = useUpdateUserProductInterest();
+  const gate = useOnboardingGate();
+  const navigated = useRef(false);
 
-  const submit = useCallback(async () => {
-    const productInterest = intentToProductInterest(intent);
+  const hydrating = !onboardingHydrated || !userHydrated || gate.loading;
 
-    // Local persistence + analytics first — always reliable, never blocks.
-    persistProductInterest(productInterest);
-    logEvent('SIGNUP_INTENT_SELECTED', {
-      intent,
-      product_interest: productInterest,
-    });
+  useEffect(() => {
+    if (hydrating || userId || navigated.current) return;
+    navigated.current = true;
+    router.replace(ROUTES.signupVerifyMobile);
+  }, [hydrating, userId]);
 
-    // Best-effort: persist as the user's productInterest (mocked backend).
-    if (userId) {
-      try {
-        await updateProductInterest.mutateAsync({
-          userId,
-          productInterest,
-        });
-      } catch (err) {
-        logApiError(err, {
-          api: 'users/product-interest',
-          flow: FLOW,
-          screen: 'intent',
-          action: 'update_product_interest',
-          safePayload: { product_interest: productInterest, mocked: true },
-        });
-      }
+  useEffect(() => {
+    if (hydrating || gate.error || !userId || navigated.current) return;
+    if (!gate.step || gate.step === 'intent' || !gate.route) return;
+    navigated.current = true;
+    router.replace(gate.route);
+  }, [gate.error, gate.route, gate.step, hydrating, userId]);
+
+  const setIntent = useCallback(
+    (flow: IntentFlow) => {
+      if (updateProductInterest.isPending) return;
+      setSubmitError(undefined);
+      setIntentState(flow);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INTENT_OPTION_SELECTED, {
+        is_borrow: flow === 'borrow',
+      });
+    },
+    [updateProductInterest.isPending],
+  );
+
+  const runSubmit = useCallback(async () => {
+    setSubmitError(undefined);
+    if (gate.error || hydrating) return;
+
+    if (!userId) {
+      setSubmitError(SESSION_EXPIRED_COPY);
+      return;
     }
 
-    // Replace, not push: the intent is persisted, so going back here would
-    // land the user on a step the redirect immediately bounces them off.
+    const productInterest = intentToProductInterest(intent);
+
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INTENT_CONTINUE, {
+      is_borrow: intent === 'borrow',
+    });
+
+    try {
+      await updateProductInterest.mutateAsync({
+        userId,
+        productInterest,
+      });
+    } catch (err) {
+      logApiError(err, {
+        api: 'users/product-interest',
+        flow: FLOW,
+        screen: 'intent',
+        action: 'update_product_interest',
+        safePayload: { has_user: true, mocked: true },
+      });
+      setSubmitError(
+        errorCopy(err, {
+          api: 'users/product-interest',
+          fallback: SAVE_FAILED_COPY,
+        }),
+      );
+      return;
+    }
+
+    navigated.current = true;
+    persistProductInterest(productInterest);
     router.replace(getIntentNextRoute(productInterest));
-  }, [intent, persistProductInterest, updateProductInterest, userId]);
+  }, [
+    gate.error,
+    hydrating,
+    intent,
+    persistProductInterest,
+    updateProductInterest,
+    userId,
+  ]);
+
+  const guardedSubmit = useSubmitGuard(runSubmit);
+  const guardedGateRetry = useSubmitGuard(gate.retry);
+
+  const retryGate = useCallback(async () => {
+    setSubmitError(undefined);
+    setRetrying(true);
+    try {
+      await guardedGateRetry();
+    } finally {
+      setRetrying(false);
+    }
+  }, [guardedGateRetry]);
+
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (err) {
+        logApiError(err, {
+          api:
+            actionName === 'retry_gate'
+              ? 'onboarding_gate'
+              : 'users/product-interest',
+          flow: FLOW,
+          screen: 'intent',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setSubmitError(SAVE_FAILED_COPY);
+      }
+    },
+    [],
+  );
+
+  const submit = useCallback(
+    () => runSafely(() => guardedSubmit(), 'update_product_interest'),
+    [guardedSubmit, runSafely],
+  );
+
+  const retry = useCallback(
+    () => (gate.error ? runSafely(retryGate, 'retry_gate') : submit()),
+    [gate.error, retryGate, runSafely, submit],
+  );
+
+  const loading = gate.loading || retrying || updateProductInterest.isPending;
 
   return {
     intent,
     setIntent,
-    submitting: updateProductInterest.isPending,
+    error: submitError ?? gate.error,
+    hydrating,
+    canContinue: Boolean(userId) && !loading && !gate.error,
+    loading,
     continue: submit,
+    retry,
   };
 }

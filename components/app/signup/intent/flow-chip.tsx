@@ -1,6 +1,7 @@
 import { TrendingUp, Zap, type LucideIcon } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -39,9 +40,10 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
       )}
     >
       {active ? (
-        <Icon
-          color="#FFFFFF"
+        <NativeWindLucideIcon
+          className="text-neutrals-white"
           fill={variant === 'borrow' ? '#FFFFFF' : 'none'}
+          icon={Icon}
           size={12}
           strokeWidth={variant === 'borrow' ? 0 : 1.5}
         />

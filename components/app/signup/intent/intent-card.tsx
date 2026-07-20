@@ -1,5 +1,6 @@
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { Sparkles } from 'lucide-react-native';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
 import {
@@ -16,6 +17,7 @@ import { Tag, type TagVariant } from '@/components/app/signup/intent/tag';
 
 import { IntentCalculatorButton } from '@/components/app/signup/intent/intent-calculator-button';
 import { IntentCardBackground } from '@/components/app/signup/intent/intent-card-background';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 export type IntentFlow = 'save' | 'borrow';
 
@@ -109,7 +111,13 @@ export function IntentCard({
       ? ['SEBI compliant', 'Zero Lock-IN']
       : ['RBI Compliant', '9.99%  p.a*'];
   const [badgeStart, badgeEnd] = badges ?? defaultBadges;
-  const tagIcon = <Text className="text-brand-icons">✦</Text>;
+  const tagIcon = (
+    <NativeWindLucideIcon
+      className="text-brand-icons"
+      icon={Sparkles}
+      size={12}
+    />
+  );
 
   return (
     <View

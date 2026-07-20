@@ -1,12 +1,16 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  Info,
+  type LucideIcon,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
+
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 export type ToastVariant = 'warning' | 'success' | 'error' | 'info';
 export type ToastTone = 'banner' | 'inline';
@@ -25,11 +29,11 @@ const textVariants: Record<ToastVariant, string> = {
   info: 'text-semantic-info',
 };
 
-const iconNames: Record<ToastVariant, keyof typeof Ionicons.glyphMap> = {
-  warning: 'warning',
-  success: 'checkmark-circle',
-  error: 'close-circle',
-  info: 'information-circle',
+const icons: Record<ToastVariant, LucideIcon> = {
+  warning: CircleAlert,
+  success: CircleCheck,
+  error: CircleX,
+  info: Info,
 };
 
 export interface ToastProps {
@@ -54,8 +58,7 @@ export function Toast({
   icon,
   className,
 }: ToastProps) {
-  const colors = useThemeColors();
-  const iconColor = colors.semantic[variant];
+  const Icon = icons[variant];
 
   if (tone === 'inline') {
     return (
@@ -65,9 +68,11 @@ export function Toast({
       >
         <View className="size-6 items-center justify-center rounded-md bg-text-primary/10">
           {icon ?? (
-            <Ionicons
-              color={colors.text.primary}
-              name="information-circle"
+            <NativeWindLucideIcon
+              className={
+                variant === 'info' ? 'text-text-primary' : textVariants[variant]
+              }
+              icon={Icon}
               size={16}
             />
           )}
@@ -76,7 +81,10 @@ export function Toast({
           className={cn(
             'min-w-0 flex-1',
             textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-primary',
+              colorClass:
+                variant === 'info'
+                  ? 'text-text-primary'
+                  : textVariants[variant],
             }),
           )}
         >
@@ -105,7 +113,11 @@ export function Toast({
     >
       <View className="size-6 items-center justify-center">
         {icon ?? (
-          <Ionicons color={iconColor} name={iconNames[variant]} size={20} />
+          <NativeWindLucideIcon
+            className={textVariants[variant]}
+            icon={Icon}
+            size={20}
+          />
         )}
       </View>
       <View className="min-w-0 flex-1 gap-space-4">

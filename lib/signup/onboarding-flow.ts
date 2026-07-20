@@ -1,5 +1,6 @@
 import type { User } from '@/api/types/user.types';
 import { ROUTES, verifyEmailRoute } from '@/lib/routes';
+import type { SignupProductInterest } from '@/lib/signup/intent';
 import type { Href } from 'expo-router';
 
 /**
@@ -33,7 +34,7 @@ export interface OnboardingContext {
     'firstName' | 'panNumber' | 'isPanVerified' | 'email' | 'isEmailVerified'
   > | null;
   /** `productInterest` from the lead. Undefined when the lead is unknown. */
-  productInterest: string | null | undefined;
+  productInterest: SignupProductInterest | null | undefined;
   /** How many bank accounts the user has on file. */
   bankAccountCount: number;
 }
