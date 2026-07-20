@@ -1,16 +1,16 @@
-import { SplashScreen } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { ROUTES } from '@/lib/routes';
 import { useOnboardingStore } from '@/store/onboarding';
+import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const SPLASH_SCREEN = require('@/assets/images/splash-screen.png');
 
 /** First-launch welcome — routes to mobile verify when complete. */
 export default function SignupWelcomeScreen() {
-  const insets = useSafeAreaInsets();
   const hasCompletedWelcome = useOnboardingStore((s) => s.hasCompletedWelcome);
   const setWelcomeCompleted = useOnboardingStore((s) => s.setWelcomeCompleted);
   const hydrated = useOnboardingStore((s) => s._hasHydrated);
@@ -29,12 +29,14 @@ export default function SignupWelcomeScreen() {
   }
 
   return (
-    <View
-      className="flex-1 bg-bg-page"
-      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-    >
-      <SplashScreen className="flex-1" />
-      <View className="px-space-16 pb-space-32">
+    <View className="w-full flex-1 bg-bg-page">
+      <Image
+        accessibilityIgnoresInvertColors
+        contentFit="cover"
+        source={SPLASH_SCREEN}
+        style={{ width: '100%', height: '100%' }}
+      />
+      <View className="absolute bottom-0 h-fit w-full px-6 pb-12">
         <Button
           icon={ArrowRight}
           size="lg"

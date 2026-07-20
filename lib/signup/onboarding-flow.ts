@@ -1,91 +1,75 @@
 import type { User } from '@/api/types/user.types';
 import { ROUTES, verifyEmailRoute } from '@/lib/routes';
-import {
-  getIntentNextRoute,
-  type SignupProductInterest,
-} from '@/lib/signup/intent';
 import type { Href } from 'expo-router';
 
 /**
- * The onboarding chain, in order:
+ * The post-login / onboarding gate.
  *
- *   mobile-otp → name → intent → invest-amount (invest only) → pan → email
- *   → fetch-bank → bank-select → mandate → kyc-gate
- *   → additional-details / kyc / invest-confirmation → dashboard
+ * One rule, evaluated in order, for every screen after mobile OTP:
  *
- * This module owns the **exit** decision for every step up to fetch-bank —
- * the part that can be answered from locally-known state (the user profile and
- * the onboarding stores) with no network call.
+ *   no first name          → name
+ *   no product interest    → intent
+ *   no verified PAN        → PAN
+ *   no verified email      → email
+ *   no bank account        → bank
+ *   otherwise              → home
  *
- * From fetch-bank onward, completion depends on server state (bank accounts,
- * mandate status, KYC), so those steps keep resolving their own next route
- * from the queries they already run. `useMandateFlow` in particular owns the
- * kyc-gate branch: incomplete details → additional-details, KYC needed →
- * digilocker, otherwise → invest confirmation.
+ * Everything it reads is server truth (the user, the lead, the user's bank
+ * accounts), because local stores go stale the moment a user switches device
+ * or reinstalls — and a stale answer here sends someone back through steps
+ * they have already finished.
+ *
+ * Steps beyond bank setup (mandate, KYC gate, invest confirmation) depend on
+ * per-order state, so they stay with the flows that already query it —
+ * `useMandateFlow` owns the KYC gate.
  */
-
-/** Everything the resolver needs, all of it available without a request. */
-export interface OnboardingContext {
-  user: Pick<
-    User,
-    | 'firstName'
-    | 'middleName'
-    | 'lastName'
-    | 'panNumber'
-    | 'isPanVerified'
-    | 'isEmailVerified'
-  > | null;
-  productInterest: SignupProductInterest | null;
-  /** True once the user has chosen an amount / fund to invest in. */
-  hasInvestmentDraft: boolean;
-}
 
 const hasText = (value: string | null | undefined): boolean =>
   Boolean(value?.trim());
 
-export function hasName(
-  user: Pick<User, 'firstName' | 'middleName' | 'lastName'> | null | undefined,
-): boolean {
-  return Boolean(
-    user &&
-    [user.firstName, user.middleName, user.lastName].some((part) =>
-      hasText(part),
-    ),
-  );
+export interface OnboardingContext {
+  user: Pick<
+    User,
+    'firstName' | 'panNumber' | 'isPanVerified' | 'email' | 'isEmailVerified'
+  > | null;
+  /** `productInterest` from the lead. Undefined when the lead is unknown. */
+  productInterest: string | null | undefined;
+  /** How many bank accounts the user has on file. */
+  bankAccountCount: number;
 }
 
-export function hasVerifiedPan(
-  user: Pick<User, 'panNumber' | 'isPanVerified'> | null | undefined,
-): boolean {
-  return Boolean(user?.isPanVerified && hasText(user.panNumber));
+export type OnboardingStep =
+  'name' | 'intent' | 'pan' | 'email' | 'bank' | 'done';
+
+/** Which step the user still owes us, by the rule above. */
+export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
+  const { user, productInterest, bankAccountCount } = ctx;
+
+  if (!hasText(user?.firstName)) return 'name';
+  if (!hasText(productInterest)) return 'intent';
+  if (!hasText(user?.panNumber) || !user?.isPanVerified) return 'pan';
+  if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
+  if (bankAccountCount <= 0) return 'bank';
+  return 'done';
 }
 
-/**
- * First step the user has not finished yet.
- *
- * Resolution stops at fetch-bank: whether a bank, mandate or KYC is done is
- * server state, and guessing at it from a stale profile would bounce the user
- * backwards through steps they have already completed.
- */
+const STEP_ROUTES: Record<OnboardingStep, Href> = {
+  name: ROUTES.signupName,
+  intent: ROUTES.signupIntent,
+  pan: ROUTES.panDetails,
+  // Email hands off to bank setup, the next step for both product interests.
+  email: verifyEmailRoute({ redirect: ROUTES.bankAccountAdd }),
+  // With no accounts on file there is nothing to select, so send them to the
+  // screen that adds one rather than to an empty list.
+  bank: ROUTES.bankAccountAdd,
+  done: ROUTES.home,
+};
+
+export function stepToRoute(step: OnboardingStep): Href {
+  return STEP_ROUTES[step];
+}
+
+/** Convenience: resolve straight to the route the user belongs on. */
 export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
-  const { user, productInterest, hasInvestmentDraft } = ctx;
-
-  if (!hasName(user)) return ROUTES.signupName;
-  if (!productInterest) return ROUTES.signupIntent;
-
-  // Invest picks an amount and a fund before identity; LAMF goes straight to
-  // PAN. `getIntentNextRoute` already encodes that split — reuse it.
-  if (productInterest === 'invest' && !hasInvestmentDraft) {
-    return getIntentNextRoute(productInterest);
-  }
-
-  if (!hasVerifiedPan(user)) return ROUTES.panDetails;
-
-  // Email verify hands off to fetch-bank, the next step for both product
-  // interests — the invest/LAMF split happens later, after bank select.
-  if (!user?.isEmailVerified) {
-    return verifyEmailRoute({ redirect: ROUTES.bankAccountAdd });
-  }
-
-  return ROUTES.bankAccountAdd;
+  return stepToRoute(resolveOnboardingStep(ctx));
 }

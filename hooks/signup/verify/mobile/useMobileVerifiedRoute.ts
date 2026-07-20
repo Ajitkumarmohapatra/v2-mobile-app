@@ -1,80 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { USERS_QUERY_KEYS } from '@/api/queries/user/useUsersQueries';
-import { getUserApi } from '@/api/services/users.service';
-import type { User } from '@/api/types/user.types';
-import { logApiError } from '@/lib/observability';
-import { resolveOnboardingRoute } from '@/lib/signup/onboarding-flow';
-import { useOnboardingStore } from '@/store/onboarding';
-import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
-import { useQueryClient } from '@tanstack/react-query';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import { ROUTES } from '@/lib/routes';
 import type { Href } from 'expo-router';
 
-const FLOW = 'signup_mobile_verify';
-
 export interface UseMobileVerifiedRoute {
+  /** Where to send the user next. Null until the destination is resolved. */
   route: Href | null;
 }
 
+/**
+ * Post-login check: after the mobile OTP verifies, decide where the user
+ * belongs.
+ *
+ * This is the shared onboarding gate — the user, their lead and their bank
+ * accounts are fetched fresh, then the first unfinished step wins. Reading the
+ * persisted profile instead would send a reinstalling user to whatever step
+ * their old device had reached.
+ *
+ * The fetch runs behind the success splash, so it costs no extra wait. If it
+ * fails we fall back to the name screen: that is the first onboarding step, so
+ * a user who has already done it is moved straight on by its own gate, and one
+ * who has not is exactly where they need to be. Never a blank screen.
+ */
 export function useMobileVerifiedRoute(
   enabled: boolean,
 ): UseMobileVerifiedRoute {
-  const queryClient = useQueryClient();
-  const setUser = useUserStore((s) => s.setUser);
-  const [route, setRoute] = useState<Href | null>(null);
-  const started = useRef(false);
+  const gate = useOnboardingGate(enabled);
 
-  // Resolve against the whole onboarding chain, not just "has a name". A
-  // returning user who verified their mobile but stopped at, say, PAN must
-  // land on PAN — the old check sent anyone with a name straight to home,
-  // skipping intent, PAN, email and bank setup entirely.
-  const resolve = useCallback((user: User | null | undefined) => {
-    const draft = useInvestmentOrderFlowStore.getState().draft;
-    setRoute(
-      resolveOnboardingRoute({
-        user: user ?? null,
-        productInterest: useOnboardingStore.getState().productInterest,
-        hasInvestmentDraft: Boolean(draft && draft.amount > 0),
-      }),
-    );
-  }, []);
+  if (!enabled) return { route: null };
+  if (gate.loading) return { route: null };
 
-  useEffect(() => {
-    if (!enabled || started.current) return;
-    started.current = true;
-
-    const userId = useUserStore.getState().user?.id;
-    if (!userId) {
-      resolve(useUserStore.getState().user);
-      return;
-    }
-
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const fresh = await getUserApi(userId);
-        if (cancelled) return;
-        setUser(fresh);
-        queryClient.setQueryData(USERS_QUERY_KEYS.detail(userId), fresh);
-        resolve(fresh);
-      } catch (err) {
-        logApiError(err, {
-          api: 'users/detail',
-          flow: FLOW,
-          screen: 'success',
-          action: 'refetch_user',
-        });
-        if (cancelled) return;
-        resolve(useUserStore.getState().user);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, queryClient, resolve, setUser]);
-
-  return { route };
+  return { route: gate.route ?? ROUTES.signupName };
 }

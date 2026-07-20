@@ -4,7 +4,7 @@ import { Toast } from '@/components/app/signup/intent/toast';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useIntentSelection } from '@/hooks/signup/intent';
-import { useOnboardingRoute } from '@/hooks/signup/useOnboardingRoute';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { INTENT_CTA_LABEL, productInterestToIntent } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
 import { Redirect } from 'expo-router';
@@ -28,7 +28,7 @@ function IntentScreenBody() {
     () => useOnboardingStore.getState().productInterest,
   );
 
-  const { route: onboardingRoute } = useOnboardingRoute();
+  const { route: onboardingRoute } = useOnboardingGate();
 
   const {
     intent,

@@ -3,14 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUpdateUserMutation } from '@/api/queries/user/useUsersQueries';
 import type { User } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { ROUTES } from '@/lib/routes';
 import { resolveOnboardingRoute } from '@/lib/signup/onboarding-flow';
 import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
-import { useOnboardingStore, useSignupDraftStore } from '@/store/onboarding';
+import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
 
 const FLOW = 'signup_name';
@@ -60,13 +60,11 @@ export function useSignupName(): UseSignupName {
   const savedName = useSignupDraftStore((s) => s.aadhaarName);
   const setAadhaarName = useSignupDraftStore((s) => s.setAadhaarName);
 
-  // Every store the exit resolver reads must be hydrated before we act on it,
-  // or a returning user gets routed off a half-loaded picture of their state.
-  const onboardingHydrated = useOnboardingStore((s) => s._hasHydrated);
-  const orderHydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
+  // The shared gate answers "which step does this user owe us" from server
+  // truth. Nothing is decided until both the stores and the gate have settled.
+  const gate = useOnboardingGate();
 
-  const hydrating =
-    !userHydrated || !draftHydrated || !onboardingHydrated || !orderHydrated;
+  const hydrating = !userHydrated || !draftHydrated || gate.loading;
 
   const [name, setNameState] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -78,21 +76,28 @@ export function useSignupName(): UseSignupName {
   // already has a parent". One latch, one navigation.
   const navigated = useRef(false);
 
-  // Resolve the destination from the whole chain rather than hardcoding the
-  // next step: a returning user who already picked an intent (or got as far as
-  // PAN) must not be bounced back to the intent screen.
-  const goNext = useCallback(() => {
-    if (navigated.current) return;
-    navigated.current = true;
-    const draft = useInvestmentOrderFlowStore.getState().draft;
-    router.replace(
-      resolveOnboardingRoute({
-        user: useUserStore.getState().user,
-        productInterest: useOnboardingStore.getState().productInterest,
-        hasInvestmentDraft: Boolean(draft && draft.amount > 0),
-      }),
-    );
-  }, []);
+  /**
+   * Resolve the destination from the shared gate rather than hardcoding the
+   * next step: a returning user who already picked an intent (or got as far as
+   * PAN) must not be bounced back to the intent screen.
+   *
+   * The user is passed in explicitly so the caller can hand over the profile
+   * it just saved, instead of waiting on the gate's query to refetch.
+   */
+  const goNext = useCallback(
+    (freshUser?: User | null) => {
+      if (navigated.current) return;
+      navigated.current = true;
+      router.replace(
+        resolveOnboardingRoute({
+          user: freshUser ?? useUserStore.getState().user,
+          productInterest: gate.productInterest,
+          bankAccountCount: gate.bankAccountCount,
+        }),
+      );
+    },
+    [gate.bankAccountCount, gate.productInterest],
+  );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is
   // what the backend already has.
@@ -110,14 +115,16 @@ export function useSignupName(): UseSignupName {
     router.replace(ROUTES.signupVerifyMobile);
   }, [hydrating, user?.id]);
 
-  // Name already captured (returning user) — skip rather than ask again.
+  // The gate says this user owes us a different step — the name is already on
+  // file, so skip rather than ask again. Trusting the gate here is what keeps
+  // every onboarding screen agreeing on the same order.
   useEffect(() => {
     if (hydrating || !user?.id || navigated.current) return;
+    if (!gate.step || gate.step === 'name') return;
     const existing = profileName(user);
-    if (!hasFirstName(existing)) return;
-    setAadhaarName(existing);
+    if (hasFirstName(existing)) setAadhaarName(existing);
     goNext();
-  }, [goNext, hydrating, setAadhaarName, user]);
+  }, [gate.step, goNext, hydrating, setAadhaarName, user]);
 
   const setName = useCallback((value: string) => {
     setNameState(value);
@@ -157,7 +164,9 @@ export function useSignupName(): UseSignupName {
       // response back never overwrites the verified number.
       if (updated) setUser(updated);
       setAadhaarName(normalized);
-      goNext();
+      // Resolve against the profile we just saved — the gate's own query is
+      // still holding the pre-save user, which would send us back here.
+      goNext(updated ?? null);
     } catch (err) {
       logApiError(err, {
         api: 'users/update',
