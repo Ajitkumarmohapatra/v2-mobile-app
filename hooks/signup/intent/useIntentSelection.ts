@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { useUpdateUserProductInterest } from '@/api/queries/user/useUpdateUserProductInterest';
+import { useUpdateLeadProductInterest } from '@/api/queries/lead/useUpdateLeadProductInterest';
 import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
@@ -17,7 +17,7 @@ import {
   productInterestToIntent,
   type SignupProductInterest,
 } from '@/lib/signup/intent';
-import { useOnboardingStore } from '@/store/onboarding';
+import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 
 const FLOW = 'signup_intent';
@@ -57,7 +57,7 @@ export function useIntentSelection(
   const onboardingHydrated = useOnboardingStore((s) => s._hasHydrated);
   const userHydrated = useUserStore((s) => s._hasHydrated);
   const userId = useUserStore((s) => s.user?.id ?? null);
-  const updateProductInterest = useUpdateUserProductInterest();
+  const updateProductInterest = useUpdateLeadProductInterest();
   const gate = useOnboardingGate();
   const navigated = useRef(false);
 
@@ -98,6 +98,13 @@ export function useIntentSelection(
     }
 
     const productInterest = intentToProductInterest(intent);
+    const lead = useLeadStore.getState().currentLead;
+    const mobile = lead?.mobile || useUserStore.getState().user?.mobile;
+
+    if (!mobile) {
+      setSubmitError(SESSION_EXPIRED_COPY);
+      return;
+    }
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INTENT_CONTINUE, {
       is_borrow: intent === 'borrow',
@@ -105,20 +112,22 @@ export function useIntentSelection(
 
     try {
       await updateProductInterest.mutateAsync({
-        userId,
+        mobile,
         productInterest,
       });
     } catch (err) {
       logApiError(err, {
-        api: 'users/product-interest',
+        api: 'leads/product-interest',
         flow: FLOW,
         screen: 'intent',
         action: 'update_product_interest',
-        safePayload: { has_user: true, mocked: true },
+        safePayload: {
+          has_lead: Boolean(lead),
+        },
       });
       setSubmitError(
         errorCopy(err, {
-          api: 'users/product-interest',
+          api: 'leads/product-interest',
           fallback: SAVE_FAILED_COPY,
         }),
       );
@@ -159,7 +168,7 @@ export function useIntentSelection(
           api:
             actionName === 'retry_gate'
               ? 'onboarding_gate'
-              : 'users/product-interest',
+              : 'leads/product-interest',
           flow: FLOW,
           screen: 'intent',
           action: actionName,

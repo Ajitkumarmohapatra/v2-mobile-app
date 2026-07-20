@@ -16,19 +16,8 @@ import {
   getPanLinkedAccountMock,
   type PanLinkedAccountResponse,
 } from './users-pan-linked-account.mock';
-import {
-  updateUserProductInterestMock,
-  type UserProductInterestResult,
-} from './users-product-interest.mock';
 
 const USERS_BASE = '/api/v1/users';
-
-/**
- * `POST /users/:id` exists, but the backend user has no `productInterest` field
- * yet, so the value can't be persisted. Keep mocked until it's added.
- * See api/mocks/user-product-interest.post.md.
- */
-const USE_MOCK_PRODUCT_INTEREST = true;
 
 /**
  * No backend endpoint resolves which account owns a duplicate PAN.
@@ -54,24 +43,6 @@ export function getPanLinkedAccountApi(
   return apiRequest<PanLinkedAccountResponse>(
     `${USERS_BASE}/pan/linked-account?panNumber=${encodeURIComponent(panNumber)}`,
     'GET',
-  );
-}
-
-/**
- * Persist the signup intent as the user's `productInterest`.
- * ⚠️ MOCKED (backend field missing). The real call is `POST /users/:id`.
- */
-export function updateUserProductInterestApi(
-  id: string,
-  productInterest: string,
-): Promise<UserProductInterestResult> {
-  if (USE_MOCK_PRODUCT_INTEREST) {
-    return updateUserProductInterestMock(id, productInterest);
-  }
-  return apiRequest<UserProductInterestResult, { productInterest: string }>(
-    `${USERS_BASE}/${id}`,
-    'POST',
-    { productInterest },
   );
 }
 

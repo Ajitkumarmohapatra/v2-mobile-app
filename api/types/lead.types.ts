@@ -22,11 +22,7 @@ export interface CreateLeadRequest {
   utm?: UTMParams;
 }
 
-export type CreateLeadApiRequest = Omit<
-  CreateLeadRequest,
-  'productInterest' | 'utm'
-> & {
-  product_interest?: string | null;
+export type CreateLeadApiRequest = Omit<CreateLeadRequest, 'utm'> & {
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;

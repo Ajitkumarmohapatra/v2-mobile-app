@@ -57,7 +57,7 @@ export function buildSignupLeadPayload({
   if (utmCampaign !== undefined) payload.utm_campaign = utmCampaign;
   if (resolvedSource !== undefined) payload.source = resolvedSource;
   if (productInterest !== undefined) {
-    payload.product_interest = productInterest;
+    payload.productInterest = productInterest;
   }
 
   return payload;

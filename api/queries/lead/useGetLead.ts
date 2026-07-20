@@ -1,6 +1,12 @@
 import { logAnalyticsEventOnce } from '@/analytics/once';
-import { getLeadApi } from '@/api/services/lead';
+import { createLeadApi, getLeadApi } from '@/api/services/lead';
 import { useQuery } from '@tanstack/react-query';
+
+export const LEAD_QUERY_KEYS = {
+  detail: (leadId: string | null | undefined) => ['lead', leadId] as const,
+  byMobile: (mobile: string | null | undefined) =>
+    ['lead', 'mobile', mobile] as const,
+};
 
 function logLeadStatus(leadId: string, status?: string | null): void {
   const normalized = status?.trim().toUpperCase();
@@ -20,14 +26,21 @@ function logLeadStatus(leadId: string, status?: string | null): void {
   });
 }
 
-export const useGetLead = (leadId: string | null | undefined) => {
+export const useGetLead = (
+  leadId: string | null | undefined,
+  mobile?: string | null,
+) => {
   return useQuery({
-    queryKey: ['lead', leadId],
+    queryKey: leadId
+      ? LEAD_QUERY_KEYS.detail(leadId)
+      : LEAD_QUERY_KEYS.byMobile(mobile),
     queryFn: async () => {
-      const data = await getLeadApi(leadId as string);
+      const data = leadId
+        ? await getLeadApi(leadId)
+        : await createLeadApi({ mobile: mobile as string });
       logLeadStatus(data.id, data.status);
       return data;
     },
-    enabled: !!leadId,
+    enabled: Boolean(leadId || mobile),
   });
 };

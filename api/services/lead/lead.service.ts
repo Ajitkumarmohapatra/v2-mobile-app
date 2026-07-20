@@ -5,6 +5,8 @@ import type {
 } from '@/api/types/lead.types';
 import { normalizeSignupLeadMobile } from './signup-lead-payload';
 
+const LEADS_BASE = '/api/v1/leads';
+
 export const createLeadApi = (payload: CreateLeadApiRequest) => {
   const safePayload = {
     ...payload,
@@ -12,12 +14,12 @@ export const createLeadApi = (payload: CreateLeadApiRequest) => {
   };
 
   return apiRequest<LeadResponse, CreateLeadApiRequest>(
-    '/api/v1/leads',
+    LEADS_BASE,
     'POST',
     safePayload,
   );
 };
 
 export const getLeadApi = (id: string) => {
-  return apiRequest<LeadResponse>(`/api/v1/leads/${id}`, 'GET');
+  return apiRequest<LeadResponse>(`${LEADS_BASE}/${id}`, 'GET');
 };

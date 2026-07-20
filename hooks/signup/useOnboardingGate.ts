@@ -56,16 +56,20 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const localProductInterest = useOnboardingStore((s) => s.productInterest);
 
   const userQuery = useGetUserQuery(enabled ? userId : undefined);
-  const leadQuery = useGetLead(enabled ? leadId : undefined);
+  const leadMobile = userQuery.data?.mobile || storedUser?.mobile;
+  const leadQuery = useGetLead(
+    enabled ? leadId : undefined,
+    enabled && !leadId ? leadMobile : undefined,
+  );
   const bankQuery = useGetUserBankAccountsQuery(enabled ? userId : undefined);
 
   // The lead is advisory: it contributes `productInterest` and nothing else,
   // so a lead failure must not hold up the gate.
   const blockingLoading =
     enabled && Boolean(userId) && (userQuery.isPending || bankQuery.isPending);
-  const leadSettled = !leadId || !leadQuery.isPending;
-  const loading =
-    blockingLoading || (enabled && Boolean(leadId) && !leadSettled);
+  const hasLeadLookup = Boolean(leadId || leadMobile);
+  const leadSettled = !hasLeadLookup || !leadQuery.isPending;
+  const loading = blockingLoading || (enabled && hasLeadLookup && !leadSettled);
 
   const blockingError = userQuery.isError || bankQuery.isError;
 
@@ -102,9 +106,9 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     await Promise.all([
       userQuery.refetch(),
       bankQuery.refetch(),
-      leadId ? leadQuery.refetch() : Promise.resolve(),
+      hasLeadLookup ? leadQuery.refetch() : Promise.resolve(),
     ]);
-  }, [bankQuery, leadId, leadQuery, userQuery]);
+  }, [bankQuery, hasLeadLookup, leadQuery, userQuery]);
 
   // Log each failure combination once, not once per render.
   const loggedFailure = useRef('');
