@@ -32,6 +32,10 @@ import {
 } from '@/hooks/wealth/sip/invest/create';
 import { fundDetailsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  formatCompactSipAmount,
+  projectSipGrowth,
+} from '@/lib/wealth/sip-summary';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import { logEvent } from '@/analytics/analytics';
@@ -50,6 +54,9 @@ const GOALS: GoalOption[] = [
   { id: 'car', label: 'Car', icon: Car },
   { id: 'vacation', label: 'Vacation', icon: Plane },
 ];
+
+const PROJECTION_YEARS = [1, 5, 10, 30] as const;
+const FEATURED_PROJECTION_YEARS = 5;
 
 /**
  * App screen — amount + active-fund selection (`5170:23538`).
@@ -75,6 +82,16 @@ function CreateSipScreenEntry() {
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
   const sip = useCreateSip();
+  const projectionHorizons = PROJECTION_YEARS.map((years) => ({
+    label: `${years} Year`,
+    value: formatCompactSipAmount(
+      projectSipGrowth(sip.amount, sip.frequency, years).futureValue,
+    ),
+  }));
+  const projectionTotal = formatCompactSipAmount(
+    projectSipGrowth(sip.amount, sip.frequency, FEATURED_PROJECTION_YEARS)
+      .futureValue,
+  ).replace(/(Cr|L|K)$/, ' $1');
 
   const openHelp = () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_HELP_OPENED);
@@ -106,8 +123,11 @@ function CreateSipScreenBody() {
             amount={sip.amount}
             dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')} /${sip.frequency === 'monthly' ? 'month' : 'day'}`}
             expanded={sip.amountExpanded}
+            horizons={projectionHorizons}
             onAmountChange={sip.setAmount}
             onExpandedChange={sip.setAmountExpanded}
+            projectionTotal={projectionTotal}
+            projectionYears={FEATURED_PROJECTION_YEARS}
           />
           {sip.amountError ? (
             <Text

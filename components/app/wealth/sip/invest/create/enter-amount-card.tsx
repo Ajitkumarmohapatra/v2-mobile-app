@@ -23,10 +23,10 @@ export interface EnterAmountCardProps {
   amount: number;
   onAmountChange: (amount: number) => void;
   presets?: AmountPreset[];
-  dailyAmountLabel?: string;
-  projectionTotal?: string;
-  projectionYears?: number;
-  horizons?: ProjectionHorizon[];
+  dailyAmountLabel: string;
+  projectionTotal: string;
+  projectionYears: number;
+  horizons: ProjectionHorizon[];
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
@@ -38,26 +38,15 @@ const defaultPresets: AmountPreset[] = [
   { value: 250, label: '₹250' },
 ];
 
-const defaultHorizons: ProjectionHorizon[] = [
-  { label: '1 Year', value: '₹59K' },
-  { label: '5 Year', value: '₹4.1L' },
-  { label: '10 Year', value: '₹12.6L' },
-  { label: '30 Year', value: '₹3.2Cr' },
-];
-
-function formatAmount(amount: number) {
-  return `₹${amount.toLocaleString('en-IN')}`;
-}
-
 /** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
   onAmountChange,
   presets = defaultPresets,
   dailyAmountLabel,
-  projectionTotal = '₹3.2 Cr',
-  projectionYears = 5,
-  horizons = defaultHorizons,
+  projectionTotal,
+  projectionYears,
+  horizons,
   expanded: expandedProp,
   onExpandedChange,
   className,
@@ -66,7 +55,7 @@ export function EnterAmountCard({
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
 
-  const displayLabel = dailyAmountLabel ?? `${formatAmount(amount)} /day`;
+  const displayLabel = dailyAmountLabel;
   const showPopularBadge = presets.some((preset) => preset.popular);
 
   const selectedPresetValue = useMemo(() => {

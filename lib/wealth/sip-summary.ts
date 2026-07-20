@@ -73,9 +73,25 @@ export function formatSipContribution(
 // --- Illustrative projection (NOT advice, NOT a guarantee) --------------------
 
 /** Assumed annualised return used purely to illustrate compounding. */
-const ASSUMED_ANNUAL_RETURN = 0.12;
+const ASSUMED_ANNUAL_RETURN = 0.14;
 /** Illustration horizon. */
 const PROJECTION_YEARS = 10;
+
+export function formatCompactSipAmount(value: number): string {
+  const amount = Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
+
+  const compact = (divisor: number, suffix: string, decimals: number) => {
+    const formatted = (amount / divisor).toFixed(decimals).replace(/\.0$/, '');
+    return `₹${formatted}${suffix}`;
+  };
+
+  if (amount >= 10_000_000) return compact(10_000_000, 'Cr', 1);
+  if (amount >= 100_000) return compact(100_000, 'L', 1);
+  if (amount >= 1_000) {
+    return compact(1_000, 'K', amount < 10_000 ? 1 : 0);
+  }
+  return formatSipAmount(amount);
+}
 
 /**
  * Future value of a recurring SIP contribution, for the "could grow to" figure.
@@ -84,18 +100,24 @@ const PROJECTION_YEARS = 10;
 export function projectSipGrowth(
   amount: number | null | undefined,
   frequency: string | null | undefined,
+  years = PROJECTION_YEARS,
 ): { futureValue: number; years: number } {
-  const contribution = Math.max(0, amount ?? 0);
+  const contribution = Number.isFinite(amount)
+    ? Math.max(0, Number(amount))
+    : 0;
   const perYear = frequency?.toLowerCase() === 'monthly' ? 12 : 365;
-  const periods = perYear * PROJECTION_YEARS;
-  const ratePerPeriod = ASSUMED_ANNUAL_RETURN / perYear;
+  const projectionYears = Math.max(0, years);
+  const periods = Math.round(perYear * projectionYears);
+  const ratePerPeriod = Math.pow(1 + ASSUMED_ANNUAL_RETURN, 1 / perYear) - 1;
 
-  // FV of an ordinary annuity: C * [((1+r)^n - 1) / r]
+  // FV of an annuity due: every SIP installment is invested at the beginning
+  // of its period. The effective periodic rate compounds to exactly 14% p.a.
   const futureValue =
     ratePerPeriod === 0
       ? contribution * periods
       : contribution *
-        ((Math.pow(1 + ratePerPeriod, periods) - 1) / ratePerPeriod);
+        ((Math.pow(1 + ratePerPeriod, periods) - 1) / ratePerPeriod) *
+        (1 + ratePerPeriod);
 
-  return { futureValue: Math.round(futureValue), years: PROJECTION_YEARS };
+  return { futureValue: Math.round(futureValue), years: projectionYears };
 }
