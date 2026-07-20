@@ -10,7 +10,9 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
-import { getOtpErrorCode } from '@/lib/auth/otp-errors';
+import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
+import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { validateEmailAddress } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
@@ -25,6 +27,10 @@ import {
 const FLOW = 'signup_email_otp';
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
+/** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
+const MAX_RESEND_SECONDS = 300;
+
+const LOCKED_COPY = 'Too many wrong tries. Request a new code.';
 
 export type EmailOtpStep = 'loading' | 'form' | 'success' | 'error';
 
@@ -65,6 +71,7 @@ export function useEmailOtp(): UseEmailOtp {
   const updateUserMutation = useUpdateUserMutation();
   const requestOtpMutation = useRequestOtp();
   const verifyOtpMutation = useVerifyOtp();
+  const attempts = useOtpAttemptLimit();
   const profileErrorLogged = useRef(false);
 
   const [step, setStep] = useState<EmailOtpStep>('loading');
@@ -108,7 +115,22 @@ export function useEmailOtp(): UseEmailOtp {
       setStep('error');
       return;
     }
-    if (!profileQuery.data) return;
+    // Settled with no profile: without this the step stays on `loading`
+    // forever and the user stares at a spinner that will never resolve.
+    if (!profileQuery.data) {
+      if (profileQuery.isSuccess) {
+        logApiError('empty_user_profile', {
+          api: 'users/:id',
+          flow: FLOW,
+          screen: 'email_loading',
+          action: 'fetch_profile',
+          safePayload: { user_id_present: true },
+        });
+        setLoadError("We couldn't load your email details. Please try again.");
+        setStep('error');
+      }
+      return;
+    }
 
     setUser(profileQuery.data);
     if (profileQuery.data.email) setEmail(profileQuery.data.email.trim());
@@ -119,6 +141,7 @@ export function useEmailOtp(): UseEmailOtp {
     profileQuery.isError,
     profileQuery.isFetching,
     profileQuery.isLoading,
+    profileQuery.isSuccess,
     setUser,
     step,
     userId,
@@ -144,6 +167,19 @@ export function useEmailOtp(): UseEmailOtp {
     setOtpError(undefined);
     setActionError(undefined);
     setSecondsRemaining(RESEND_SECONDS);
+    attempts.reset();
+  }, [attempts]);
+
+  /**
+   * Apply a server-instructed cooldown from a 429, reusing the existing resend
+   * countdown rather than adding a new UI affordance.
+   */
+  const applyRetryAfter = useCallback((error: unknown) => {
+    const retryAfter = getRetryAfterSeconds(error);
+    if (retryAfter == null) return;
+    setSecondsRemaining(
+      Math.min(Math.max(Math.ceil(retryAfter), 1), MAX_RESEND_SECONDS),
+    );
   }, []);
 
   const requestCode = useCallback(
@@ -173,18 +209,17 @@ export function useEmailOtp(): UseEmailOtp {
           action,
           safePayload: { channel: 'email', has_email: true },
         });
+        applyRetryAfter(error);
         setActionError(
-          error instanceof Error
-            ? error.message
-            : 'Failed to send OTP. Please try again.',
+          otpErrorCopy(error, 'Failed to send OTP. Please try again.'),
         );
         return false;
       }
     },
-    [normalizedEmail, otpSent, requestOtpMutation],
+    [applyRetryAfter, normalizedEmail, otpSent, requestOtpMutation],
   );
 
-  const sendOtp = useCallback(async () => {
+  const runSendOtp = useCallback(async () => {
     setEmailTouched(true);
     setActionError(undefined);
     if (!validEmail || !userId || actionLoading) return;
@@ -212,10 +247,13 @@ export function useEmailOtp(): UseEmailOtp {
         action: 'persist_email',
         safePayload: { has_email: true, user_id_present: true },
       });
+      // `users/:id` is not opted into showing backend text, so a 5xx body or
+      // an internal validation string can never reach the screen.
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "We couldn't save your email. Please try again.",
+        errorCopy(error, {
+          api: 'users/:id',
+          fallback: "We couldn't save your email. Please try again.",
+        }),
       );
     } finally {
       setActionLoading(false);
@@ -232,7 +270,7 @@ export function useEmailOtp(): UseEmailOtp {
     validEmail,
   ]);
 
-  const resendOtp = useCallback(async () => {
+  const runResendOtp = useCallback(async () => {
     if (secondsRemaining > 0 || actionLoading || !validEmail) return;
     setActionLoading(true);
     setOtpError(undefined);
@@ -245,7 +283,7 @@ export function useEmailOtp(): UseEmailOtp {
     }
   }, [actionLoading, requestCode, resetOtpState, secondsRemaining, validEmail]);
 
-  const verifyOtpCode = useCallback(
+  const runVerifyOtpCode = useCallback(
     async (code?: string) => {
       const digits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
       if (digits.length !== OTP_LENGTH || actionLoading) return;
@@ -295,15 +333,33 @@ export function useEmailOtp(): UseEmailOtp {
           action: 'verify_otp',
           safePayload: { channel: 'email', otp_length: digits.length },
         });
+        applyRetryAfter(error);
+
+        const code = getOtpErrorCode(error);
+        // Mapped copy only — never the backend's own message, which may be a
+        // 5xx body or an internal validation string.
         const failure = getEmailOtpFailureState(
-          getOtpErrorCode(error),
-          error instanceof Error ? error.message : undefined,
+          code,
+          otpErrorCopy(error, undefined, 'auth/otp/verify'),
         );
-        if (failure.requireNewRequest) {
+
+        // Only a genuinely wrong code costs an attempt; network, timeout and
+        // server faults must not push the user toward a lockout.
+        let justLocked = false;
+        if (code === 'OTP_MAX_ATTEMPTS_EXCEEDED') {
+          attempts.lock();
+          justLocked = true;
+        } else if (code === 'INVALID_OTP') {
+          attempts.recordFailure();
+          justLocked = attempts.attemptsRemaining <= 1;
+        }
+
+        if (justLocked || failure.requireNewRequest) {
           clearOtpRequest();
           setOtpSent(false);
           setOtp('');
-          setActionError(failure.message);
+          attempts.reset();
+          setActionError(justLocked ? LOCKED_COPY : failure.message);
         } else {
           setOtpError(failure.message);
           if (failure.resendNow) setSecondsRemaining(0);
@@ -314,6 +370,8 @@ export function useEmailOtp(): UseEmailOtp {
     },
     [
       actionLoading,
+      applyRetryAfter,
+      attempts,
       clearOtpRequest,
       mergeUser,
       normalizedEmail,
@@ -324,18 +382,68 @@ export function useEmailOtp(): UseEmailOtp {
     ],
   );
 
+  // Ref latches, not `actionLoading`: that flag is set on a re-render, so
+  // `onComplete` firing alongside the button can dispatch two requests first.
+  const guardedSendOtp = useSubmitGuard(runSendOtp);
+  const guardedResendOtp = useSubmitGuard(runResendOtp);
+  const guardedVerifyOtpCode = useSubmitGuard(runVerifyOtpCode);
+  const guardedRetryLoad = useSubmitGuard(
+    useCallback(async () => {
+      if (!userId) return;
+      profileErrorLogged.current = false;
+      setLoadError(undefined);
+      setStep('loading');
+      await profileQuery.refetch();
+    }, [profileQuery, userId]),
+  );
+
+  /**
+   * Last-resort catch. Every API path above handles its own failures, so
+   * reaching here means an unexpected throw — show generic copy rather than
+   * letting it escape as an unhandled rejection.
+   */
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (error) {
+        logApiError(error, {
+          api: 'signup/email',
+          flow: FLOW,
+          screen: otpSent ? 'email_otp' : 'email_input',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setActionError('Something went wrong. Please try again.');
+      }
+    },
+    [otpSent],
+  );
+
+  const sendOtp = useCallback(
+    () => runSafely(() => guardedSendOtp(), 'request_otp'),
+    [guardedSendOtp, runSafely],
+  );
+
+  const resendOtp = useCallback(
+    () => runSafely(() => guardedResendOtp(), 'resend_otp'),
+    [guardedResendOtp, runSafely],
+  );
+
+  const verifyOtpCode = useCallback(
+    (code?: string) =>
+      runSafely(() => guardedVerifyOtpCode(code), 'verify_otp'),
+    [guardedVerifyOtpCode, runSafely],
+  );
+
   const submit = useCallback(async () => {
     if (otpSent) await verifyOtpCode();
     else await sendOtp();
   }, [otpSent, sendOtp, verifyOtpCode]);
 
   const retryLoad = useCallback(async () => {
-    if (!userId) return;
-    profileErrorLogged.current = false;
-    setLoadError(undefined);
-    setStep('loading');
-    await profileQuery.refetch();
-  }, [profileQuery, userId]);
+    await guardedRetryLoad();
+  }, [guardedRetryLoad]);
 
   const canSubmit = useMemo(() => {
     if (actionLoading) return false;

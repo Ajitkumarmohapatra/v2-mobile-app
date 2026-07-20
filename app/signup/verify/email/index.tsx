@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
 import { useEmailOtp } from '@/hooks/signup/verify/email';
 
@@ -5,8 +6,10 @@ import { EmailVerificationView } from './_screens/email-verification-screen';
 import { EmailOtpErrorScreen } from './_screens/error-screen';
 import { EmailOtpLoadingScreen } from './_screens/loading-screen';
 
+const FLOW = 'signup_email_otp';
+
 /** Signup email verification — thin renderer over the real API flow hook. */
-export default function SignupVerifyEmailScreen() {
+function SignupVerifyEmailFlow() {
   const flow = useEmailOtp();
 
   if (flow.step === 'loading') return <EmailOtpLoadingScreen />;
@@ -49,5 +52,13 @@ export default function SignupVerifyEmailScreen() {
       onResend={() => void flow.resendOtp()}
       onSubmit={() => void flow.submit()}
     />
+  );
+}
+
+export default function SignupVerifyEmailScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="verify_email">
+      <SignupVerifyEmailFlow />
+    </ErrorBoundary>
   );
 }
