@@ -1,45 +1,140 @@
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
-import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
 import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
 import { BorrowFundsBanner } from '@/components/app/home/withdraw/borrow-funds-banner';
 import { FolioSelectRow } from '@/components/app/home/withdraw/folio-select-row';
 import { OrDivider } from '@/components/app/home/withdraw/or-divider';
+import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import {
-  DEFAULT_SELECTED_FOLIO_IDS,
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
+  type WithdrawFolio,
 } from '@/lib/mock/withdraw-data';
+import { logApiError } from '@/lib/observability';
+import { AppRoute, href } from '@/lib/routes';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
-/** Select folios to withdraw (`4960:26531`). */
-export default function SelectFoliosScreen() {
+const FLOW = 'wealth_withdraw';
+
+function SelectFoliosFlow() {
+  const query = useRedemptionInfoQuery();
   const [helpVisible, setHelpVisible] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>(
-    DEFAULT_SELECTED_FOLIO_IDS,
+  const [selectedId, setSelectedId] = useState('');
+  const folios = useMemo<WithdrawFolio[]>(
+    () =>
+      (query.data ?? [])
+        .filter(
+          (item) =>
+            Boolean(item.fundId?.trim()) &&
+            Number(item.maxRedemptionAmount) > 0,
+        )
+        .map((item, index) => {
+          const mock = WITHDRAW_FOLIOS[index % WITHDRAW_FOLIOS.length];
+          return {
+            id: item.fundId,
+            folioNumber: mock?.folioNumber ?? '23137709',
+            fundName: mock?.fundName ?? `Fund ${index + 1}`,
+            amount: `₹${Math.round(Number(item.maxRedemptionAmount)).toLocaleString('en-IN')}`,
+            returns: mock?.returns ?? '₹350 (+2.33)',
+          };
+        }),
+    [query.data],
+  );
+  const totalAvailable = useMemo(
+    () =>
+      (query.data ?? []).reduce(
+        (total, item) =>
+          total + Math.max(0, Number(item.maxRedemptionAmount) || 0),
+        0,
+      ),
+    [query.data],
   );
 
-  const allSelected = selectedIds.length === WITHDRAW_FOLIOS.length;
-  const someSelected = selectedIds.length > 0;
+  useEffect(() => {
+    if (folios.length && !folios.some((folio) => folio.id === selectedId)) {
+      setSelectedId(folios[0]?.id ?? '');
+    }
+  }, [folios, selectedId]);
 
-  const toggleFolio = (id: string) => {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((folioId) => folioId !== id)
-        : [...current, id],
+  useEffect(() => {
+    if (!query.error) return;
+    logApiError(query.error, {
+      api: 'wealth/redemption/info',
+      flow: FLOW,
+      screen: 'select_fund',
+      action: 'load',
+    });
+  }, [query.error]);
+
+  const runRetry = useCallback(async () => {
+    try {
+      await query.refetch({ throwOnError: true });
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/redemption/info',
+        flow: FLOW,
+        screen: 'select_fund',
+        action: 'retry',
+      });
+    }
+  }, [query]);
+  const retry = useSubmitGuard(runRetry);
+
+  if (query.isLoading && !query.data) {
+    return (
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={4} />
+        <CardSkeleton height={10} />
+        <CardSkeleton height={16} />
+      </Page>
     );
-  };
+  }
 
-  const toggleSelectAll = () => {
-    setSelectedIds(allSelected ? [] : WITHDRAW_FOLIOS.map((folio) => folio.id));
-  };
+  if (query.isError && !query.data) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Retry"
+          description={errorCopy(query.error, {
+            api: 'wealth/redemption/info',
+            fallback: 'Check your connection and try again.',
+          })}
+          loading={query.isRefetching}
+          title="Could not load your funds"
+          onAction={() => void retry()}
+        />
+      </Page>
+    );
+  }
+
+  if (!folios.length) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Go back"
+          description="There are no redeemable funds to select."
+          title="No funds available"
+          onAction={() => router.back()}
+        />
+      </Page>
+    );
+  }
 
   return (
     <>
@@ -54,18 +149,23 @@ export default function SelectFoliosScreen() {
           }
         />
 
-        <AvailableToWithdrawCard infoMessage="You'll lose the power of compounding on your investments. Try LAMF instead" />
+        <AvailableToWithdrawCard
+          amount={totalAvailable}
+          infoMessage="You'll lose the power of compounding on your investments. Try LAMF instead"
+        />
 
         <View className="w-full gap-space-8">
           <View className="w-full flex-row items-center gap-space-8">
             <CheckboxInput
               boxClassName={cn(
-                !allSelected && 'border-border-accent bg-neutrals-white',
+                !selectedId && 'border-border-accent bg-neutrals-white',
               )}
-              checked={allSelected}
+              checked={Boolean(selectedId)}
               className="w-auto shrink-0"
               size="sm"
-              onCheckedChange={toggleSelectAll}
+              onCheckedChange={() =>
+                setSelectedId(selectedId ? '' : (folios[0]?.id ?? ''))
+              }
             />
             <Text
               className={textStyleClassName(mobileTextStyles.h3, {
@@ -76,12 +176,12 @@ export default function SelectFoliosScreen() {
             </Text>
           </View>
 
-          {WITHDRAW_FOLIOS.map((folio) => (
+          {folios.map((folio) => (
             <FolioSelectRow
               key={folio.id}
               folio={folio}
-              selected={selectedIds.includes(folio.id)}
-              onToggle={() => toggleFolio(folio.id)}
+              selected={selectedId === folio.id}
+              onToggle={() => setSelectedId(folio.id)}
             />
           ))}
         </View>
@@ -91,10 +191,18 @@ export default function SelectFoliosScreen() {
 
         <PageFooter>
           <Button
-            status={!someSelected ? 'disabled' : 'default'}
+            status={!selectedId ? 'disabled' : 'default'}
             size="lg"
             widthStyle="fill"
-            onPress={() => router.push(href(AppRoute.HomeWithdrawAmount))}
+            onPress={() => {
+              if (!selectedId) return;
+              useWealthRedemptionFlowStore.getState().setRedemptionDraft({
+                fundId: selectedId,
+                amount: null,
+                requestId: null,
+              });
+              router.push(href(AppRoute.HomeWithdrawAmount));
+            }}
           >
             Continue
           </Button>
@@ -110,5 +218,13 @@ export default function SelectFoliosScreen() {
         onClose={() => setHelpVisible(false)}
       />
     </>
+  );
+}
+
+export default function SelectFoliosScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="select_fund">
+      <SelectFoliosFlow />
+    </ErrorBoundary>
   );
 }

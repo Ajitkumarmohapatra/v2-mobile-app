@@ -1,19 +1,37 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import {
+  useTriggerRedemptionMutation,
+  useVerifyRedemptionConsentMutation,
+} from '@/api/queries/wealth/useWealthQueries';
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  getOtpErrorCode,
+  isTerminalOtpError,
+  otpErrorCopy,
+} from '@/lib/auth/otp-errors';
+import { isInfraError } from '@/lib/errors';
+import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
+import { logApiError } from '@/lib/observability';
+import { AppRoute, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
-
+const FLOW = 'wealth_withdraw';
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
 const MOBILE_DISPLAY = '+91 93528 12654';
@@ -23,18 +41,27 @@ const linkClass = cn(
   'font-mulish-bold text-brand-secondary underline',
 );
 
-export interface WithdrawOtpScreenProps {
-  onContinue: () => void;
-}
-
-/** Withdraw OTP verification view (`4960:26894`). */
-export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
+export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
+  const draft = useWealthRedemptionFlowStore((state) => state.draft);
+  const setDraft = useWealthRedemptionFlowStore(
+    (state) => state.setRedemptionDraft,
+  );
+  const trigger = useTriggerRedemptionMutation();
+  const verify = useVerifyRedemptionConsentMutation();
+  const attemptLimit = useOtpAttemptLimit();
   const [helpVisible, setHelpVisible] = useState(false);
   const [otp, setOtp] = useState('');
+  const [error, setError] = useState<string>();
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
-
-  const canContinue = useMemo(() => otp.length === OTP_LENGTH, [otp]);
-  const canResend = secondsRemaining <= 0;
+  const canResend = secondsRemaining <= 0 && !trigger.isPending;
+  const canContinue = useMemo(
+    () =>
+      otp.length === OTP_LENGTH &&
+      Boolean(draft.requestId) &&
+      !attemptLimit.isLocked &&
+      !verify.isPending,
+    [attemptLimit.isLocked, draft.requestId, otp.length, verify.isPending],
+  );
 
   useEffect(() => {
     if (secondsRemaining <= 0) return;
@@ -44,11 +71,113 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
     return () => clearInterval(timer);
   }, [secondsRemaining]);
 
-  const handleResend = () => {
-    if (!canResend) return;
-    setSecondsRemaining(RESEND_SECONDS);
-    setOtp('');
-  };
+  const runVerify = useCallback(async () => {
+    if (!canContinue || !draft.requestId) return;
+    setError(undefined);
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_OTP_SUBMIT, {
+      attempts_remaining: attemptLimit.attemptsRemaining,
+    });
+    try {
+      const response = await verify.mutateAsync({
+        requestId: draft.requestId,
+        otpCode: otp,
+      });
+      if (
+        response.success !== true ||
+        !Number.isFinite(response.submitted) ||
+        !Number.isFinite(response.consentPending) ||
+        !Number.isFinite(response.failed)
+      ) {
+        throw new Error('Invalid redemption verification response');
+      }
+      if (
+        response.failed > 0 &&
+        response.submitted === 0 &&
+        response.consentPending === 0
+      ) {
+        throw new Error('Redemption order submission failed');
+      }
+      onContinue();
+    } catch (failure) {
+      logApiError(failure, {
+        api: 'wealth/redemptions/consent/verify',
+        flow: FLOW,
+        screen: 'otp',
+        action: 'verify',
+        safePayload: {
+          attempts_remaining: attemptLimit.attemptsRemaining,
+        },
+      });
+      const otpCode = getOtpErrorCode(failure);
+      if (!isInfraError(failure) && otpCode) attemptLimit.recordFailure();
+      if (isTerminalOtpError(failure)) attemptLimit.lock();
+      setError(
+        otpErrorCopy(
+          failure,
+          "Couldn't verify this code. Please try again.",
+          'wealth/redemptions/consent/verify',
+        ),
+      );
+      setOtp('');
+    }
+  }, [attemptLimit, canContinue, draft.requestId, onContinue, otp, verify]);
+  const submit = useSubmitGuard(runVerify);
+
+  const runResend = useCallback(async () => {
+    if (!canResend || !draft.fundId || !draft.amount) return;
+    setError(undefined);
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_OTP_RESEND);
+    try {
+      const response = await trigger.mutateAsync({
+        fundId: draft.fundId,
+        amount: draft.amount,
+      });
+      if (!response.success || !response.requestId?.trim()) {
+        throw new Error('Redemption OTP resend was not accepted');
+      }
+      setDraft({ requestId: response.requestId });
+      attemptLimit.reset();
+      setOtp('');
+      setSecondsRemaining(RESEND_SECONDS);
+    } catch (failure) {
+      logApiError(failure, {
+        api: 'wealth/redemptions/consent/trigger',
+        flow: FLOW,
+        screen: 'otp',
+        action: 'resend',
+      });
+      setError(
+        otpErrorCopy(
+          failure,
+          "Couldn't resend the code. Please try again.",
+          'wealth/redemptions/consent/trigger',
+        ),
+      );
+    }
+  }, [attemptLimit, canResend, draft.amount, draft.fundId, setDraft, trigger]);
+  const resend = useSubmitGuard(runResend);
+
+  if (!draft.requestId || !draft.fundId || !draft.amount) {
+    return (
+      <Page>
+        <View className="flex-1 justify-center gap-space-16">
+          <Text className="font-mulish-bold text-xl text-text-primary">
+            Withdrawal session expired
+          </Text>
+          <Text className="text-text-secondary">
+            Go back and enter the withdrawal amount again.
+          </Text>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            onPress={() => router.replace(href(AppRoute.HomeWithdrawAmount))}
+          >
+            Enter amount again
+          </Button>
+        </View>
+      </Page>
+    );
+  }
 
   return (
     <>
@@ -74,16 +203,37 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
             })}
           >
             Code sent to {MOBILE_DISPLAY} -{' '}
-            <Text className={linkClass} onPress={() => {}}>
+            <Text
+              className={linkClass}
+              onPress={() =>
+                openSupportEmail({ flow: FLOW, screen: 'change_mobile' })
+              }
+            >
               change number
             </Text>
           </Text>
         </View>
 
         <View className="w-full gap-space-8">
-          <InvestmentOtpInput autoFocus value={otp} onChange={setOtp} />
+          <InvestmentOtpInput
+            autoFocus
+            disabled={attemptLimit.isLocked || verify.isPending}
+            value={otp}
+            onChange={(value) => {
+              setError(undefined);
+              setOtp(value);
+            }}
+          />
+          {error ? (
+            <Text className="text-[12px] text-semantic-error">{error}</Text>
+          ) : null}
+          {attemptLimit.isLocked ? (
+            <Text className="text-[12px] text-semantic-error">
+              Too many wrong tries. Request a new code.
+            </Text>
+          ) : null}
           {canResend ? (
-            <Pressable accessibilityRole="button" onPress={handleResend}>
+            <Pressable accessibilityRole="button" onPress={() => void resend()}>
               <Text
                 className={textStyleClassName(mobileTextStyles.body, {
                   colorClass: 'text-text-secondary',
@@ -118,10 +268,16 @@ export function WithdrawOtpScreen({ onContinue }: WithdrawOtpScreenProps) {
               place this redemption order.
             </Text>
             <Button
-              status={!canContinue ? 'disabled' : 'default'}
+              status={
+                verify.isPending
+                  ? 'loading'
+                  : canContinue
+                    ? 'default'
+                    : 'disabled'
+              }
               size="lg"
               widthStyle="fill"
-              onPress={onContinue}
+              onPress={() => void submit()}
             >
               Continue
             </Button>

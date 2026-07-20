@@ -3,7 +3,8 @@
  *
  * Fires a single `api_error` event carrying enough context to debug a failure
  * from the PostHog dashboard without local logs: which API, which flow/screen,
- * the backend error code + HTTP status, and the (safe) message.
+ * the backend error code + HTTP status. Raw messages are never sent because
+ * providers may include user data in an otherwise ordinary error string.
  *
  * NEVER pass raw PII (mobile, email, PAN, tokens). Callers summarise payloads
  * into non-identifying flags before handing them to `safePayload`.
@@ -33,16 +34,29 @@ interface NormalizedError {
   message: string;
 }
 
+function sanitizeSafePayload(
+  payload: AnalyticsParams | undefined,
+): AnalyticsParams {
+  if (!payload) return {};
+  return Object.fromEntries(
+    Object.entries(payload).filter(([key, value]) => {
+      if (typeof value === 'boolean') return true;
+      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+      return /count|attempt|remaining|failure/i.test(key);
+    }),
+  );
+}
+
 function normalize(error: unknown): NormalizedError {
   if (error instanceof ApiError) {
     return {
       errorCode: error.errorCode,
       status: error.status,
-      message: error.message,
+      message: 'API request failed',
     };
   }
-  if (error instanceof Error) return { message: error.message };
-  return { message: typeof error === 'string' ? error : 'Unknown error' };
+  if (error instanceof Error) return { message: 'Unexpected client error' };
+  return { message: 'Unknown error' };
 }
 
 /**
@@ -51,6 +65,7 @@ function normalize(error: unknown): NormalizedError {
  */
 export function logApiError(error: unknown, ctx: ApiErrorContext): void {
   const { errorCode, status, message } = normalize(error);
+  const safePayload = sanitizeSafePayload(ctx.safePayload);
 
   logEvent(ANALYTICS_EVENT_NAMES.API_ERROR, {
     api: ctx.api,
@@ -60,7 +75,7 @@ export function logApiError(error: unknown, ctx: ApiErrorContext): void {
     error_code: errorCode ?? null,
     status: status ?? null,
     message,
-    ...ctx.safePayload,
+    ...safePayload,
   });
 
   if (__DEV__) logError(`[api_error] ${ctx.flow}/${ctx.api}`, error);

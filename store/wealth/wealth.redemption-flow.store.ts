@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface WealthRedemptionFlowSnapshot {
   investmentOrderId: string | null;
+  fundId: string | null;
   amount: number | null;
   requestId: string | null;
   identifier: string | null;
@@ -13,6 +14,7 @@ export interface WealthRedemptionFlowSnapshot {
 
 const createEmptyRedemptionFlow = (): WealthRedemptionFlowSnapshot => ({
   investmentOrderId: null,
+  fundId: null,
   amount: null,
   requestId: null,
   identifier: null,

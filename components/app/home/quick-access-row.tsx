@@ -1,44 +1,48 @@
-import InvestIcon from '@/assets/images/home/quick/invest.svg';
-import TransactionsIcon from '@/assets/images/home/quick/transactions.svg';
-import WithdrawIcon from '@/assets/images/home/quick/withdraw.svg';
+import {
+  History,
+  Plus,
+  WalletCards,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
-import type { FC } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import type { SvgProps } from 'react-native-svg';
 
 type QuickAction = {
-  id: string;
+  id: 'withdraw' | 'transactions' | 'invest';
   label: string;
-  Icon: FC<SvgProps>;
-  width: number;
-  height: number;
+  Icon: LucideIcon;
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: 'withdraw',
-    label: 'Withdraw',
-    Icon: WithdrawIcon,
-    width: 29,
-    height: 24,
-  },
-  {
-    id: 'transactions',
-    label: 'Transactions',
-    Icon: TransactionsIcon,
-    width: 24,
-    height: 24,
-  },
-  {
-    id: 'invest',
-    label: 'Invest more',
-    Icon: InvestIcon,
-    width: 24,
-    height: 24,
-  },
+  { id: 'withdraw', label: 'Withdraw', Icon: WalletCards },
+  { id: 'transactions', label: 'Transactions', Icon: History },
+  { id: 'invest', label: 'Invest more', Icon: Plus },
 ];
+
+function handleAction(id: QuickAction['id']): void {
+  if (id === 'invest') {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
+      source_is_primary: false,
+    });
+    resetSipDraftForNewOrder();
+    router.push(href(AppRoute.SipInvestCreate));
+    return;
+  }
+  if (id === 'withdraw') {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAW_OPENED);
+    router.push(href(AppRoute.HomeWithdraw));
+    return;
+  }
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED);
+  router.push(href(AppRoute.WealthTransactions));
+}
 
 /** Quick access icon row (`5723:20912`). */
 export function QuickAccessRow() {
@@ -53,21 +57,19 @@ export function QuickAccessRow() {
       </Text>
 
       <View className="flex-row items-start justify-between px-space-24">
-        {QUICK_ACTIONS.map(({ id, label, Icon, width, height }) => (
+        {QUICK_ACTIONS.map(({ id, label, Icon }) => (
           <Pressable
             key={id}
             accessibilityRole="button"
             className="items-center gap-1"
-            onPress={() => {
-              if (id === 'invest') {
-                router.push(href(AppRoute.SipInvestCreate));
-              } else if (id === 'withdraw') {
-                router.push(href(AppRoute.HomeWithdraw));
-              }
-            }}
+            onPress={() => handleAction(id)}
           >
             <View className="size-[54px] items-center justify-center rounded-full bg-brand-accent">
-              <Icon height={height} width={width} />
+              <NativeWindLucideIcon
+                className="text-brand-secondary"
+                icon={Icon}
+                size={25}
+              />
             </View>
             <Text className="font-mulish-bold text-[10px] text-text-primary">
               {label}

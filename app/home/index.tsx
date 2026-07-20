@@ -1,13 +1,9 @@
-import { IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
-import { CardSkeleton } from '@/components/ui-v2/card';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useWealthDashboard } from '@/hooks/home';
-import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HomeBottomNav } from '@/components/app/home/home-bottom-nav';
 import { HomeFaq } from '@/components/app/home/home-faq';
@@ -15,35 +11,92 @@ import { HomeAvatarButton } from '@/components/app/home/home-header';
 import { HomePromoCarousel } from '@/components/app/home/home-promo-carousel';
 import { OverviewCarousel } from '@/components/app/home/overview-carousel';
 import { QuickAccessRow } from '@/components/app/home/quick-access-row';
-import { SipBasketCard } from '@/components/app/home/sip-basket-card';
+import {
+  SipBasketCard,
+  type HomeSipItem,
+} from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
+import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useWealthDashboard } from '@/hooks/home';
+import { errorCopy } from '@/lib/errors';
+import { AppRoute, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
 
-/**
- * Home dashboard (`5723:20630`).
- * Shown after SIP onboarding completes via “Go to home”.
- */
-export default function HomeScreen() {
+const FLOW = 'wealth_dashboard';
+
+function DashboardSkeleton() {
+  return (
+    <Page className="bg-bg-page" contentClassName="gap-space-16">
+      <CardSkeleton height={4} />
+      <CardSkeleton height={7} />
+      <CardSkeleton height={7} />
+      <CardSkeleton height={10} />
+    </Page>
+  );
+}
+
+function openSip(item: HomeSipItem): void {
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
+    is_pending: item.status === 'mandate-pending',
+  });
+  router.push({
+    pathname: AppRoute.HomeFundDetail,
+    params: { id: item.id, name: item.name },
+  });
+}
+
+function WealthDashboardFlow() {
   const dashboard = useWealthDashboard();
-  if (dashboard.loading)
+
+  if (dashboard.loading) return <DashboardSkeleton />;
+
+  if (dashboard.fatalError) {
     return (
-      <Page className="bg-bg-page" contentClassName="gap-space-16">
-        <CardSkeleton height={10} />
-        <CardSkeleton height={7} />
-        <CardSkeleton height={7} />
+      <Page className="bg-bg-page">
+        <FeedbackState
+          actionLabel="Retry"
+          description={errorCopy(dashboard.error, {
+            api: 'wealth/dashboard',
+            fallback: 'Check your connection and try again.',
+          })}
+          loading={dashboard.refreshing}
+          title="Dashboard unavailable"
+          onAction={() => {
+            logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+              is_terminal: true,
+            });
+            void dashboard.retry();
+          }}
+        />
       </Page>
     );
+  }
+
   return (
     <Page className="bg-bg-page" contentClassName="gap-space-16">
       <PageHeader
         leftContent={<HomeAvatarButton />}
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={
+          <IconButton
+            variant="help"
+            onPress={() => {
+              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_HELP_OPENED);
+              openSupportEmail({ flow: FLOW, screen: 'home' });
+            }}
+          />
+        }
       />
       <HomePromoCarousel />
       <TotalValueCard
-        totalValue={dashboard.summary?.currentMarketValue}
+        pendingAmount={dashboard.summary?.pendingInvestmentAmount}
         returns={dashboard.summary?.returnsAndLoss}
         returnsPercentage={dashboard.summary?.returnsAndLossPercentage}
-        pendingAmount={dashboard.summary?.pendingInvestmentAmount}
+        totalValue={dashboard.summary?.currentMarketValue}
       />
       <HomeActionButtons />
 
@@ -53,8 +106,13 @@ export default function HomeScreen() {
             Some dashboard data couldn&apos;t be refreshed.
           </Text>
           <Button
-            status={dashboard.refreshing ? 'disabled' : 'default'}
-            onPress={() => void dashboard.retry()}
+            status={dashboard.refreshing ? 'loading' : 'default'}
+            onPress={() => {
+              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+                is_terminal: false,
+              });
+              void dashboard.retry();
+            }}
           >
             Retry
           </Button>
@@ -76,6 +134,7 @@ export default function HomeScreen() {
               className="rounded-small-card border-[0.5px] border-brand-secondary"
               item={item}
               showChevron
+              onPress={() => openSip(item)}
             />
           ))}
         </View>
@@ -95,20 +154,21 @@ export default function HomeScreen() {
               key={sip.id}
               className="rounded-small-card border-[0.5px] border-border"
               item={sip}
-              onPress={() =>
-                router.push({
-                  pathname: AppRoute.HomeFundDetail,
-                  params: { id: sip.id, name: sip.name },
-                })
-              }
               showChevron
+              onPress={() => openSip(sip)}
             />
           ))}
-          {!dashboard.active.length ? (
+          {!dashboard.active.length && !dashboard.ordersUnavailable ? (
             <View className="rounded-small-card bg-bg-card p-space-16">
               <Text className="text-text-secondary">No active SIPs yet.</Text>
               <Button
-                onPress={() => router.push(href(AppRoute.SipInvestCreate))}
+                onPress={() => {
+                  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
+                    source_is_empty_state: true,
+                  });
+                  resetSipDraftForNewOrder();
+                  router.push(href(AppRoute.SipInvestCreate));
+                }}
               >
                 Start a SIP
               </Button>
@@ -125,5 +185,13 @@ export default function HomeScreen() {
         <HomeBottomNav />
       </PageFooter>
     </Page>
+  );
+}
+
+export default function HomeScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="home">
+      <WealthDashboardFlow />
+    </ErrorBoundary>
   );
 }

@@ -1,6 +1,7 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { Car, Frown, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -77,7 +78,11 @@ export function CancelPlanDrawer({
               hitSlop={8}
               onPress={onClose}
             >
-              <Ionicons color="#5a5d58" name="close" size={22} />
+              <NativeWindLucideIcon
+                className="text-text-secondary"
+                icon={X}
+                size={22}
+              />
             </Pressable>
 
             <View className="mt-space-8 w-full gap-space-16">
@@ -118,7 +123,11 @@ export function CancelPlanDrawer({
                       className="flex-row items-center gap-1 rounded-pill border bg-bg-card px-space-12 py-1"
                       style={{ borderColor: '#E2E5E0' }}
                     >
-                      <Text className="text-[12px]">🚗</Text>
+                      <NativeWindLucideIcon
+                        className="text-text-primary"
+                        icon={Car}
+                        size={12}
+                      />
                       <Text className="text-[12px] text-text-primary">
                         {goal}
                       </Text>
@@ -126,15 +135,19 @@ export function CancelPlanDrawer({
                   </Row>
                   <Divider />
                   <Row label="Your streak reset to">
-                    <Text className="text-[14px]">
-                      😭{' '}
+                    <View className="flex-row items-center gap-1">
+                      <NativeWindLucideIcon
+                        className="text-semantic-error"
+                        icon={Frown}
+                        size={14}
+                      />
                       <Text
                         className="font-mulish-bold"
                         style={{ color: '#D92D20' }}
                       >
                         Zero
                       </Text>
-                    </Text>
+                    </View>
                   </Row>
                   <Divider />
                   <Row label={`Units you own (${unitsValue})`}>

@@ -45,8 +45,6 @@ import {
 import { getTransactionsApi } from '@/api/services/wealth/transaction.service';
 import type {
   CancelInvestmentOrderPayload,
-  InvestmentOrderDetailsResponse,
-  InvestmentOrderListItem,
   MandateStatusResponse,
   NomineeItem,
   PauseSipConfirmPayload,
@@ -66,6 +64,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 const PAYMENT_URL_FETCH_DELAY_MS = 2_000;
+const WEALTH_QUERY_STALE_TIME_MS = 30_000;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -75,39 +74,6 @@ function wait(ms: number): Promise<void> {
 
 function normalizeStatus(status: string | null | undefined): string {
   return (status ?? '').trim().toLowerCase();
-}
-
-function logInvestmentOrderStatus(
-  orderId: string | null | undefined,
-  status: string | null | undefined,
-): void {
-  if (!orderId) return;
-  const normalized = normalizeStatus(status);
-  const event =
-    normalized === 'order_placed'
-      ? 'WEALTH_INVESTMENT_ORDER_PLACED'
-      : normalized === 'order_active' || normalized === 'active'
-        ? 'WEALTH_INVESTMENT_ORDER_ACTIVE'
-        : normalized === 'order_failed' || normalized === 'failed'
-          ? 'WEALTH_INVESTMENT_ORDER_FAILED'
-          : normalized === 'order_paused' || normalized === 'paused'
-            ? 'WEALTH_INVESTMENT_ORDER_PAUSED'
-            : null;
-  if (!event) return;
-  logAnalyticsEventOnce(event, `investment-order:${orderId}`, normalized, {
-    investmentOrderId: orderId,
-    status: normalized,
-  });
-}
-
-function logInvestmentOrderListStatuses(orders: InvestmentOrderListItem[]) {
-  orders.forEach((order) => logInvestmentOrderStatus(order.id, order.status));
-}
-
-function logInvestmentOrderDetailsStatus(
-  order: InvestmentOrderDetailsResponse,
-) {
-  logInvestmentOrderStatus(order.investmentOrderId, order.status);
 }
 
 function logMandateStatus(
@@ -297,18 +263,9 @@ function invalidateRedemptionState(
 export function useWealthOrdersQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.orders,
-    queryFn: async () => {
-      const data = await getAllSipsApi();
-      logInvestmentOrderListStatuses(data.data);
-      logAnalyticsEventOnce(
-        'WEALTH_JOURNEY_STATUS_RESOLVED',
-        'wealth-orders',
-        data.total,
-        { orders_count: data.data.length },
-      );
-      return data;
-    },
+    queryFn: getAllSipsApi,
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
@@ -357,30 +314,19 @@ export function useInvestmentOrderQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    queryFn: async () => {
-      const data = await getSipDetailsApi(investmentOrderId);
-      logInvestmentOrderDetailsStatus(data);
-      return data;
-    },
+    queryFn: () => getSipDetailsApi(investmentOrderId),
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
 export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
-    queryFn: async () => {
-      const data = await getPortfolioSummaryApi();
-      logAnalyticsEventOnce(
-        'WEALTH_JOURNEY_STATUS_RESOLVED',
-        'portfolio',
-        'summary',
-        { has_market_value: data.currentMarketValue > 0 },
-      );
-      return data;
-    },
+    queryFn: getPortfolioSummaryApi,
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
@@ -389,10 +335,10 @@ export function useHoldingsQuery(options?: { enabled?: boolean }) {
     queryKey: WEALTH_QUERY_KEYS.holdings,
     queryFn: getHoldingsApi,
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
-/** Asset-class allocation for the home donut. ⚠️ MOCKED (see api/mocks/). */
 export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.portfolioAllocation,
@@ -514,45 +460,18 @@ export function usePaymentStatusQuery(
 export function useTransactionsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.transactions,
-    queryFn: async () => {
-      const data = await getTransactionsApi();
-      logAnalyticsEventOnce(
-        'WEALTH_TRANSACTIONS_FETCHED',
-        'wealth-transactions',
-        data.total,
-        { transactions_count: data.data.length },
-      );
-      return data;
-    },
+    queryFn: getTransactionsApi,
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
 export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.redemptionInfo,
-    queryFn: async () => {
-      const data = await getRedemptionInfoApi();
-      const amounts = data.map((item) => item.maxRedemptionAmount);
-      logAnalyticsEventOnce(
-        'WEALTH_REDEMPTION_INFO_FETCHED',
-        'redemption-info',
-        data.length,
-        {
-          funds_count: data.length,
-          total_redeemable_amount: amounts.reduce(
-            (sum, amount) => sum + amount,
-            0,
-          ),
-          max_redeemable_amount: Math.max(0, ...amounts),
-          has_redeemable_funds: data.some(
-            (item) => item.maxRedemptionAmount > 0,
-          ),
-        },
-      );
-      return data;
-    },
+    queryFn: getRedemptionInfoApi,
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }
 
@@ -862,32 +781,8 @@ export function useTriggerRedemptionMutation() {
   return useMutation({
     mutationFn: (payload: TriggerRedemptionPayload) =>
       triggerRedemptionApi(payload),
-    onSuccess: (data, payload) => {
-      if (data.success) {
-        logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_OTP_TRIGGERED', {
-          fundId: payload.fundId,
-          amount: payload.amount,
-          success: data.success,
-        });
-        logAnalyticsEvent('WEALTH_REDEMPTION_ORDER_CREATED', {
-          fundId: payload.fundId,
-          amount: payload.amount,
-        });
-      } else {
-        logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
-          fundId: payload.fundId,
-          amount: payload.amount,
-          stage: 'trigger',
-        });
-      }
+    onSuccess: () => {
       invalidateRedemptionState(queryClient);
-    },
-    onError: (_error, payload) => {
-      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
-        fundId: payload.fundId,
-        amount: payload.amount,
-        stage: 'trigger',
-      });
     },
   });
 }
@@ -898,23 +793,8 @@ export function useVerifyRedemptionConsentMutation() {
   return useMutation({
     mutationFn: (payload: VerifyRedemptionConsentOtpPayload) =>
       verifyRedemptionConsentOtpApi(payload),
-    onSuccess: (_data, payload) => {
-      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_VERIFIED', {
-        requestId: payload.requestId,
-      });
-      logAnalyticsEvent('OTP_VERIFIED', {
-        flow: 'wealth_redemption',
-      });
+    onSuccess: () => {
       invalidateRedemptionState(queryClient);
-    },
-    onError: (_error, payload) => {
-      logAnalyticsEvent('WEALTH_REDEMPTION_CONSENT_FAILED', {
-        requestId: payload.requestId,
-        stage: 'verify',
-      });
-      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
-        flow: 'wealth_redemption',
-      });
     },
   });
 }

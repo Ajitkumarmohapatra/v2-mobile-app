@@ -1,56 +1,176 @@
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { Button } from '@/components/ui-v2/button';
-import { TextInput } from '@/components/ui-v2/input/text-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, href } from '@/lib/routes';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Info } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
-  DEFAULT_SELECTED_FOLIO_IDS,
+  useRedemptionInfoQuery,
+  useTriggerRedemptionMutation,
+} from '@/api/queries/wealth/useWealthQueries';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
+import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
+import { Button } from '@/components/ui-v2/button';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { TextInput } from '@/components/ui-v2/input/text-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
+import {
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
+  type WithdrawFolio,
 } from '@/lib/mock/withdraw-data';
+import { logApiError } from '@/lib/observability';
+import { AppRoute, href } from '@/lib/routes';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { formatRupees, parseRupees } from '@/lib/utils';
+import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
-/** Amount to withdraw (`5231:379013`). */
-export default function WithdrawAmountScreen() {
-  const colors = useThemeColors();
+const FLOW = 'wealth_withdraw';
+
+function WithdrawAmountFlow() {
+  const query = useRedemptionInfoQuery();
+  const trigger = useTriggerRedemptionMutation();
+  const draft = useWealthRedemptionFlowStore((state) => state.draft);
+  const setDraft = useWealthRedemptionFlowStore(
+    (state) => state.setRedemptionDraft,
+  );
   const [helpVisible, setHelpVisible] = useState(false);
-  const [amountText, setAmountText] = useState('25,000');
-
-  const selectedFolios = useMemo(
-    () =>
-      WITHDRAW_FOLIOS.filter((f) => DEFAULT_SELECTED_FOLIO_IDS.includes(f.id)),
-    [],
+  const selectedInfo = query.data?.find((item) => item.fundId === draft.fundId);
+  const maxAmount = Math.max(0, Number(selectedInfo?.maxRedemptionAmount) || 0);
+  const [amountText, setAmountText] = useState(() =>
+    draft.amount ? Math.round(draft.amount).toLocaleString('en-IN') : '25,000',
   );
-
-  const selectedAmount = useMemo(
-    () => selectedFolios.reduce((sum, f) => sum + parseRupees(f.amount), 0),
-    [selectedFolios],
-  );
-
+  const [submitError, setSubmitError] = useState<string>();
   const amount = parseRupees(amountText);
+  const amountError =
+    maxAmount <= 0
+      ? 'No amount is currently available to withdraw.'
+      : amount <= 0
+        ? 'Enter an amount greater than ₹0.'
+        : maxAmount > 0 && amount > maxAmount
+          ? `You can withdraw up to ${formatRupees(maxAmount)}.`
+          : undefined;
 
-  const allocations = useMemo(() => {
-    let remaining = amount;
-    return selectedFolios.map((folio) => {
-      const value = parseRupees(folio.amount);
-      const deduction = Math.max(0, Math.min(remaining, value));
-      remaining -= deduction;
-      return { folio, deduction };
+  const selectedFolio = useMemo<WithdrawFolio>(() => {
+    const mock = WITHDRAW_FOLIOS[0];
+    return {
+      id: draft.fundId ?? 'selected-fund',
+      folioNumber: mock?.folioNumber ?? '23137709',
+      fundName: mock?.fundName ?? 'SnapGrowth Fund Basket',
+      amount: formatRupees(maxAmount),
+      returns: mock?.returns ?? '₹350 (+2.33)',
+    };
+  }, [draft.fundId, maxAmount]);
+
+  useEffect(() => {
+    if (!query.error) return;
+    logApiError(query.error, {
+      api: 'wealth/redemption/info',
+      flow: FLOW,
+      screen: 'amount',
+      action: 'load',
     });
-  }, [amount, selectedFolios]);
+  }, [query.error]);
 
-  const handleAmountChange = (text: string) => {
+  const runRetry = useCallback(async () => {
+    try {
+      await query.refetch({ throwOnError: true });
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/redemption/info',
+        flow: FLOW,
+        screen: 'amount',
+        action: 'retry',
+      });
+    }
+  }, [query]);
+  const retry = useSubmitGuard(runRetry);
+
+  const runSubmit = useCallback(async () => {
+    if (!draft.fundId || amountError || amount <= 0) return;
+    setSubmitError(undefined);
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
+      screen_is_overview: false,
+      amount_is_maximum: amount === maxAmount,
+    });
+    try {
+      const response = await trigger.mutateAsync({
+        fundId: draft.fundId,
+        amount,
+      });
+      if (!response.success || !response.requestId?.trim()) {
+        throw new Error('Redemption OTP request was not accepted');
+      }
+      setDraft({ amount, requestId: response.requestId });
+      router.push(href(AppRoute.HomeWithdrawOtp));
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/redemptions/consent/trigger',
+        flow: FLOW,
+        screen: 'amount',
+        action: 'trigger_otp',
+        safePayload: { amount_is_maximum: amount === maxAmount },
+      });
+      setSubmitError(
+        errorCopy(error, {
+          api: 'wealth/redemptions/consent/trigger',
+          fallback: "Couldn't start this withdrawal. Please try again.",
+        }),
+      );
+    }
+  }, [amount, amountError, draft.fundId, maxAmount, setDraft, trigger]);
+  const submit = useSubmitGuard(runSubmit);
+
+  if (!draft.fundId) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Select a fund"
+          description="Choose the fund you want to withdraw from first."
+          title="Fund not selected"
+          onAction={() =>
+            router.replace(href(AppRoute.HomeWithdrawSelectFolios))
+          }
+        />
+      </Page>
+    );
+  }
+
+  if (query.isLoading && !query.data) {
+    return (
+      <Page>
+        <FeedbackState title="Loading withdrawal details" />
+      </Page>
+    );
+  }
+
+  if ((query.isError && !query.data) || !selectedInfo) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Retry"
+          description={errorCopy(query.error, {
+            api: 'wealth/redemption/info',
+            fallback: 'Check your connection and try again.',
+          })}
+          loading={query.isRefetching}
+          title="Could not load this fund"
+          onAction={() => void retry()}
+        />
+      </Page>
+    );
+  }
+
+  const handleAmountChange = (text: string): void => {
+    setSubmitError(undefined);
     const parsed = parseRupees(text);
     setAmountText(parsed ? parsed.toLocaleString('en-IN') : '');
   };
@@ -79,12 +199,13 @@ export default function WithdrawAmountScreen() {
                   Selected amount:
                 </Text>
                 <Text className="font-mulish-bold text-[12px] text-text-highlighted-text">
-                  {formatRupees(selectedAmount)}
+                  {formatRupees(maxAmount)}
                 </Text>
               </View>
             </View>
 
             <TextInput
+              error={amountError ?? submitError}
               keyboardType="number-pad"
               placeholder="0"
               prefix={
@@ -99,7 +220,6 @@ export default function WithdrawAmountScreen() {
           </View>
 
           <View className="my-space-16 h-px w-full bg-border-subtle" />
-
           <View className="w-full gap-space-16">
             <View className="w-full flex-row items-center justify-between">
               <Text className="font-mulish text-[14px] text-text-secondary">
@@ -109,15 +229,14 @@ export default function WithdrawAmountScreen() {
                 {formatRupees(amount)}
               </Text>
             </View>
-
             <View className="w-full flex-row items-center justify-between">
               <View className="flex-row items-center gap-space-8">
                 <Text className="font-mulish text-[14px] text-text-secondary">
                   Exit load
                 </Text>
-                <Ionicons
-                  color={colors.text.secondary}
-                  name="information-circle-outline"
+                <NativeWindLucideIcon
+                  className="text-text-secondary"
+                  icon={Info}
                   size={16}
                 />
               </View>
@@ -136,22 +255,24 @@ export default function WithdrawAmountScreen() {
           >
             Selected funds
           </Text>
-
-          {allocations.map(({ folio, deduction }) => (
-            <SelectedFundCard
-              key={folio.id}
-              deduction={deduction}
-              folio={folio}
-            />
-          ))}
+          <SelectedFundCard
+            folio={selectedFolio}
+            deduction={Math.min(amount, maxAmount)}
+          />
         </View>
 
         <PageFooter>
           <Button
-            status={amount <= 0 ? 'disabled' : 'default'}
+            status={
+              amountError || trigger.isPending
+                ? trigger.isPending
+                  ? 'loading'
+                  : 'disabled'
+                : 'default'
+            }
             size="lg"
             widthStyle="fill"
-            onPress={() => router.push(href(AppRoute.HomeWithdrawOtp))}
+            onPress={() => void submit()}
           >
             {`Withdraw ${formatRupees(amount)}`}
           </Button>
@@ -167,5 +288,13 @@ export default function WithdrawAmountScreen() {
         onClose={() => setHelpVisible(false)}
       />
     </>
+  );
+}
+
+export default function WithdrawAmountScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="amount">
+      <WithdrawAmountFlow />
+    </ErrorBoundary>
   );
 }

@@ -1,6 +1,9 @@
-import BorrowArrow from '@/assets/images/withdraw/borrow-arrow.svg';
-import BorrowLightning from '@/assets/images/withdraw/borrow-lightning.svg';
+import { ChevronRight, Zap } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
+
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { AppRoute, href } from '@/lib/routes';
+import { router } from 'expo-router';
 
 /** Borrow upsell banner (`5346:162660`). */
 export function BorrowPromoBanner() {
@@ -8,11 +11,13 @@ export function BorrowPromoBanner() {
     <Pressable
       accessibilityRole="button"
       className="w-full flex-row items-center gap-space-8 rounded-small-card bg-brand-secondary p-space-8"
+      onPress={() => router.push(href(AppRoute.BorrowUnlock))}
     >
-      <View style={{ transform: [{ rotate: '180deg' }] }}>
-        <BorrowLightning height={24} width={24} />
-      </View>
-
+      <NativeWindLucideIcon
+        className="text-brand-accent"
+        icon={Zap}
+        size={24}
+      />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className="font-mulish-bold text-[14px] leading-[21px] text-bg-card">
           Withdraw in 10mins
@@ -22,10 +27,11 @@ export function BorrowPromoBanner() {
           and keeps growing. No units sold, no taxes paid.
         </Text>
       </View>
-
-      <View style={{ transform: [{ rotate: '180deg' }] }}>
-        <BorrowArrow height={24} width={24} />
-      </View>
+      <NativeWindLucideIcon
+        className="text-brand-accent"
+        icon={ChevronRight}
+        size={24}
+      />
     </Pressable>
   );
 }

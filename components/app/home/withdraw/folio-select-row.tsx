@@ -1,7 +1,8 @@
-import TrendArrow from '@/assets/images/home/trend-arrow.svg';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 import type { WithdrawFolio } from '@/lib/mock/withdraw-data';
@@ -65,7 +66,11 @@ export function FolioSelectRow({
               </Text>
             </View>
             <View className="flex-row items-center gap-1 rounded-[20px] bg-bg-page px-1 py-0.5">
-              <TrendArrow height={4} width={8} />
+              <NativeWindLucideIcon
+                className="text-brand-decorative"
+                icon={TrendingUp}
+                size={10}
+              />
               <Text className="font-mulish text-[10px] text-brand-decorative">
                 {folio.returns}
               </Text>

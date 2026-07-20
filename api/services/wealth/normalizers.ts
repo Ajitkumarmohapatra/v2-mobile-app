@@ -83,6 +83,17 @@ export function pickNumber(
   return fallback;
 }
 
+function pickRequiredNumber(
+  raw: Record<string, unknown>,
+  keys: string[],
+): number {
+  const value = pickNumber(raw, keys, Number.NaN);
+  if (!Number.isFinite(value)) {
+    throw new Error(`Missing numeric field: ${keys[0]}`);
+  }
+  return value;
+}
+
 function normalizeStartDateValue(raw: unknown): string | null {
   if (raw == null) return null;
 
@@ -121,6 +132,10 @@ export function normalizeInvestmentOrderDetailsResponse(
   raw: unknown,
 ): InvestmentOrderDetailsResponse {
   const r = asRecord(raw);
+  const investmentOrderId = pickInvestmentOrderId(r);
+  if (!investmentOrderId) {
+    throw new Error('Missing investment order id');
+  }
   const holdingsRaw = r.holdings;
   const holdings =
     holdingsRaw && typeof holdingsRaw === 'object'
@@ -135,12 +150,12 @@ export function normalizeInvestmentOrderDetailsResponse(
   const nextRaw = r.nextInstallmentDate;
 
   return {
-    investmentOrderId: pickInvestmentOrderId(r),
+    investmentOrderId,
     fundId: pickNullableString(r, 'fundId'),
     isin: pickNullableString(r, 'isin'),
     fundName: pickString(r, ['fundName', 'schemeName'], ''),
     startDate: normalizeStartDateValue(r.startDate),
-    amount: pickNumber(r, ['amount'], 0),
+    amount: pickRequiredNumber(r, ['amount']),
     frequency: pickString(r, ['frequency'], ''),
     nextInstallmentDate:
       typeof nextRaw === 'string'
@@ -167,18 +182,6 @@ export function normalizeInvestmentOrderListItem(
     fundId: pickNullableString(raw, 'fundId'),
     isin: pickNullableString(raw, 'isin'),
     status: pickString(raw, ['status'], ''),
-    investedValue: pickNumber(raw, ['investedValue', 'invested_value'], 0),
-    currentMarketValue: pickNumber(
-      raw,
-      ['currentMarketValue', 'current_market_value'],
-      0,
-    ),
-    gainsOrLoss: pickNumber(raw, ['gainsOrLoss', 'gains_or_loss'], 0),
-    percentageGainsOrLoss: pickNumber(
-      raw,
-      ['percentageGainsOrLoss', 'percentage_gains_or_loss'],
-      0,
-    ),
     fundName: pickString(raw, ['fundName', 'fund_name', 'schemeName'], ''),
     sipAmount: pickNumber(raw, ['sipAmount', 'sip_amount', 'amount'], 0),
     frequency: pickString(raw, ['frequency'], ''),
@@ -199,11 +202,14 @@ export function normalizeInvestmentOrderListResponse(
   }
 
   const parsed = asRecord(raw);
-  const data = Array.isArray(parsed.data) ? parsed.data : [];
+  if (!Array.isArray(parsed.data)) {
+    throw new Error('Invalid investment order list response');
+  }
+  const data = parsed.data;
 
   return {
     data: data.map((item) => normalizeInvestmentOrderListItem(asRecord(item))),
-    total: Number(parsed.total ?? data.length),
+    total: pickNumber(parsed, ['total'], data.length),
   };
 }
 
@@ -213,43 +219,32 @@ export function normalizePortfolioSummaryResponse(
   const r = asRecord(raw);
 
   return {
-    totalInvestedAmount: pickNumber(
-      r,
-      ['totalInvestedAmount', 'total_invested_amount'],
-      0,
-    ),
-    currentMarketValue: pickNumber(
-      r,
-      ['currentMarketValue', 'current_market_value'],
-      0,
-    ),
-    returnsAndLoss: pickNumber(
-      r,
-      [
-        'returnsAndLoss',
-        'returns_and_loss',
-        'unrealizedGain',
-        'unrealized_gain',
-      ],
-      0,
-    ),
-    returnsAndLossPercentage: pickNumber(
-      r,
-      [
-        'returnsAndLossPercentage',
-        'returns_and_loss_percentage',
-        'absoluteReturn',
-        'absolute_return',
-      ],
-      0,
-    ),
-    cagr: pickNumber(r, ['cagr'], 0),
-    xirr: pickNumber(r, ['xirr'], 0),
-    pendingInvestmentAmount: pickNumber(
-      r,
-      ['pendingInvestmentAmount', 'pending_investment_amount'],
-      0,
-    ),
+    totalInvestedAmount: pickRequiredNumber(r, [
+      'totalInvestedAmount',
+      'total_invested_amount',
+    ]),
+    currentMarketValue: pickRequiredNumber(r, [
+      'currentMarketValue',
+      'current_market_value',
+    ]),
+    returnsAndLoss: pickRequiredNumber(r, [
+      'returnsAndLoss',
+      'returns_and_loss',
+      'unrealizedGain',
+      'unrealized_gain',
+    ]),
+    returnsAndLossPercentage: pickRequiredNumber(r, [
+      'returnsAndLossPercentage',
+      'returns_and_loss_percentage',
+      'absoluteReturn',
+      'absolute_return',
+    ]),
+    cagr: pickRequiredNumber(r, ['cagr']),
+    xirr: pickRequiredNumber(r, ['xirr']),
+    pendingInvestmentAmount: pickRequiredNumber(r, [
+      'pendingInvestmentAmount',
+      'pending_investment_amount',
+    ]),
   };
 }
 
@@ -442,7 +437,10 @@ export function normalizeWealthHoldingsResponse(
   }
 
   const r = asRecord(raw);
-  const holdingsRaw = Array.isArray(r.holdings) ? r.holdings : [];
+  if (!Array.isArray(r.holdings)) {
+    throw new Error('Invalid holdings response');
+  }
+  const holdingsRaw = r.holdings;
   const holdings = holdingsRaw.map(normalizeWealthHolding);
 
   return {
@@ -552,7 +550,10 @@ export function normalizeWealthTransactionListResponse(
   }
 
   const r = asRecord(raw);
-  const data = Array.isArray(r.data) ? r.data : [];
+  if (!Array.isArray(r.data)) {
+    throw new Error('Invalid transaction list response');
+  }
+  const data = r.data;
   const normalized = data.map(normalizeWealthTransactionItem);
 
   return {

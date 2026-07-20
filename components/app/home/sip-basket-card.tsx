@@ -1,10 +1,11 @@
-import TrendArrow from '@/assets/images/home/trend-arrow.svg';
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { ChevronRight, TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-/** View-model for a SIP row on the home dashboard (built from real orders). */
+import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+
 export type HomeSipItem = {
   id: string;
   name: string;
@@ -19,10 +20,6 @@ function MetaDivider() {
   return <View className="h-3 w-px bg-border" />;
 }
 
-/**
- * SIP basket row (`5723:20786`). Renders only the row content — the caller
- * supplies border / rounding so rows can be grouped into one joined card.
- */
 export function SipBasketCard({
   item,
   showChevron = false,
@@ -43,6 +40,7 @@ export function SipBasketCard({
         'w-full flex-row items-center gap-space-8 bg-bg-card p-space-12',
         className,
       )}
+      disabled={!onPress}
       onPress={onPress}
     >
       <FundPartnerLogos size={16} />
@@ -105,7 +103,11 @@ export function SipBasketCard({
 
           {item.returns ? (
             <View className="flex-row items-center gap-1 rounded-[20px] bg-bg-page px-1 py-0.5">
-              <TrendArrow height={5} width={9} />
+              <NativeWindLucideIcon
+                className="text-brand-decorative"
+                icon={TrendingUp}
+                size={10}
+              />
               <Text className="text-[10px] text-brand-decorative">
                 {item.returns}
               </Text>
@@ -114,7 +116,13 @@ export function SipBasketCard({
         </View>
       </View>
 
-      {showChevron ? <Text className="text-text-secondary">›</Text> : null}
+      {showChevron ? (
+        <NativeWindLucideIcon
+          className="text-text-secondary"
+          icon={ChevronRight}
+          size={18}
+        />
+      ) : null}
     </Pressable>
   );
 }

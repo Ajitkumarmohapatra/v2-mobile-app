@@ -8,8 +8,30 @@ import type {
 
 import { wealthGet, wealthPath, wealthPost } from './wealth-http';
 
+function normalizeRedemptionInfo(raw: unknown): RedemptionInfoResponse {
+  if (!Array.isArray(raw)) {
+    throw new Error('Invalid redemption info response');
+  }
+
+  return raw.map((item) => {
+    if (!item || typeof item !== 'object') {
+      throw new Error('Invalid redemption info item');
+    }
+    const record = item as Record<string, unknown>;
+    const fundId =
+      typeof record.fundId === 'string' ? record.fundId.trim() : '';
+    const maxRedemptionAmount = Number(record.maxRedemptionAmount);
+    if (!fundId || !Number.isFinite(maxRedemptionAmount)) {
+      throw new Error('Invalid redemption info item');
+    }
+    return { fundId, maxRedemptionAmount };
+  });
+}
+
 export function getRedemptionInfoApi(): Promise<RedemptionInfoResponse> {
-  return wealthGet<RedemptionInfoResponse>(wealthPath('/redemption/info'));
+  return wealthGet<unknown>(wealthPath('/redemption/info')).then(
+    normalizeRedemptionInfo,
+  );
 }
 
 export function triggerRedemptionApi(

@@ -1,37 +1,61 @@
-import CancelIcon from '@/assets/images/home/fund/cancel.svg';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  Ban,
+  Car,
+  ChevronRight,
+  CirclePlus,
+  Coins,
+  Download,
+  Gem,
+  Landmark,
+  List,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import FundChart from '@/assets/images/home/fund/chart.svg';
-import ChevronIcon from '@/assets/images/home/fund/chevron.svg';
-import DownloadIcon from '@/assets/images/home/fund/download.svg';
-import FdIcon from '@/assets/images/home/fund/fd.svg';
-import GoldIcon from '@/assets/images/home/fund/gold.svg';
-import IncreaseIcon from '@/assets/images/home/fund/increase.svg';
-import StocksIcon from '@/assets/images/home/fund/stocks.svg';
-import TransactionsIcon from '@/assets/images/home/fund/transactions.svg';
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, href } from '@/lib/routes';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
+import { logApiError } from '@/lib/observability';
+import { AppRoute, href, wealthTransactionsRoute } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type FC } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import type { SvgProps } from 'react-native-svg';
+import { useInvestmentOrderFlowStore } from '@/store/wealth';
+
+const FLOW = 'wealth_sip_details';
+const MOCK_CURRENT_VALUE = 800;
+const MOCK_INVESTED_VALUE = 612;
 
 function MetaDot() {
   return <View className="h-3 w-px bg-border" />;
 }
 
-const ASSETS: {
-  label: string;
-  Icon: FC<SvgProps>;
-  bg: string;
-}[] = [
-  { label: 'Stocks · 65%', Icon: StocksIcon, bg: 'rgba(62,153,0,0.1)' },
-  { label: 'FD · 15%', Icon: FdIcon, bg: 'rgba(139,188,255,0.1)' },
-  { label: 'Gold · 10%', Icon: GoldIcon, bg: 'rgba(245,158,11,0.1)' },
-];
+function money(value: number): string {
+  return `₹${Math.round(value).toLocaleString('en-IN')}`;
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return '2 Jun 2026';
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return value;
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(timestamp));
+}
 
 function StatColumn({
   label,
@@ -42,14 +66,16 @@ function StatColumn({
   value: string;
   align?: 'start' | 'center' | 'end';
 }) {
-  const alignClass =
-    align === 'center'
-      ? 'items-center'
-      : align === 'end'
-        ? 'items-end'
-        : 'items-start';
   return (
-    <View className={`flex-1 ${alignClass}`}>
+    <View
+      className={`flex-1 ${
+        align === 'center'
+          ? 'items-center'
+          : align === 'end'
+            ? 'items-end'
+            : 'items-start'
+      }`}
+    >
       <Text className="font-mulish-bold text-[8px] uppercase text-text-secondary">
         {label}
       </Text>
@@ -66,7 +92,7 @@ function ActionRow({
   onPress,
   showDivider,
 }: {
-  Icon: FC<SvgProps>;
+  Icon: LucideIcon;
   label: string;
   onPress?: () => void;
   showDivider?: boolean;
@@ -76,28 +102,141 @@ function ActionRow({
       <Pressable
         accessibilityRole="button"
         className="w-full flex-row items-center justify-between py-space-16"
+        disabled={!onPress}
         onPress={onPress}
       >
         <View className="min-w-0 flex-1 flex-row items-center gap-space-16">
           <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-            <Icon height={16} width={16} />
+            <NativeWindLucideIcon
+              className="text-brand-secondary"
+              icon={Icon}
+              size={16}
+            />
           </View>
           <Text className="font-mulish-bold text-[14px] text-text-primary">
             {label}
           </Text>
         </View>
-        <ChevronIcon height={18} width={18} />
+        <NativeWindLucideIcon
+          className="text-text-secondary"
+          icon={ChevronRight}
+          size={18}
+        />
       </Pressable>
       {showDivider ? <View className="h-px w-full bg-border-subtle" /> : null}
     </>
   );
 }
 
-/** Fund / SIP details page (`5723:21241`). */
-export default function FundDetailScreen() {
-  const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
-  const fundName = (name ?? 'Your fund').replace(' Fund Basket', '');
+function FundDetailFlow() {
+  const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
+  const orderId = typeof id === 'string' ? id.trim() : '';
+  const query = useInvestmentOrderQuery(orderId, { enabled: Boolean(orderId) });
   const [cancelOpen, setCancelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!query.error) return;
+    logApiError(query.error, {
+      api: 'wealth/investment-order/details',
+      flow: FLOW,
+      screen: 'details',
+      action: 'load',
+    });
+  }, [query.error]);
+
+  const runRetry = useCallback(async () => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_RETRY);
+    try {
+      await query.refetch({ throwOnError: true });
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/investment-order/details',
+        flow: FLOW,
+        screen: 'details',
+        action: 'retry',
+      });
+    }
+  }, [query]);
+  const retry = useSubmitGuard(runRetry);
+
+  if (!orderId) {
+    return (
+      <Page className="bg-bg-page">
+        <FeedbackState
+          actionLabel="Go back"
+          description="Open this SIP again from your dashboard."
+          title="SIP details unavailable"
+          onAction={() => router.back()}
+        />
+      </Page>
+    );
+  }
+
+  if (query.isLoading && !query.data) {
+    return (
+      <Page className="bg-bg-page" contentClassName="gap-space-16">
+        <CardSkeleton height={4} />
+        <CardSkeleton height={16} />
+        <CardSkeleton height={10} />
+      </Page>
+    );
+  }
+
+  if (query.isError && !query.data) {
+    return (
+      <Page className="bg-bg-page">
+        <FeedbackState
+          actionLabel="Retry"
+          description={errorCopy(query.error, {
+            api: 'wealth/investment-order/details',
+            fallback: 'Check your connection and try again.',
+          })}
+          loading={query.isRefetching}
+          title="Could not load SIP details"
+          onAction={() => void retry()}
+        />
+      </Page>
+    );
+  }
+
+  const details = query.data;
+  const routeName = typeof name === 'string' ? name : '';
+  const fundName =
+    details?.fundName?.trim() ||
+    routeName.replace(' Fund Basket', '') ||
+    'Your fund';
+  const amount = details?.amount && details.amount > 0 ? details.amount : 200;
+  const currentValue =
+    details?.holdings.totalMarketValue && details.holdings.totalMarketValue > 0
+      ? details.holdings.totalMarketValue
+      : MOCK_CURRENT_VALUE;
+  const investedValue =
+    details?.holdings.totalInvestedValue &&
+    details.holdings.totalInvestedValue > 0
+      ? details.holdings.totalInvestedValue
+      : MOCK_INVESTED_VALUE;
+  const gain = currentValue - investedValue;
+  const gainPercentage = investedValue > 0 ? (gain / investedValue) * 100 : 0;
+  const frequency = details?.frequency?.trim() || 'daily';
+  const nextPayment = formatDate(details?.nextInstallmentDate);
+
+  const increaseAmount = (): void => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_INCREASE_AMOUNT, {
+      has_backend_order: Boolean(details?.investmentOrderId),
+    });
+    useInvestmentOrderFlowStore.getState().replaceDraft({
+      investmentOrderId: details?.investmentOrderId || orderId,
+      fundId: details?.fundId ?? null,
+      isin: details?.isin ?? null,
+      amount,
+      frequency: frequency.toLowerCase() === 'monthly' ? 'monthly' : 'daily',
+      startDate: details?.startDate ?? '',
+      endDate: null,
+      bankId: details?.bankId ?? null,
+      systematic: true,
+    });
+    router.push(href(AppRoute.SipInvestCreate));
+  };
 
   return (
     <Page className="bg-bg-page" contentClassName="gap-space-24 py-space-8">
@@ -106,9 +245,14 @@ export default function FundDetailScreen() {
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={
+          <IconButton
+            variant="help"
+            onPress={() => openSupportEmail({ flow: FLOW, screen: 'details' })}
+          />
+        }
       />
-      {/* Fund summary card */}
+
       <View className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card">
         <View className="w-full gap-space-16 pt-space-16">
           <View className="w-full flex-row items-start justify-between px-space-16">
@@ -134,15 +278,18 @@ export default function FundDetailScreen() {
                 </View>
               </View>
             </View>
-
             <View className="items-end gap-space-8">
               <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
                 <Text className="font-mulish-bold text-[12px] text-[#2d7100]">
-                  DAILY
+                  {frequency.toUpperCase()}
                 </Text>
               </View>
               <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-input-field px-space-12 py-1">
-                <Text className="text-[12px]">🚗</Text>
+                <NativeWindLucideIcon
+                  className="text-text-primary"
+                  icon={Car}
+                  size={12}
+                />
                 <Text className="text-[12px] text-text-primary">Car</Text>
               </View>
             </View>
@@ -154,37 +301,44 @@ export default function FundDetailScreen() {
             </Text>
             <View className="flex-row items-baseline gap-1">
               <Text className="font-mulish-bold text-[32px] text-text-primary">
-                ₹800
+                {money(currentValue)}
               </Text>
               <View className="flex-row items-center gap-1">
                 <Text className="font-mulish-bold text-[12px] text-[#039855]">
-                  +₹1.56
+                  +{money(Math.max(gain, 0))}
                 </Text>
-                <Ionicons color="#039855" name="arrow-up" size={12} />
-                <Text className="text-[12px] text-[#039855]">1.22%</Text>
+                <NativeWindLucideIcon
+                  className="text-semantic-success"
+                  icon={TrendingUp}
+                  size={12}
+                />
+                <Text className="text-[12px] text-[#039855]">
+                  {Math.max(gainPercentage, 0).toFixed(2)}%
+                </Text>
               </View>
             </View>
           </View>
 
           <FundChart height={84} width="100%" />
-
           <View className="h-px w-full bg-border-subtle" />
-
           <View className="w-full flex-row items-center justify-between px-space-16">
-            <StatColumn label="Invested value" value="₹612" />
-            <StatColumn align="center" label="Daily amount" value="₹200" />
-            <StatColumn align="end" label="Next payment" value="2 Jun 2026" />
+            <StatColumn label="Invested value" value={money(investedValue)} />
+            <StatColumn
+              align="center"
+              label={`${frequency} amount`}
+              value={money(amount)}
+            />
+            <StatColumn align="end" label="Next payment" value={nextPayment} />
           </View>
         </View>
-
         <View className="mt-space-16 w-full items-center bg-brand-decorative px-space-24 py-space-8">
           <Text className="text-[12px] text-text-primary">
-            Auto-investing ₹200 every day
+            Auto-investing {money(amount)} every{' '}
+            {frequency.toLowerCase() === 'daily' ? 'day' : 'month'}
           </Text>
         </View>
       </View>
 
-      {/* This fund vs an FD */}
       <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-space-24">
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {
@@ -223,7 +377,6 @@ export default function FundDetailScreen() {
         </Text>
       </View>
 
-      {/* What&apos;s inside */}
       <View className="w-full gap-space-8">
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {
@@ -234,18 +387,20 @@ export default function FundDetailScreen() {
         </Text>
         <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16">
           <View className="w-full flex-row gap-space-8">
-            {ASSETS.map(({ label, Icon, bg }) => (
+            {[
+              { label: 'Stocks · 65%', Icon: Landmark },
+              { label: 'FD · 15%', Icon: Coins },
+              { label: 'Gold · 10%', Icon: Gem },
+            ].map(({ label, Icon }) => (
               <View
                 key={label}
                 className="flex-1 items-center justify-center gap-space-8 rounded-small-card bg-bg-input-field p-space-8"
-                style={{ opacity: 0.85 }}
               >
-                <View
-                  className="size-8 items-center justify-center rounded-[4px]"
-                  style={{ backgroundColor: bg }}
-                >
-                  <Icon height={24} width={24} />
-                </View>
+                <NativeWindLucideIcon
+                  className="text-brand-secondary"
+                  icon={Icon}
+                  size={24}
+                />
                 <Text className="text-center text-[14px] text-text-primary">
                   {label}
                 </Text>
@@ -258,7 +413,6 @@ export default function FundDetailScreen() {
         </View>
       </View>
 
-      {/* Quick actions */}
       <View className="w-full gap-space-8">
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {
@@ -268,61 +422,74 @@ export default function FundDetailScreen() {
           Quick actions
         </Text>
         <View className="w-full flex-row gap-space-8">
-          <Pressable
-            accessibilityRole="button"
-            className="flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
-          >
-            <View className="flex-row items-center gap-space-8">
-              <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-                <IncreaseIcon height={16} width={16} />
+          {[
+            {
+              label: 'Increase\namount',
+              Icon: CirclePlus,
+              onPress: increaseAmount,
+            },
+            {
+              label: 'Cancel plan',
+              Icon: Ban,
+              onPress: () => {
+                logEvent(
+                  ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
+                );
+                setCancelOpen(true);
+              },
+            },
+          ].map((action) => (
+            <Pressable
+              key={action.label}
+              accessibilityRole="button"
+              className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
+              onPress={action.onPress}
+            >
+              <View className="flex-row items-center gap-space-8">
+                <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+                  <NativeWindLucideIcon
+                    className="text-brand-secondary"
+                    icon={action.Icon}
+                    size={16}
+                  />
+                </View>
+                <Text className="font-mulish-bold text-[16px] text-text-primary">
+                  {action.label}
+                </Text>
               </View>
-              <Text className="font-mulish-bold text-[16px] text-text-primary">
-                Increase{'\n'}amount
-              </Text>
-            </View>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
-            onPress={() => setCancelOpen(true)}
-          >
-            <View className="flex-row items-center gap-space-8">
-              <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-                <CancelIcon height={16} width={16} />
-              </View>
-              <Text className="font-mulish-bold text-[16px] text-text-primary">
-                Cancel plan
-              </Text>
-            </View>
-          </Pressable>
+            </Pressable>
+          ))}
         </View>
       </View>
 
-      {/* Links */}
       <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-space-16">
         <ActionRow
-          Icon={TransactionsIcon}
+          Icon={List}
           label="View all transactions"
           showDivider
+          onPress={() => {
+            logEvent(
+              ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
+            );
+            router.push(wealthTransactionsRoute({ fund: fundName, orderId }));
+          }}
         />
-        <ActionRow
-          Icon={DownloadIcon}
-          label="Download investment certificate"
-        />
+        <ActionRow Icon={Download} label="Download investment certificate" />
       </View>
 
       <CancelPlanDrawer
-        dailyAmount="₹200"
-        nextDate="2 Jun 2026"
+        dailyAmount={money(amount)}
+        nextDate={nextPayment}
+        visible={cancelOpen}
         onClose={() => setCancelOpen(false)}
         onContinueCancel={() => {
           setCancelOpen(false);
           router.push({
             pathname: AppRoute.HomeFundCancel,
             params: {
-              id: id ?? 'sip-1',
-              dailyAmount: '₹200',
-              investedValue: '₹452',
+              id: orderId,
+              dailyAmount: money(amount),
+              investedValue: money(investedValue),
               streakDays: '24',
             },
           });
@@ -331,8 +498,15 @@ export default function FundDetailScreen() {
           setCancelOpen(false);
           router.replace(href(AppRoute.Home));
         }}
-        visible={cancelOpen}
       />
     </Page>
+  );
+}
+
+export default function FundDetailScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="details">
+      <FundDetailFlow />
+    </ErrorBoundary>
   );
 }

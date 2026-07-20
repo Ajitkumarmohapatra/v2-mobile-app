@@ -2,8 +2,7 @@ import {
   usePortfolioAllocationQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import CreditLineIcon from '@/assets/images/home/credit-line.svg';
-import LockIcon from '@/assets/images/home/lock-small.svg';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
   fontFamilies,
   mobileTextStyles,
@@ -14,7 +13,11 @@ import {
   isActiveSipStatus,
   isDailyFrequency,
 } from '@/lib/wealth/sip-order-status';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  BadgeIndianRupee,
+  ChevronRight,
+  LockKeyhole,
+} from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
@@ -32,7 +35,11 @@ function CreditLineCard() {
     >
       <View className="w-full flex-row items-center gap-space-16">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
-          <CreditLineIcon height={24} width={24} />
+          <NativeWindLucideIcon
+            className="text-brand-secondary"
+            icon={BadgeIndianRupee}
+            size={24}
+          />
         </View>
         <View className="min-w-0 flex-1 gap-1">
           <Text
@@ -51,7 +58,11 @@ function CreditLineCard() {
           </Text>
         </View>
         <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-1 py-0.5">
-          <LockIcon height={10} width={10} />
+          <NativeWindLucideIcon
+            className="text-brand-secondary"
+            icon={LockKeyhole}
+            size={10}
+          />
           <Text className="text-[10px] text-text-primary">Locked</Text>
         </View>
       </View>
@@ -155,7 +166,11 @@ function DailyAutoInvestCard() {
               ACTIVE
             </Text>
           </View>
-          <Ionicons color="#808080" name="chevron-forward" size={16} />
+          <NativeWindLucideIcon
+            className="text-text-tertiary"
+            icon={ChevronRight}
+            size={16}
+          />
         </View>
       </View>
 

@@ -34,6 +34,9 @@ export enum AppRoute {
   HomeWithdrawOtp = '/home/withdraw/otp',
   HomeWithdrawSelectFolios = '/home/withdraw/select-folios',
 
+  // ── Wealth: portfolio ────────────────────────────────────────────────────
+  WealthTransactions = '/wealth/transactions',
+
   // ── Borrow (LAMF) ─────────────────────────────────────────────────────────
   /** Unlock-credit screen — borrow users land here after bank setup. */
   BorrowUnlock = '/borrow/unlock',
@@ -103,3 +106,17 @@ export const fundDetailsByIdRoute = (id: string): Href =>
 /** Cancel-SIP screen for a given holding. */
 export const cancelFundRoute = (id: string): Href =>
   withId(AppRoute.HomeFundCancel, id);
+
+/** Wealth transactions with optional SIP/fund filters preselected. */
+export const wealthTransactionsRoute = (params?: {
+  fund?: string;
+  orderId?: string;
+}): Href => {
+  const query = [
+    params?.fund ? `fund=${encodeURIComponent(params.fund)}` : '',
+    params?.orderId ? `orderId=${encodeURIComponent(params.orderId)}` : '',
+  ]
+    .filter(Boolean)
+    .join('&');
+  return r(`${AppRoute.WealthTransactions}${query ? `?${query}` : ''}`);
+};

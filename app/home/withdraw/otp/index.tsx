@@ -1,3 +1,4 @@
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useState } from 'react';
 
 import { WithdrawOtpScreen } from './_screens/otp-screen';
@@ -10,9 +11,17 @@ type WithdrawOtpStep = 'otp' | 'status';
  * - `otp`: redemption OTP entry,
  * - `status`: track-withdrawal confirmation, exits to home.
  */
-export default function WithdrawOtpFlowScreen() {
+function WithdrawOtpFlow() {
   const [step, setStep] = useState<WithdrawOtpStep>('otp');
 
   if (step === 'status') return <WithdrawStatusScreen />;
   return <WithdrawOtpScreen onContinue={() => setStep('status')} />;
+}
+
+export default function WithdrawOtpFlowScreen() {
+  return (
+    <ErrorBoundary flow="wealth_withdraw" screen="otp">
+      <WithdrawOtpFlow />
+    </ErrorBoundary>
+  );
 }

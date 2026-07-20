@@ -1,21 +1,27 @@
+import {
+  ArrowLeftRight,
+  Gift,
+  HandCoins,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import type { FC } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import type { SvgProps } from 'react-native-svg';
-
-import ActivityIcon from '@/assets/images/home/nav/activity.svg';
-import BorrowIcon from '@/assets/images/home/nav/borrow.svg';
-import GrowIcon from '@/assets/images/home/nav/grow.svg';
-import ReferIcon from '@/assets/images/home/nav/refer.svg';
+import { router } from 'expo-router';
 
 export type HomeTab = 'grow' | 'borrow' | 'activity' | 'refer';
 
-const TABS: { id: HomeTab; label: string; Icon: FC<SvgProps> }[] = [
-  { id: 'grow', label: 'Grow', Icon: GrowIcon },
-  { id: 'borrow', label: 'Borrow', Icon: BorrowIcon },
-  { id: 'activity', label: 'Activity', Icon: ActivityIcon },
-  { id: 'refer', label: 'Refer & Earn', Icon: ReferIcon },
+const TABS: { id: HomeTab; label: string; Icon: LucideIcon }[] = [
+  { id: 'grow', label: 'Grow', Icon: TrendingUp },
+  { id: 'borrow', label: 'Borrow', Icon: HandCoins },
+  { id: 'activity', label: 'Activity', Icon: ArrowLeftRight },
+  { id: 'refer', label: 'Refer & Earn', Icon: Gift },
 ];
 
 /** Bottom tab bar (`5723:21060`). */
@@ -26,6 +32,16 @@ export function HomeBottomNav({
   activeTab?: HomeTab;
   onTabChange?: (tab: HomeTab) => void;
 }) {
+  const selectTab = (tab: HomeTab): void => {
+    onTabChange?.(tab);
+    if (tab === 'activity') {
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
+        source_is_bottom_navigation: true,
+      });
+      router.push(href(AppRoute.WealthTransactions));
+    }
+  };
+
   return (
     <View
       className="w-full flex-row items-center justify-between rounded-[24px] bg-bg-card px-space-24 py-space-12"
@@ -39,8 +55,6 @@ export function HomeBottomNav({
     >
       {TABS.map((tab) => {
         const isActive = tab.id === activeTab;
-        const { Icon } = tab;
-
         return (
           <Pressable
             key={tab.id}
@@ -49,13 +63,17 @@ export function HomeBottomNav({
               'items-center gap-1',
               !isActive && 'pt-1.5 opacity-50',
             )}
-            onPress={() => onTabChange?.(tab.id)}
+            onPress={() => selectTab(tab.id)}
           >
             {isActive ? (
               <View className="h-0.5 w-[55px] rounded-t-[4px] bg-brand-decorative" />
             ) : null}
             <View className="w-[55px] items-center">
-              <Icon height={32} width={32} />
+              <NativeWindLucideIcon
+                className="text-brand-icons"
+                icon={tab.Icon}
+                size={32}
+              />
               <Text
                 className={cn(
                   'text-center',

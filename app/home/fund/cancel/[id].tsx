@@ -1,13 +1,20 @@
 import { IconButton } from '@/components/app/_shared';
+import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { Button } from '@/components/ui-v2/button';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
+import { logApiError } from '@/lib/observability';
+import { openSupportEmail } from '@/lib/support';
 import { CancelSuccessScreen } from './_screens/cancel-success-screen';
 
 const SUCCESS_REDIRECT_MS = 2500;
@@ -36,13 +43,14 @@ function ConsequenceItem({
 }
 
 /** Cancel confirmation screen (`5723:21896`). */
-export default function CancelPlanScreen() {
+function CancelPlanFlow() {
   const {
+    id,
     dailyAmount = '₹200',
     investedValue = '₹452',
     streakDays = '24',
   } = useLocalSearchParams<{
-    id: string;
+    id?: string;
     dailyAmount?: string;
     investedValue?: string;
     streakDays?: string;
@@ -52,6 +60,9 @@ export default function CancelPlanScreen() {
   // `confirm` → `success` is a state change, not a route change; the success
   // view auto-continues home.
   const [step, setStep] = useState<'confirm' | 'success'>('confirm');
+  const [submitError, setSubmitError] = useState<string>();
+  const cancelMutation = useCancelSipMutation();
+  const investmentOrderId = typeof id === 'string' ? id.trim() : '';
   const numericDaily = dailyAmount.replace(/[^\d]/g, '') || '200';
   const projectedReturns = `~₹${(Number(numericDaily) * 365).toLocaleString(
     'en-IN',
@@ -65,7 +76,45 @@ export default function CancelPlanScreen() {
     return () => clearTimeout(timer);
   }, [step]);
 
+  const runCancel = useCallback(async () => {
+    if (!investmentOrderId || !acknowledged) return;
+    setSubmitError(undefined);
+    try {
+      const response = await cancelMutation.mutateAsync({ investmentOrderId });
+      if (!response.success) throw new Error('Cancellation was not accepted');
+      setStep('success');
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/investment-order/cancel',
+        flow: 'wealth_sip_cancel',
+        screen: 'confirm',
+        action: 'cancel',
+        safePayload: { acknowledged: true },
+      });
+      setSubmitError(
+        errorCopy(error, {
+          api: 'wealth/investment-order/cancel',
+          fallback: "Couldn't cancel this SIP. Please try again.",
+        }),
+      );
+    }
+  }, [acknowledged, cancelMutation, investmentOrderId]);
+  const cancel = useSubmitGuard(runCancel);
+
   if (step === 'success') return <CancelSuccessScreen />;
+
+  if (!investmentOrderId) {
+    return (
+      <Page className="bg-bg-page">
+        <FeedbackState
+          actionLabel="Go back"
+          description="Open this SIP again from your dashboard."
+          title="SIP unavailable"
+          onAction={() => router.back()}
+        />
+      </Page>
+    );
+  }
 
   return (
     <Page className="bg-bg-page" contentClassName="gap-space-24">
@@ -74,7 +123,14 @@ export default function CancelPlanScreen() {
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={
+          <IconButton
+            variant="help"
+            onPress={() =>
+              openSupportEmail({ flow: 'wealth_sip_cancel', screen: 'confirm' })
+            }
+          />
+        }
       />
 
       <View className="w-full gap-space-8">
@@ -130,34 +186,54 @@ export default function CancelPlanScreen() {
           />
 
           <View className="w-full gap-space-8">
-            <Button size="lg" widthStyle="fill" onPress={() => router.back()}>
+            <Button
+              size="lg"
+              status={cancelMutation.isPending ? 'disabled' : 'default'}
+              widthStyle="fill"
+              onPress={() => router.back()}
+            >
               Pause SIP
             </Button>
 
             <Pressable
               accessibilityRole="button"
               className="w-full items-center rounded-button border px-space-24 py-space-16"
-              disabled={!acknowledged}
+              disabled={!acknowledged || cancelMutation.isPending}
               onPress={() => {
                 if (!acknowledged) return;
-                setStep('success');
+                void cancel();
               }}
               style={{
                 backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',
                 borderColor: acknowledged ? '#D92D20' : '#E2E5E0',
-                opacity: acknowledged ? 1 : 0.6,
+                opacity: acknowledged && !cancelMutation.isPending ? 1 : 0.6,
               }}
             >
               <Text
                 className={textStyleClassName(mobileTextStyles.button)}
                 style={{ color: acknowledged ? '#D92D20' : '#A3A3A3' }}
               >
-                Raise a cancellation request
+                {cancelMutation.isPending
+                  ? 'Cancelling...'
+                  : 'Raise a cancellation request'}
               </Text>
             </Pressable>
+            {submitError ? (
+              <Text className="text-center text-[12px] text-semantic-error">
+                {submitError}
+              </Text>
+            ) : null}
           </View>
         </View>
       </PageFooter>
     </Page>
+  );
+}
+
+export default function CancelPlanScreen() {
+  return (
+    <ErrorBoundary flow="wealth_sip_cancel" screen="confirm">
+      <CancelPlanFlow />
+    </ErrorBoundary>
   );
 }

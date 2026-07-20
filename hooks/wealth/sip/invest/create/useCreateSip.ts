@@ -282,7 +282,13 @@ export function useCreateSip(): UseCreateSip {
         is_default_goal: goal === 'freedom',
       });
       navigated.current = true;
-      router.replace(href(AppRoute.SignupPanDetails));
+      router.replace(
+        href(
+          gate.step === 'done'
+            ? AppRoute.SipBankAccounts
+            : AppRoute.SignupPanDetails,
+        ),
+      );
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order',
@@ -307,6 +313,7 @@ export function useCreateSip(): UseCreateSip {
     draft?.bankId,
     draft?.investmentOrderId,
     frequency,
+    gate.step,
     goal,
     limits.allowedDates,
     patchDraft,
