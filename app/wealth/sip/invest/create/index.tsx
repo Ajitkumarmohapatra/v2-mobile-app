@@ -8,7 +8,7 @@ import {
   Smartphone,
   Target,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -34,13 +34,17 @@ import { fundDetailsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
   formatCompactSipAmount,
+  projectRecurringInvestment,
   projectSipGrowth,
 } from '@/lib/wealth/sip-summary';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { ComparisonChart } from '@/components/app/wealth/sip/invest/create/comparison-chart';
+import {
+  ComparisonChart,
+  type ComparisonBar,
+} from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
@@ -57,6 +61,23 @@ const GOALS: GoalOption[] = [
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
+const COMPARISON_YEARS = 3;
+
+const COMPARISON_OPTIONS = [
+  {
+    annualReturn: 0.02,
+    labelLines: ['Bank', 'Account'] as [string, string],
+  },
+  {
+    annualReturn: 0.07,
+    labelLines: ['Fixed', 'Deposit'] as [string, string],
+  },
+  {
+    annualReturn: 0.14,
+    labelLines: ['This fund', 'on Blinkmoney'] as [string, string],
+    highlighted: true,
+  },
+] as const;
 
 /**
  * App screen — amount + active-fund selection (`5170:23538`).
@@ -92,6 +113,33 @@ function CreateSipScreenBody() {
     projectSipGrowth(sip.amount, sip.frequency, FEATURED_PROJECTION_YEARS)
       .futureValue,
   ).replace(/(Cr|L|K)$/, ' $1');
+  const { comparisonBars, inflationValue } = useMemo(() => {
+    const nextBars: ComparisonBar[] = COMPARISON_OPTIONS.map((option) => {
+      const projection = projectRecurringInvestment({
+        amount: sip.amount,
+        frequency: sip.frequency,
+        years: COMPARISON_YEARS,
+        annualReturn: option.annualReturn,
+      });
+
+      return {
+        value: projection.futureValue,
+        investedAmount: projection.investedAmount,
+        labelLines: option.labelLines,
+        highlighted: 'highlighted' in option && option.highlighted,
+      };
+    });
+
+    return {
+      comparisonBars: nextBars,
+      inflationValue: projectRecurringInvestment({
+        amount: sip.amount,
+        frequency: sip.frequency,
+        years: COMPARISON_YEARS,
+        annualReturn: 0.06,
+      }).futureValue,
+    };
+  }, [sip.amount, sip.frequency]);
 
   const openHelp = () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_HELP_OPENED);
@@ -213,7 +261,10 @@ function CreateSipScreenBody() {
           )}
         </View>
 
-        <ComparisonChart />
+        <ComparisonChart
+          bars={comparisonBars}
+          inflationValue={inflationValue}
+        />
         <Text className="h-fit w-full text-left text-sm leading-[100%]">
           *T&amp;C apply
         </Text>

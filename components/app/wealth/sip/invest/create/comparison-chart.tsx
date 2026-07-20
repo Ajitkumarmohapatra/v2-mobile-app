@@ -5,110 +5,124 @@ import {
   useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { Sparkle } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import { BarChart, type stackDataItem } from 'react-native-gifted-charts';
 
 export interface ComparisonBar {
-  value: string;
+  value: number;
+  investedAmount: number;
   labelLines: [string, string];
-  /** Full bar height in px (green column; grey overlays the bottom). */
-  totalHeight: number;
   highlighted?: boolean;
 }
 
 export interface ComparisonChartProps {
+  bars: ComparisonBar[];
+  inflationValue: number;
   title?: string;
-  bars?: ComparisonBar[];
   className?: string;
 }
 
-/** Graph frame height from Figma `5170:24095`. */
 const CHART_HEIGHT = 187.5;
 const BAR_WIDTH = 70;
-/** Grey principal overlay height — identical on every bar (`5170:24124`). */
-const GREY_OVERLAY = 48;
-/**
- * Dashed grid lines inside the 180px grid group (`5170:24096`).
- * Measured from the top of the graph area.
- */
-const GRID_LINE_YS = [0.5, 30.5, 60.5, 90.5, 120.5, 150.5, 180.5];
-/** Red inflation line replaces the grid line at this y. */
-const INFLATION_Y = 60.5;
-/** Inflation pill top offset inside the graph (`5170:24126`). */
-const INFLATION_PILL_TOP = 51.5;
-
-const defaultBars: ComparisonBar[] = [
-  { value: '₹11,000', labelLines: ['Bank', 'Account'], totalHeight: 58.826 },
-  { value: '₹49,111', labelLines: ['Fixed', 'Deposit'], totalHeight: 86.743 },
-  {
-    value: '₹1,52,983',
-    labelLines: ['This fund', 'on Blinkmoney'],
-    totalHeight: 168,
-    highlighted: true,
-  },
-];
+const GREY_PRINCIPAL = '#D9D9D9';
 
 function ComparisonStarIcon({ fill }: { fill: string }) {
   return (
-    <NativeWindLucideIcon
-      color={fill}
-      fill={fill}
-      icon={Sparkle}
-      size={20}
-      strokeWidth={0}
-    />
-  );
-}
-
-function ChartGrid({
-  chartWidth,
-  inflationColor,
-}: {
-  chartWidth: number;
-  inflationColor: string;
-}) {
-  return (
-    <Svg
-      height={CHART_HEIGHT}
-      pointerEvents="none"
-      style={{ position: 'absolute', left: 0, right: 0, top: 0 }}
-      width={chartWidth || '100%'}
-    >
-      {GRID_LINE_YS.filter((y) => y !== INFLATION_Y).map((y) => (
-        <Line
-          key={y}
-          stroke="#D1D1D1"
-          strokeDasharray="4 4"
-          strokeWidth={1}
-          x1={0}
-          x2={chartWidth}
-          y1={y}
-          y2={y}
-        />
-      ))}
-      <Line
-        stroke={inflationColor}
-        strokeDasharray="4 4"
-        strokeWidth={1}
-        x1={0}
-        x2={chartWidth}
-        y1={INFLATION_Y}
-        y2={INFLATION_Y}
+    <View className="size-full items-center justify-center">
+      <NativeWindLucideIcon
+        color={fill}
+        fill={fill}
+        icon={Sparkle}
+        size={20}
+        strokeWidth={0}
       />
-    </Svg>
+    </View>
   );
 }
 
-/** App component — BlinkMoney vs other investments bar chart (`5170:24091`). */
+/** Live three-year comparison chart (`5170:24091`). */
 export function ComparisonChart({
+  bars,
+  inflationValue,
   title = 'BlinkMoney vs other investments',
-  bars = defaultBars,
   className,
 }: ComparisonChartProps) {
   const colors = useThemeColors();
   const [chartWidth, setChartWidth] = useState(0);
+
+  const safeBars = useMemo(
+    () =>
+      bars.map((bar) => ({
+        ...bar,
+        value: Math.max(0, Number.isFinite(bar.value) ? bar.value : 0),
+        investedAmount: Math.max(
+          0,
+          Number.isFinite(bar.investedAmount) ? bar.investedAmount : 0,
+        ),
+      })),
+    [bars],
+  );
+
+  const stackData = useMemo<stackDataItem[]>(
+    () =>
+      safeBars.map((bar) => {
+        const principal = Math.min(bar.investedAmount, bar.value);
+        const growth = Math.max(0, bar.value - principal);
+
+        return {
+          barWidth: BAR_WIDTH,
+          disablePress: true,
+          stacks: [
+            { value: principal, color: GREY_PRINCIPAL },
+            {
+              value: growth,
+              color: colors.brand.decorative,
+              borderTopLeftRadius: 4,
+              borderTopRightRadius: 4,
+              innerBarComponent: bar.highlighted
+                ? () => <ComparisonStarIcon fill={colors.semantic.warning} />
+                : undefined,
+            },
+          ],
+          topLabelContainerStyle: {
+            height: 22,
+            left: -15,
+            top: -22,
+            width: BAR_WIDTH + 30,
+          },
+          topLabelComponent: () => (
+            <Text
+              adjustsFontSizeToFit
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-text-primary',
+              })}
+              minimumFontScale={0.65}
+              numberOfLines={1}
+            >
+              {formatSipAmount(bar.value)}
+            </Text>
+          ),
+        };
+      }),
+    [colors.brand.decorative, colors.semantic.warning, safeBars],
+  );
+
+  const safeInflationValue = Math.max(
+    0,
+    Number.isFinite(inflationValue) ? inflationValue : 0,
+  );
+  const maxValue = Math.max(
+    1,
+    safeInflationValue,
+    ...safeBars.map((bar) => bar.value),
+  );
+  const chartMaxValue = maxValue * 1.15;
+  const chartKey = `${chartWidth}:${safeInflationValue}:${safeBars
+    .map((bar) => `${bar.investedAmount}:${bar.value}`)
+    .join('|')}`;
 
   const axisLabelClass = (highlighted?: boolean) =>
     cn(
@@ -136,75 +150,68 @@ export function ComparisonChart({
 
       <View style={{ gap: 10 }}>
         <View
-          className="relative border-b border-text-secondary"
+          className="w-full overflow-hidden"
           style={{ height: CHART_HEIGHT }}
           onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
         >
           {chartWidth > 0 ? (
-            <ChartGrid
-              chartWidth={chartWidth}
-              inflationColor={colors.semantic.error}
+            <BarChart
+              key={chartKey}
+              adjustToWidth
+              animationDuration={450}
+              barWidth={BAR_WIDTH}
+              dashGap={4}
+              dashWidth={4}
+              disablePress
+              disableScroll
+              endSpacing={0}
+              height={CHART_HEIGHT}
+              hideYAxisText
+              initialSpacing={0}
+              isAnimated
+              maxValue={chartMaxValue}
+              noOfSections={6}
+              parentWidth={chartWidth}
+              referenceLine1Config={{
+                color: colors.semantic.error,
+                dashGap: 4,
+                dashWidth: 4,
+                labelText: 'Inflation',
+                labelTextStyle: {
+                  backgroundColor: colors.semantic.errorBg,
+                  color: colors.semantic.error,
+                  fontSize: 8,
+                  lineHeight: 10,
+                  padding: 4,
+                },
+                thickness: 1,
+                type: 'dashed',
+                width: chartWidth,
+                zIndex: 10,
+              }}
+              referenceLine1Position={safeInflationValue}
+              rulesColor="#D1D1D1"
+              rulesLength={chartWidth}
+              rulesThickness={1}
+              rulesType="dashed"
+              showReferenceLine1
+              stackData={stackData}
+              width={chartWidth}
+              xAxisColor={colors.text.secondary}
+              xAxisLabelsHeight={0}
+              xAxisThickness={1}
+              yAxisLabelWidth={0}
+              yAxisThickness={0}
             />
           ) : null}
-
-          <View
-            className="absolute left-0 z-10 rounded-[4px] bg-semantic-error-bg p-space-4"
-            style={{ top: INFLATION_PILL_TOP }}
-          >
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-semantic-error',
-              })}
-              style={{ fontSize: 8, lineHeight: 10 }}
-            >
-              Inflation
-            </Text>
-          </View>
-
-          <View className="absolute inset-x-0 bottom-0 flex-row items-end justify-between">
-            {bars.map((bar) => (
-              <View
-                key={bar.value}
-                className="flex-1 items-center"
-                style={{ gap: 4 }}
-              >
-                <Text
-                  className={cn(
-                    'text-center font-mulish-bold',
-                    textStyleClassName(mobileTextStyles.secondary, {
-                      colorClass: 'text-text-primary',
-                    }),
-                  )}
-                >
-                  {bar.value}
-                </Text>
-
-                <View
-                  className="relative overflow-hidden rounded-t-[4px]"
-                  style={{ height: bar.totalHeight, width: BAR_WIDTH }}
-                >
-                  <View className="absolute inset-x-0 bottom-0 top-0 bg-brand-decorative" />
-                  <View
-                    className="absolute inset-x-0 bottom-0 bg-[#D9D9D9]"
-                    style={{ height: GREY_OVERLAY }}
-                  />
-                  {bar.highlighted ? (
-                    <View
-                      className="absolute items-center"
-                      style={{ left: (BAR_WIDTH - 20) / 2, top: 15.5 }}
-                    >
-                      <ComparisonStarIcon fill={colors.semantic.warning} />
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            ))}
-          </View>
         </View>
 
         <View className="flex-row items-start justify-between">
-          {bars.map((bar) => (
-            <View key={bar.value} className="flex-1 items-center">
+          {safeBars.map((bar) => (
+            <View
+              key={bar.labelLines.join('-')}
+              className="flex-1 items-center"
+            >
               <Text className={axisLabelClass(bar.highlighted)}>
                 {bar.labelLines[0]}
               </Text>

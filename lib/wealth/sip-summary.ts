@@ -77,6 +77,19 @@ const ASSUMED_ANNUAL_RETURN = 0.14;
 /** Illustration horizon. */
 const PROJECTION_YEARS = 10;
 
+export interface RecurringInvestmentProjectionInput {
+  amount: number | null | undefined;
+  frequency: string | null | undefined;
+  years: number;
+  annualReturn: number;
+}
+
+export interface RecurringInvestmentProjection {
+  futureValue: number;
+  investedAmount: number;
+  years: number;
+}
+
 export function formatCompactSipAmount(value: number): string {
   const amount = Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
 
@@ -94,6 +107,42 @@ export function formatCompactSipAmount(value: number): string {
 }
 
 /**
+ * Future value of equal recurring contributions paid at the beginning of each
+ * period. `annualReturn` is an effective annual rate (for example, `0.14`).
+ */
+export function projectRecurringInvestment({
+  amount,
+  frequency,
+  years,
+  annualReturn,
+}: RecurringInvestmentProjectionInput): RecurringInvestmentProjection {
+  const contribution = Number.isFinite(amount)
+    ? Math.max(0, Number(amount))
+    : 0;
+  const periodsPerYear = frequency?.toLowerCase() === 'monthly' ? 12 : 365;
+  const projectionYears = Number.isFinite(years) ? Math.max(0, years) : 0;
+  const periods = Math.round(periodsPerYear * projectionYears);
+  const normalizedAnnualReturn =
+    Number.isFinite(annualReturn) && annualReturn > -1 ? annualReturn : 0;
+  const ratePerPeriod =
+    Math.pow(1 + normalizedAnnualReturn, 1 / periodsPerYear) - 1;
+  const investedAmount = contribution * periods;
+
+  const futureValue =
+    ratePerPeriod === 0
+      ? investedAmount
+      : contribution *
+        ((Math.pow(1 + ratePerPeriod, periods) - 1) / ratePerPeriod) *
+        (1 + ratePerPeriod);
+
+  return {
+    futureValue: Math.round(futureValue),
+    investedAmount: Math.round(investedAmount),
+    years: projectionYears,
+  };
+}
+
+/**
  * Future value of a recurring SIP contribution, for the "could grow to" figure.
  * Illustrative only — uses a fixed assumed return over a fixed horizon.
  */
@@ -102,22 +151,11 @@ export function projectSipGrowth(
   frequency: string | null | undefined,
   years = PROJECTION_YEARS,
 ): { futureValue: number; years: number } {
-  const contribution = Number.isFinite(amount)
-    ? Math.max(0, Number(amount))
-    : 0;
-  const perYear = frequency?.toLowerCase() === 'monthly' ? 12 : 365;
-  const projectionYears = Math.max(0, years);
-  const periods = Math.round(perYear * projectionYears);
-  const ratePerPeriod = Math.pow(1 + ASSUMED_ANNUAL_RETURN, 1 / perYear) - 1;
-
-  // FV of an annuity due: every SIP installment is invested at the beginning
-  // of its period. The effective periodic rate compounds to exactly 14% p.a.
-  const futureValue =
-    ratePerPeriod === 0
-      ? contribution * periods
-      : contribution *
-        ((Math.pow(1 + ratePerPeriod, periods) - 1) / ratePerPeriod) *
-        (1 + ratePerPeriod);
-
-  return { futureValue: Math.round(futureValue), years: projectionYears };
+  const projection = projectRecurringInvestment({
+    amount,
+    frequency,
+    years,
+    annualReturn: ASSUMED_ANNUAL_RETURN,
+  });
+  return { futureValue: projection.futureValue, years: projection.years };
 }
