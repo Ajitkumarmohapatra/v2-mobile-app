@@ -15,19 +15,28 @@ import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 
+/** Shown in place of a figure the summary has not supplied. */
+const UNKNOWN = '—';
+
+const rupees = (value: number | null | undefined): string =>
+  value == null ? UNKNOWN : `₹${Math.round(value).toLocaleString('en-IN')}`;
+
 /** Portfolio total value card (`5723:20691`). */
 export function TotalValueCard({
-  totalValue = 0,
-  returns = 0,
-  returnsPercentage = 0,
-  pendingAmount = 0,
+  totalValue,
+  returns,
+  returnsPercentage,
+  pendingAmount,
 }: {
-  totalValue?: number;
-  returns?: number;
-  returnsPercentage?: number;
-  pendingAmount?: number;
+  totalValue?: number | null;
+  returns?: number | null;
+  returnsPercentage?: number | null;
+  pendingAmount?: number | null;
 }) {
-  const isPositive = returns >= 0;
+  // Defaulting these to zero would state that the portfolio is worth ₹0 when
+  // the summary simply failed to load. Unknown and zero are different facts.
+  const hasReturns = returns != null && returnsPercentage != null;
+  const isPositive = (returns ?? 0) >= 0;
   const TrendIcon = isPositive ? TrendingUp : TrendingDown;
 
   return (
@@ -59,7 +68,7 @@ export function TotalValueCard({
                 colorClass: 'text-bg-card',
               })}
             >
-              ₹{Math.round(totalValue).toLocaleString('en-IN')}
+              {rupees(totalValue)}
             </Text>
           </View>
 
@@ -76,23 +85,29 @@ export function TotalValueCard({
         </View>
 
         <View className="mt-0 flex-row items-center gap-1 self-start rounded-[22px] bg-neutrals-white/75 px-1 py-0.5">
-          <NativeWindLucideIcon
-            className={
-              isPositive ? 'text-brand-decorative' : 'text-semantic-error'
-            }
-            icon={TrendIcon}
-            size={9}
-          />
+          {/*
+            No trend arrow when the figures are unknown — an arrow asserts a
+            direction we cannot know.
+          */}
+          {hasReturns ? (
+            <NativeWindLucideIcon
+              className={
+                isPositive ? 'text-brand-decorative' : 'text-semantic-error'
+              }
+              icon={TrendIcon}
+              size={9}
+            />
+          ) : null}
           <Text
             className={
-              isPositive
-                ? 'font-mulish-bold text-[8px] leading-none text-brand-decorative'
-                : 'font-mulish-bold text-[8px] leading-none text-semantic-error'
+              hasReturns && !isPositive
+                ? 'font-mulish-bold text-[8px] leading-none text-semantic-error'
+                : 'font-mulish-bold text-[8px] leading-none text-brand-decorative'
             }
           >
-            {isPositive ? '+' : '-'} ₹
-            {Math.abs(Math.round(returns)).toLocaleString('en-IN')} (
-            {returnsPercentage.toFixed(2)}%)
+            {hasReturns
+              ? `${isPositive ? '+' : '-'} ₹${Math.abs(Math.round(returns)).toLocaleString('en-IN')} (${returnsPercentage.toFixed(2)}%)`
+              : UNKNOWN}
           </Text>
         </View>
       </View>
@@ -119,7 +134,7 @@ export function TotalValueCard({
         </View>
         <View className="flex-row items-center gap-space-8">
           <Text className="font-mulish-bold text-[10px] text-brand-secondary">
-            ₹{Math.round(pendingAmount).toLocaleString('en-IN')}
+            {rupees(pendingAmount)}
           </Text>
           <NativeWindLucideIcon
             className="text-brand-secondary"
