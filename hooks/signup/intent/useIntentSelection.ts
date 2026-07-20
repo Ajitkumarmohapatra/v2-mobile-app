@@ -66,7 +66,9 @@ export function useIntentSelection(
       }
     }
 
-    router.push(getIntentNextRoute(productInterest));
+    // Replace, not push: the intent is persisted, so going back here would
+    // land the user on a step the redirect immediately bounces them off.
+    router.replace(getIntentNextRoute(productInterest));
   }, [intent, persistProductInterest, updateProductInterest, userId]);
 
   return {

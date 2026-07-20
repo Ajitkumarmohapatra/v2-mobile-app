@@ -4,11 +4,8 @@ import { Toast } from '@/components/app/signup/intent/toast';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useIntentSelection } from '@/hooks/signup/intent';
-import {
-  getIntentNextRoute,
-  INTENT_CTA_LABEL,
-  productInterestToIntent,
-} from '@/lib/signup/intent';
+import { useOnboardingRoute } from '@/hooks/signup/useOnboardingRoute';
+import { INTENT_CTA_LABEL, productInterestToIntent } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
 import { Redirect } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
@@ -31,6 +28,8 @@ function IntentScreenBody() {
     () => useOnboardingStore.getState().productInterest,
   );
 
+  const { route: onboardingRoute } = useOnboardingRoute();
+
   const {
     intent,
     setIntent,
@@ -42,8 +41,11 @@ function IntentScreenBody() {
 
   const ctaLabel = useMemo(() => INTENT_CTA_LABEL[intent], [intent]);
 
-  if (alreadySelected) {
-    return <Redirect href={getIntentNextRoute(alreadySelected)} />;
+  // Intent already chosen — resolve against the whole chain rather than always
+  // sending them to the step straight after intent, which would bounce a user
+  // who has since finished PAN or email back to a completed step.
+  if (alreadySelected && onboardingRoute) {
+    return <Redirect href={onboardingRoute} />;
   }
 
   return (

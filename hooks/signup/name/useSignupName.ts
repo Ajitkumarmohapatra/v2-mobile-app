@@ -6,9 +6,11 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { ROUTES } from '@/lib/routes';
+import { resolveOnboardingRoute } from '@/lib/signup/onboarding-flow';
 import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
-import { useSignupDraftStore } from '@/store/onboarding';
+import { useOnboardingStore, useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
 
 const FLOW = 'signup_name';
@@ -58,7 +60,13 @@ export function useSignupName(): UseSignupName {
   const savedName = useSignupDraftStore((s) => s.aadhaarName);
   const setAadhaarName = useSignupDraftStore((s) => s.setAadhaarName);
 
-  const hydrating = !userHydrated || !draftHydrated;
+  // Every store the exit resolver reads must be hydrated before we act on it,
+  // or a returning user gets routed off a half-loaded picture of their state.
+  const onboardingHydrated = useOnboardingStore((s) => s._hasHydrated);
+  const orderHydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
+
+  const hydrating =
+    !userHydrated || !draftHydrated || !onboardingHydrated || !orderHydrated;
 
   const [name, setNameState] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -70,10 +78,20 @@ export function useSignupName(): UseSignupName {
   // already has a parent". One latch, one navigation.
   const navigated = useRef(false);
 
+  // Resolve the destination from the whole chain rather than hardcoding the
+  // next step: a returning user who already picked an intent (or got as far as
+  // PAN) must not be bounced back to the intent screen.
   const goNext = useCallback(() => {
     if (navigated.current) return;
     navigated.current = true;
-    router.replace(ROUTES.signupIntent);
+    const draft = useInvestmentOrderFlowStore.getState().draft;
+    router.replace(
+      resolveOnboardingRoute({
+        user: useUserStore.getState().user,
+        productInterest: useOnboardingStore.getState().productInterest,
+        hasInvestmentDraft: Boolean(draft && draft.amount > 0),
+      }),
+    );
   }, []);
 
   // Prefill once hydrated: the profile wins over the local draft, since it is

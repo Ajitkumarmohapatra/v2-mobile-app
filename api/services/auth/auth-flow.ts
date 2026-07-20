@@ -1,61 +1,10 @@
-import type { User } from '@/api/types/user.types';
-import { ROUTES } from '@/lib/routes';
-import type { Href } from 'expo-router';
-
-type BasicProfileUser = Pick<
-  User,
-  | 'firstName'
-  | 'lastName'
-  | 'dateOfBirth'
-  | 'gender'
-  | 'panNumber'
-  | 'isEmailVerified'
-  | 'isPanVerified'
->;
-
-const REQUIRED_PROFILE_FIELDS = ['dateOfBirth', 'gender', 'panNumber'] as const;
-
-const hasText = (value: string | null | undefined): boolean =>
-  Boolean(value?.trim());
-
-const hasName = (
-  user: Pick<User, 'firstName' | 'lastName'> | null | undefined,
-): boolean =>
-  Boolean(
-    user && [user.firstName, user.lastName].some((part) => hasText(part)),
-  );
-
-export const hasCompleteBasicProfile = (
-  user:
-    | Pick<
-        User,
-        | 'firstName'
-        | 'lastName'
-        | 'dateOfBirth'
-        | 'gender'
-        | 'panNumber'
-        | 'isPanVerified'
-      >
-    | null
-    | undefined,
-): boolean =>
-  hasName(user) &&
-  REQUIRED_PROFILE_FIELDS.every((field) => hasText(user?.[field] ?? null));
-
-export const getPostLoginRoute = (
-  user: BasicProfileUser | null | undefined,
-): Href | null => {
-  if (!user?.isEmailVerified) return '/signup/verify/email';
-  if (!user.isPanVerified || !hasCompleteBasicProfile(user)) {
-    return ROUTES.panDetails;
-  }
-  return null;
-};
-
-export const getMobileOtpSuccessRoute = (
-  user: Pick<User, 'firstName' | 'lastName'> | null | undefined,
-): Href => (hasName(user) ? ROUTES.home : ROUTES.signupName);
-
+/**
+ * Auth-flow helpers.
+ *
+ * Onboarding step resolution lives in `@/lib/signup/onboarding-flow` — it is
+ * the single source of truth for what comes next. Do not add route decisions
+ * here; two competing chains is how a user ends up skipping a step.
+ */
 export const resolveOtpRequestId = (requestId: unknown): string | null => {
   if (typeof requestId === 'string') {
     const trimmed = requestId.trim();
