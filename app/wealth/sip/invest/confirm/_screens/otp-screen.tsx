@@ -8,6 +8,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
+import { openSupportEmail } from '@/lib/support';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -17,6 +18,8 @@ import { cn } from '@/lib/utils';
 
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
+
+const FLOW = 'wealth_sip_consent';
 
 const resendClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
@@ -68,7 +71,12 @@ export function InvestmentOtpScreen({
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={
+          <IconButton
+            variant="help"
+            onPress={() => openSupportEmail({ flow: FLOW, screen: 'sip_otp' })}
+          />
+        }
       />
 
       <Stepper currentStep={7} totalSteps={7} />

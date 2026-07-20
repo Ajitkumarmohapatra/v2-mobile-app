@@ -10,7 +10,7 @@ import {
 } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 
@@ -22,6 +22,8 @@ export interface SipOrderSummary {
   firstPaymentDate: string | null;
   bankLabel: string | null;
   projection: { futureValueLabel: string; years: number };
+  /** Re-read the order and the funding bank after a failure. */
+  retry: () => Promise<void>;
   loading: boolean;
   error: boolean;
 }
@@ -78,6 +80,12 @@ export function useSipOrderSummary(): SipOrderSummary {
 
   const projection = projectSipGrowth(amount, frequency);
 
+  const retry = useCallback(async () => {
+    await Promise.all([orderQuery.refetch(), accountsQuery.refetch()]);
+    // Both refetch functions are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return {
     amountLabel: formatSipAmount(amount),
     frequencyLabel: formatSipFrequency(frequency),
@@ -94,6 +102,9 @@ export function useSipOrderSummary(): SipOrderSummary {
     // Hold the skeleton until the funding bank has loaded too, otherwise the
     // card renders once without it and then jumps.
     loading: orderQuery.isLoading || accountsQuery.isLoading,
-    error: orderQuery.isError,
+    // Settled with no order counts as a failure: every figure below would
+    // otherwise render as ₹0, which on a confirmation screen reads as fact.
+    error: orderQuery.isError || (orderQuery.isSuccess && !order),
+    retry,
   };
 }

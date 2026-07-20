@@ -1,28 +1,84 @@
 import { router } from 'expo-router';
 
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 
 import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
 import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
 import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm/investment-live-banner';
 import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/projection-card';
 
+const FLOW = 'wealth_sip_consent';
+
 /** Investment success view (`5723:20336`) — shown after SIP OTP is verified. */
 export function InvestmentSuccessScreen() {
   const summary = useSipOrderSummary();
 
+  // The SIP is already live at this point, so leaving is always safe — but
+  // going *back* would return into a flow the user has just completed.
+  const goHome = () => router.replace(href(AppRoute.Home));
+
+  const header = (
+    <PageHeader
+      leftContent={<IconButton variant="back" onPress={goHome} />}
+      rightContent={
+        <IconButton
+          variant="help"
+          onPress={() =>
+            openSupportEmail({ flow: FLOW, screen: 'sip_success' })
+          }
+        />
+      }
+    />
+  );
+
+  const footer = (
+    <PageFooter>
+      <Button size="lg" widthStyle="fill" onPress={goHome}>
+        Go to home
+      </Button>
+    </PageFooter>
+  );
+
+  // Every amount formatter renders `₹0` for a missing order, so showing the
+  // card before the order loads would congratulate the user on a ₹0 SIP.
+  if (summary.loading) {
+    return (
+      <Page contentClassName="gap-space-24">
+        {header}
+        <CardSkeleton height={12} />
+        <CardSkeleton height={8} />
+        <CardSkeleton height={10} />
+        {footer}
+      </Page>
+    );
+  }
+
+  // The order was consented — that much is certain — but its figures cannot be
+  // read. Say so rather than presenting ₹0 as the amount they committed to.
+  if (summary.error) {
+    return (
+      <Page contentClassName="gap-space-24">
+        {header}
+        <FeedbackState
+          actionLabel="Retry"
+          description="Your investment is set up. We couldn't load its details right now."
+          title="Investment started"
+          onAction={() => void summary.retry()}
+        />
+        {footer}
+      </Page>
+    );
+  }
+
   return (
     <Page contentClassName="gap-space-24">
-      <PageHeader
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
-      />
+      {header}
 
       <CongratulationsCard
         amount={summary.amountLabel}
@@ -38,15 +94,7 @@ export function InvestmentSuccessScreen() {
         years={summary.projection.years}
       />
 
-      <PageFooter>
-        <Button
-          size="lg"
-          widthStyle="fill"
-          onPress={() => router.replace(href(AppRoute.Home))}
-        >
-          Go to home
-        </Button>
-      </PageFooter>
+      {footer}
     </Page>
   );
 }
