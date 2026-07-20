@@ -10,7 +10,7 @@ import {
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   isMandateWaitExhausted,
   useInvestmentOrderFlowStore,
@@ -218,10 +218,10 @@ export function useMandateFlow() {
     !approved || resolvingNextStep || nextStepFailed
       ? null
       : !detailsQuery.data?.complete
-        ? ROUTES.sipAdditionalDetails
+        ? href(AppRoute.SipAdditionalDetails)
         : kycQuery.data?.kycNeeded
-          ? ROUTES.digilocker
-          : ROUTES.investConfirm;
+          ? href(AppRoute.SipDigilocker)
+          : href(AppRoute.SipInvestConfirm);
 
   const runRetry = useCallback(async () => {
     if (nextStepFailed) {

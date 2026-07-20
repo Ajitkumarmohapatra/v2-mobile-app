@@ -11,7 +11,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
@@ -41,11 +41,11 @@ function SelectLinkedBankAccounts() {
     useCallback(async () => {
       if (!flow.isVerified) return;
       if (getPostBankAction(productInterest) === 'unlock-credit') {
-        router.replace(ROUTES.borrowUnlock);
+        router.replace(href(AppRoute.BorrowUnlock));
         return;
       }
       if (!(await flow.selectForOrder())) return;
-      router.replace(ROUTES.bankAccountMandate);
+      router.replace(href(AppRoute.SipBankAccountMandate));
     }, [flow, productInterest]),
   );
 
@@ -98,7 +98,7 @@ function SelectLinkedBankAccounts() {
           actionLabel="Add bank account"
           description="Fetch it securely with a ₹1 UPI check, or enter the details manually."
           title="No linked bank account"
-          onAction={() => router.push(ROUTES.bankAccountAdd)}
+          onAction={() => router.push(href(AppRoute.SipBankAccountAdd))}
         />
       ) : (
         <View className="gap-space-8">
@@ -121,7 +121,7 @@ function SelectLinkedBankAccounts() {
           ))}
           <Button
             variant="link"
-            onPress={() => router.push(ROUTES.bankAccountAdd)}
+            onPress={() => router.push(href(AppRoute.SipBankAccountAdd))}
           >
             + Add another bank account
           </Button>

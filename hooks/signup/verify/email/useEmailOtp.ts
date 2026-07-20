@@ -17,7 +17,7 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { validateEmailAddress } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
@@ -113,7 +113,7 @@ export function useEmailOtp(): UseEmailOtp {
     }
     if (!userId) {
       navigated.current = true;
-      router.replace(ROUTES.signupVerifyMobile);
+      router.replace(href(AppRoute.SignupVerifyMobile));
       return;
     }
     if (!gate.step || gate.step === 'email' || !gate.route) return;
@@ -456,7 +456,7 @@ export function useEmailOtp(): UseEmailOtp {
         is_gate_retry: Boolean(gate.error),
       });
       if (!userId) {
-        router.replace(ROUTES.signupVerifyMobile);
+        router.replace(href(AppRoute.SignupVerifyMobile));
         return;
       }
       setRetrying(true);

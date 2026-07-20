@@ -2,7 +2,7 @@ import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -151,7 +151,7 @@ export default function WithdrawAmountScreen() {
             status={amount <= 0 ? 'disabled' : 'default'}
             size="lg"
             widthStyle="fill"
-            onPress={() => router.push(ROUTES.homeWithdrawOtp)}
+            onPress={() => router.push(href(AppRoute.HomeWithdrawOtp))}
           >
             {`Withdraw ${formatRupees(amount)}`}
           </Button>

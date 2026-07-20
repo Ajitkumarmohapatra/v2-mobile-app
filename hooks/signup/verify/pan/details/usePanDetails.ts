@@ -14,7 +14,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES, verifyEmailRoute } from '@/lib/routes';
+import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { sanitizePan, validatePan } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
@@ -158,7 +158,7 @@ export function usePanDetails(): UsePanDetails {
   const verifiedRoute =
     gate.route && gate.step && !['invest-amount', 'pan'].includes(gate.step)
       ? gate.route
-      : verifyEmailRoute({ redirect: ROUTES.bankAccountAdd });
+      : verifyEmailRoute({ redirect: href(AppRoute.SipBankAccountAdd) });
 
   useEffect(() => {
     if (
@@ -173,7 +173,7 @@ export function usePanDetails(): UsePanDetails {
     }
     if (!userId) {
       navigated.current = true;
-      router.replace(ROUTES.signupVerifyMobile);
+      router.replace(href(AppRoute.SignupVerifyMobile));
       return;
     }
     if (!gate.step || gate.step === 'pan') return;
@@ -537,7 +537,7 @@ export function usePanDetails(): UsePanDetails {
       is_gate_retry: Boolean(gate.error),
     });
     if (!userId) {
-      router.replace(ROUTES.signupVerifyMobile);
+      router.replace(href(AppRoute.SignupVerifyMobile));
       return;
     }
     setRetrying(true);

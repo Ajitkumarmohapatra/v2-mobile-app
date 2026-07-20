@@ -4,7 +4,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,

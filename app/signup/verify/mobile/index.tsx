@@ -7,7 +7,7 @@ import {
   useMobileVerifiedRoute,
   useOtpVerify,
 } from '@/hooks/signup/verify/mobile';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 
 import { MobileInputScreen } from './_screens/mobile-input-screen';
@@ -54,7 +54,7 @@ function SignupVerifyMobileFlow() {
         accent="verified"
         description="Just few more taps & you're all set"
         heading="Mobile number"
-        route={route ?? ROUTES.signupName}
+        route={route ?? href(AppRoute.SignupName)}
         routeSeconds={route ? SUCCESS_DELAY_MS : ROUTE_PENDING_DELAY_MS}
       />
     );

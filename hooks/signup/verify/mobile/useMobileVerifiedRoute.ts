@@ -1,5 +1,5 @@
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import type { Href } from 'expo-router';
 
 export interface UseMobileVerifiedRoute {
@@ -29,5 +29,5 @@ export function useMobileVerifiedRoute(
   if (!enabled) return { route: null };
   if (gate.loading) return { route: null };
 
-  return { route: gate.route ?? ROUTES.signupName };
+  return { route: gate.route ?? href(AppRoute.SignupName) };
 }

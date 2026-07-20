@@ -1,5 +1,5 @@
 import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import type { Href } from 'expo-router';
 
 export type SignupProductInterest = 'invest' | 'lamf';
@@ -48,7 +48,9 @@ export function productInterestToIntent(
 export function getIntentNextRoute(
   productInterest: SignupProductInterest,
 ): Href {
-  return productInterest === 'lamf' ? ROUTES.panDetails : ROUTES.investCreate;
+  return productInterest === 'lamf'
+    ? href(AppRoute.SignupPanDetails)
+    : href(AppRoute.SipInvestCreate);
 }
 
 export function getPostBankAction(

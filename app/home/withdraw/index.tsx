@@ -7,7 +7,7 @@ import {
 } from '@/components/ui-v2/accordion/accordion';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -103,7 +103,7 @@ export default function WithdrawScreen() {
           <Button
             size="lg"
             widthStyle="fill"
-            onPress={() => router.push(ROUTES.homeWithdrawSelectFolios)}
+            onPress={() => router.push(href(AppRoute.HomeWithdrawSelectFolios))}
           >
             Continue to withdraw
           </Button>

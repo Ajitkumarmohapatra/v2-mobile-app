@@ -12,7 +12,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useFundDetailsFlow } from '@/hooks/wealth/sip/invest/fund-details';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
@@ -90,7 +90,7 @@ export default function FundDetailsScreen() {
             icon={ArrowRight}
             size="lg"
             widthStyle="fill"
-            onPress={() => router.replace(ROUTES.investCreate)}
+            onPress={() => router.replace(href(AppRoute.SipInvestCreate))}
           >
             Start building wealth
           </Button>

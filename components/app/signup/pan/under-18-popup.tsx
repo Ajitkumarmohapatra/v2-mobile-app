@@ -1,7 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -16,7 +16,7 @@ export interface Under18PopupProps {
 export function Under18Popup({ visible }: Under18PopupProps) {
   const handleGoHome = () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_UNDER_18_EXIT);
-    router.replace(ROUTES.home);
+    router.replace(href(AppRoute.Home));
   };
 
   const handleContact = () => {

@@ -8,7 +8,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { useUserStore } from '@/store/user';
 
 const FLOW = 'borrow_unlock';
@@ -34,7 +34,7 @@ export function useBorrowUnlock(): UseBorrowUnlock {
 
     if (!userId) {
       navigated.current = true;
-      router.replace(ROUTES.signupVerifyMobile);
+      router.replace(href(AppRoute.SignupVerifyMobile));
       return;
     }
 
@@ -46,7 +46,7 @@ export function useBorrowUnlock(): UseBorrowUnlock {
 
     if (gate.step === 'done' && gate.productInterest !== 'lamf') {
       navigated.current = true;
-      router.replace(ROUTES.home);
+      router.replace(href(AppRoute.Home));
     }
   }, [
     gate.error,

@@ -11,7 +11,7 @@ import { IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -329,7 +329,7 @@ export default function FundDetailScreen() {
         }}
         onGoHome={() => {
           setCancelOpen(false);
-          router.replace(ROUTES.home);
+          router.replace(href(AppRoute.Home));
         }}
         visible={cancelOpen}
       />

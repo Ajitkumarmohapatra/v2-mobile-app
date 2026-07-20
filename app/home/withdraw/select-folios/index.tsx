@@ -2,7 +2,7 @@ import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
@@ -94,7 +94,7 @@ export default function SelectFoliosScreen() {
             status={!someSelected ? 'disabled' : 'default'}
             size="lg"
             widthStyle="fill"
-            onPress={() => router.push(ROUTES.homeWithdrawAmount)}
+            onPress={() => router.push(href(AppRoute.HomeWithdrawAmount))}
           >
             Continue
           </Button>

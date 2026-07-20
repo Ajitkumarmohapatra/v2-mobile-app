@@ -10,7 +10,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   getIntentNextRoute,
   intentToProductInterest,
@@ -66,7 +66,7 @@ export function useIntentSelection(
   useEffect(() => {
     if (hydrating || userId || navigated.current) return;
     navigated.current = true;
-    router.replace(ROUTES.signupVerifyMobile);
+    router.replace(href(AppRoute.SignupVerifyMobile));
   }, [hydrating, userId]);
 
   useEffect(() => {

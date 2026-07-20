@@ -4,7 +4,7 @@ import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 
 import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
 import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
@@ -42,7 +42,7 @@ export function InvestmentSuccessScreen() {
         <Button
           size="lg"
           widthStyle="fill"
-          onPress={() => router.replace(ROUTES.home)}
+          onPress={() => router.replace(href(AppRoute.Home))}
         >
           Go to home
         </Button>

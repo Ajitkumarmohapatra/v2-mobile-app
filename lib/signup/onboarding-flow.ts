@@ -1,5 +1,5 @@
 import type { User } from '@/api/types/user.types';
-import { ROUTES, verifyEmailRoute } from '@/lib/routes';
+import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import type { SignupProductInterest } from '@/lib/signup/intent';
 import type { Href } from 'expo-router';
 
@@ -66,16 +66,16 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
 }
 
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
-  name: ROUTES.signupName,
-  intent: ROUTES.signupIntent,
-  'invest-amount': ROUTES.investCreate,
-  pan: ROUTES.panDetails,
+  name: href(AppRoute.SignupName),
+  intent: href(AppRoute.SignupIntent),
+  'invest-amount': href(AppRoute.SipInvestCreate),
+  pan: href(AppRoute.SignupPanDetails),
   // Email hands off to bank setup, the next step for both product interests.
-  email: verifyEmailRoute({ redirect: ROUTES.bankAccountAdd }),
+  email: verifyEmailRoute({ redirect: href(AppRoute.SipBankAccountAdd) }),
   // With no accounts on file there is nothing to select, so send them to the
   // screen that adds one rather than to an empty list.
-  bank: ROUTES.bankAccountAdd,
-  done: ROUTES.home,
+  bank: href(AppRoute.SipBankAccountAdd),
+  done: href(AppRoute.Home),
 };
 
 export function stepToRoute(step: OnboardingStep): Href {

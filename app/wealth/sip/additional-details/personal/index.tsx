@@ -6,7 +6,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
-import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -29,7 +29,9 @@ export default function PersonalDetailsScreen() {
 }
 
 function PersonalDetailsFlow() {
-  const flow = usePersonalDetails(() => router.replace(href(AppRoute.SipDigilocker)));
+  const flow = usePersonalDetails(() =>
+    router.replace(href(AppRoute.SipDigilocker)),
+  );
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));

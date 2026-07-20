@@ -1,7 +1,7 @@
 import InvestIcon from '@/assets/images/home/quick/invest.svg';
 import TransactionsIcon from '@/assets/images/home/quick/transactions.svg';
 import WithdrawIcon from '@/assets/images/home/quick/withdraw.svg';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import type { FC } from 'react';
@@ -60,9 +60,9 @@ export function QuickAccessRow() {
             className="items-center gap-1"
             onPress={() => {
               if (id === 'invest') {
-                router.push(ROUTES.investCreate);
+                router.push(href(AppRoute.SipInvestCreate));
               } else if (id === 'withdraw') {
-                router.push(ROUTES.homeWithdraw);
+                router.push(href(AppRoute.HomeWithdraw));
               }
             }}
           >

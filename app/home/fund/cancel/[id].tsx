@@ -2,7 +2,7 @@ import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -60,7 +60,7 @@ export default function CancelPlanScreen() {
   useEffect(() => {
     if (step !== 'success') return;
     const timer = setTimeout(() => {
-      router.replace(ROUTES.home);
+      router.replace(href(AppRoute.Home));
     }, SUCCESS_REDIRECT_MS);
     return () => clearTimeout(timer);
   }, [step]);

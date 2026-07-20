@@ -18,7 +18,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';

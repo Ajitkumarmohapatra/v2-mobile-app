@@ -8,7 +8,7 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
-import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 
 import { DigilockerAuthorizeScreen } from './_screens/authorize-screen';
 import { DigilockerProcessingScreen } from './_screens/processing-screen';

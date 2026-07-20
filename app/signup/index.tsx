@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui-v2/button';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { useOnboardingStore } from '@/store/onboarding';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
@@ -17,7 +17,7 @@ export default function SignupWelcomeScreen() {
 
   const handleComplete = useCallback(() => {
     setWelcomeCompleted();
-    router.replace(ROUTES.signupVerifyMobile);
+    router.replace(href(AppRoute.SignupVerifyMobile));
   }, [setWelcomeCompleted]);
 
   if (!hydrated) {
@@ -25,7 +25,7 @@ export default function SignupWelcomeScreen() {
   }
 
   if (hasCompletedWelcome) {
-    return <Redirect href={ROUTES.signupVerifyMobile} />;
+    return <Redirect href={href(AppRoute.SignupVerifyMobile)} />;
   }
 
   return (

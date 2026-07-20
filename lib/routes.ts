@@ -59,8 +59,8 @@ export enum AppRoute {
  * out of {@link AppRoute}. Use them for `pathname.startsWith(...)` checks.
  */
 export const ROUTE_PREFIX = {
-  signup: '/signup',
-  home: '/home',
+  signup: AppRoute.Signup,
+  home: AppRoute.Home,
   borrow: '/borrow',
   /** SIP setup — the light-only continuation of onboarding. */
   sip: '/wealth/sip',
@@ -82,42 +82,9 @@ export const href = (route: StaticAppRoute): Href => route as Href;
 
 const r = (path: string): Href => path as Href;
 
-/**
- * Href-typed view of {@link AppRoute}, kept for existing call sites.
- *
- * Prefer `href(AppRoute.X)` in new code — it is the same value, but the enum
- * carries the doc comments and shows up in editor autocomplete as a group.
- */
-export const ROUTES = {
-  root: href(AppRoute.Root),
-
-  signup: href(AppRoute.Signup),
-  signupVerifyMobile: href(AppRoute.SignupVerifyMobile),
-  signupName: href(AppRoute.SignupName),
-  signupIntent: href(AppRoute.SignupIntent),
-  signupVerifyEmail: href(AppRoute.SignupVerifyEmail),
-  panDetails: href(AppRoute.SignupPanDetails),
-
-  home: href(AppRoute.Home),
-  homeWithdraw: href(AppRoute.HomeWithdraw),
-  homeWithdrawAmount: href(AppRoute.HomeWithdrawAmount),
-  homeWithdrawOtp: href(AppRoute.HomeWithdrawOtp),
-  homeWithdrawSelectFolios: href(AppRoute.HomeWithdrawSelectFolios),
-
-  borrowUnlock: href(AppRoute.BorrowUnlock),
-
-  sipAdditionalDetails: href(AppRoute.SipAdditionalDetails),
-  sipAdditionalDetailsPersonal: href(AppRoute.SipAdditionalDetailsPersonal),
-  bankAccountAdd: href(AppRoute.SipBankAccountAdd),
-  bankAccounts: href(AppRoute.SipBankAccounts),
-  bankAccountMandate: href(AppRoute.SipBankAccountMandate),
-  digilocker: href(AppRoute.SipDigilocker),
-  digilockerRedirect: href(AppRoute.SipDigilockerRedirect),
-  digilockerSignature: href(AppRoute.SipDigilockerSignature),
-  investCreate: href(AppRoute.SipInvestCreate),
-  investConfirm: href(AppRoute.SipInvestConfirm),
-  investFundDetails: href(AppRoute.SipInvestFundDetails),
-} as const;
+/** Fill a pattern's `[id]` with a real value, so the path is never retyped. */
+const withId = (pattern: AppRoutePattern, id: string): Href =>
+  r(pattern.replace('[id]', encodeURIComponent(id)));
 
 // ── Parameterised routes ────────────────────────────────────────────────────
 
@@ -131,8 +98,8 @@ export const fundDetailsRoute = (isin: string): Href =>
 
 /** Holding detail for a fund the user owns. */
 export const fundDetailsByIdRoute = (id: string): Href =>
-  r(`/home/fund/${encodeURIComponent(id)}`);
+  withId(AppRoute.HomeFundDetail, id);
 
 /** Cancel-SIP screen for a given holding. */
 export const cancelFundRoute = (id: string): Href =>
-  r(`/home/fund/cancel/${encodeURIComponent(id)}`);
+  withId(AppRoute.HomeFundCancel, id);

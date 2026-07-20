@@ -14,7 +14,7 @@ import type { InitWealthKycResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import {
   classifyAdditionalDetailFields,

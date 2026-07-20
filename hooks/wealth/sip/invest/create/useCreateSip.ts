@@ -13,7 +13,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
@@ -110,7 +110,7 @@ export function useCreateSip(): UseCreateSip {
       return;
     if (!userId) {
       navigated.current = true;
-      router.replace(ROUTES.signupVerifyMobile);
+      router.replace(href(AppRoute.SignupVerifyMobile));
       return;
     }
     if (!gate.step || gate.step === 'invest-amount' || gate.step === 'done') {
@@ -282,7 +282,7 @@ export function useCreateSip(): UseCreateSip {
         is_default_goal: goal === 'freedom',
       });
       navigated.current = true;
-      router.replace(ROUTES.panDetails);
+      router.replace(href(AppRoute.SignupPanDetails));
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order',

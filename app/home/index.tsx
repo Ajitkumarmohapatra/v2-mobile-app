@@ -3,7 +3,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
-import { AppRoute, ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -107,7 +107,9 @@ export default function HomeScreen() {
           {!dashboard.active.length ? (
             <View className="rounded-small-card bg-bg-card p-space-16">
               <Text className="text-text-secondary">No active SIPs yet.</Text>
-              <Button onPress={() => router.push(ROUTES.investCreate)}>
+              <Button
+                onPress={() => router.push(href(AppRoute.SipInvestCreate))}
+              >
                 Start a SIP
               </Button>
             </View>

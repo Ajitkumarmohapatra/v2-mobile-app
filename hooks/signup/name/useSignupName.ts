@@ -6,7 +6,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { resolveOnboardingRoute } from '@/lib/signup/onboarding-flow';
 import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
@@ -113,7 +113,7 @@ export function useSignupName(): UseSignupName {
     if (hydrating || user?.id) return;
     if (navigated.current) return;
     navigated.current = true;
-    router.replace(ROUTES.signupVerifyMobile);
+    router.replace(href(AppRoute.SignupVerifyMobile));
   }, [hydrating, user?.id]);
 
   // The gate says this user owes us a different step — the name is already on

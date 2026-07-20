@@ -8,13 +8,15 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 const FLOW = 'wealth_bank_setup';
 
 function AddBankForm() {
-  const flow = useAddBankAccount(() => router.replace(ROUTES.bankAccounts));
+  const flow = useAddBankAccount(() =>
+    router.replace(href(AppRoute.SipBankAccounts)),
+  );
 
   // While the ₹1 pull is awaiting the UPI payment the screen owns a single
   // waiting state — the poll, not the browser closing, decides the outcome.
