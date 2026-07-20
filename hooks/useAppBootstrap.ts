@@ -7,6 +7,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
 import { ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
+import { startConnectivityWatch } from '@/lib/device/network';
 import { initNotifications } from '@/lib/notifications';
 import { getErrorMessage, logError } from '@/lib/observability';
 import { initializeSecurity, type SecurityResult } from '@/security/security';
@@ -35,6 +36,7 @@ export function useAppBootstrap(): BootstrapState {
 
     (async () => {
       try {
+        startConnectivityWatch();
         // 1. Build-time secrets (sync, no network) before anything reads them.
         await SecretsService.load();
         // 2. Firebase (needs firebaseWeb secret on web) — hosts Remote Config.

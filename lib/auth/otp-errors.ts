@@ -1,4 +1,4 @@
-import { ApiError } from '@/api/errors';
+import { errorCopy, getErrorCode } from '@/lib/errors/copy';
 
 export type OtpErrorCode =
   | 'INVALID_OTP'
@@ -9,7 +9,7 @@ export type OtpErrorCode =
   | 'OTP_NOT_FOUND'
   | 'OTP_DELIVERY_FAILED';
 
-const OTP_ERROR_COPY: Record<OtpErrorCode, string> = {
+export const OTP_ERROR_COPY: Record<OtpErrorCode, string> = {
   INVALID_OTP: 'Incorrect code: Double-check the SMS and re-enter.',
   OTP_EXPIRED: 'Code expired. Tap resend below to get a fresh one.',
   OTP_ALREADY_USED: 'This code was already used. Request a fresh one.',
@@ -20,23 +20,32 @@ const OTP_ERROR_COPY: Record<OtpErrorCode, string> = {
   OTP_DELIVERY_FAILED: 'Could not send the code. Please try again.',
 };
 
-const DEFAULT_OTP_COPY = 'Something went wrong. Please try again.';
+const TERMINAL_OTP_CODES = new Set<string>([
+  'OTP_EXPIRED',
+  'OTP_ALREADY_USED',
+  'OTP_MAX_ATTEMPTS_EXCEEDED',
+  'OTP_NOT_FOUND',
+]);
 
 /** Pull the backend error code off an ApiError, if present. */
 export function getOtpErrorCode(error: unknown): OtpErrorCode | null {
-  if (error instanceof ApiError && error.errorCode) {
-    return error.errorCode as OtpErrorCode;
-  }
-  return null;
+  const code = getErrorCode(error);
+  return code && code in OTP_ERROR_COPY ? (code as OtpErrorCode) : null;
 }
 
-/**
- * Friendly copy for an OTP failure. Prefers the typed code; falls back to the
- * backend message (already human-readable for `/otp/request`), then a default.
- */
-export function otpErrorCopy(error: unknown, fallback?: string): string {
-  const code = getOtpErrorCode(error);
-  if (code && code in OTP_ERROR_COPY) return OTP_ERROR_COPY[code];
-  if (error instanceof ApiError && error.message) return error.message;
-  return fallback ?? DEFAULT_OTP_COPY;
+export function isTerminalOtpError(error: unknown): boolean {
+  const code = getErrorCode(error);
+  return Boolean(code && TERMINAL_OTP_CODES.has(code));
+}
+
+export function isMaxAttemptsError(error: unknown): boolean {
+  return getErrorCode(error) === 'OTP_MAX_ATTEMPTS_EXCEEDED';
+}
+
+export function otpErrorCopy(
+  error: unknown,
+  fallback?: string,
+  api = 'auth/otp/request',
+): string {
+  return errorCopy(error, { codeCopy: OTP_ERROR_COPY, api, fallback });
 }

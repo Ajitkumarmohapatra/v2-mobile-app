@@ -5,10 +5,17 @@ import {
   encryptJsonBody,
   isPayloadEncryptionConfigured,
 } from '@/api/crypto/payload-envelope';
-import { ApiError, AuthError, RateLimitError } from '@/api/errors';
+import {
+  ApiError,
+  AuthError,
+  NetworkError,
+  RateLimitError,
+  TimeoutError,
+} from '@/api/errors';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
-import { logWarn, recordCrashError } from '@/lib/observability';
+import { isKnownOffline } from '@/lib/device/network';
+import { logDebug, logWarn, recordCrashError } from '@/lib/observability';
 import { useAuthRequiredStore, useAuthStore } from '@/store/auth';
 import {
   create,
@@ -20,7 +27,13 @@ import {
 } from 'axios';
 import { Platform } from 'react-native';
 
-export { ApiError, AuthError, RateLimitError } from '@/api/errors';
+export {
+  ApiError,
+  AuthError,
+  NetworkError,
+  RateLimitError,
+  TimeoutError,
+} from '@/api/errors';
 
 /** Per-request options layered on top of axios config. */
 export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
@@ -36,6 +49,17 @@ interface CustomInternalConfig extends InternalAxiosRequestConfig {
   requiresAuth?: boolean;
   encryptPayload?: boolean;
   unauthorizedHandling?: 'default' | 'passthrough';
+  /** Per-request timing seam for the API logger. */
+  metadata?: { startTime: number };
+}
+
+function reqLabel(config?: {
+  method?: string;
+  url?: string;
+  baseURL?: string;
+}): string {
+  const method = (config?.method ?? 'GET').toUpperCase();
+  return `${method} ${config?.url ?? '?'}`;
 }
 
 const METHODS_WITH_BODY = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -80,6 +104,13 @@ export const apiClient = create({
 
 // ── Request interceptor ───────────────────────────────────────────────────────
 apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
+  if (isKnownOffline()) {
+    logEvent(ANALYTICS_EVENT_NAMES.NETWORK_OFFLINE_BLOCKED, {
+      method: (config.method ?? 'GET').toUpperCase(),
+    });
+    throw new NetworkError();
+  }
+
   // Live base-URL override from Remote Config (empty = keep build default).
   const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
   if (override) config.baseURL = override;
@@ -92,8 +123,17 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
     if (token) config.headers.set('Authorization', `Bearer ${token}`);
   }
 
+  config.metadata = { startTime: Date.now() };
+  logDebug(`[api] → ${reqLabel(config)} (base=${config.baseURL ?? ''})`);
+
   return config;
 });
+
+/** Elapsed ms since the request interceptor stamped `startTime`, or `-1`. */
+function elapsedMs(config?: CustomInternalConfig): number {
+  const start = config?.metadata?.startTime;
+  return typeof start === 'number' ? Date.now() - start : -1;
+}
 
 // ── Response interceptor ──────────────────────────────────────────────────────
 function getErrorMessage(
@@ -109,7 +149,13 @@ function getErrorMessage(
 }
 
 apiClient.interceptors.response.use(
-  (response: AxiosResponse) => response,
+  (response: AxiosResponse) => {
+    const config = response.config as CustomInternalConfig;
+    logDebug(
+      `[api] ← ${response.status} ${reqLabel(config)} (${elapsedMs(config)}ms)`,
+    );
+    return response;
+  },
   (error: AxiosError<{ message?: string; error?: string }>) => {
     const status = error.response?.status;
     const config = error.config as CustomInternalConfig | undefined;
@@ -131,6 +177,35 @@ apiClient.interceptors.response.use(
       );
     }
 
+    const timeout =
+      error.code === 'ECONNABORTED' || /timeout/i.test(error.message ?? '');
+
+    if (!error.response) {
+      const failure = timeout
+        ? new TimeoutError()
+        : new NetworkError(error.message || 'Network unavailable');
+
+      logEvent(
+        timeout
+          ? ANALYTICS_EVENT_NAMES.EXTERNAL_API_TIMEOUT
+          : ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED,
+        {
+          method: error.config?.method?.toUpperCase(),
+          status: 0,
+          has_response: false,
+        },
+      );
+
+      if (__DEV__) {
+        logWarn(
+          `[api] ✗ ${timeout ? 'TIMEOUT' : 'NETWORK'} ${reqLabel(config)} (${elapsedMs(config)}ms)`,
+          error.code ?? '',
+        );
+      }
+
+      return Promise.reject(failure);
+    }
+
     const message = getErrorMessage(error);
 
     recordCrashError(error, {
@@ -141,20 +216,19 @@ apiClient.interceptors.response.use(
       code: error.code,
     });
 
-    const timeout =
-      error.code === 'ECONNABORTED' || /timeout/i.test(error.message ?? '');
-    logEvent(
-      timeout
-        ? ANALYTICS_EVENT_NAMES.EXTERNAL_API_TIMEOUT
-        : ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED,
-      {
-        method: error.config?.method?.toUpperCase(),
-        status: status ?? 0,
-        has_response: Boolean(error.response),
-      },
-    );
+    logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
+      method: error.config?.method?.toUpperCase(),
+      status: status ?? 0,
+      has_response: true,
+    });
 
-    if (__DEV__) logWarn(`[api] ${error.config?.url}`, message);
+    if (__DEV__) {
+      logWarn(
+        `[api] ✗ ${status ?? 'ERR'} ${reqLabel(config)} (${elapsedMs(config)}ms)`,
+        error.code ?? '',
+        message,
+      );
+    }
 
     const errorCode =
       data && typeof data.error === 'string' ? data.error : undefined;

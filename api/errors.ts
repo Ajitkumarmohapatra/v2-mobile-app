@@ -23,3 +23,18 @@ export class RateLimitError extends ApiError {
     this.name = 'RateLimitError';
   }
 }
+
+export class NetworkError extends ApiError {
+  constructor(message = 'Network unavailable') {
+    super(message, undefined, undefined, 'NETWORK_UNAVAILABLE');
+    this.name = 'NetworkError';
+  }
+}
+
+/** The request was sent but the client gave up waiting (axios `timeout`). */
+export class TimeoutError extends ApiError {
+  constructor(message = 'Request timed out') {
+    super(message, undefined, undefined, 'REQUEST_TIMEOUT');
+    this.name = 'TimeoutError';
+  }
+}

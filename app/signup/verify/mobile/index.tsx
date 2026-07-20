@@ -1,22 +1,26 @@
 import { useCallback, useState } from 'react';
 
-import { getMobileOtpSuccessRoute } from '@/api/services/auth/auth-flow';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { useMobileInput, useOtpVerify } from '@/hooks/signup/verify/mobile';
+import {
+  useMobileInput,
+  useMobileVerifiedRoute,
+  useOtpVerify,
+} from '@/hooks/signup/verify/mobile';
+import { ROUTES } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
-import { useUserStore } from '@/store/user';
 
 import { MobileInputScreen } from './_screens/mobile-input-screen';
 import { MobileOtpScreen } from './_screens/mobile-otp-screen';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 
-/**
- * Signup mobile verify — thin orchestrator. All API/flow logic lives in the
- * `@/hooks/signup/verify/mobile` hooks; screens in `_screens` are presentational.
- */
-export default function SignupVerifyMobileScreen() {
-  const user = useUserStore((s) => s.user);
+const FLOW = 'signup_mobile_verify';
+const SUCCESS_DELAY_MS = 2000;
+/** Effectively "don't navigate yet" while the destination is still resolving. */
+const ROUTE_PENDING_DELAY_MS = 60_000;
+
+function SignupVerifyMobileFlow() {
   const [screen, setScreen] = useState<ScreenType>('mobile');
   const [mobile, setMobile] = useState('');
 
@@ -33,19 +37,25 @@ export default function SignupVerifyMobileScreen() {
     onVerified: useCallback(() => setScreen('success'), []),
   });
 
+  // Resolve the next step from a freshly fetched user while the success splash
+  // is on screen, so we never route off a stale profile.
+  const { route } = useMobileVerifiedRoute(screen === 'success');
+
   const handleChangeNumber = useCallback(() => {
     otp.reset();
     setScreen('mobile');
   }, [otp]);
 
   if (screen === 'success') {
+    // Until `route` resolves, the splash renders with a delay long enough that
+    // it never fires; the real countdown starts the moment it lands.
     return (
       <VerifiedPage
         accent="verified"
         description="Just few more taps & you're all set"
         heading="Mobile number"
-        route={getMobileOtpSuccessRoute(user)}
-        routeSeconds={3000}
+        route={route ?? ROUTES.signupName}
+        routeSeconds={route ? SUCCESS_DELAY_MS : ROUTE_PENDING_DELAY_MS}
       />
     );
   }
@@ -55,7 +65,9 @@ export default function SignupVerifyMobileScreen() {
       <MobileOtpScreen
         canSubmit={otp.canSubmit}
         error={otp.error}
+        errorNonce={otp.errorNonce}
         loading={otp.loading}
+        locked={otp.locked}
         mobileDisplay={formatMobileDisplay(mobile)}
         mockOtp={otp.mockOtp}
         otp={otp.otp}
@@ -88,5 +100,18 @@ export default function SignupVerifyMobileScreen() {
       onReferralToggle={input.toggleReferral}
       onSubmit={input.sendOtp}
     />
+  );
+}
+
+/**
+ * Signup mobile verify — thin orchestrator. All API/flow logic lives in the
+ * `@/hooks/signup/verify/mobile` hooks; screens in `_screens` are presentational.
+ * The boundary keeps a render crash here from tearing down the whole session.
+ */
+export default function SignupVerifyMobileScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="verify_mobile">
+      <SignupVerifyMobileFlow />
+    </ErrorBoundary>
   );
 }

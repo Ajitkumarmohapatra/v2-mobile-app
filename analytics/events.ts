@@ -12,6 +12,8 @@ export const ANALYTICS_EVENT_NAMES = {
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
   API_ERROR: 'api_error',
+  NETWORK_OFFLINE_BLOCKED: 'network_offline_blocked',
+  UI_CRASH: 'ui_crash',
 } as const;
 
 export type AnalyticsEventName =

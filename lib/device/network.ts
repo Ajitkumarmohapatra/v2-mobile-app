@@ -14,3 +14,28 @@ export function subscribeConnectivity(
     listener(Boolean(state.isConnected));
   });
 }
+
+let connectedCache: boolean | null = null;
+let unsubscribe: (() => void) | null = null;
+
+export function startConnectivityWatch(): void {
+  if (unsubscribe) return;
+  unsubscribe = subscribeConnectivity((connected) => {
+    connectedCache = connected;
+  });
+  void NetInfo.fetch()
+    .then((state) => {
+      connectedCache = Boolean(state.isConnected);
+    })
+    .catch(() => undefined);
+}
+
+export function stopConnectivityWatch(): void {
+  unsubscribe?.();
+  unsubscribe = null;
+  connectedCache = null;
+}
+
+export function isKnownOffline(): boolean {
+  return connectedCache === false;
+}

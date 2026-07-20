@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
-import { otpErrorCopy } from '@/lib/auth/otp-errors';
+import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  isMaxAttemptsError,
+  OTP_ERROR_COPY,
+  otpErrorCopy,
+} from '@/lib/auth/otp-errors';
+import {
+  GENERIC_ERROR_COPY,
+  getErrorCode,
+  getRetryAfterSeconds,
+} from '@/lib/errors';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { useAuthStore } from '@/store/auth';
@@ -12,10 +22,13 @@ import { useAuthStore } from '@/store/auth';
 const FLOW = 'signup_mobile_verify';
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
+/** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
+const MAX_RESEND_SECONDS = 300;
 
-const MOCK_ERROR_EXPIRED = 'Code expired. Tap resend below to get a fresh one.';
-const MOCK_ERROR_INCORRECT =
-  'Incorrect code: Double-check the SMS and re-enter.';
+const MOCK_ERROR_EXPIRED = OTP_ERROR_COPY.OTP_EXPIRED;
+const MOCK_ERROR_INCORRECT = OTP_ERROR_COPY.INVALID_OTP;
+const SESSION_EXPIRED_COPY = OTP_ERROR_COPY.OTP_NOT_FOUND;
+const LOCKED_COPY = OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED;
 
 export interface UseOtpVerifyParams {
   /** 10-digit mobile, used only for masked display fallback. */
@@ -33,10 +46,12 @@ export interface UseOtpVerifyParams {
 export interface UseOtpVerify {
   otp: string;
   error: string | undefined;
+  errorNonce: number;
   secondsRemaining: number;
   canSubmit: boolean;
   /** Single shared flag for verify + resend so the UI shows one loader. */
   loading: boolean;
+  locked: boolean;
   mockOtp: string | undefined;
   otpLength: number;
   changeOtp: (value: string) => void;
@@ -46,11 +61,6 @@ export interface UseOtpVerify {
   reset: () => void;
 }
 
-/**
- * OTP-entry step of signup mobile verification. Owns the code input, resend
- * timer, real `/auth/otp/request` resend, and `/auth/otp/verify`. Errors are
- * mapped from backend codes and logged to PostHog.
- */
 export function useOtpVerify({
   mobileDigits,
   active,
@@ -59,21 +69,33 @@ export function useOtpVerify({
   const verifyOtp = useVerifyOtp();
   const requestOtp = useRequestOtp();
   const otpRequest = useAuthStore((s) => s.otpRequest);
+  const attempts = useOtpAttemptLimit();
 
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const [errorNonce, setErrorNonce] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
   const [otpExpired, setOtpExpired] = useState(false);
+
+  const rejectedCodes = useRef<Set<string>>(new Set());
+  const verified = useRef(false);
 
   const verifying = verifyOtp.isPending;
   const resending = requestOtp.isPending;
   const loading = verifying || resending;
+  const locked = attempts.isLocked;
+
+  const setErrorMessage = useCallback((message: string) => {
+    setError(message);
+    setErrorNonce((nonce) => nonce + 1);
+  }, []);
 
   // Start a fresh countdown each time the OTP step opens.
   useEffect(() => {
     if (!active) return;
     setSecondsRemaining(RESEND_SECONDS);
     setOtpExpired(false);
+    verified.current = false;
   }, [active]);
 
   // Resend countdown — only ticks while the OTP step is on screen.
@@ -95,23 +117,53 @@ export function useOtpVerify({
     setError(undefined);
     setSecondsRemaining(RESEND_SECONDS);
     setOtpExpired(false);
+    rejectedCodes.current.clear();
+    attempts.reset();
+  }, [attempts]);
+
+  const changeOtp = useCallback(
+    (value: string) => {
+      if (locked) return;
+      setOtp(value);
+      setError(undefined);
+    },
+    [locked],
+  );
+
+  const applyRetryAfter = useCallback((err: unknown) => {
+    const retryAfter = getRetryAfterSeconds(err);
+    if (retryAfter == null) return;
+    setSecondsRemaining(
+      Math.min(Math.max(Math.ceil(retryAfter), 1), MAX_RESEND_SECONDS),
+    );
   }, []);
 
-  const changeOtp = useCallback((value: string) => {
-    setOtp(value);
-    setError(undefined);
-  }, []);
-
-  const verify = useCallback(
+  const runVerify = useCallback(
     async (code?: string) => {
+      if (verified.current || locked) return;
+
       const otpDigits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
-      if (otpDigits.length !== OTP_LENGTH || loading) return;
+      if (otpDigits.length !== OTP_LENGTH) return;
+
+      if (rejectedCodes.current.has(otpDigits)) {
+        setErrorMessage(MOCK_ERROR_INCORRECT);
+        return;
+      }
 
       if (isMockAuthEnabled()) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         const result = verifyMockOtp(otpDigits, { expired: otpExpired });
-        if (result === 'expired') return setError(MOCK_ERROR_EXPIRED);
-        if (result === 'incorrect') return setError(MOCK_ERROR_INCORRECT);
+        if (result === 'expired') return setErrorMessage(MOCK_ERROR_EXPIRED);
+        if (result === 'incorrect') {
+          rejectedCodes.current.add(otpDigits);
+          attempts.recordFailure();
+          return setErrorMessage(
+            attempts.attemptsRemaining <= 1
+              ? LOCKED_COPY
+              : MOCK_ERROR_INCORRECT,
+          );
+        }
+        verified.current = true;
         onVerified();
         return;
       }
@@ -119,7 +171,7 @@ export function useOtpVerify({
       const requestId = otpRequest.requestId;
       const identifier = otpRequest.identifier ?? `+91${mobileDigits}`;
       if (!requestId) {
-        setError('OTP session expired. Go back and request a new code.');
+        setErrorMessage(SESSION_EXPIRED_COPY);
         return;
       }
 
@@ -131,6 +183,7 @@ export function useOtpVerify({
           channel: ChannelEnum.MOBILE,
           generateAuth: true,
         });
+        verified.current = true;
         onVerified();
       } catch (err) {
         logApiError(err, {
@@ -140,23 +193,44 @@ export function useOtpVerify({
           action: 'verify',
           safePayload: { channel: 'mobile' },
         });
-        setError(otpErrorCopy(err));
+
+        applyRetryAfter(err);
+
+        let justLocked = false;
+
+        if (isMaxAttemptsError(err)) {
+          attempts.lock();
+          justLocked = true;
+        } else if (getErrorCode(err) === 'INVALID_OTP') {
+          rejectedCodes.current.add(otpDigits);
+          attempts.recordFailure();
+          justLocked = attempts.attemptsRemaining <= 1;
+        }
+
+        setErrorMessage(
+          justLocked
+            ? LOCKED_COPY
+            : otpErrorCopy(err, undefined, 'auth/otp/verify'),
+        );
       }
     },
     [
-      loading,
+      applyRetryAfter,
+      attempts,
+      locked,
       mobileDigits,
       onVerified,
       otp,
       otpExpired,
       otpRequest.identifier,
       otpRequest.requestId,
+      setErrorMessage,
       verifyOtp,
     ],
   );
 
-  const resend = useCallback(async () => {
-    if (secondsRemaining > 0 || loading) return;
+  const runResend = useCallback(async () => {
+    if (secondsRemaining > 0) return;
 
     if (isMockAuthEnabled()) {
       reset();
@@ -178,7 +252,10 @@ export function useOtpVerify({
           action: 'resend',
           safePayload: { channel: 'mobile' },
         });
-        setError(otpErrorCopy(response.error, 'Could not resend OTP. Retry.'));
+        setErrorMessage(
+          otpErrorCopy(response.error, 'Could not resend OTP. Retry.'),
+        );
+        setSecondsRemaining(RESEND_SECONDS);
         return;
       }
       reset();
@@ -190,24 +267,59 @@ export function useOtpVerify({
         action: 'resend',
         safePayload: { channel: 'mobile' },
       });
-      setError(otpErrorCopy(err, 'Could not resend OTP. Retry.'));
+      applyRetryAfter(err);
+      setErrorMessage(otpErrorCopy(err, 'Could not resend OTP. Retry.'));
     }
   }, [
-    loading,
+    applyRetryAfter,
     mobileDigits,
     otpRequest.identifier,
     otpRequest.referralCode,
     requestOtp,
     reset,
     secondsRemaining,
+    setErrorMessage,
   ]);
+
+  const guardedVerify = useSubmitGuard(runVerify);
+  const guardedResend = useSubmitGuard(runResend);
+
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (err) {
+        logApiError(err, {
+          api: 'auth/otp',
+          flow: FLOW,
+          screen: 'otp',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setErrorMessage(GENERIC_ERROR_COPY);
+      }
+    },
+    [setErrorMessage],
+  );
+
+  const verify = useCallback(
+    (code?: string) => runSafely(() => guardedVerify(code), 'verify'),
+    [guardedVerify, runSafely],
+  );
+
+  const resend = useCallback(
+    () => runSafely(() => guardedResend(), 'resend'),
+    [guardedResend, runSafely],
+  );
 
   return {
     otp,
     error,
+    errorNonce,
     secondsRemaining,
-    canSubmit: otp.length === OTP_LENGTH && !loading,
+    canSubmit: otp.length === OTP_LENGTH && !loading && !locked,
     loading,
+    locked,
     mockOtp: isMockAuthEnabled() ? MOCK_OTP : undefined,
     otpLength: OTP_LENGTH,
     changeOtp,

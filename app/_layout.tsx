@@ -3,6 +3,7 @@ import '@/app/global.css';
 import { logScreenView, setAnalyticsUserId } from '@/analytics/analytics';
 import { identifyCleverTapUser } from '@/analytics/clevertap';
 import { posthog } from '@/analytics/posthog';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
@@ -95,7 +96,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <PostHogProvider client={posthog}>
-            <Stack screenOptions={{ headerShown: false }} />
+            <ErrorBoundary flow="app">
+              <Stack screenOptions={{ headerShown: false }} />
+            </ErrorBoundary>
           </PostHogProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

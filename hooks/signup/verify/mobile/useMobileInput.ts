@@ -5,7 +5,9 @@ import { useCreateLead } from '@/api/queries/lead/useCreateLead';
 import { buildSignupLeadPayload } from '@/api/services/lead';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
+import { useSubmitGuard } from '@/hooks/shared';
 import { otpErrorCopy } from '@/lib/auth/otp-errors';
+import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { isValidIndianMobile } from '@/lib/utils';
@@ -125,7 +127,7 @@ export function useMobileInput({
     [createLead],
   );
 
-  const sendOtp = useCallback(async () => {
+  const runSendOtp = useCallback(async () => {
     setTouched(true);
     setSubmitError(undefined);
     if (!canSubmit) return;
@@ -185,6 +187,23 @@ export function useMobileInput({
     requestOtp,
     setOtpRequest,
   ]);
+
+  const guardedSendOtp = useSubmitGuard(runSendOtp);
+
+  const sendOtp = useCallback(async () => {
+    try {
+      await guardedSendOtp();
+    } catch (err) {
+      logApiError(err, {
+        api: 'auth/otp/request',
+        flow: FLOW,
+        screen: 'mobile',
+        action: 'request',
+        safePayload: { unexpected: true },
+      });
+      setSubmitError(GENERIC_ERROR_COPY);
+    }
+  }, [guardedSendOtp]);
 
   return {
     mobile: mobileInput,

@@ -14,9 +14,13 @@ export interface MobileOtpScreenProps {
   mobileDisplay: string;
   otp: string;
   error?: string;
+  /** Bumped on every error so an identical message still re-renders the input. */
+  errorNonce?: number;
   secondsRemaining: number;
   canSubmit: boolean;
   loading?: boolean;
+  /** Attempts exhausted — input and verify are disabled until a resend. */
+  locked?: boolean;
   mockOtp?: string;
   onOtpChange: (otp: string) => void;
   onOtpComplete: (otp: string) => void;
@@ -39,16 +43,18 @@ export function MobileOtpScreen({
   mobileDisplay,
   otp,
   error,
+  errorNonce = 0,
   secondsRemaining,
   canSubmit,
   loading = false,
+  locked = false,
   onOtpChange,
   onOtpComplete,
   onChangeNumber,
   onResend,
   onVerify,
 }: MobileOtpScreenProps) {
-  const canResend = secondsRemaining <= 0;
+  const canResend = secondsRemaining <= 0 && !loading;
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
@@ -67,8 +73,11 @@ export function MobileOtpScreen({
 
         <OTPInput
           autoFocus
-          textClassName="text-lg"
-          disabled={loading}
+          // Remount on each new error so a repeat of the same message still
+          // resets the field state instead of looking like nothing happened.
+          key={`otp-${errorNonce}`}
+          textClassName="text-xl font-normal"
+          disabled={loading || locked}
           error={error}
           onChange={onOtpChange}
           onComplete={onOtpComplete}
