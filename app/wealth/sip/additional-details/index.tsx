@@ -2,14 +2,16 @@ import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, ROUTES, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
 } from '@/lib/theme';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
@@ -44,9 +46,25 @@ const OCCUPATION_OPTIONS = [
  * Shown after AutoPay mandate success.
  */
 export default function AdditionalDetailsScreen() {
-  const flow = useAdditionalDetails(() =>
-    router.push(ROUTES.sipAdditionalDetailsPersonal),
+  return (
+    <ErrorBoundary flow="wealth_additional_details" screen="details_mcq">
+      <AdditionalDetailsFlow />
+    </ErrorBoundary>
   );
+}
+
+function AdditionalDetailsFlow() {
+  const flow = useAdditionalDetails((destination) =>
+    router.replace(
+      destination === 'personal'
+        ? href(AppRoute.SipAdditionalDetailsPersonal)
+        : href(AppRoute.SipDigilocker),
+    ),
+  );
+
+  useEffect(() => {
+    if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
+  }, [flow.sessionMissing]);
 
   if (flow.loading)
     return (
@@ -60,10 +78,16 @@ export default function AdditionalDetailsScreen() {
     return (
       <Page>
         <FeedbackState
-          actionLabel="Retry"
-          description="Check your connection and try again."
+          actionLabel={flow.blocked ? 'Contact support' : 'Retry'}
+          description={flow.loadError}
           title="Couldn't load your details"
-          onAction={() => void flow.retry()}
+          onAction={
+            flow.retrying
+              ? undefined
+              : flow.blocked
+                ? flow.openHelp
+                : () => void flow.retry()
+          }
         />
       </Page>
     );
@@ -75,7 +99,7 @@ export default function AdditionalDetailsScreen() {
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={<IconButton variant="help" onPress={flow.openHelp} />}
       />
 
       <Stepper currentStep={5} totalSteps={7} />
@@ -103,6 +127,7 @@ export default function AdditionalDetailsScreen() {
             options={MARITAL_OPTIONS}
             required
             value={flow.maritalStatus}
+            disabled={flow.actionLoading}
             onChange={flow.setMaritalStatus}
           />
         ) : null}
@@ -112,6 +137,7 @@ export default function AdditionalDetailsScreen() {
             options={GENDER_OPTIONS}
             required
             value={flow.gender}
+            disabled={flow.actionLoading}
             onChange={flow.setGender}
           />
         ) : null}
@@ -121,6 +147,7 @@ export default function AdditionalDetailsScreen() {
             options={INCOME_OPTIONS}
             required
             value={flow.income}
+            disabled={flow.actionLoading}
             onChange={flow.setIncome}
           />
         ) : null}
@@ -130,6 +157,7 @@ export default function AdditionalDetailsScreen() {
             options={OCCUPATION_OPTIONS}
             required
             value={flow.occupation}
+            disabled={flow.actionLoading}
             onChange={flow.setOccupation}
           />
         ) : null}
@@ -152,11 +180,15 @@ export default function AdditionalDetailsScreen() {
             size="lg"
             widthStyle="fill"
             status={
-              !flow.canSubmit || flow.actionLoading ? 'disabled' : 'default'
+              flow.actionLoading
+                ? 'loading'
+                : !flow.canSubmit
+                  ? 'disabled'
+                  : 'default'
             }
             onPress={() => void flow.submit()}
           >
-            {flow.actionLoading ? 'Saving…' : 'Continue'}
+            Continue
           </Button>
         </View>
       </PageFooter>

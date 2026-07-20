@@ -34,6 +34,13 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_EMAIL_EDIT: 'signup_email_edit',
   SIGNUP_EMAIL_VERIFY_OTP: 'signup_email_verify_otp',
   SIGNUP_EMAIL_RETRY: 'signup_email_retry',
+  WEALTH_ADDITIONAL_DETAILS_HELP_OPENED:
+    'wealth_additional_details_help_opened',
+  WEALTH_ADDITIONAL_DETAILS_SUBMIT: 'wealth_additional_details_submit',
+  WEALTH_KYC_HELP_OPENED: 'wealth_kyc_help_opened',
+  WEALTH_KYC_CONSENT_CHANGED: 'wealth_kyc_consent_changed',
+  WEALTH_KYC_CONTINUE: 'wealth_kyc_continue',
+  WEALTH_KYC_RETRY: 'wealth_kyc_retry',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
   API_ERROR: 'api_error',

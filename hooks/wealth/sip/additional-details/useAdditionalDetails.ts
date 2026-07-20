@@ -1,3 +1,7 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useGetUserQuery,
   useUpdateUserMutation,
@@ -11,31 +15,51 @@ import {
   type UpdateUserDto,
 } from '@/api/types/user.types';
 import type { AdditionalDetailField } from '@/api/types/wealth';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { openSupportEmail } from '@/lib/support';
+import {
+  classifyAdditionalDetailFields,
+  resolveAdditionalDetailsStage,
+} from '@/lib/wealth/additional-details-flow';
 import { useUserStore } from '@/store/user';
-import { useEffect, useMemo, useState } from 'react';
+
+const FLOW = 'wealth_additional_details';
 
 export type DetailChoice = 'single' | 'married';
 export type GenderChoice = 'male' | 'female' | 'other';
 export type IncomeChoice = 'lt_5l' | '5_10l' | '10_25l' | 'gt_25l';
 export type OccupationChoice = 'salaried' | 'business' | 'other';
+export type AdditionalDetailsDestination = 'personal' | 'kyc';
 
-/** All four SEBI income bands — one option per backend IncomeSlab value. */
 const incomeMap: Record<IncomeChoice, IncomeSlab> = {
   lt_5l: IncomeSlab.UPTO_RS_5_LAKHS,
   '5_10l': IncomeSlab.RS_5_LAKHS_TO_RS_10_LAKHS,
   '10_25l': IncomeSlab.RS_10_LAKHS_TO_RS_25_LAKHS,
   gt_25l: IncomeSlab.ABOVE_RS_25_LAKHS,
 };
+
 const occupationMap: Record<OccupationChoice, OccupationType> = {
   salaried: OccupationType.PRIVATE_SECTOR,
   business: OccupationType.BUSINESS,
   other: OccupationType.OTHERS,
 };
+
 const wealthMap: Record<OccupationChoice, SourceOfWealth> = {
   salaried: SourceOfWealth.SALARY,
   business: SourceOfWealth.BUSINESS,
   other: SourceOfWealth.OTHERS,
+};
+
+const FIELD_TOKENS: Record<
+  'maritalStatus' | 'gender' | 'income' | 'occupation',
+  AdditionalDetailField[]
+> = {
+  maritalStatus: ['marital_status'],
+  gender: ['gender'],
+  income: ['income_slab'],
+  occupation: ['occupation_type', 'source_of_wealth'],
 };
 
 function incomeChoiceFromSlab(
@@ -47,97 +71,132 @@ function incomeChoiceFromSlab(
   return match?.[0] ?? null;
 }
 
-/** Which MCQ fields this screen owns, and the backend tokens that gate each. */
-const FIELD_TOKENS: Record<
-  'maritalStatus' | 'gender' | 'income' | 'occupation',
-  AdditionalDetailField[]
-> = {
-  maritalStatus: ['marital_status'],
-  gender: ['gender'],
-  income: ['income_slab'],
-  // One occupation answer fills both occupationType and sourceOfWealth.
-  occupation: ['occupation_type', 'source_of_wealth'],
-};
+function occupationChoiceFromType(
+  type: string | null | undefined,
+): OccupationChoice | null {
+  if (!type) return null;
+  if (type === OccupationType.PRIVATE_SECTOR) return 'salaried';
+  if (type === OccupationType.BUSINESS) return 'business';
+  return 'other';
+}
 
-export function useAdditionalDetails(onComplete: () => void) {
-  const user = useUserStore((s) => s.user);
-  const setUser = useUserStore((s) => s.setUser);
+function destinationForFields(fields: readonly string[]) {
+  const classified = classifyAdditionalDetailFields(fields);
+  const stage = resolveAdditionalDetailsStage(classified);
+  if (stage === 'personal') return 'personal' as const;
+  if (stage === 'kyc') return 'kyc' as const;
+  return null;
+}
+
+export function useAdditionalDetails(
+  onComplete: (destination: AdditionalDetailsDestination) => void,
+) {
+  const user = useUserStore((state) => state.user);
+  const userHydrated = useUserStore((state) => state._hasHydrated);
+  const setUser = useUserStore((state) => state.setUser);
   const profile = useGetUserQuery(user?.id);
   const evaluation = useAdditionalDetailsEvaluationQuery({
-    enabled: Boolean(user?.id),
+    enabled: userHydrated && Boolean(user?.id),
   });
   const update = useUpdateUserMutation();
+  const routed = useRef(false);
+
   const [maritalStatus, setMaritalStatus] = useState<DetailChoice | null>(null);
   const [gender, setGender] = useState<GenderChoice | null>(null);
   const [income, setIncome] = useState<IncomeChoice | null>(null);
   const [occupation, setOccupation] = useState<OccupationChoice | null>(null);
   const [error, setError] = useState<string>();
+  const [submitting, setSubmitting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
-  // Only ask for what the backend says is missing — never force re-entry of
-  // fields already on file (e.g. gender captured during PAN).
-  const missing = evaluation.data?.missingFields;
+  const classified = useMemo(
+    () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
+    [evaluation.data?.missingFields],
+  );
+
   const shows = useMemo(() => {
-    // Until the evaluation resolves, show nothing (the screen renders a loader).
-    const set = new Set(missing ?? []);
+    const missing = new Set(classified.mcq);
     const needs = (tokens: AdditionalDetailField[]) =>
-      tokens.some((t) => set.has(t));
+      tokens.some((token) => missing.has(token));
     return {
       maritalStatus: needs(FIELD_TOKENS.maritalStatus),
       gender: needs(FIELD_TOKENS.gender),
       income: needs(FIELD_TOKENS.income),
       occupation: needs(FIELD_TOKENS.occupation),
     };
-  }, [missing]);
+  }, [classified.mcq]);
 
-  // Prefill from the profile so a shown-but-already-known field is pre-selected.
   useEffect(() => {
-    const p = profile.data;
-    if (!p) return;
-    setUser(p);
+    const current = profile.data;
+    if (!current) return;
+    setUser(current);
     setMaritalStatus(
-      p.maritalStatus === 'Married'
+      current.maritalStatus === 'Married'
         ? 'married'
-        : p.maritalStatus
+        : current.maritalStatus
           ? 'single'
           : null,
     );
-    setGender((p.gender?.toLowerCase() as GenderChoice) ?? null);
-    setIncome(incomeChoiceFromSlab(p.incomeSlab));
+    const normalizedGender = current.gender?.toLowerCase();
+    setGender(
+      normalizedGender === 'male' ||
+        normalizedGender === 'female' ||
+        normalizedGender === 'other'
+        ? normalizedGender
+        : null,
+    );
+    setIncome(incomeChoiceFromSlab(current.incomeSlab));
+    setOccupation(occupationChoiceFromType(current.occupationType));
   }, [profile.data, setUser]);
 
   useEffect(() => {
-    if (profile.error)
+    if (!evaluation.data || routed.current || classified.unsupported.length) {
+      return;
+    }
+    const destination = destinationForFields(evaluation.data.missingFields);
+    if (!destination || classified.mcq.length > 0) return;
+    routed.current = true;
+    onComplete(destination);
+  }, [classified, evaluation.data, onComplete]);
+
+  useEffect(() => {
+    if (profile.error) {
       logApiError(profile.error, {
         api: 'users/:id',
-        flow: 'wealth_additional_details',
+        flow: FLOW,
         screen: 'details_mcq',
         action: 'load_profile',
         safePayload: { user_id_present: Boolean(user?.id) },
       });
-    if (evaluation.error)
+    }
+    if (evaluation.error) {
       logApiError(evaluation.error, {
         api: 'wealth/additional-details/evaluation',
-        flow: 'wealth_additional_details',
+        flow: FLOW,
         screen: 'details_mcq',
         action: 'load_requirements',
         safePayload: {},
       });
+    }
   }, [evaluation.error, profile.error, user?.id]);
 
   const canSubmit = Boolean(
     user?.id &&
+    classified.mcq.length > 0 &&
+    classified.unsupported.length === 0 &&
     (!shows.maritalStatus || maritalStatus) &&
     (!shows.gender || gender) &&
     (!shows.income || income) &&
-    (!shows.occupation || occupation),
+    (!shows.occupation || occupation) &&
+    !submitting,
   );
 
-  async function submit() {
+  const runSubmit = useCallback(async () => {
     if (!canSubmit || !user?.id) return;
     setError(undefined);
+    setSubmitting(true);
 
-    // Send only the fields this screen was asked to collect.
-    const data: UpdateUserDto = {};
+    const data: UpdateUserDto = { pepDetails: PepDetails.NOT_APPLICABLE };
     if (shows.maritalStatus && maritalStatus) {
       data.maritalStatus = maritalStatus === 'married' ? 'Married' : 'Single';
     }
@@ -150,26 +209,105 @@ export function useAdditionalDetails(onComplete: () => void) {
       data.occupationType = occupationMap[occupation];
       data.sourceOfWealth = wealthMap[occupation];
     }
-    // PEP self-declaration always accompanies this SEBI step.
-    data.pepDetails = PepDetails.NOT_APPLICABLE;
+
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_SUBMIT, {
+      fields_count: Object.keys(data).length,
+      is_mcq: true,
+    });
 
     try {
-      const updated = await update.mutateAsync({ id: user.id, data });
-      if (updated) setUser(updated);
-      onComplete();
+      await update.mutateAsync({ id: user.id, data });
+      const [refreshedProfile, refreshedEvaluation] = await Promise.all([
+        profile.refetch({ throwOnError: true }),
+        evaluation.refetch({ throwOnError: true }),
+      ]);
+      if (refreshedProfile.data) setUser(refreshedProfile.data);
+      const missing = refreshedEvaluation.data?.missingFields;
+      if (!missing) throw new Error('Additional-details truth was unavailable');
+      const destination = destinationForFields(missing);
+      if (!destination) {
+        throw new Error('Additional details remain incomplete');
+      }
+      routed.current = true;
+      onComplete(destination);
     } catch (cause) {
       logApiError(cause, {
-        api: 'users/:id',
-        flow: 'wealth_additional_details',
+        api: 'wealth/additional-details',
+        flow: FLOW,
         screen: 'details_mcq',
-        action: 'update_profile',
+        action: 'save_and_recheck',
         safePayload: { fields_count: Object.keys(data).length },
       });
-      setError("We couldn't save these details. Please retry.");
+      setError(
+        errorCopy(cause, {
+          api: 'users/:id',
+          fallback: "We couldn't save these details. Please retry.",
+        }),
+      );
+    } finally {
+      setSubmitting(false);
     }
-  }
+  }, [
+    canSubmit,
+    evaluation,
+    gender,
+    income,
+    maritalStatus,
+    occupation,
+    onComplete,
+    profile,
+    setUser,
+    shows,
+    update,
+    user?.id,
+  ]);
 
-  const loadError = profile.isError || evaluation.isError;
+  const guardedSubmit = useSubmitGuard(runSubmit);
+  const submit = useCallback(async () => {
+    try {
+      await guardedSubmit();
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'wealth/additional-details',
+        flow: FLOW,
+        screen: 'details_mcq',
+        action: 'submit_unexpected',
+        safePayload: { unexpected: true },
+      });
+      setError("We couldn't save these details. Please retry.");
+      setSubmitting(false);
+    }
+  }, [guardedSubmit]);
+
+  const runRetry = useCallback(async () => {
+    setRetrying(true);
+    setError(undefined);
+    try {
+      await Promise.all([
+        profile.refetch({ throwOnError: true }),
+        evaluation.refetch({ throwOnError: true }),
+      ]);
+    } finally {
+      setRetrying(false);
+    }
+  }, [evaluation, profile]);
+
+  const guardedRetry = useSubmitGuard(runRetry);
+  const retry = useCallback(async () => {
+    try {
+      await guardedRetry();
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'wealth/additional-details/evaluation',
+        flow: FLOW,
+        screen: 'details_mcq',
+        action: 'retry',
+        safePayload: { unexpected: true },
+      });
+      setRetrying(false);
+    }
+  }, [guardedRetry]);
+
   return {
     shows,
     maritalStatus,
@@ -183,11 +321,26 @@ export function useAdditionalDetails(onComplete: () => void) {
     canSubmit,
     submit,
     error,
-    loading: profile.isLoading || evaluation.isLoading,
-    actionLoading: update.isPending,
-    loadError,
-    retry: async () => {
-      await Promise.all([profile.refetch(), evaluation.refetch()]);
+    loading:
+      !userHydrated ||
+      (Boolean(user?.id) &&
+        (profile.isLoading || evaluation.isLoading || !evaluation.data)),
+    actionLoading: submitting,
+    loadError:
+      profile.isError || evaluation.isError
+        ? "We couldn't load your required details."
+        : classified.unsupported.length > 0
+          ? 'Some required identity details need support before you can continue.'
+          : undefined,
+    blocked: classified.unsupported.length > 0,
+    sessionMissing: userHydrated && !user?.id,
+    retrying,
+    retry,
+    openHelp: () => {
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_HELP_OPENED, {
+        is_mcq: true,
+      });
+      openSupportEmail({ flow: FLOW, screen: 'details_mcq' });
     },
   };
 }

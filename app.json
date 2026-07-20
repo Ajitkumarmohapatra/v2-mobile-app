@@ -57,6 +57,12 @@
     "plugins": [
       "expo-router",
       "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow BlinkMoney to capture your signature for mutual fund KYC."
+        }
+      ],
       "expo-secure-store",
       [
         "expo-image",

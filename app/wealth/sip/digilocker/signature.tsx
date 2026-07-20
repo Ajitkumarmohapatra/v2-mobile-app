@@ -1,0 +1,217 @@
+import { useCallback, useRef, useState } from 'react';
+
+import {
+  CameraView,
+  useCameraPermissions,
+  type CameraCapturedPicture,
+} from 'expo-camera';
+import { router } from 'expo-router';
+import { Image, StyleSheet, Text, View } from 'react-native';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { useUploadSignatureMutation } from '@/api/queries/wealth/useWealthQueries';
+import { IconButton } from '@/components/app/_shared';
+import { Stepper } from '@/components/app/signup/_shared';
+import { Button } from '@/components/ui-v2/button';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useSubmitGuard } from '@/hooks/shared';
+import { logApiError } from '@/lib/observability';
+import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
+import { useWealthKycSessionStore } from '@/store/wealth';
+
+const FLOW = 'wealth_kyc';
+
+function SignatureFrame() {
+  return (
+    <View
+      className="justify-center px-space-24"
+      pointerEvents="none"
+      style={StyleSheet.absoluteFillObject}
+    >
+      <View className="gap-space-24 rounded-small-card border border-white/60 bg-black/10 px-space-16 py-space-24">
+        <View className="h-px w-full bg-white/60" />
+        <Text className="text-center font-mulish-bold text-xs text-white">
+          Sign on a clean white sheet
+        </Text>
+        <View className="h-px w-full bg-white/60" />
+      </View>
+    </View>
+  );
+}
+
+function SignatureFlow() {
+  const cameraRef = useRef<CameraView>(null);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [captured, setCaptured] = useState<CameraCapturedPicture>();
+  const [capturing, setCapturing] = useState(false);
+  const [error, setError] = useState<string>();
+  const upload = useUploadSignatureMutation();
+  const setSession = useWealthKycSessionStore((state) => state.setKycSession);
+
+  const capture = useCallback(async () => {
+    if (!cameraRef.current || capturing) return;
+    setCapturing(true);
+    setError(undefined);
+    try {
+      const result = await cameraRef.current.takePictureAsync({
+        base64: true,
+        quality: 0.7,
+        skipProcessing: false,
+      });
+      setCaptured(result);
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'device_camera',
+        flow: FLOW,
+        screen: 'kyc_signature',
+        action: 'capture',
+        safePayload: { camera_permission: Boolean(permission?.granted) },
+      });
+      setError("We couldn't capture your signature. Please retry.");
+    } finally {
+      setCapturing(false);
+    }
+  }, [capturing, permission?.granted]);
+
+  const runUpload = useCallback(async () => {
+    const validated = validateSignatureBase64Input(captured?.base64 ?? '');
+    if (!validated.ok) {
+      setError(validated.message);
+      return;
+    }
+    setError(undefined);
+    try {
+      await upload.mutateAsync({ signatureBase64: validated.value });
+      setSession({
+        nextStep: 'NONE',
+        errorCode: 'SIGNATURE_UPLOADED',
+        awaitingExternalReturn: false,
+      });
+      router.replace(href(AppRoute.SipDigilocker));
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'wealth/kyc/signature',
+        flow: FLOW,
+        screen: 'kyc_signature',
+        action: 'upload',
+        safePayload: { has_signature: true },
+      });
+      setError("We couldn't upload your signature. Please retry.");
+    }
+  }, [captured?.base64, setSession, upload]);
+
+  const guardedUpload = useSubmitGuard(runUpload);
+  const openHelp = useCallback(() => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {
+      is_signature: true,
+    });
+    openSupportEmail({ flow: FLOW, screen: 'kyc_signature' });
+  }, []);
+
+  return (
+    <Page contentClassName="gap-space-24">
+      <PageHeader
+        pageName="Signature"
+        leftContent={
+          <IconButton variant="back" onPress={() => router.back()} />
+        }
+        rightContent={<IconButton variant="help" onPress={openHelp} />}
+      />
+      <Stepper currentStep={6} totalSteps={7} />
+
+      <View className="gap-space-8">
+        <Text
+          className={textStyleClassName(mobileTextStyles.h2, {
+            colorClass: 'text-text-primary',
+          })}
+        >
+          Capture your signature
+        </Text>
+        <Text
+          className={textStyleClassName(mobileTextStyles.body, {
+            colorClass: 'text-text-secondary',
+          })}
+        >
+          Sign on plain white paper and capture it clearly in good light.
+        </Text>
+      </View>
+
+      {permission?.granted ? (
+        captured ? (
+          <Image
+            className="aspect-[4/3] w-full rounded-small-card bg-bg-card"
+            resizeMode="contain"
+            source={{ uri: captured.uri }}
+          />
+        ) : (
+          <View className="aspect-[4/3] w-full overflow-hidden rounded-small-card bg-black">
+            <CameraView
+              ref={cameraRef}
+              facing="back"
+              style={StyleSheet.absoluteFillObject}
+            />
+            <SignatureFrame />
+          </View>
+        )
+      ) : (
+        <View className="items-center gap-space-16 rounded-small-card bg-bg-card p-space-24">
+          <Text className="text-center text-text-secondary">
+            Camera access is needed only to capture your signature.
+          </Text>
+          <Button onPress={() => void requestPermission()}>
+            Allow camera access
+          </Button>
+        </View>
+      )}
+
+      {error ? <Text className="text-semantic-error">{error}</Text> : null}
+
+      <PageFooter>
+        {captured ? (
+          <View className="w-full flex-row gap-space-8">
+            <Button
+              className="flex-1"
+              status={upload.isPending ? 'loading' : 'default'}
+              onPress={() => void guardedUpload()}
+            >
+              Upload signature
+            </Button>
+            <Button
+              className="flex-1"
+              status={upload.isPending ? 'disabled' : 'default'}
+              variant="outline"
+              onPress={() => {
+                setCaptured(undefined);
+                setError(undefined);
+              }}
+            >
+              Retake
+            </Button>
+          </View>
+        ) : permission?.granted ? (
+          <Button
+            size="lg"
+            status={capturing ? 'loading' : 'default'}
+            widthStyle="fill"
+            onPress={() => void capture()}
+          >
+            Capture signature
+          </Button>
+        ) : null}
+      </PageFooter>
+    </Page>
+  );
+}
+
+export default function SignatureScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="kyc_signature">
+      <SignatureFlow />
+    </ErrorBoundary>
+  );
+}

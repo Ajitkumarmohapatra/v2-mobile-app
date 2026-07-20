@@ -1,0 +1,69 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+
+import { Text, View } from 'react-native';
+
+import { FeedbackState, IconButton } from '@/components/app/_shared';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Page, PageHeader } from '@/components/ui-v2/page';
+import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
+
+const FLOW = 'wealth_kyc';
+const frameStyle: CSSProperties = { border: 0, height: '100%', width: '100%' };
+
+function KycRedirectWebFlow() {
+  const flow = useKycRedirectFlow();
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!flow.url) return;
+    const timer = window.setTimeout(() => setLoaded(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [flow.url]);
+
+  if (!flow.url) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Go back"
+          description="Restart KYC to generate a fresh verification link."
+          title="Verification link unavailable"
+          onAction={flow.cancel}
+        />
+      </Page>
+    );
+  }
+
+  return (
+    <Page contentClassName="p-0" scrollable={false}>
+      <PageHeader
+        pageName={flow.title}
+        leftContent={<IconButton variant="back" onPress={flow.cancel} />}
+      />
+      {!loaded ? (
+        <View className="items-center p-space-16">
+          <Text className="text-text-secondary">Loading verification…</Text>
+        </View>
+      ) : null}
+      {flow.statusError ? (
+        <Text className="bg-semantic-error-bg px-space-16 py-space-8 text-center text-semantic-error">
+          {flow.statusError}
+        </Text>
+      ) : null}
+      <iframe
+        allow="camera; clipboard-read; clipboard-write"
+        src={flow.url}
+        style={frameStyle}
+        title={flow.title}
+        onLoad={() => setLoaded(true)}
+      />
+    </Page>
+  );
+}
+
+export default function KycRedirectWebScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="kyc_redirect_web">
+      <KycRedirectWebFlow />
+    </ErrorBoundary>
+  );
+}

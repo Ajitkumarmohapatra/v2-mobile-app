@@ -45,13 +45,6 @@ function normalizeCompletedSteps(raw: unknown): WealthKycNextStep[] | null {
 export function normalizeEvaluateKycResponse(
   raw: unknown,
 ): EvaluateKycResponse {
-  if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    console.log(
-      '[wealth] GET /kyc/evaluation full response body:\n',
-      JSON.stringify(raw, null, 2),
-    );
-  }
-
   const root = asRecord(raw);
   const nested = asRecord(root.data);
   const merged: Record<string, unknown> = { ...nested, ...root };
@@ -79,7 +72,7 @@ export function normalizeEvaluateKycResponse(
     }
   }
   if (kycNeeded === undefined) {
-    kycNeeded = false;
+    throw new Error('Invalid KYC evaluation response');
   }
 
   return {
@@ -92,27 +85,31 @@ export function normalizeEvaluateKycResponse(
 export function normalizeAdditionalDetailsEvaluationResponse(
   raw: unknown,
 ): AdditionalDetailsEvaluationResponse {
-  if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    console.log(
-      '[wealth] GET /additional-details/evaluation full response body:\n',
-      JSON.stringify(raw, null, 2),
-    );
-  }
-
   const root = asRecord(raw);
   const nested = asRecord(root.data);
   const merged: Record<string, unknown> = { ...nested, ...root };
 
-  const complete =
-    isTruthy(merged.complete) ||
-    isTruthy(merged.is_complete) ||
-    isTruthy(merged.isComplete);
+  const completeValue =
+    merged.complete ?? merged.is_complete ?? merged.isComplete;
+  const complete = isTruthy(completeValue)
+    ? true
+    : isFalsy(completeValue)
+      ? false
+      : undefined;
 
-  let missingFields: AdditionalDetailField[] = [];
+  let missingFields: AdditionalDetailField[] | undefined;
   if (Array.isArray(merged.missingFields)) {
-    missingFields = merged.missingFields as AdditionalDetailField[];
+    missingFields = merged.missingFields.filter(
+      (field): field is AdditionalDetailField => typeof field === 'string',
+    );
   } else if (Array.isArray(merged.missing_fields)) {
-    missingFields = merged.missing_fields as AdditionalDetailField[];
+    missingFields = merged.missing_fields.filter(
+      (field): field is AdditionalDetailField => typeof field === 'string',
+    );
+  }
+
+  if (complete === undefined || missingFields === undefined) {
+    throw new Error('Invalid additional-details evaluation response');
   }
 
   return {
@@ -132,10 +129,8 @@ export function normalizeWealthKycStatusResponse(
   const nested = asRecord(root.data);
   const merged: Record<string, unknown> = { ...nested, ...root };
 
-  const status =
-    typeof merged.status === 'string'
-      ? merged.status
-      : String(merged.status ?? '');
+  const status = typeof merged.status === 'string' ? merged.status.trim() : '';
+  if (!status) throw new Error('Invalid KYC status response');
 
   let requirements: string[] = [];
   const reqRaw = merged.requirements;

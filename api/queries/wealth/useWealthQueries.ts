@@ -199,7 +199,12 @@ function logKycStatus(data: WealthKycStatusResponse): void {
             ? 'WEALTH_KYC_EXPIRED'
             : null;
   if (!event) return;
-  logAnalyticsEventOnce(event, 'wealth-kyc', status, { status });
+  logAnalyticsEventOnce(event, 'wealth-kyc', status, {
+    is_submitted: status === 'submitted',
+    is_successful: status === 'successful',
+    is_rejected: status === 'rejected',
+    is_expired: status === 'expired',
+  });
 }
 
 function getPreVerificationAnalyticsParams(
@@ -778,8 +783,11 @@ export function useInitWealthKycMutation() {
       logAnalyticsEvent(
         data.alreadyDone ? 'WEALTH_KYC_RESUMED' : 'WEALTH_KYC_INITIATED',
         {
-          next_step: data.nextStep,
           already_done: data.alreadyDone,
+          needs_signature: data.nextStep === 'SIGNATURE_UPLOAD',
+          needs_digilocker: data.nextStep === 'DIGILOCKER_REDIRECT',
+          needs_esign: data.nextStep === 'ESIGN_REDIRECT',
+          missing_fields_count: data.missingFields.length,
         },
       );
       if (data.nextStep === 'DIGILOCKER_REDIRECT' && data.redirectUrl) {

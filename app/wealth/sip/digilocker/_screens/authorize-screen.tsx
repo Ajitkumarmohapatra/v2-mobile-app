@@ -1,17 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
-  useThemeColors,
 } from '@/lib/theme';
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
@@ -19,18 +19,24 @@ import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/ident
 
 export interface DigilockerAuthorizeScreenProps {
   authorised: boolean;
+  error?: string;
+  loading?: boolean;
+  submitLabel?: string;
   onAuthorisedChange: (authorised: boolean) => void;
   onContinue: () => void;
+  onHelp: () => void;
 }
 
 /** DigiLocker authorize view (`4960:25928`) — consent + continue CTA. */
 export function DigilockerAuthorizeScreen({
   authorised,
+  error,
+  loading = false,
+  submitLabel = 'Continue to DigiLocker',
   onAuthorisedChange,
   onContinue,
+  onHelp,
 }: DigilockerAuthorizeScreenProps) {
-  const colors = useThemeColors();
-
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
@@ -38,7 +44,7 @@ export function DigilockerAuthorizeScreen({
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
 
       <Stepper currentStep={6} totalSteps={7} />
@@ -82,21 +88,32 @@ export function DigilockerAuthorizeScreen({
               </Text>
             }
             size="sm"
+            disabled={loading}
             onCheckedChange={onAuthorisedChange}
           />
+          {error ? (
+            <Text
+              className={textStyleClassName(mobileTextStyles.secondary, {
+                colorClass: 'text-semantic-error',
+              })}
+            >
+              {error}
+            </Text>
+          ) : null}
           <Button
             size="lg"
             widthStyle="fill"
-            status={!authorised ? 'disabled' : 'default'}
+            status={loading ? 'loading' : !authorised ? 'disabled' : 'default'}
             onPress={onContinue}
           >
-            Continue to DigiLocker
+            {submitLabel}
           </Button>
           <View className="flex-row items-center justify-center gap-1">
-            <Ionicons
-              color={colors.brand.decorative}
-              name="shield-checkmark-outline"
+            <NativeWindLucideIcon
+              className="text-brand-decorative"
+              icon={ShieldCheck}
               size={16}
+              strokeWidth={1.9}
             />
             <Text
               className={textStyleClassName(mobileTextStyles.secondary, {

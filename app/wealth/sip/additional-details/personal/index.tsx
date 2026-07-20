@@ -2,16 +2,18 @@ import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, ROUTES, href } from '@/lib/routes';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
 } from '@/lib/theme';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 /**
@@ -19,7 +21,20 @@ import { Text, View } from 'react-native';
  * Shown after MCQ additional-details step.
  */
 export default function PersonalDetailsScreen() {
-  const flow = usePersonalDetails(() => router.push(ROUTES.digilocker));
+  return (
+    <ErrorBoundary flow="wealth_additional_details" screen="details_personal">
+      <PersonalDetailsFlow />
+    </ErrorBoundary>
+  );
+}
+
+function PersonalDetailsFlow() {
+  const flow = usePersonalDetails(() => router.replace(href(AppRoute.SipDigilocker)));
+
+  useEffect(() => {
+    if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
+    else if (flow.needsMcq) router.replace(href(AppRoute.SipAdditionalDetails));
+  }, [flow.needsMcq, flow.sessionMissing]);
 
   if (flow.initialLoading) {
     return (
@@ -33,10 +48,16 @@ export default function PersonalDetailsScreen() {
     return (
       <Page>
         <FeedbackState
-          actionLabel="Retry"
-          description="Check your connection and try again."
+          actionLabel={flow.blocked ? 'Contact support' : 'Retry'}
+          description={flow.loadError}
           title="Couldn't load your KYC requirements"
-          onAction={() => void flow.retryLoad()}
+          onAction={
+            flow.retrying
+              ? undefined
+              : flow.blocked
+                ? flow.openHelp
+                : () => void flow.retryLoad()
+          }
         />
       </Page>
     );
@@ -49,7 +70,7 @@ export default function PersonalDetailsScreen() {
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
+        rightContent={<IconButton variant="help" onPress={flow.openHelp} />}
       />
 
       <Stepper currentStep={5} totalSteps={7} />
@@ -79,28 +100,38 @@ export default function PersonalDetailsScreen() {
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full gap-space-24">
-        <TextInput
-          label="Father's name"
-          required
-          value={flow.fatherName}
-          onChangeText={flow.setFatherName}
-        />
-        <TextInput
-          label="Address"
-          required
-          value={flow.address}
-          onChangeText={flow.setAddress}
-        />
-        <TextInput
-          keyboardType="number-pad"
-          label="Pin code"
-          maxLength={6}
-          required
-          value={flow.pincode}
-          onChangeText={flow.setPincode}
-        />
-        {flow.aadhaarRequired ? (
+        {flow.shows.family ? (
           <TextInput
+            disabled={flow.loading}
+            label="Father's name"
+            required
+            value={flow.fatherName}
+            onChangeText={flow.setFatherName}
+          />
+        ) : null}
+        {flow.shows.address ? (
+          <>
+            <TextInput
+              disabled={flow.loading}
+              label="Address"
+              required
+              value={flow.address}
+              onChangeText={flow.setAddress}
+            />
+            <TextInput
+              disabled={flow.loading}
+              keyboardType="number-pad"
+              label="Pin code"
+              maxLength={6}
+              required
+              value={flow.pincode}
+              onChangeText={flow.setPincode}
+            />
+          </>
+        ) : null}
+        {flow.shows.aadhaar ? (
+          <TextInput
+            disabled={flow.loading}
             keyboardType="number-pad"
             label="Last 4 digits of Aadhaar"
             maxLength={4}
@@ -118,10 +149,12 @@ export default function PersonalDetailsScreen() {
         <Button
           size="lg"
           widthStyle="fill"
-          status={!flow.canSubmit || flow.loading ? 'disabled' : 'default'}
+          status={
+            flow.loading ? 'loading' : !flow.canSubmit ? 'disabled' : 'default'
+          }
           onPress={() => void flow.submit()}
         >
-          {flow.loading ? 'Saving…' : 'Continue'}
+          Continue
         </Button>
       </PageFooter>
     </Page>

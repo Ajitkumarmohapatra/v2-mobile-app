@@ -1,45 +1,64 @@
-import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { router } from 'expo-router';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useInitWealthKycMutation,
   useStartWealthKycIdentityVerificationMutation,
   useWealthKycEvaluationQuery,
   useWealthKycStatusQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import type { InitWealthKycResponse } from '@/api/types/wealth';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { AppRoute, ROUTES, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
+import {
+  classifyAdditionalDetailFields,
+  resolveAdditionalDetailsStage,
+} from '@/lib/wealth/additional-details-flow';
+import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_kyc';
+const MAX_POLL_FAILURES = 5;
+const MAX_PENDING_POLLS = 48;
 
-const SUCCESS_STATUSES = new Set(['successful', 'submitted']);
-const FAILURE_STATUSES = new Set(['rejected', 'expired']);
-
-const FAILURE_COPY: Record<string, string> = {
+const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
   rejected:
-    'Your KYC was rejected. Please restart DigiLocker verification, or contact support.',
-  expired: 'The DigiLocker session expired. Please restart the verification.',
+    'Your KYC was rejected. Restart verification, or contact support for help.',
+  expired: 'Your KYC session expired. Restart verification to continue.',
 };
 
 export function useDigilockerFlow() {
   const evaluation = useWealthKycEvaluationQuery();
   const init = useInitWealthKycMutation();
   const identity = useStartWealthKycIdentityVerificationMutation();
-  const session = useWealthKycSessionStore((s) => s.session);
-  const setSession = useWealthKycSessionStore((s) => s.setKycSession);
-  const resetSession = useWealthKycSessionStore((s) => s.resetKycSession);
+  const session = useWealthKycSessionStore((state) => state.session);
+  const hydrated = useWealthKycSessionStore((state) => state._hasHydrated);
+  const setSession = useWealthKycSessionStore((state) => state.setKycSession);
+  const resetSession = useWealthKycSessionStore(
+    (state) => state.resetKycSession,
+  );
 
-  const lastStatus = session.lastStatus?.toLowerCase() ?? null;
-  const succeeded =
-    evaluation.data?.kycNeeded === false ||
-    (lastStatus != null && SUCCESS_STATUSES.has(lastStatus));
-  const failed = lastStatus != null && FAILURE_STATUSES.has(lastStatus);
-  const terminal = succeeded || failed;
+  const [error, setError] = useState<string>();
+  const pollFailures = useRef(0);
+  const pendingPolls = useRef(0);
+  const resuming = useRef(false);
 
-  // Resume polling from the persisted session — surviving the DigiLocker
-  // hand-off and app restarts. Local state can't: returning to the screen would
-  // drop it and silently stop polling on an in-flight verification.
-  const shouldPoll = session.awaitingExternalReturn && !terminal;
+  const statusOutcome = getKycStatusOutcome(session.lastStatus);
+  const complete =
+    evaluation.data?.kycNeeded === false || statusOutcome === 'success';
+  const failed = statusOutcome === 'failure';
+  const shouldPoll =
+    hydrated &&
+    session.awaitingExternalReturn &&
+    !complete &&
+    !failed &&
+    !error;
 
   const status = useWealthKycStatusQuery({
     enabled: shouldPoll,
@@ -47,104 +66,211 @@ export function useDigilockerFlow() {
   });
 
   useEffect(() => {
-    if (status.data) {
-      setSession({
-        lastStatus: status.data.status,
-        completedSteps: status.data.completedSteps,
-      });
+    if (!status.data) return;
+    pollFailures.current = 0;
+    if (getKycStatusOutcome(status.data.status) === 'pending') {
+      pendingPolls.current += 1;
+      if (pendingPolls.current >= MAX_PENDING_POLLS) {
+        setSession({ awaitingExternalReturn: false });
+        setError(
+          'Your KYC is taking longer than expected. Retry to check again.',
+        );
+        return;
+      }
+    } else {
+      pendingPolls.current = 0;
     }
-  }, [setSession, status.data]);
+    setSession({
+      lastStatus: status.data.status,
+      completedSteps: status.data.completedSteps,
+    });
+  }, [setSession, status.data, status.dataUpdatedAt]);
 
   useEffect(() => {
     if (!status.error) return;
+    pollFailures.current += 1;
     logApiError(status.error, {
       api: 'wealth/kyc/status',
       flow: FLOW,
-      screen: 'digilocker',
+      screen: 'kyc_status',
       action: 'poll_status',
-      safePayload: {},
+      safePayload: { consecutive_failures: pollFailures.current },
     });
-  }, [status.error]);
+    if (pollFailures.current >= MAX_POLL_FAILURES) {
+      setSession({ awaitingExternalReturn: false });
+      setError("We couldn't confirm your KYC status. Please retry.");
+    }
+  }, [setSession, status.error]);
 
-  const start = useCallback(async () => {
-    if (evaluation.data?.kycNeeded === false) return;
-    resetSession();
-    try {
-      const initialized = await init.mutateAsync();
+  const routeFromMissingFields = useCallback((fields: readonly string[]) => {
+    const classified = classifyAdditionalDetailFields(fields);
+    const stage = resolveAdditionalDetailsStage(classified);
+    if (stage === 'blocked') {
+      setError(
+        'Some identity details need support before KYC can continue. Contact us for help.',
+      );
+      return;
+    }
+    router.replace(
+      stage === 'personal'
+        ? href(AppRoute.SipAdditionalDetailsPersonal)
+        : href(AppRoute.SipAdditionalDetails),
+    );
+  }, []);
+
+  const applyInitResult = useCallback(
+    async (result: InitWealthKycResponse) => {
       setSession({
-        nextStep: initialized.nextStep,
-        completedSteps: initialized.completedSteps,
-        redirectUrl: initialized.redirectUrl,
-        missingFields: initialized.missingFields,
-        errorCode: initialized.errorCode,
-        alreadyDone: initialized.alreadyDone,
+        nextStep: result.nextStep,
+        completedSteps: result.completedSteps,
+        redirectUrl: result.redirectUrl,
+        missingFields: result.missingFields,
+        errorCode: result.errorCode,
+        alreadyDone: result.alreadyDone,
+        lastStatus: result.alreadyDone ? 'submitted' : null,
       });
 
-      // Already done, or no interactive step needed — poll for confirmation.
-      if (initialized.alreadyDone || initialized.nextStep === 'NONE') {
-        setSession({ awaitingExternalReturn: true });
+      const action = getKycInitAction(result);
+      if (action === 'complete') {
+        setSession({ awaitingExternalReturn: false });
         return;
       }
-      if (initialized.nextStep !== 'DIGILOCKER_REDIRECT') {
-        throw new Error(`KYC step ${initialized.nextStep} needs additional UI`);
+      if (action === 'details') {
+        setSession({ awaitingExternalReturn: false });
+        routeFromMissingFields(result.missingFields);
+        return;
       }
-
-      const redirect = initialized.redirectUrl
-        ? initialized
-        : await identity.mutateAsync();
-      if (!redirect.redirectUrl) {
-        throw new Error('DigiLocker redirect URL was missing');
+      if (action === 'signature') {
+        setSession({ awaitingExternalReturn: false });
+        router.push(href(AppRoute.SipDigilockerSignature));
+        return;
       }
+      if (action === 'redirect') {
+        let redirectUrl = result.redirectUrl;
+        if (!redirectUrl && result.nextStep === 'DIGILOCKER_REDIRECT') {
+          const redirect = await identity.mutateAsync();
+          redirectUrl = redirect.redirectUrl;
+        }
+        if (!redirectUrl || !redirectUrl.startsWith('https://')) {
+          throw new Error('KYC redirect URL was unavailable');
+        }
+        setSession({
+          redirectUrl,
+          awaitingExternalReturn: true,
+          lastStatus: null,
+        });
+        router.push(href(AppRoute.SipDigilockerRedirect));
+        return;
+      }
+      setSession({ awaitingExternalReturn: true });
+    },
+    [identity, routeFromMissingFields, setSession],
+  );
 
-      setSession({
-        redirectUrl: redirect.redirectUrl,
-        awaitingExternalReturn: true,
-      });
-      // Closing the DigiLocker page proves nothing — the poll above decides.
-      await WebBrowser.openBrowserAsync(redirect.redirectUrl);
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'wealth/kyc/initiation',
-        flow: FLOW,
-        screen: 'digilocker',
-        action: 'start_or_resume',
-        safePayload: {},
-      });
-      resetSession();
-      setSession({
-        errorCode:
-          cause instanceof Error &&
-          cause.message.includes('needs additional UI')
-            ? 'NEEDS_ADDITIONAL_UI'
-            : 'START_FAILED',
-      });
+  const runInitialize = useCallback(
+    async (fresh = false) => {
+      if (evaluation.data?.kycNeeded === false) return;
+      setError(undefined);
+      pendingPolls.current = 0;
+      pollFailures.current = 0;
+      if (fresh) resetSession();
+      try {
+        const initialized = await init.mutateAsync();
+        await applyInitResult(initialized);
+      } catch (cause) {
+        logApiError(cause, {
+          api: 'wealth/kyc/initiation',
+          flow: FLOW,
+          screen: 'kyc_authorize',
+          action: fresh ? 'start' : 'resume',
+          safePayload: { is_fresh: fresh },
+        });
+        setSession({ awaitingExternalReturn: false });
+        setError(
+          errorCopy(cause, {
+            api: 'wealth/kyc/initiation',
+            fallback: "We couldn't continue KYC. Please retry.",
+          }),
+        );
+      }
+    },
+    [
+      applyInitResult,
+      evaluation.data?.kycNeeded,
+      init,
+      resetSession,
+      setSession,
+    ],
+  );
+
+  const guardedInitialize = useSubmitGuard(runInitialize);
+  const start = useCallback(async () => {
+    const isRetry = Boolean(error || failed);
+    logEvent(
+      isRetry
+        ? ANALYTICS_EVENT_NAMES.WEALTH_KYC_RETRY
+        : ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONTINUE,
+      { is_retry: isRetry },
+    );
+    await guardedInitialize(true);
+  }, [error, failed, guardedInitialize]);
+
+  useEffect(() => {
+    if (statusOutcome !== 'resume' || resuming.current || init.isPending) {
+      return;
     }
-  }, [evaluation.data?.kycNeeded, identity, init, resetSession, setSession]);
+    resuming.current = true;
+    void guardedInitialize(false).finally(() => {
+      resuming.current = false;
+    });
+  }, [guardedInitialize, init.isPending, statusOutcome]);
 
-  const startError =
-    session.errorCode === 'NEEDS_ADDITIONAL_UI'
-      ? 'Your KYC needs an additional verification step. Please contact support.'
-      : session.errorCode === 'START_FAILED'
-        ? "We couldn't start DigiLocker verification. Please retry."
-        : undefined;
+  useEffect(() => {
+    if (
+      !hydrated ||
+      session.errorCode !== 'SIGNATURE_UPLOADED' ||
+      resuming.current ||
+      init.isPending
+    ) {
+      return;
+    }
+    resuming.current = true;
+    setSession({ errorCode: null });
+    void guardedInitialize(false).finally(() => {
+      resuming.current = false;
+    });
+  }, [
+    guardedInitialize,
+    hydrated,
+    init.isPending,
+    session.errorCode,
+    setSession,
+  ]);
 
-  const error =
-    startError ??
-    (failed
-      ? (FAILURE_COPY[lastStatus!] ?? 'KYC verification failed.')
-      : undefined) ??
-    (evaluation.isError ? "We couldn't check your KYC status." : undefined);
+  useEffect(() => {
+    if (!failed) return;
+    const normalized = session.lastStatus?.toLowerCase();
+    if (normalized === 'rejected' || normalized === 'expired') {
+      setError(FAILURE_COPY[normalized]);
+      setSession({ awaitingExternalReturn: false });
+    }
+  }, [failed, session.lastStatus, setSession]);
 
   return {
     start,
-    complete: succeeded,
+    complete,
     failed,
-    loading: evaluation.isLoading || init.isPending || identity.isPending,
+    loading:
+      !hydrated || evaluation.isLoading || init.isPending || identity.isPending,
     polling: shouldPoll && (status.isFetching || !status.data),
-    error,
-    retry: useCallback(async () => {
-      resetSession();
-      await evaluation.refetch();
-    }, [evaluation, resetSession]),
+    error:
+      error ??
+      (evaluation.isError
+        ? "We couldn't check your KYC requirements. Please retry."
+        : undefined),
+    openHelp: () => {
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED);
+      openSupportEmail({ flow: FLOW, screen: 'kyc_authorize' });
+    },
   };
 }

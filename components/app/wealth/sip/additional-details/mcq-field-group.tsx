@@ -7,6 +7,7 @@ export interface McqFieldGroupProps<T extends string> {
   required?: boolean;
   options: { value: T; label: string }[];
   value: T | null;
+  disabled?: boolean;
   onChange: (value: T) => void;
 }
 
@@ -16,6 +17,7 @@ export function McqFieldGroup<T extends string>({
   required = false,
   options,
   value,
+  disabled = false,
   onChange,
 }: McqFieldGroupProps<T>) {
   return (
@@ -35,6 +37,7 @@ export function McqFieldGroup<T extends string>({
           <McqButton
             key={option.value}
             className="flex-none"
+            disabled={disabled}
             selected={value === option.value}
             onPress={() => onChange(option.value)}
           >
