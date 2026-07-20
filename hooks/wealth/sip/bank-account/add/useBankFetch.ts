@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import * as WebBrowser from 'expo-web-browser';
 
@@ -7,6 +7,7 @@ import {
   useInitiateBankFetchMutation,
 } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import {
   isBankFetchSessionActive,
@@ -15,6 +16,8 @@ import {
 
 const FLOW = 'wealth_bank_setup';
 const POLL_INTERVAL_MS = 2500;
+/** Give up reading the status after this many consecutive poll failures. */
+const MAX_POLL_FAILURES = 5;
 
 /** Copy per terminal status. Core-server sends no failure reason, only a status. */
 const FAILURE_COPY: Record<
@@ -108,16 +111,43 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
     }
   }, [finish, hydrated, session]);
 
+  // Consecutive poll failures. The session expiry already bounds the wait, but
+  // that can be minutes away — without this the user watches a spinner that has
+  // no way of ever resolving, because the status can no longer be read.
+  const pollFailures = useRef(0);
+
   useEffect(() => {
-    if (!statusQuery.error) return;
+    if (!active) {
+      pollFailures.current = 0;
+      return;
+    }
+    if (!statusQuery.error) {
+      if (statusQuery.data) pollFailures.current = 0;
+      return;
+    }
+
     logApiError(statusQuery.error, {
       api: 'bank/verification/status',
       flow: FLOW,
       screen: 'bank_add',
       action: 'poll_bank_fetch',
-      safePayload: { transaction_id_present: Boolean(session.transactionId) },
+      safePayload: {
+        transaction_id_present: Boolean(session.transactionId),
+        consecutive_failures: pollFailures.current + 1,
+      },
     });
-  }, [session.transactionId, statusQuery.error]);
+
+    pollFailures.current += 1;
+    if (pollFailures.current >= MAX_POLL_FAILURES) {
+      finish(FAILURE_COPY.ERROR);
+    }
+  }, [
+    active,
+    finish,
+    session.transactionId,
+    statusQuery.data,
+    statusQuery.error,
+  ]);
 
   const start = useCallback(async () => {
     setError(undefined);
@@ -144,7 +174,14 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
         safePayload: {},
       });
       resetSession();
-      setError(START_ERROR);
+      // Offline and timeout get their own copy; anything else stays generic so
+      // a provider message never reaches the user.
+      setError(
+        errorCopy(cause, {
+          api: 'bank/verification/initiate',
+          fallback: START_ERROR,
+        }),
+      );
     }
   }, [initiate, resetSession, setSession]);
 

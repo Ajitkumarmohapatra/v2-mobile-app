@@ -2,12 +2,19 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import { useCreateBankAccountMutation } from '@/api/queries/user/useUsersQueries';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
 
 import { useBankFetch } from './useBankFetch';
 
 const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+const FLOW = 'wealth_bank_setup';
+const CREATE_FAILED_COPY =
+  "We couldn't add this bank account. Please check the details and retry.";
+const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';
 
 export function useAddBankAccount(onCreated: () => void) {
   const userId = useUserStore((s) => s.user?.id);
@@ -34,8 +41,12 @@ export function useAddBankAccount(onCreated: () => void) {
     [accountNumber, holderName, ifsc, ifscQuery.data, reAccountNumber, userId],
   );
 
-  async function submit() {
-    if (!canSubmit || !userId || !ifscQuery.data) return;
+  const runSubmit = useCallback(async () => {
+    if (!canSubmit || !ifscQuery.data) return;
+    if (!userId) {
+      setError(SESSION_EXPIRED_COPY);
+      return;
+    }
     setError(undefined);
     try {
       await createMutation.mutateAsync({
@@ -53,7 +64,7 @@ export function useAddBankAccount(onCreated: () => void) {
     } catch (cause) {
       logApiError(cause, {
         api: 'users/:id/bank-accounts',
-        flow: 'wealth_bank_setup',
+        flow: FLOW,
         screen: 'bank_add',
         action: 'create_bank',
         safePayload: {
@@ -61,20 +72,73 @@ export function useAddBankAccount(onCreated: () => void) {
           account_number_length: accountNumber.length,
         },
       });
+      // Not opted into showing backend text, so a validation body or 5xx
+      // message can never reach the screen — but offline and timeout do.
       setError(
-        "We couldn't add this bank account. Please check the details and retry.",
+        errorCopy(cause, {
+          api: 'users/:id/bank-accounts',
+          fallback: CREATE_FAILED_COPY,
+        }),
       );
     }
-  }
+  }, [
+    accountNumber,
+    canSubmit,
+    createMutation,
+    holderName,
+    ifsc,
+    ifscQuery.data,
+    onCreated,
+    userId,
+  ]);
 
   /**
    * Starts the ₹1 UPI fetch. Completion is decided by polling inside
    * `useBankFetch` — not by the browser closing — so this only kicks it off.
    */
-  const fetchBank = useCallback(async () => {
+  const runFetchBank = useCallback(async () => {
+    if (!userId) {
+      setError(SESSION_EXPIRED_COPY);
+      return;
+    }
     setError(undefined);
     await bankFetch.start();
-  }, [bankFetch]);
+  }, [bankFetch, userId]);
+
+  // Ref latches, not `isPending`: React Query flips that on a re-render, so a
+  // fast double tap would otherwise create two bank accounts, or start two ₹1
+  // pulls against the user's account.
+  const guardedSubmit = useSubmitGuard(runSubmit);
+  const guardedFetchBank = useSubmitGuard(runFetchBank);
+
+  /** Last-resort catch so an unexpected throw never escapes to the console. */
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (cause) {
+        logApiError(cause, {
+          api: 'users/:id/bank-accounts',
+          flow: FLOW,
+          screen: 'bank_add',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setError(CREATE_FAILED_COPY);
+      }
+    },
+    [],
+  );
+
+  const submit = useCallback(
+    () => runSafely(() => guardedSubmit(), 'create_bank'),
+    [guardedSubmit, runSafely],
+  );
+
+  const fetchBank = useCallback(
+    () => runSafely(() => guardedFetchBank(), 'initiate_bank_fetch'),
+    [guardedFetchBank, runSafely],
+  );
 
   return {
     holderName,

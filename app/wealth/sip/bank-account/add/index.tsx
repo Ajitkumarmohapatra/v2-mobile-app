@@ -4,13 +4,16 @@ import { Text, View } from 'react-native';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
-export default function AddBankScreen() {
+const FLOW = 'wealth_bank_setup';
+
+function AddBankForm() {
   const flow = useAddBankAccount(() => router.replace(ROUTES.bankAccounts));
 
   // While the ₹1 pull is awaiting the UPI payment the screen owns a single
@@ -123,5 +126,13 @@ export default function AddBankScreen() {
         </Button>
       </PageFooter>
     </Page>
+  );
+}
+
+export default function AddBankScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="bank_add">
+      <AddBankForm />
+    </ErrorBoundary>
   );
 }
