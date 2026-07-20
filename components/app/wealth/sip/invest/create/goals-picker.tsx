@@ -50,15 +50,18 @@ export function GoalsPicker({
                 goal.icon ? (
                   <NativeWindLucideIcon
                     className={
-                      selected ? 'text-neutrals-white' : 'text-text-primary'
+                      selected
+                        ? 'text-text-highlighted-text'
+                        : 'text-text-primary'
                     }
                     icon={goal.icon}
-                    size={12}
+                    size={selected ? 14 : 12}
                   />
                 ) : undefined
               }
               selected={selected}
               onPress={() => onSelect?.(goal.id)}
+              className="font-bold text-text-highlighted-text"
             >
               {goal.label}
             </Chip>

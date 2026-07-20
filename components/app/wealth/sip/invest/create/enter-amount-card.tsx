@@ -5,8 +5,8 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 export interface AmountPreset {
   value: number;
@@ -22,6 +22,8 @@ export interface ProjectionHorizon {
 export interface EnterAmountCardProps {
   amount: number;
   onAmountChange: (amount: number) => void;
+  /** How much the −/+ buttons move the amount by. */
+  step?: number;
   presets?: AmountPreset[];
   dailyAmountLabel: string;
   projectionTotal: string;
@@ -38,10 +40,23 @@ const defaultPresets: AmountPreset[] = [
   { value: 250, label: '₹250' },
 ];
 
+/** Longest amount we let someone type, so the field can never overflow. */
+const MAX_AMOUNT_DIGITS = 9;
+
+/**
+ * Approximate width of one glyph at the display font size.
+ *
+ * `TextInput` does not size to its content, and stretching it to fill the row
+ * would run the underline the full width of the card. Sizing from the
+ * character count keeps the underline hugging the amount, as designed.
+ */
+const DIGIT_WIDTH = 24;
+
 /** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
   onAmountChange,
+  step = 10,
   presets = defaultPresets,
   dailyAmountLabel,
   projectionTotal,
@@ -54,6 +69,35 @@ export function EnterAmountCard({
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
+
+  // While the field has focus the user owns the text: an empty field or a
+  // half-typed "1" must survive, so the number is not echoed back mid-edit.
+  // Out of focus it tracks `amount`, which presets and fund changes also move.
+  const [editing, setEditing] = useState(false);
+  const [draftText, setDraftText] = useState('');
+
+  const amountText = amount > 0 ? amount.toLocaleString('en-IN') : '';
+  const displayText = editing ? draftText : amountText;
+
+  const handleChangeText = useCallback(
+    (next: string) => {
+      const digits = next.replace(/\D/g, '').slice(0, MAX_AMOUNT_DIGITS);
+      setDraftText(digits);
+      // Report every keystroke so the CTA and projection stay in step with
+      // what is on screen; an empty field reads as zero, not as unchanged.
+      onAmountChange(digits ? Number(digits) : 0);
+    },
+    [onAmountChange],
+  );
+
+  const stepBy = useCallback(
+    (delta: number) => {
+      const next = Math.max(1, amount + delta);
+      setDraftText(String(next));
+      onAmountChange(next);
+    },
+    [amount, onAmountChange],
+  );
 
   const displayLabel = dailyAmountLabel;
   const showPopularBadge = presets.some((preset) => preset.popular);
@@ -74,14 +118,14 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-neutrals-white py-space-16">
-        <View className="items-center gap-space-24 px-space-8">
-          <View className="flex-row items-center gap-[47px]">
+      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-neutrals-white px-4 py-4">
+        <View className="items-center gap-6 px-space-8">
+          <View className="w-full flex-row items-center justify-between">
             <Pressable
               accessibilityLabel="Decrease amount"
               accessibilityRole="button"
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
-              onPress={() => onAmountChange(Math.max(1, amount - 1))}
+              onPress={() => stepBy(-step)}
             >
               <NativeWindLucideIcon
                 className="text-text-secondary"
@@ -90,23 +134,48 @@ export function EnterAmountCard({
               />
             </Pressable>
 
-            <Text
-              className={cn(
-                'border-b-2 border-text-primary',
-                textStyleClassName(mobileTextStyles.h1Numbers, {
+            <View className="flex-row items-end border-b-2 border-text-primary">
+              <Text
+                className={textStyleClassName(mobileTextStyles.h1Numbers, {
                   colorClass: 'text-text-primary',
-                }),
-              )}
-              style={{ fontSize: 40, lineHeight: 48 }}
-            >
-              {formatAmount(amount)}
-            </Text>
+                })}
+                style={{ fontSize: 40, lineHeight: 48 }}
+              >
+                ₹
+              </Text>
+              <TextInput
+                accessibilityLabel="Investment amount"
+                className={textStyleClassName(mobileTextStyles.h1Numbers, {
+                  colorClass: 'text-text-primary',
+                })}
+                inputMode="numeric"
+                keyboardType="number-pad"
+                maxLength={MAX_AMOUNT_DIGITS}
+                selectTextOnFocus
+                style={{
+                  fontSize: 40,
+                  lineHeight: 48,
+                  padding: 0,
+                  minWidth: DIGIT_WIDTH,
+                  width: Math.max(1, displayText.length) * DIGIT_WIDTH,
+                }}
+                value={displayText}
+                onBlur={() => setEditing(false)}
+                onChangeText={handleChangeText}
+                onFocus={() => {
+                  // Plain digits while editing: grouping separators are hostile
+                  // to cursor movement and backspacing mid-number.
+                  setDraftText(amount > 0 ? String(amount) : '');
+                  setEditing(true);
+                }}
+              />
+            </View>
 
             <Pressable
               accessibilityLabel="Increase amount"
               accessibilityRole="button"
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
-              onPress={() => onAmountChange(amount + 1)}
+              onPress={() => stepBy(step)}
             >
               <NativeWindLucideIcon
                 className="text-text-secondary"

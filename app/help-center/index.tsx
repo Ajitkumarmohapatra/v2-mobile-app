@@ -165,8 +165,8 @@ function HelpCenterFlow() {
         Support and FAQ&apos;s
       </Text>
 
-      <View className="gap-space-16">
-        <Text className="font-mulish-bold text-2xl text-text-primary">
+      <View className="gap-2">
+        <Text className="font-mulish-bold text-lg text-text-primary">
           Support Service
         </Text>
         <View className="gap-space-12">
@@ -201,15 +201,16 @@ function HelpCenterFlow() {
           ) : null}
         </View>
       </View>
-
-      <View className="gap-space-12">
-        <Text className="font-mulish-bold text-2xl text-text-primary">
-          FAQs
-        </Text>
+      <View className="gap-2">
+        <Text className="font-mulish-bold text-lg text-text-primary">FAQs</Text>
         <Accordion collapsible variant="card">
           {FAQS.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
-              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionTrigger>
+                <Text className="font-mulish-bold text-sm text-text-secondary">
+                  {item.question}
+                </Text>
+              </AccordionTrigger>
               <AccordionContent>
                 <Text className="font-mulish text-sm text-text-secondary">
                   {item.answer}

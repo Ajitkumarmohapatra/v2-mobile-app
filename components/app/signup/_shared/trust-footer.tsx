@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge } from '@/components/ui-v2/badge';
 import { cn } from '@/lib/utils';
@@ -28,7 +28,6 @@ function ComplianceTag({ children }: { children: string }) {
   return (
     <Badge
       className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-0"
-      icon={<Text className="leading-[100%] text-brand-icons">✦</Text>}
       shape="pill"
       size="xs"
       textClassName="text-text-primary"
@@ -59,9 +58,9 @@ export function TrustFooter() {
         </View>
       </View>
       <View className="flex w-fit flex-row flex-wrap items-center justify-start gap-1">
-        <ComplianceTag>SEBI compliant</ComplianceTag>
-        <ComplianceTag>RBI compliant</ComplianceTag>
-        <ComplianceTag>100% secure</ComplianceTag>
+        <ComplianceTag>✦ SEBI compliant</ComplianceTag>
+        <ComplianceTag>✦ RBI compliant</ComplianceTag>
+        <ComplianceTag>✦ 100% secure</ComplianceTag>
       </View>
     </View>
   );

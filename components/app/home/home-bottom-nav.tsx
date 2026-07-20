@@ -11,7 +11,6 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 
@@ -24,7 +23,6 @@ const TABS: { id: HomeTab; label: string; Icon: LucideIcon }[] = [
   { id: 'refer', label: 'Refer & Earn', Icon: Gift },
 ];
 
-/** Bottom tab bar (`5723:21060`). */
 export function HomeBottomNav({
   activeTab = 'grow',
   onTabChange,
@@ -43,44 +41,30 @@ export function HomeBottomNav({
   };
 
   return (
-    <View
-      className="w-full flex-row items-center justify-between rounded-[24px] bg-bg-card px-space-24 py-space-12"
-      style={{
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 16,
-        elevation: 8,
-      }}
-    >
+    <View className="flex-4 absolute bottom-0 w-full flex-row items-end justify-between gap-2 rounded-3xl bg-bg-card px-4 pb-6 pt-2">
       {TABS.map((tab) => {
         const isActive = tab.id === activeTab;
         return (
           <Pressable
             key={tab.id}
             accessibilityRole="button"
-            className={cn(
-              'items-center gap-1',
-              !isActive && 'pt-1.5 opacity-50',
-            )}
+            className={cn('w-full flex-1 items-center gap-2')}
             onPress={() => selectTab(tab.id)}
           >
-            {isActive ? (
-              <View className="h-0.5 w-[55px] rounded-t-[4px] bg-brand-decorative" />
-            ) : null}
-            <View className="w-[55px] items-center">
+            <View
+              className={`h-[3.2] w-full max-w-[48px] ${isActive ? 'bg-brand-decorative' : 'bg-none'}`}
+            />
+            <View
+              className={`flex w-full flex-col items-center justify-center`}
+            >
               <NativeWindLucideIcon
-                className="text-brand-icons"
+                className={`${isActive ? 'text-brand-decorative' : 'text-brand-icons'}`}
                 icon={tab.Icon}
-                size={32}
+                strokeWidth={1.6}
+                size={28}
               />
               <Text
-                className={cn(
-                  'text-center',
-                  textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-brand-icons',
-                  }),
-                )}
+                className={`text-center  leading-[100%] ${isActive ? 'text-base font-bold text-brand-decorative' : 'text-sm text-brand-icons'}`}
               >
                 {tab.label}
               </Text>

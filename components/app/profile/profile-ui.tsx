@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import {
   ChevronRight,
   Globe,
-  Heart,
   UserRound,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -229,14 +228,8 @@ export function RegulatoryFooter() {
       </View>
       <View className="flex-row items-center gap-space-4">
         <Text className="font-mulish-medium text-sm text-text-primary">
-          Made in India
+          Made in India ❤️
         </Text>
-        <NativeWindLucideIcon
-          className="text-semantic-error"
-          fill="currentColor"
-          icon={Heart}
-          size={16}
-        />
       </View>
     </View>
   );

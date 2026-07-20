@@ -19,7 +19,7 @@ import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
 import { errorCopy } from '@/lib/errors';
 import { AppRoute, href } from '@/lib/routes';
@@ -78,113 +78,115 @@ function WealthDashboardFlow() {
   }
 
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-16">
-      <PageHeader
-        leftContent={<HomeAvatarButton />}
-        rightContent={
-          <IconButton
-            variant="help"
-            onPress={() => {
-              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_HELP_OPENED);
-              openSupportEmail({ flow: FLOW, screen: 'home' });
-            }}
-          />
-        }
-      />
-      <HomePromoCarousel />
-      <TotalValueCard
-        pendingAmount={dashboard.summary?.pendingInvestmentAmount}
-        returns={dashboard.summary?.returnsAndLoss}
-        returnsPercentage={dashboard.summary?.returnsAndLossPercentage}
-        totalValue={dashboard.summary?.currentMarketValue}
-      />
-      <HomeActionButtons />
+    <>
+      <Page className="bg-bg-page" contentClassName="gap-space-16">
+        <PageHeader
+          leftContent={<HomeAvatarButton />}
+          rightContent={
+            <IconButton
+              variant="help"
+              onPress={() => {
+                logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_HELP_OPENED);
+                openSupportEmail({ flow: FLOW, screen: 'home' });
+              }}
+            />
+          }
+        />
+        <HomePromoCarousel />
+        <TotalValueCard
+          pendingAmount={dashboard.summary?.pendingInvestmentAmount}
+          returns={dashboard.summary?.returnsAndLoss}
+          returnsPercentage={dashboard.summary?.returnsAndLossPercentage}
+          totalValue={dashboard.summary?.currentMarketValue}
+        />
+        <HomeActionButtons />
 
-      {dashboard.hasError ? (
-        <View className="gap-space-8 rounded-small-card bg-semantic-error-bg p-space-12">
-          <Text className="text-semantic-error">
-            Some dashboard data couldn&apos;t be refreshed.
-          </Text>
-          <Button
-            status={dashboard.refreshing ? 'loading' : 'default'}
-            onPress={() => {
-              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
-                is_terminal: false,
-              });
-              void dashboard.retry();
-            }}
-          >
-            Retry
-          </Button>
-        </View>
-      ) : null}
+        {dashboard.hasError ? (
+          <View className="gap-space-8 rounded-small-card bg-semantic-error-bg p-space-12">
+            <Text className="text-semantic-error">
+              Some dashboard data couldn&apos;t be refreshed.
+            </Text>
+            <Button
+              status={dashboard.refreshing ? 'loading' : 'default'}
+              onPress={() => {
+                logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+                  is_terminal: false,
+                });
+                void dashboard.retry();
+              }}
+            >
+              Retry
+            </Button>
+          </View>
+        ) : null}
 
-      {dashboard.pending.length ? (
+        {dashboard.pending.length ? (
+          <View className="w-full gap-space-8">
+            <Text
+              className={textStyleClassName(mobileTextStyles.h3, {
+                colorClass: 'text-text-primary',
+              })}
+            >
+              Pending SIP
+            </Text>
+            {dashboard.pending.map((item) => (
+              <SipBasketCard
+                key={item.id}
+                className="rounded-small-card border-[0.5px] border-brand-secondary"
+                item={item}
+                showChevron
+                onPress={() => openSip(item)}
+              />
+            ))}
+          </View>
+        ) : null}
+
         <View className="w-full gap-space-8">
           <Text
             className={textStyleClassName(mobileTextStyles.h3, {
               colorClass: 'text-text-primary',
             })}
           >
-            Pending SIP
+            Your SIP
           </Text>
-          {dashboard.pending.map((item) => (
-            <SipBasketCard
-              key={item.id}
-              className="rounded-small-card border-[0.5px] border-brand-secondary"
-              item={item}
-              showChevron
-              onPress={() => openSip(item)}
-            />
-          ))}
+          <View className="w-full gap-space-8">
+            {dashboard.active.map((sip) => (
+              <SipBasketCard
+                key={sip.id}
+                className="rounded-small-card border-[0.5px] border-border"
+                item={sip}
+                showChevron
+                onPress={() => openSip(sip)}
+              />
+            ))}
+            {!dashboard.active.length && !dashboard.ordersUnavailable ? (
+              <View className="rounded-small-card bg-bg-card p-space-16">
+                <Text className="text-text-secondary">No active SIPs yet.</Text>
+                <Button
+                  onPress={() => {
+                    logEvent(
+                      ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE,
+                      {
+                        source_is_empty_state: true,
+                      },
+                    );
+                    resetSipDraftForNewOrder();
+                    router.push(href(AppRoute.SipInvestCreate));
+                  }}
+                >
+                  Start a SIP
+                </Button>
+              </View>
+            ) : null}
+          </View>
         </View>
-      ) : null}
 
-      <View className="w-full gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          Your SIP
-        </Text>
-        <View className="w-full gap-space-8">
-          {dashboard.active.map((sip) => (
-            <SipBasketCard
-              key={sip.id}
-              className="rounded-small-card border-[0.5px] border-border"
-              item={sip}
-              showChevron
-              onPress={() => openSip(sip)}
-            />
-          ))}
-          {!dashboard.active.length && !dashboard.ordersUnavailable ? (
-            <View className="rounded-small-card bg-bg-card p-space-16">
-              <Text className="text-text-secondary">No active SIPs yet.</Text>
-              <Button
-                onPress={() => {
-                  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
-                    source_is_empty_state: true,
-                  });
-                  resetSipDraftForNewOrder();
-                  router.push(href(AppRoute.SipInvestCreate));
-                }}
-              >
-                Start a SIP
-              </Button>
-            </View>
-          ) : null}
-        </View>
-      </View>
-
-      <QuickAccessRow />
-      <OverviewCarousel />
-      <HomeFaq />
-
-      <PageFooter>
-        <HomeBottomNav />
-      </PageFooter>
-    </Page>
+        <QuickAccessRow />
+        <OverviewCarousel />
+        <HomeFaq />
+      </Page>
+      <HomeBottomNav />
+    </>
   );
 }
 
