@@ -16,15 +16,6 @@ import {
 
 const FLOW = 'wealth_dashboard';
 
-// The approved dashboard contains performance fields that are not present in
-// the investment-order contract. These deterministic values keep the final UI
-// populated until the backend exposes those fields; real holdings always win.
-const MOCK_SIP_PERFORMANCE = [
-  { value: 15_000, returns: '+₹350 (+2.33%)' },
-  { value: 10_000, returns: '+₹210 (+2.10%)' },
-  { value: 1_000, returns: '+₹20 (+2.00%)' },
-] as const;
-
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
@@ -81,8 +72,7 @@ export function useWealthDashboard() {
 
   const items = useMemo(
     () =>
-      dashboardItems.map<HomeSipItem>((item, index) => {
-        const mock = MOCK_SIP_PERFORMANCE[index % MOCK_SIP_PERFORMANCE.length];
+      dashboardItems.map<HomeSipItem>((item) => {
         const pending = isPendingSipStatus(item.status);
         const gain = item.gainAmount;
         const gainPercent = item.gainPercentage;
@@ -91,15 +81,21 @@ export function useWealthDashboard() {
             ? `${gain >= 0 ? '+' : '-'}${money(Math.abs(gain))} (${gain >= 0 ? '+' : ''}${gainPercent.toFixed(2)}%)`
             : undefined;
 
+        // Value and returns are the user's real money. When the backend has
+        // not supplied them — a brand-new SIP, or a failed holdings fetch —
+        // they are left undefined and the card omits those rows, exactly as it
+        // already does for a pending mandate. Never substitute a stand-in
+        // figure: an invented balance reads as fact.
         return {
           id: item.id,
           name: item.name || 'Fund Basket',
           amount: money(item.sipAmount),
           cadence: cadence(item.frequency),
-          value: pending
-            ? undefined
-            : money(item.currentMarketValue ?? mock.value),
-          returns: pending ? undefined : (backendReturns ?? mock.returns),
+          value:
+            pending || item.currentMarketValue == null
+              ? undefined
+              : money(item.currentMarketValue),
+          returns: pending ? undefined : backendReturns,
           status: pending ? 'mandate-pending' : undefined,
         };
       }),
