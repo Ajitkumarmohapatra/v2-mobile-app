@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useUpdateUserMutation } from '@/api/queries/user/useUsersQueries';
+import type { User } from '@/api/types/user.types';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
+import { logApiError } from '@/lib/observability';
+import { ROUTES } from '@/lib/routes';
+import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
+import { useSignupDraftStore } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
+import { router } from 'expo-router';
+
+const FLOW = 'signup_name';
+
+const INVALID_NAME_COPY = 'Enter your name as it appears on your Aadhaar';
+const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';
+const SAVE_FAILED_COPY = "We couldn't save your name. Please try again.";
+
+/** Name already on the profile, used to prefill and to skip a done step. */
+function profileName(user: User | null): string {
+  return [user?.firstName, user?.middleName, user?.lastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+export interface UseSignupName {
+  name: string;
+  error: string | undefined;
+  /** True until both persisted stores have hydrated — render a placeholder. */
+  hydrating: boolean;
+  canContinue: boolean;
+  loading: boolean;
+  setName: (value: string) => void;
+  /** Collapse whitespace on blur without fighting the user mid-type. */
+  normalizeOnBlur: () => void;
+  submit: () => Promise<void>;
+}
+
+/**
+ * Aadhaar-name step of signup. Persists the name to the backend
+ * (`POST /users/:id`), mirrors the response into the user store, and keeps a
+ * local draft for the PAN step that reads it later.
+ *
+ * Guards: waits for store hydration before deciding anything, redirects out if
+ * there is no session, skips itself when the name is already known, and never
+ * navigates twice.
+ */
+export function useSignupName(): UseSignupName {
+  const updateUser = useUpdateUserMutation();
+
+  const userHydrated = useUserStore((s) => s._hasHydrated);
+  const user = useUserStore((s) => s.user);
+  const setUser = useUserStore((s) => s.setUser);
+
+  const draftHydrated = useSignupDraftStore((s) => s._hasHydrated);
+  const savedName = useSignupDraftStore((s) => s.aadhaarName);
+  const setAadhaarName = useSignupDraftStore((s) => s.setAadhaarName);
+
+  const hydrating = !userHydrated || !draftHydrated;
+
+  const [name, setNameState] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const [touched, setTouched] = useState(false);
+  const prefilled = useRef(false);
+
+  // Two concurrent navigations while a TextInput holds focus tear down the
+  // focused view mid-transition, which Fabric reports as "addViewAt: child
+  // already has a parent". One latch, one navigation.
+  const navigated = useRef(false);
+
+  const goNext = useCallback(() => {
+    if (navigated.current) return;
+    navigated.current = true;
+    router.replace(ROUTES.signupIntent);
+  }, []);
+
+  // Prefill once hydrated: the profile wins over the local draft, since it is
+  // what the backend already has.
+  useEffect(() => {
+    if (hydrating || prefilled.current) return;
+    prefilled.current = true;
+    setNameState(profileName(user) || savedName || '');
+  }, [hydrating, savedName, user]);
+
+  // No session — this step cannot save anything. Send them back to the start.
+  useEffect(() => {
+    if (hydrating || user?.id) return;
+    if (navigated.current) return;
+    navigated.current = true;
+    router.replace(ROUTES.signupVerifyMobile);
+  }, [hydrating, user?.id]);
+
+  // Name already captured (returning user) — skip rather than ask again.
+  useEffect(() => {
+    if (hydrating || !user?.id || navigated.current) return;
+    const existing = profileName(user);
+    if (!hasFirstName(existing)) return;
+    setAadhaarName(existing);
+    goNext();
+  }, [goNext, hydrating, setAadhaarName, user]);
+
+  const setName = useCallback((value: string) => {
+    setNameState(value);
+    setTouched(false);
+    setError(undefined);
+  }, []);
+
+  const normalizeOnBlur = useCallback(() => {
+    setTouched(true);
+    setNameState((current) => normalizeFullName(current));
+  }, []);
+
+  const loading = updateUser.isPending;
+  const valid = hasFirstName(name);
+
+  const runSubmit = useCallback(async () => {
+    setTouched(true);
+    if (!valid) {
+      setError(INVALID_NAME_COPY);
+      return;
+    }
+
+    const userId = useUserStore.getState().user?.id;
+    if (!userId) {
+      setError(SESSION_EXPIRED_COPY);
+      return;
+    }
+
+    const normalized = normalizeFullName(name);
+
+    try {
+      const updated = await updateUser.mutateAsync({
+        id: userId,
+        data: splitFullName(normalized),
+      });
+      // The store drops a masked mobile from any API payload, so writing the
+      // response back never overwrites the verified number.
+      if (updated) setUser(updated);
+      setAadhaarName(normalized);
+      goNext();
+    } catch (err) {
+      logApiError(err, {
+        api: 'users/update',
+        flow: FLOW,
+        screen: 'name',
+        action: 'save_name',
+        safePayload: { word_count: normalized.split(' ').length },
+      });
+      setError(
+        errorCopy(err, { api: 'users/update', fallback: SAVE_FAILED_COPY }),
+      );
+    }
+  }, [goNext, name, setAadhaarName, setUser, updateUser, valid]);
+
+  const guardedSubmit = useSubmitGuard(runSubmit);
+
+  // Last-resort catch so an unexpected throw never escapes as an unhandled
+  // rejection — every API path above already handles its own failures.
+  const submit = useCallback(async () => {
+    try {
+      await guardedSubmit();
+    } catch (err) {
+      logApiError(err, {
+        api: 'users/update',
+        flow: FLOW,
+        screen: 'name',
+        action: 'save_name',
+        safePayload: { unexpected: true },
+      });
+      setError(SAVE_FAILED_COPY);
+    }
+  }, [guardedSubmit]);
+
+  return {
+    name,
+    error:
+      error ??
+      (touched && name.trim() && !valid ? INVALID_NAME_COPY : undefined),
+    hydrating,
+    canContinue: valid && !loading,
+    loading,
+    setName,
+    normalizeOnBlur,
+    submit,
+  };
+}

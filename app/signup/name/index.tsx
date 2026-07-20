@@ -1,44 +1,40 @@
-import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { useSignupName } from '@/hooks/signup/name';
 import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
 } from '@/lib/theme';
-import { useSignupDraftStore } from '@/store/onboarding';
 
 const subtitleClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
 });
 
-export default function SignupNameScreen() {
-  const savedName = useSignupDraftStore((s) => s.aadhaarName);
-  const setAadhaarName = useSignupDraftStore((s) => s.setAadhaarName);
+const FLOW = 'signup_name';
 
-  const [value, setValue] = useState(savedName ?? '');
-  const [touched, setTouched] = useState(false);
+function SignupNameForm() {
+  const {
+    name,
+    error,
+    hydrating,
+    canContinue,
+    loading,
+    setName,
+    normalizeOnBlur,
+    submit,
+  } = useSignupName();
 
-  const trimmed = value.trim();
-  const canContinue = trimmed.length >= 2;
-
-  const error =
-    touched && trimmed.length > 0 && !canContinue
-      ? 'Enter your name as it appears on your Aadhaar'
-      : undefined;
-
-  const handleContinue = () => {
-    setTouched(true);
-    if (!canContinue) return;
-    setAadhaarName(trimmed);
-    router.push(ROUTES.signupIntent);
-  };
+  // Nothing is decided until the persisted stores load — showing the form
+  // early would flash an empty field at a user whose name we already have.
+  if (hydrating) {
+    return <View className="flex-1 bg-bg-page" accessibilityLabel="Loading" />;
+  }
 
   return (
     <Page>
@@ -61,12 +57,9 @@ export default function SignupNameScreen() {
           error={error}
           label="Full name"
           placeholder="Name as per Aadhaar"
-          value={value}
-          onBlur={() => setTouched(true)}
-          onChangeText={(next) => {
-            setTouched(false);
-            setValue(next);
-          }}
+          value={name}
+          onBlur={normalizeOnBlur}
+          onChangeText={setName}
         />
       </View>
 
@@ -74,13 +67,21 @@ export default function SignupNameScreen() {
         <Button
           icon={ArrowRight}
           size="lg"
-          status={canContinue ? 'default' : 'disabled'}
+          status={loading ? 'loading' : canContinue ? 'default' : 'disabled'}
           widthStyle="fill"
-          onPress={handleContinue}
+          onPress={submit}
         >
           Continue
         </Button>
       </PageFooter>
     </Page>
+  );
+}
+
+export default function SignupNameScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="name">
+      <SignupNameForm />
+    </ErrorBoundary>
   );
 }

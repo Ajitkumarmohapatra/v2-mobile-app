@@ -240,12 +240,26 @@ apiClient.interceptors.response.use(
 );
 
 // ── Typed request helper ──────────────────────────────────────────────────────
+/**
+ * The backend exposes GET and POST only — updates are POSTs, not PATCH/PUT.
+ * Enforced here so a stray verb fails loudly in dev instead of 404ing in
+ * production.
+ */
+const ALLOWED_METHODS = new Set(['GET', 'POST']);
+
 export function apiRequest<TResponse, TPayload = undefined>(
   endpoint: string,
   method: Method,
   payload?: TPayload,
   config?: CustomAxiosRequestConfig,
 ): Promise<TResponse> {
+  if (!ALLOWED_METHODS.has(String(method).toUpperCase())) {
+    return Promise.reject(
+      new ApiError(
+        `Unsupported HTTP method "${method}". This API is GET/POST only.`,
+      ),
+    );
+  }
   if (!apiClient.defaults.baseURL) {
     return Promise.reject(new ApiError('Missing API URL in configuration.'));
   }
