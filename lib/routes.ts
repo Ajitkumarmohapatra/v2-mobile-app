@@ -48,6 +48,8 @@ export enum AppRoute {
   SipBankAccounts = '/wealth/sip/bank-account/accounts',
   SipBankAccountMandate = '/wealth/sip/bank-account/mandate',
   SipBankAccountMandateAuthorize = '/wealth/sip/bank-account/mandate/authorize',
+  /** Return URL the bank redirects to after AutoPay authorisation. */
+  SipBankAccountVerifyMandate = '/wealth/sip/bank-account/verify-mandate',
   SipDigilocker = '/wealth/sip/digilocker',
   SipDigilockerRedirect = '/wealth/sip/digilocker/redirect',
   SipDigilockerSignature = '/wealth/sip/digilocker/signature',
