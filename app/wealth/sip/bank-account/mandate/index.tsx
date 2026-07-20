@@ -1,19 +1,31 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
-export default function MandateScreen() {
+const FLOW = 'wealth_mandate';
+
+function Mandate() {
   const flow = useMandateFlow();
+  const navigated = useRef(false);
 
   useEffect(() => {
-    if (!flow.nextRoute) return;
-    const timer = setTimeout(() => router.replace(flow.nextRoute!), 1200);
+    const next = flow.nextRoute;
+    if (!next || navigated.current) return;
+    const timer = setTimeout(() => {
+      // Latch inside the timer: the route can resolve, clear and resolve again
+      // while the KYC gate settles, and two replaces mid-transition tear down
+      // the screen underneath itself.
+      if (navigated.current) return;
+      navigated.current = true;
+      router.replace(next);
+    }, 1200);
     return () => clearTimeout(timer);
   }, [flow.nextRoute]);
 
@@ -21,9 +33,11 @@ export default function MandateScreen() {
     ? 'AutoPay approved'
     : flow.failed
       ? 'AutoPay was not approved'
-      : flow.pending
-        ? 'Waiting for bank confirmation'
-        : 'Create your SIP AutoPay mandate';
+      : flow.stalled
+        ? "Couldn't confirm AutoPay"
+        : flow.pending
+          ? 'Waiting for bank confirmation'
+          : 'Create your SIP AutoPay mandate';
 
   const body =
     flow.failureReason ??
@@ -81,5 +95,13 @@ export default function MandateScreen() {
         ) : null}
       </PageFooter>
     </Page>
+  );
+}
+
+export default function MandateScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="mandate">
+      <Mandate />
+    </ErrorBoundary>
   );
 }

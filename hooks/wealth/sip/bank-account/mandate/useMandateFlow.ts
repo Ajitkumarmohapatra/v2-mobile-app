@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   useAdditionalDetailsEvaluationQuery,
@@ -7,9 +7,12 @@ import {
   useMandateUrlMutation,
   useWealthKycEvaluationQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { ROUTES } from '@/lib/routes';
 import {
+  isMandateWaitExhausted,
   useInvestmentOrderFlowStore,
   useWealthMandateSessionStore,
 } from '@/store/wealth';
@@ -17,6 +20,15 @@ import {
 const FLOW = 'wealth_mandate';
 const APPROVED = 'APPROVED';
 const FAILED = new Set(['REJECTED', 'CANCELLED']);
+
+/** Give up reading the mandate status after this many consecutive failures. */
+const MAX_POLL_FAILURES = 5;
+/** Longest backend `failureReason` we will surface verbatim. */
+const MAX_REASON_LENGTH = 200;
+
+const START_FAILED_COPY = "We couldn't start AutoPay. Please try again.";
+const STALLED_COPY =
+  "We couldn't confirm your AutoPay with the bank. If you approved it, it may still complete — otherwise tap retry.";
 
 function normalizeStatus(value: string | null | undefined): string | null {
   return value ? value.toUpperCase() : null;
@@ -49,9 +61,21 @@ export function useMandateFlow() {
 
   const status = normalizeStatus(session.status);
   const terminal = isTerminal(status);
+
+  // The bank can leave a mandate unresolved indefinitely, and the status
+  // endpoint can start failing. Either way the screen must stop waiting and
+  // give the user something to do — see `stalled` below.
+  const [pollExhausted, setPollExhausted] = useState(false);
+  const [waitExhausted, setWaitExhausted] = useState(() =>
+    isMandateWaitExhausted(session),
+  );
+  const pollFailures = useRef(0);
+
+  const stalled = !terminal && (pollExhausted || waitExhausted);
+
   // Poll only while an in-flight mandate exists and hasn't settled — otherwise
   // the status endpoint 404s (no mandate) or is re-hit forever after it settles.
-  const shouldPoll = sessionMatchesOrder && !terminal;
+  const shouldPoll = sessionMatchesOrder && !terminal && !stalled;
 
   const statusQuery = useMandateStatusQuery(investmentOrderId ?? '', {
     enabled: shouldPoll,
@@ -78,16 +102,42 @@ export function useMandateFlow() {
     }
   }, [investmentOrderId, setSession, statusQuery.data]);
 
+  // Without a bound, a failing status endpoint leaves the screen on "Waiting
+  // for bank confirmation" with no CTA — a dead end with no way forward.
   useEffect(() => {
-    if (!statusQuery.error) return;
+    if (!statusQuery.error) {
+      if (statusQuery.data) pollFailures.current = 0;
+      return;
+    }
+
     logApiError(statusQuery.error, {
       api: 'wealth/investment-order/:id/mandate/status',
       flow: FLOW,
       screen: 'mandate_feedback',
       action: 'poll_status',
-      safePayload: { investment_order_id: investmentOrderId },
+      safePayload: {
+        investment_order_id: investmentOrderId,
+        consecutive_failures: pollFailures.current + 1,
+      },
     });
-  }, [investmentOrderId, statusQuery.error]);
+
+    pollFailures.current += 1;
+    if (pollFailures.current >= MAX_POLL_FAILURES) setPollExhausted(true);
+  }, [investmentOrderId, statusQuery.data, statusQuery.error]);
+
+  // The bank may simply never resolve. Re-check on every poll tick rather than
+  // with a timer, so a backgrounded app still notices on return.
+  useEffect(() => {
+    if (!shouldPoll || waitExhausted) return;
+    const timer = setInterval(() => {
+      if (
+        isMandateWaitExhausted(useWealthMandateSessionStore.getState().session)
+      ) {
+        setWaitExhausted(true);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [shouldPoll, waitExhausted]);
 
   useEffect(() => {
     if (detailsQuery.error) {
@@ -110,7 +160,7 @@ export function useMandateFlow() {
     }
   }, [detailsQuery.error, investmentOrderId, kycQuery.error]);
 
-  const start = useCallback(async () => {
+  const runStart = useCallback(async () => {
     if (!investmentOrderId) {
       setError(
         'Your investment setup is incomplete. Please restart SIP setup.',
@@ -118,6 +168,10 @@ export function useMandateFlow() {
       return;
     }
     setError(undefined);
+    // A fresh attempt gets a fresh wait budget and a clean failure count.
+    setPollExhausted(false);
+    setWaitExhausted(false);
+    pollFailures.current = 0;
     // Fresh attempt: clear any stale (possibly terminal) session for this order.
     resetSession();
     try {
@@ -128,6 +182,7 @@ export function useMandateFlow() {
         redirectUrl: result.url,
         status: 'CREATED',
         failureReason: null,
+        startedAt: Date.now(),
       });
       // Closing the bank page proves nothing — the poll above decides.
       await WebBrowser.openBrowserAsync(result.url);
@@ -140,7 +195,14 @@ export function useMandateFlow() {
         safePayload: { investment_order_id: investmentOrderId },
       });
       resetSession();
-      setError("We couldn't start AutoPay. Please try again.");
+      // Not opted into backend text, so offline and timeout read correctly and
+      // everything else stays generic.
+      setError(
+        errorCopy(cause, {
+          api: 'wealth/investment-order/:id/mandate/url',
+          fallback: START_FAILED_COPY,
+        }),
+      );
     }
   }, [investmentOrderId, resetSession, setSession, urlMutation]);
 
@@ -161,13 +223,56 @@ export function useMandateFlow() {
           ? ROUTES.digilocker
           : ROUTES.investConfirm;
 
-  const retry = useCallback(async () => {
+  const runRetry = useCallback(async () => {
     if (nextStepFailed) {
       await Promise.all([detailsQuery.refetch(), kycQuery.refetch()]);
       return;
     }
-    await start();
-  }, [detailsQuery, kycQuery, nextStepFailed, start]);
+    await runStart();
+  }, [detailsQuery, kycQuery, nextStepFailed, runStart]);
+
+  // Ref latches, not `isPending`: React Query flips that on a re-render, so a
+  // double tap could otherwise create two mandates against the user's bank.
+  const guardedStart = useSubmitGuard(runStart);
+  const guardedRetry = useSubmitGuard(runRetry);
+
+  /** Last-resort catch so an unexpected throw never escapes to the console. */
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (cause) {
+        logApiError(cause, {
+          api: 'wealth/investment-order/:id/mandate',
+          flow: FLOW,
+          screen: 'mandate_feedback',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setError(START_FAILED_COPY);
+      }
+    },
+    [],
+  );
+
+  const start = useCallback(
+    () => runSafely(() => guardedStart(), 'start_mandate'),
+    [guardedStart, runSafely],
+  );
+
+  const retry = useCallback(
+    () => runSafely(() => guardedRetry(), 'retry_mandate'),
+    [guardedRetry, runSafely],
+  );
+
+  // A bank's rejection reason is a genuine domain error and the most useful
+  // thing we can show — but it is still untrusted text, so only a short,
+  // single-line reason is passed through.
+  const rawReason = session.failureReason?.trim();
+  const failureReason =
+    rawReason && rawReason.length > 0 && rawReason.length <= MAX_REASON_LENGTH
+      ? rawReason.replace(/\s+/g, ' ')
+      : undefined;
 
   return {
     start,
@@ -175,18 +280,24 @@ export function useMandateFlow() {
     status,
     approved,
     failed: status ? FAILED.has(status) : false,
-    failureReason: session.failureReason,
+    failureReason,
+    /** Waiting was abandoned — the bank never answered, or we lost the status. */
+    stalled,
     // One flag for URL fetch, the pending poll, and next-step resolution.
     loading:
       urlMutation.isPending ||
       (shouldPoll && statusQuery.isFetching && !status) ||
       resolvingNextStep,
-    pending: sessionMatchesOrder && status !== null && !terminal,
+    // Must go false once stalled: the screen hides its only CTA while pending,
+    // which would leave the user on a dead-end screen with nothing to tap.
+    pending: sessionMatchesOrder && status !== null && !terminal && !stalled,
     error:
       error ??
       (nextStepFailed
         ? "AutoPay succeeded, but we couldn't resolve the next step. Tap retry."
-        : undefined),
+        : stalled
+          ? STALLED_COPY
+          : undefined),
     nextRoute,
   };
 }

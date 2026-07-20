@@ -19,6 +19,8 @@ export {
   type WealthKycSessionSnapshot,
 } from './wealth.kyc-session.store';
 export {
+  MANDATE_WAIT_LIMIT_MS,
+  isMandateWaitExhausted,
   useWealthMandateSessionStore,
   type WealthMandateSessionSnapshot,
 } from './wealth.mandate-session.store';
