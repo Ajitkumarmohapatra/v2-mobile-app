@@ -11,6 +11,7 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
 import {
+  isBankFetchCompletionFresh,
   isBankFetchSessionActive,
   useInvestmentOrderFlowStore,
   useWealthBankFetchStore,
@@ -21,6 +22,9 @@ const FLOW = 'wealth_bank_setup';
 const MAX_VERIFICATION_POLL_FAILURES = 5;
 /** Longest backend `remarks` we will surface verbatim. */
 const MAX_REMARKS_LENGTH = 160;
+/** How long to wait for the asynchronously-created bank row before giving up. */
+const SETTLE_WINDOW_MS = 10_000;
+const SETTLE_POLL_MS = 2_000;
 
 const SELECT_FAILED_COPY = "We couldn't select this account. Please retry.";
 const VERIFICATION_UNREADABLE_COPY =
@@ -155,6 +159,61 @@ export function useBankAccounts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bankFetchStatus.data?.status]);
 
+  // ── Settling window after a successful ₹1 fetch ──────────────────────────
+  // The bank row is written asynchronously, so arriving here with an empty list
+  // does not mean the user has no account — it usually means the row has not
+  // landed yet. Re-poll the account list for a short window before saying so,
+  // otherwise a successful verification ends on "No linked bank account" and
+  // the user is pushed straight back into the fetch flow.
+  const completion = useWealthBankFetchStore((s) => s.lastCompletion);
+  const clearCompletion = useWealthBankFetchStore(
+    (s) => s.clearBankFetchCompletion,
+  );
+
+  const [settleExpired, setSettleExpired] = useState(false);
+  const hasAccounts = (accountsQuery.data?.length ?? 0) > 0;
+
+  const awaitingRow =
+    bankFetchHydrated &&
+    isBankFetchCompletionFresh(completion) &&
+    !hasAccounts &&
+    !settleExpired;
+
+  // The row arrived (or the user already had one) — the completion has served
+  // its purpose and must not gate a later visit.
+  useEffect(() => {
+    if (hasAccounts && completion.completedAt) {
+      clearCompletion();
+      setSettleExpired(false);
+    }
+  }, [clearCompletion, completion.completedAt, hasAccounts]);
+
+  useEffect(() => {
+    if (!awaitingRow) return;
+    const poll = setInterval(
+      () => void accountsQuery.refetch(),
+      SETTLE_POLL_MS,
+    );
+    const stop = setTimeout(() => setSettleExpired(true), SETTLE_WINDOW_MS);
+    return () => {
+      clearInterval(poll);
+      clearTimeout(stop);
+    };
+    // `refetch` is stable; re-running on every query state change would reset
+    // the window and poll forever.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingRow]);
+
+  // Window elapsed with still no row: the verification reported success but the
+  // account never materialised, which is a real failure the user must see.
+  const settleFailed =
+    settleExpired && !hasAccounts && Boolean(completion.completedAt);
+
+  const retryFetch = useCallback(() => {
+    clearCompletion();
+    setSettleExpired(false);
+  }, [clearCompletion]);
+
   const isVerified = Boolean(
     selected?.isVerified ||
     verificationTerminal === 'VERIFIED' ||
@@ -281,7 +340,15 @@ export function useBankAccounts() {
     empty:
       !accountsQuery.isLoading &&
       accounts.length === 0 &&
+      !awaitingRow &&
+      !settleFailed &&
       !(bankFetchActive && bankFetchStatus.data?.status === 'CREATED'),
+    /** Waiting for the row a successful ₹1 fetch is about to create. */
+    awaitingRow,
+    /** The fetch reported success but no account ever appeared. */
+    settleFailed,
+    /** Dismiss the failed settle so the user can start a fresh fetch. */
+    retryFetch,
     actionLoading:
       upsert.isPending ||
       verification.isFetching ||

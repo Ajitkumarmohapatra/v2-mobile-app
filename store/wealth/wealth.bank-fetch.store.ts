@@ -22,19 +22,47 @@ const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
   expiresAt: null,
 });
 
+/**
+ * The attempt that just finished, kept after the session is cleared.
+ *
+ * The bank row is created asynchronously by the RPD_SUCCEEDED listener, so the
+ * account list can still be empty when the user reaches the select screen.
+ * That screen needs to know an attempt just completed — otherwise it cannot
+ * poll (the status endpoint 404s with no attempt) and wrongly reports "no
+ * linked bank account" seconds after a successful verification.
+ */
+export interface WealthBankFetchCompletion {
+  transactionId: string | null;
+  /** Epoch ms when the attempt finished. */
+  completedAt: number | null;
+}
+
+/** How long a completed attempt stays worth polling for. */
+export const BANK_FETCH_COMPLETION_TTL_MS = 2 * 60 * 1000;
+
+const createEmptyCompletion = (): WealthBankFetchCompletion => ({
+  transactionId: null,
+  completedAt: null,
+});
+
 interface WealthBankFetchState {
   session: WealthBankFetchSession;
+  lastCompletion: WealthBankFetchCompletion;
   _hasHydrated: boolean;
 
   setHasHydrated: (value: boolean) => void;
   setBankFetchSession: (patch: Partial<WealthBankFetchSession>) => void;
   resetBankFetchSession: () => void;
+  /** Record a finished attempt so the select screen can wait for its row. */
+  markBankFetchCompleted: (transactionId: string | null) => void;
+  clearBankFetchCompletion: () => void;
 }
 
 export const useWealthBankFetchStore = create<WealthBankFetchState>()(
   persist(
     (set) => ({
       session: createEmptyBankFetchSession(),
+      lastCompletion: createEmptyCompletion(),
       _hasHydrated: false,
 
       setHasHydrated: (value) => set({ _hasHydrated: value }),
@@ -42,17 +70,33 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
         set((state) => ({ session: { ...state.session, ...patch } })),
       resetBankFetchSession: () =>
         set({ session: createEmptyBankFetchSession() }),
+      markBankFetchCompleted: (transactionId) =>
+        set({ lastCompletion: { transactionId, completedAt: Date.now() } }),
+      clearBankFetchCompletion: () =>
+        set({ lastCompletion: createEmptyCompletion() }),
     }),
     {
       name: 'wealth-bank-fetch-storage-key',
       storage: createJSONStorage(() => zustandStorage),
-      partialize: (state) => ({ session: state.session }),
+      partialize: (state) => ({
+        session: state.session,
+        lastCompletion: state.lastCompletion,
+      }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },
     },
   ),
 );
+
+/** True when an attempt finished recently enough to still be waiting on. */
+export function isBankFetchCompletionFresh(
+  completion: WealthBankFetchCompletion,
+  now: number = Date.now(),
+): boolean {
+  if (!completion.completedAt) return false;
+  return now - completion.completedAt < BANK_FETCH_COMPLETION_TTL_MS;
+}
 
 /** True when an attempt exists and hasn't passed its expiry. */
 export function isBankFetchSessionActive(

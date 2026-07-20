@@ -62,6 +62,9 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   const hydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const setSession = useWealthBankFetchStore((s) => s.setBankFetchSession);
   const resetSession = useWealthBankFetchStore((s) => s.resetBankFetchSession);
+  const markCompleted = useWealthBankFetchStore(
+    (s) => s.markBankFetchCompleted,
+  );
 
   const initiate = useInitiateBankFetchMutation();
   const [error, setError] = useState<string | undefined>();
@@ -94,13 +97,16 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
 
     if (status === 'SUCCESS') {
       // The bank row is created asynchronously by the RPD_SUCCEEDED listener,
-      // so the caller refetches the account list rather than reading it here.
+      // so the account list can still be empty on the next screen. Record the
+      // completed attempt before clearing the session, so that screen knows to
+      // wait for the row instead of reporting "no linked bank account".
+      markCompleted(session.transactionId);
       finish();
       onSuccess();
       return;
     }
     finish(FAILURE_COPY[status]);
-  }, [finish, onSuccess, status]);
+  }, [finish, markCompleted, onSuccess, session.transactionId, status]);
 
   // The provider can leave an attempt CREATED past its window; without this the
   // poll would run forever.

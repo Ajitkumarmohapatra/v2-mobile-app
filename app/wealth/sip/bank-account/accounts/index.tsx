@@ -69,11 +69,23 @@ function SelectLinkedBankAccounts() {
       >
         Your linked bank accounts
       </Text>
-      {flow.loading ? (
+      {flow.loading || flow.awaitingRow ? (
         <View className="gap-space-8">
           <CardSkeleton height={7} />
           <CardSkeleton height={7} />
         </View>
+      ) : flow.settleFailed ? (
+        // Verification reported success but the account never appeared. Retry
+        // means starting a fresh fetch, not re-reading an empty list.
+        <FeedbackState
+          actionLabel="Try again"
+          description="The verification went through, but the account didn't arrive. Please try fetching it again."
+          title="Couldn't fetch bank account"
+          onAction={() => {
+            flow.retryFetch();
+            router.replace(ROUTES.bankAccountAdd);
+          }}
+        />
       ) : flow.error ? (
         <FeedbackState
           actionLabel="Retry"
