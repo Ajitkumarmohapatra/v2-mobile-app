@@ -33,9 +33,15 @@ export interface InvestmentOtpScreenProps {
   canVerify: boolean;
   onVerify: () => void;
   onResend: () => void;
+  /** True when a resend is actually available — see the countdown note below. */
+  canResend: boolean;
   secondsRemaining: number;
   loading: boolean;
   error?: string;
+  /** Bumped on every error so an identical message still re-renders the input. */
+  errorNonce?: number;
+  /** Attempts exhausted; the field is disabled until a fresh code arrives. */
+  locked?: boolean;
   mobileDisplay: string;
 }
 
@@ -46,9 +52,12 @@ export function InvestmentOtpScreen({
   canVerify,
   onVerify,
   onResend,
+  canResend,
   secondsRemaining,
   loading,
   error,
+  errorNonce = 0,
+  locked = false,
   mobileDisplay,
 }: InvestmentOtpScreenProps) {
   const summary = useSipOrderSummary();
@@ -86,16 +95,27 @@ export function InvestmentOtpScreen({
       </View>
 
       <View className="w-full gap-space-8">
-        <InvestmentOtpInput autoFocus value={otp} onChange={onOtpChange} />
+        <InvestmentOtpInput
+          autoFocus
+          // Remount on each new error so a repeat of the same message still
+          // resets the field instead of looking like nothing happened.
+          key={`sip-otp-${errorNonce}`}
+          disabled={locked}
+          value={otp}
+          onChange={onOtpChange}
+        />
         <Text className={resendClass}>
           Didn&apos;t get it?{' '}
           <Text
             className={resendLinkClass}
-            onPress={secondsRemaining === 0 && !loading ? onResend : undefined}
+            onPress={canResend ? onResend : undefined}
           >
-            {secondsRemaining > 0
-              ? `Resend in ${secondsRemaining}s`
-              : 'Resend OTP'}
+            {/*
+              The countdown only runs once a code has actually been sent. If the
+              first send failed there is nothing to wait for, so offering
+              "Resend in 30s" would strand the user on a timer that never ticks.
+            */}
+            {canResend ? 'Resend OTP' : `Resend in ${secondsRemaining}s`}
           </Text>
         </Text>
         {error ? (

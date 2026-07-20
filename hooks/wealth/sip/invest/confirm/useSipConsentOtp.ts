@@ -2,14 +2,32 @@ import {
   useTriggerSipConsentOtpMutation,
   useVerifySipConsentOtpMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import { otpErrorCopy } from '@/lib/auth/otp-errors';
+import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  isMaxAttemptsError,
+  OTP_ERROR_COPY,
+  otpErrorCopy,
+} from '@/lib/auth/otp-errors';
+import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+const FLOW = 'wealth_sip_consent';
 const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
+/** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
+const MAX_RESEND_SECONDS = 300;
+
+/** These endpoints are not opted into showing backend text — keep them named. */
+const TRIGGER_API = 'wealth/investment-order/:id/consent/otp-trigger';
+const VERIFY_API = 'wealth/investment-order/:id/consent/verify';
+
+const ORDER_MISSING_COPY =
+  'Your investment setup is incomplete. Please restart SIP setup.';
+const TRIGGER_FAILED_COPY = "We couldn't send the OTP. Please retry.";
+const LOCKED_COPY = OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED;
 
 /** Backend rejects a re-trigger once consent is done — treat that as success. */
 function isAlreadyVerified(error: unknown): boolean {
@@ -25,18 +43,43 @@ export function useSipConsentOtp() {
   const mobile = useUserStore((s) => s.user?.mobile);
   const trigger = useTriggerSipConsentOtpMutation();
   const verify = useVerifySipConsentOtpMutation();
+  const attempts = useOtpAttemptLimit();
+
   const [otp, setOtpState] = useState('');
   const [requestId, setRequestId] = useState<string>();
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
   const [error, setError] = useState<string>();
+  const [errorNonce, setErrorNonce] = useState(0);
   const [success, setSuccess] = useState(false);
 
-  const requestOtp = useCallback(
+  // Consent places the order. Once it has gone through, a late second call must
+  // not be able to run it again.
+  const consented = useRef(false);
+
+  const setErrorMessage = useCallback((message: string) => {
+    setError(message);
+    setErrorNonce((nonce) => nonce + 1);
+  }, []);
+
+  /** Apply a server-instructed cooldown from a 429 to the existing countdown. */
+  const applyRetryAfter = useCallback((cause: unknown) => {
+    const retryAfter = getRetryAfterSeconds(cause);
+    if (retryAfter == null) return;
+    setSeconds(
+      Math.min(Math.max(Math.ceil(retryAfter), 1), MAX_RESEND_SECONDS),
+    );
+  }, []);
+
+  const markConsented = useCallback(() => {
+    consented.current = true;
+    setSuccess(true);
+  }, []);
+
+  const runRequestOtp = useCallback(
     async (action: 'initial' | 'resend' = 'initial') => {
+      if (consented.current) return;
       if (!investmentOrderId) {
-        setError(
-          'Your investment setup is incomplete. Please restart SIP setup.',
-        );
+        setErrorMessage(ORDER_MISSING_COPY);
         return;
       }
       setError(undefined);
@@ -49,31 +92,40 @@ export function useSipConsentOtp() {
         setRequestId(response.requestId);
         setSeconds(RESEND_SECONDS);
         setOtpState('');
+        attempts.reset();
       } catch (cause) {
         // The order was already consented (e.g. revisiting the screen) — skip.
         if (isAlreadyVerified(cause)) {
-          setSuccess(true);
+          markConsented();
           return;
         }
         logApiError(cause, {
-          api: 'wealth/investment-order/:id/consent/otp-trigger',
-          flow: 'wealth_sip_consent',
+          api: TRIGGER_API,
+          flow: FLOW,
           screen: 'sip_otp',
           action,
           safePayload: { investment_order_id: investmentOrderId },
         });
-        setError(
-          otpErrorCopy(cause, "We couldn't send the OTP. Please retry."),
-        );
+        applyRetryAfter(cause);
+        setErrorMessage(otpErrorCopy(cause, TRIGGER_FAILED_COPY, TRIGGER_API));
       }
     },
-    [investmentOrderId, trigger],
+    [
+      applyRetryAfter,
+      attempts,
+      investmentOrderId,
+      markConsented,
+      setErrorMessage,
+      trigger,
+    ],
   );
+
+  const guardedRequestOtp = useSubmitGuard(runRequestOtp);
 
   // Trigger exactly once when the persisted order becomes available.
   useEffect(() => {
     if (investmentOrderId && !requestId && !trigger.isPending && !error) {
-      void requestOtp();
+      void guardedRequestOtp();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [investmentOrderId]);
@@ -84,7 +136,8 @@ export function useSipConsentOtp() {
     return () => clearTimeout(timer);
   }, [requestId, seconds]);
 
-  const submit = useCallback(async () => {
+  const runSubmit = useCallback(async () => {
+    if (consented.current || attempts.isLocked) return;
     if (!investmentOrderId || !requestId || otp.length !== OTP_LENGTH) return;
     setError(undefined);
     try {
@@ -94,15 +147,15 @@ export function useSipConsentOtp() {
       });
       setOtpState('');
       setRequestId(undefined);
-      setSuccess(true);
+      markConsented();
     } catch (cause) {
       if (isAlreadyVerified(cause)) {
-        setSuccess(true);
+        markConsented();
         return;
       }
       logApiError(cause, {
-        api: 'wealth/investment-order/:id/consent/verify',
-        flow: 'wealth_sip_consent',
+        api: VERIFY_API,
+        flow: FLOW,
         screen: 'sip_otp',
         action: 'verify',
         safePayload: {
@@ -110,17 +163,72 @@ export function useSipConsentOtp() {
           request_id_present: true,
         },
       });
-      // Map the backend OTP code (INVALID_OTP, OTP_EXPIRED, max-attempts, …).
-      setError(otpErrorCopy(cause));
+
+      applyRetryAfter(cause);
+
+      // Only a genuinely wrong code costs an attempt — network, timeout and
+      // server faults must not push the user toward a lockout.
+      let justLocked = false;
+      if (isMaxAttemptsError(cause)) {
+        attempts.lock();
+        justLocked = true;
+      } else if (getErrorCode(cause) === 'INVALID_OTP') {
+        attempts.recordFailure();
+        justLocked = attempts.attemptsRemaining <= 1;
+      }
+
+      // Pass the real endpoint: the default is `auth/otp/request`, which *is*
+      // opted into showing backend text, so a consent-API message would have
+      // been rendered verbatim.
+      setErrorMessage(
+        justLocked ? LOCKED_COPY : otpErrorCopy(cause, undefined, VERIFY_API),
+      );
       setOtpState('');
     }
-  }, [investmentOrderId, otp, requestId, verify]);
+  }, [
+    applyRetryAfter,
+    attempts,
+    investmentOrderId,
+    markConsented,
+    otp,
+    requestId,
+    setErrorMessage,
+    verify,
+  ]);
+
+  const guardedSubmit = useSubmitGuard(runSubmit);
+
+  /** Last-resort catch so an unexpected throw never escapes to the console. */
+  const runSafely = useCallback(
+    async (action: () => Promise<unknown>, actionName: string) => {
+      try {
+        await action();
+      } catch (cause) {
+        logApiError(cause, {
+          api: VERIFY_API,
+          flow: FLOW,
+          screen: 'sip_otp',
+          action: actionName,
+          safePayload: { unexpected: true },
+        });
+        setErrorMessage(TRIGGER_FAILED_COPY);
+      }
+    },
+    [setErrorMessage],
+  );
+
+  const submit = useCallback(
+    () => runSafely(() => guardedSubmit(), 'verify'),
+    [guardedSubmit, runSafely],
+  );
 
   const resend = useCallback(() => {
-    // Respect the cooldown so we don't hit the backend OTP rate limit.
-    if (seconds > 0 || trigger.isPending) return;
-    void requestOtp('resend');
-  }, [requestOtp, seconds, trigger.isPending]);
+    // With no live request there is nothing to wait for: the first send failed,
+    // and blocking on the countdown would leave the user unable to retry at all.
+    if (requestId && seconds > 0) return Promise.resolve();
+    if (trigger.isPending) return Promise.resolve();
+    return runSafely(() => guardedRequestOtp('resend'), 'resend');
+  }, [guardedRequestOtp, requestId, runSafely, seconds, trigger.isPending]);
 
   const digits = mobile?.replace(/\D/g, '') ?? '';
   const maskedMobile = digits
@@ -134,10 +242,25 @@ export function useSipConsentOtp() {
     requestId,
     seconds,
     error,
+    errorNonce,
     success,
+    /** Attempts exhausted — only a fresh code recovers. */
+    locked: attempts.isLocked,
+    /**
+     * A resend is genuinely available. The countdown only runs once a code has
+     * been sent, so when the first send failed there is nothing to wait for —
+     * gating purely on the timer would leave the user unable to retry at all.
+     */
+    canResend:
+      !trigger.isPending &&
+      !verify.isPending &&
+      (requestId ? seconds <= 0 : Boolean(investmentOrderId)),
     loading: trigger.isPending || verify.isPending,
     canVerify: Boolean(
-      requestId && otp.length === OTP_LENGTH && !verify.isPending,
+      requestId &&
+      otp.length === OTP_LENGTH &&
+      !verify.isPending &&
+      !attempts.isLocked,
     ),
     submit,
     resend,

@@ -1,10 +1,13 @@
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useSipConsentOtp } from '@/hooks/wealth/sip/invest/confirm';
 import { InvestmentOtpScreen } from './_screens/otp-screen';
 import { InvestmentSuccessScreen } from './_screens/success-screen';
 
-export default function ConfirmInvestmentScreen() {
+const FLOW = 'wealth_sip_consent';
+
+function ConfirmInvestment() {
   const flow = useSipConsentOtp();
   if (flow.success) return <InvestmentSuccessScreen />;
   // Sending the consent OTP before the entry field is ready.
@@ -22,10 +25,21 @@ export default function ConfirmInvestmentScreen() {
       canVerify={flow.canVerify}
       onVerify={() => void flow.submit()}
       onResend={() => void flow.resend()}
+      canResend={flow.canResend}
       secondsRemaining={flow.seconds}
       loading={flow.loading}
       error={flow.error}
+      errorNonce={flow.errorNonce}
+      locked={flow.locked}
       mobileDisplay={flow.maskedMobile}
     />
+  );
+}
+
+export default function ConfirmInvestmentScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="sip_otp">
+      <ConfirmInvestment />
+    </ErrorBoundary>
   );
 }
