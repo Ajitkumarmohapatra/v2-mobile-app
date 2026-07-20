@@ -209,10 +209,19 @@ export function useBankAccounts() {
   const settleFailed =
     settleExpired && !hasAccounts && Boolean(completion.completedAt);
 
+  /**
+   * Re-arm the settling window and read the list again.
+   *
+   * Deliberately does NOT start a new fetch: the ₹1 attempt already reported
+   * SUCCESS, and `initiate` both fetches and verifies, so re-running it would
+   * raise a second ₹1 request for an account the server is already creating.
+   */
   const retryFetch = useCallback(() => {
-    clearCompletion();
     setSettleExpired(false);
-  }, [clearCompletion]);
+    void accountsQuery.refetch();
+    // `refetch` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isVerified = Boolean(
     selected?.isVerified ||

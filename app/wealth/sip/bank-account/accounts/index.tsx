@@ -75,16 +75,15 @@ function SelectLinkedBankAccounts() {
           <CardSkeleton height={7} />
         </View>
       ) : flow.settleFailed ? (
-        // Verification reported success but the account never appeared. Retry
-        // means starting a fresh fetch, not re-reading an empty list.
+        // Verification reported success but the account has not appeared yet.
+        // Retry re-reads the list — it must not start a second ₹1 request for
+        // an account the server is already creating.
         <FeedbackState
-          actionLabel="Try again"
-          description="The verification went through, but the account didn't arrive. Please try fetching it again."
-          title="Couldn't fetch bank account"
-          onAction={() => {
-            flow.retryFetch();
-            router.replace(ROUTES.bankAccountAdd);
-          }}
+          actionLabel="Check again"
+          description="Your verification went through and the account is still being linked. This can take a moment."
+          loading={flow.fetching}
+          title="Still linking your account"
+          onAction={flow.retryFetch}
         />
       ) : flow.error ? (
         <FeedbackState

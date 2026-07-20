@@ -29,7 +29,9 @@ const createEmptyKycSession = (): WealthKycSessionSnapshot => ({
 
 interface WealthKycSessionState {
   session: WealthKycSessionSnapshot;
+  _hasHydrated: boolean;
 
+  setHasHydrated: (value: boolean) => void;
   setKycSession: (patch: Partial<WealthKycSessionSnapshot>) => void;
   resetKycSession: () => void;
 }
@@ -38,7 +40,9 @@ export const useWealthKycSessionStore = create<WealthKycSessionState>()(
   persist(
     (set) => ({
       session: createEmptyKycSession(),
+      _hasHydrated: false,
 
+      setHasHydrated: (value) => set({ _hasHydrated: value }),
       setKycSession: (patch) =>
         set((state) => ({
           session: { ...state.session, ...patch },
@@ -49,6 +53,9 @@ export const useWealthKycSessionStore = create<WealthKycSessionState>()(
       name: 'wealth-kyc-session-storage-key',
       storage: createJSONStorage(() => zustandStorage),
       partialize: (state) => ({ session: state.session }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     },
   ),
 );

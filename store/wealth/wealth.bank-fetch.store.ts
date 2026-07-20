@@ -15,11 +15,20 @@ export interface WealthBankFetchSession {
   transactionId: string | null;
   /** ISO date from initiate; polling stops past it. Null when not provided. */
   expiresAt: string | null;
+  /**
+   * The UPI verification link from initiate.
+   *
+   * Persisted so a still-pending attempt can be resumed by reopening the same
+   * link. `initiate` both fetches and verifies, so calling it again while an
+   * attempt is live would open a second ₹1 request against the user's account.
+   */
+  verificationLink: string | null;
 }
 
 const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
   transactionId: null,
   expiresAt: null,
+  verificationLink: null,
 });
 
 /**
@@ -96,6 +105,20 @@ export function isBankFetchCompletionFresh(
 ): boolean {
   if (!completion.completedAt) return false;
   return now - completion.completedAt < BANK_FETCH_COMPLETION_TTL_MS;
+}
+
+/**
+ * True when a live attempt can be resumed by reopening its link, rather than
+ * starting a new one. `initiate` fetches *and* verifies, so re-calling it while
+ * an attempt is pending opens a second ₹1 request against the user's account.
+ */
+export function canResumeBankFetch(
+  session: WealthBankFetchSession,
+  now: number = Date.now(),
+): boolean {
+  return (
+    Boolean(session.verificationLink) && isBankFetchSessionActive(session, now)
+  );
 }
 
 /** True when an attempt exists and hasn't passed its expiry. */

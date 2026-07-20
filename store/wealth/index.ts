@@ -1,4 +1,5 @@
 export {
+  canResumeBankFetch,
   isBankFetchCompletionFresh,
   isBankFetchSessionActive,
   useWealthBankFetchStore,
