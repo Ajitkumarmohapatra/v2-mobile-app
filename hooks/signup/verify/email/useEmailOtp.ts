@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import {
@@ -11,9 +13,12 @@ import {
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { ROUTES } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import { validateEmailAddress } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useUserStore } from '@/store/user';
@@ -47,6 +52,7 @@ export interface UseEmailOtp {
   canSubmit: boolean;
   actionLoading: boolean;
   loadError: string | undefined;
+  retrying: boolean;
   setEmailValue: (value: string) => void;
   markEmailTouched: () => void;
   setOtpValue: (value: string) => void;
@@ -55,17 +61,24 @@ export interface UseEmailOtp {
   submit: () => Promise<void>;
   verifyOtpCode: (code?: string) => Promise<void>;
   retryLoad: () => Promise<void>;
+  openHelp: () => void;
 }
 
 /** Real email OTP flow for the currently authenticated mobile user. */
 export function useEmailOtp(): UseEmailOtp {
   const { redirect } = useLocalSearchParams<{ redirect?: string }>();
-  const successRoute = resolveEmailSuccessRoute(redirect) as Href;
+  const fallbackSuccessRoute = resolveEmailSuccessRoute(redirect) as Href;
   const storedUser = useUserStore((state) => state.user);
+  const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
   const setUser = useUserStore((state) => state.setUser);
   const mergeUser = useUserStore((state) => state.mergeUser);
   const clearOtpRequest = useAuthStore((state) => state.clearOtpRequest);
+  const gate = useOnboardingGate(userHydrated && Boolean(userId));
+  const successRoute =
+    gate.route && gate.step && gate.step !== 'email'
+      ? gate.route
+      : fallbackSuccessRoute;
 
   const profileQuery = useGetUserQuery(userId);
   const updateUserMutation = useUpdateUserMutation();
@@ -73,6 +86,7 @@ export function useEmailOtp(): UseEmailOtp {
   const verifyOtpMutation = useVerifyOtp();
   const attempts = useOtpAttemptLimit();
   const profileErrorLogged = useRef(false);
+  const navigated = useRef(false);
 
   const [step, setStep] = useState<EmailOtpStep>('loading');
   const [email, setEmail] = useState(storedUser?.email?.trim() ?? '');
@@ -84,9 +98,41 @@ export function useEmailOtp(): UseEmailOtp {
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
   const [actionLoading, setActionLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | undefined>();
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (
+      !userHydrated ||
+      gate.loading ||
+      gate.error ||
+      actionLoading ||
+      step === 'success' ||
+      navigated.current
+    ) {
+      return;
+    }
+    if (!userId) {
+      navigated.current = true;
+      router.replace(ROUTES.signupVerifyMobile);
+      return;
+    }
+    if (!gate.step || gate.step === 'email' || !gate.route) return;
+    navigated.current = true;
+    router.replace(gate.route);
+  }, [
+    actionLoading,
+    gate.error,
+    gate.loading,
+    gate.route,
+    gate.step,
+    step,
+    userHydrated,
+    userId,
+  ]);
+
+  useEffect(() => {
+    if (
+      !userHydrated ||
       step !== 'loading' ||
       profileQuery.isLoading ||
       profileQuery.isFetching
@@ -144,6 +190,7 @@ export function useEmailOtp(): UseEmailOtp {
     profileQuery.isSuccess,
     setUser,
     step,
+    userHydrated,
     userId,
   ]);
 
@@ -189,17 +236,24 @@ export function useEmailOtp(): UseEmailOtp {
           channel: ChannelEnum.EMAIL,
           identifier: normalizedEmail,
         });
-        if (result.success && result.requestId) return true;
+        const request = useAuthStore.getState().otpRequest;
+        if (
+          result.success &&
+          request.requestId &&
+          request.channel === 'email' &&
+          request.identifier === normalizedEmail
+        ) {
+          return true;
+        }
 
-        const message = result.error ?? 'Failed to send OTP. Please try again.';
-        logApiError(message, {
+        logApiError(result.error ?? 'invalid_otp_request_response', {
           api: 'auth/otp/request',
           flow: FLOW,
           screen: otpSent ? 'email_otp' : 'email_input',
           action,
-          safePayload: { channel: 'email', has_email: true },
+          safePayload: { is_email: true, has_email: true },
         });
-        setActionError(message);
+        setActionError('Failed to send OTP. Please try again.');
         return false;
       } catch (error) {
         logApiError(error, {
@@ -207,7 +261,7 @@ export function useEmailOtp(): UseEmailOtp {
           flow: FLOW,
           screen: otpSent ? 'email_otp' : 'email_input',
           action,
-          safePayload: { channel: 'email', has_email: true },
+          safePayload: { is_email: true, has_email: true },
         });
         applyRetryAfter(error);
         setActionError(
@@ -224,6 +278,9 @@ export function useEmailOtp(): UseEmailOtp {
     setActionError(undefined);
     if (!validEmail || !userId || actionLoading) return;
 
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_SEND_OTP, {
+      has_email: true,
+    });
     setActionLoading(true);
     try {
       const updated = await updateUserMutation.mutateAsync({
@@ -272,6 +329,9 @@ export function useEmailOtp(): UseEmailOtp {
 
   const runResendOtp = useCallback(async () => {
     if (secondsRemaining > 0 || actionLoading || !validEmail) return;
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_RESEND_OTP, {
+      has_email: true,
+    });
     setActionLoading(true);
     setOtpError(undefined);
     setActionError(undefined);
@@ -300,6 +360,9 @@ export function useEmailOtp(): UseEmailOtp {
       setActionLoading(true);
       setOtpError(undefined);
       setActionError(undefined);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_VERIFY_OTP, {
+        otp_length: digits.length,
+      });
       try {
         await verifyOtpMutation.mutateAsync({
           requestId: request.requestId,
@@ -331,7 +394,7 @@ export function useEmailOtp(): UseEmailOtp {
           flow: FLOW,
           screen: 'email_otp',
           action: 'verify_otp',
-          safePayload: { channel: 'email', otp_length: digits.length },
+          safePayload: { is_email: true, otp_length: digits.length },
         });
         applyRetryAfter(error);
 
@@ -389,12 +452,36 @@ export function useEmailOtp(): UseEmailOtp {
   const guardedVerifyOtpCode = useSubmitGuard(runVerifyOtpCode);
   const guardedRetryLoad = useSubmitGuard(
     useCallback(async () => {
-      if (!userId) return;
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_RETRY, {
+        is_gate_retry: Boolean(gate.error),
+      });
+      if (!userId) {
+        router.replace(ROUTES.signupVerifyMobile);
+        return;
+      }
+      setRetrying(true);
       profileErrorLogged.current = false;
       setLoadError(undefined);
       setStep('loading');
-      await profileQuery.refetch();
-    }, [profileQuery, userId]),
+      try {
+        await Promise.all([
+          gate.error ? gate.retry() : Promise.resolve(),
+          profileQuery.refetch({ throwOnError: true }),
+        ]);
+      } catch (error) {
+        logApiError(error, {
+          api: gate.error ? 'onboarding_gate' : 'users/:id',
+          flow: FLOW,
+          screen: 'email_loading',
+          action: 'retry',
+          safePayload: { is_gate_retry: Boolean(gate.error) },
+        });
+        setLoadError("We couldn't load your email details. Please try again.");
+        setStep('error');
+      } finally {
+        setRetrying(false);
+      }
+    }, [gate, profileQuery, userId]),
   );
 
   /**
@@ -415,6 +502,7 @@ export function useEmailOtp(): UseEmailOtp {
           safePayload: { unexpected: true },
         });
         setActionError('Something went wrong. Please try again.');
+        setRetrying(false);
       }
     },
     [otpSent],
@@ -463,6 +551,7 @@ export function useEmailOtp(): UseEmailOtp {
     canSubmit,
     actionLoading,
     loadError,
+    retrying,
     setEmailValue: (value: string) => {
       setEmail(value);
       setActionError(undefined);
@@ -478,6 +567,8 @@ export function useEmailOtp(): UseEmailOtp {
       setOtpError(undefined);
     },
     editEmail: () => {
+      if (actionLoading) return;
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_EDIT);
       clearOtpRequest();
       setOtpSent(false);
       resetOtpState();
@@ -486,5 +577,9 @@ export function useEmailOtp(): UseEmailOtp {
     submit,
     verifyOtpCode,
     retryLoad,
+    openHelp: () => {
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_HELP_OPENED);
+      openSupportEmail({ flow: FLOW, screen: 'email_verification' });
+    },
   };
 }

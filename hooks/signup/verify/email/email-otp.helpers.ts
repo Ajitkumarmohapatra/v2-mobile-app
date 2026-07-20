@@ -68,7 +68,7 @@ export function resolveEmailSuccessRoute(
   redirect: string | string[] | undefined,
 ): string {
   const value = Array.isArray(redirect) ? redirect[0] : redirect;
-  return value?.startsWith('/') && !value.startsWith('//')
+  return value === DEFAULT_EMAIL_SUCCESS_ROUTE
     ? value
     : DEFAULT_EMAIL_SUCCESS_ROUTE;
 }

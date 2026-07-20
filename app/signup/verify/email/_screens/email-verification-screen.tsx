@@ -36,6 +36,7 @@ export interface EmailVerificationViewProps {
   onEmailBlur: () => void;
   onEmailChange: (email: string) => void;
   onEditEmail: () => void;
+  onHelp: () => void;
   onOtpChange: (otp: string) => void;
   onOtpComplete: (otp: string) => void;
   onResend: () => void;
@@ -57,14 +58,14 @@ function EmailHeader() {
   );
 }
 
-function HelpButton() {
+function HelpButton({ onPress }: { onPress: () => void }) {
   return (
     <Button
       icon={HelpCircle}
       iconPosition="left"
       size="sm"
       variant="outline"
-      onPress={() => {}}
+      onPress={onPress}
     >
       Help
     </Button>
@@ -100,12 +101,13 @@ export function EmailVerificationView({
   onEmailBlur,
   onEmailChange,
   onEditEmail,
+  onHelp,
   onOtpChange,
   onOtpComplete,
   onResend,
   onSubmit,
 }: EmailVerificationViewProps) {
-  const canResend = otpSent && secondsRemaining <= 0;
+  const canResend = otpSent && secondsRemaining <= 0 && !loading;
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
@@ -113,7 +115,7 @@ export function EmailVerificationView({
       <PageHeader
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}
-        rightContent={<HelpButton />}
+        rightContent={<HelpButton onPress={onHelp} />}
       />
 
       <Stepper currentStep={currentStep} totalSteps={totalSteps} />
@@ -124,6 +126,7 @@ export function EmailVerificationView({
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus={!otpSent}
+          disabled={loading && !otpSent}
           error={emailError}
           keyboardType="email-address"
           label={otpSent ? 'OTP sent to' : 'Enter email'}
@@ -136,6 +139,8 @@ export function EmailVerificationView({
               <Pressable
                 accessibilityLabel="Edit email"
                 accessibilityRole="button"
+                accessibilityState={{ disabled: loading }}
+                disabled={loading}
                 hitSlop={8}
                 onPress={onEditEmail}
               >
@@ -157,6 +162,7 @@ export function EmailVerificationView({
           <View className="w-full gap-4">
             <OTPInput
               autoFocus
+              disabled={loading}
               error={otpError}
               label="Enter OTP"
               length={OTP_LENGTH}

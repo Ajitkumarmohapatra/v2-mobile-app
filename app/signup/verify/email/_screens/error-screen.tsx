@@ -8,12 +8,14 @@ import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 export interface EmailOtpErrorScreenProps {
   message: string;
+  retrying?: boolean;
   onRetry: () => void;
 }
 
 /** Blocking profile-load failure with retry. */
 export function EmailOtpErrorScreen({
   message,
+  retrying = false,
   onRetry,
 }: EmailOtpErrorScreenProps) {
   return (
@@ -36,7 +38,12 @@ export function EmailOtpErrorScreen({
         </Text>
       </View>
       <PageFooter>
-        <Button size="lg" widthStyle="fill" onPress={onRetry}>
+        <Button
+          size="lg"
+          status={retrying ? 'loading' : 'default'}
+          widthStyle="fill"
+          onPress={onRetry}
+        >
           Try again
         </Button>
       </PageFooter>

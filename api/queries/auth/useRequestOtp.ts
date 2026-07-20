@@ -13,7 +13,7 @@ export const useRequestOtp = () => {
       const requestId = resolveOtpRequestId(data.requestId);
       if (data.success && requestId) {
         const params = {
-          channel: variables.channel,
+          is_email: variables.channel === 'email',
           has_referral: Boolean(variables.referralCode),
         };
         logAnalyticsEvent('AUTH_OTP_REQUESTED', params);

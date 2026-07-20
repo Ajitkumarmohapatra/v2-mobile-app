@@ -48,14 +48,14 @@ export const useVerifyOtp = () => {
         });
       }
       const params = {
-        channel: variables.channel,
+        is_email: variables.channel === 'email',
         generate_auth: variables.generateAuth,
       };
       logAnalyticsEvent('AUTH_OTP_VERIFIED', params);
       logAnalyticsEvent('OTP_VERIFIED', params);
       if (variables.generateAuth && data.token) {
         logAnalyticsEvent('AUTH_LOGIN_COMPLETED', {
-          channel: variables.channel,
+          is_email: variables.channel === 'email',
         });
       }
       clearOtpRequest();
@@ -65,7 +65,7 @@ export const useVerifyOtp = () => {
       // where screen/action context is available; keep the legacy funnel
       // events here so existing dashboards are unaffected.
       const params = {
-        channel: variables.channel,
+        is_email: variables.channel === 'email',
         generate_auth: variables.generateAuth,
       };
       logAnalyticsEvent('AUTH_OTP_VERIFICATION_FAILED', params);

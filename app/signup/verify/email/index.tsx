@@ -17,6 +17,7 @@ function SignupVerifyEmailFlow() {
     return (
       <EmailOtpErrorScreen
         message={flow.loadError ?? "We couldn't load your email details."}
+        retrying={flow.retrying}
         onRetry={() => void flow.retryLoad()}
       />
     );
@@ -47,6 +48,7 @@ function SignupVerifyEmailFlow() {
       onEditEmail={flow.editEmail}
       onEmailBlur={flow.markEmailTouched}
       onEmailChange={flow.setEmailValue}
+      onHelp={flow.openHelp}
       onOtpChange={flow.setOtpValue}
       onOtpComplete={(code) => void flow.verifyOtpCode(code)}
       onResend={() => void flow.resendOtp()}
