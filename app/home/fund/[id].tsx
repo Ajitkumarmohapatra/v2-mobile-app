@@ -11,7 +11,7 @@ import { IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -318,7 +318,7 @@ export default function FundDetailScreen() {
         onContinueCancel={() => {
           setCancelOpen(false);
           router.push({
-            pathname: '/home/fund/cancel/[id]',
+            pathname: AppRoute.HomeFundCancel,
             params: {
               id: id ?? 'sip-1',
               dailyAmount: '₹200',

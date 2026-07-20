@@ -10,6 +10,7 @@ import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
 import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
+import { ROUTE_PREFIX } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
 import { useThemeStore } from '@/store/theme';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -37,10 +38,10 @@ export default function RootLayout() {
   const systemScheme = useSystemColorScheme();
   const { setColorScheme } = useColorScheme();
   const prevPath = useRef<string | null>(null);
-  const isSignup = pathname.startsWith('/signup');
+  const isSignup = pathname.startsWith(ROUTE_PREFIX.signup);
   // SIP setup is the light-only continuation of onboarding (7-step stepper).
-  const isOnboardingSip = pathname.startsWith('/wealth/sip/');
-  const isHome = pathname.startsWith('/home');
+  const isOnboardingSip = pathname.startsWith(`${ROUTE_PREFIX.sip}/`);
+  const isHome = pathname.startsWith(ROUTE_PREFIX.home);
 
   useEffect(() => {
     if (isSignup || isOnboardingSip || isHome) {

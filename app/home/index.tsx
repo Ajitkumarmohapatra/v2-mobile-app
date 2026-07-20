@@ -3,7 +3,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
-import { ROUTES } from '@/lib/routes';
+import { AppRoute, ROUTES } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
@@ -97,7 +97,7 @@ export default function HomeScreen() {
               item={sip}
               onPress={() =>
                 router.push({
-                  pathname: '/home/fund/[id]',
+                  pathname: AppRoute.HomeFundDetail,
                   params: { id: sip.id, name: sip.name },
                 })
               }

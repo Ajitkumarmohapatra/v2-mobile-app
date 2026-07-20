@@ -45,7 +45,7 @@ function SelectLinkedBankAccounts() {
         return;
       }
       if (!(await flow.selectForOrder())) return;
-      router.replace('/wealth/sip/bank-account/mandate' as never);
+      router.replace(ROUTES.bankAccountMandate);
     }, [flow, productInterest]),
   );
 

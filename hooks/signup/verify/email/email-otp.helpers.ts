@@ -1,5 +1,6 @@
-export const DEFAULT_EMAIL_SUCCESS_ROUTE =
-  '/wealth/sip/bank-account/add' as const;
+import { AppRoute } from '@/lib/routes';
+
+export const DEFAULT_EMAIL_SUCCESS_ROUTE: string = AppRoute.SipBankAccountAdd;
 
 export type EmailOtpErrorCode =
   | 'INVALID_OTP'
