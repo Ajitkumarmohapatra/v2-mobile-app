@@ -104,6 +104,7 @@ function CreateSipScreenBody() {
           />
           <EnterAmountCard
             amount={sip.amount}
+            dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')} /${sip.frequency === 'monthly' ? 'month' : 'day'}`}
             expanded={sip.amountExpanded}
             onAmountChange={sip.setAmount}
             onExpandedChange={sip.setAmountExpanded}
