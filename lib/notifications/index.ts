@@ -14,6 +14,43 @@ export type {
   PushRegistration,
 } from '@/lib/notifications/types';
 
+export interface NotificationPermissionStatus {
+  granted: boolean;
+  canAskAgain: boolean;
+}
+
+function isNotificationPermissionGranted(
+  status: Notifications.NotificationPermissionsStatus,
+): boolean {
+  return (
+    status.granted ||
+    status.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED
+  );
+}
+
+export async function getNotificationPermissionStatus(): Promise<NotificationPermissionStatus> {
+  if (isWeb) return { granted: false, canAskAgain: false };
+  const status = await Notifications.getPermissionsAsync();
+  return {
+    granted: isNotificationPermissionGranted(status),
+    canAskAgain: status.canAskAgain,
+  };
+}
+
+export async function hasNotificationsPermission(): Promise<boolean> {
+  return (await getNotificationPermissionStatus()).granted;
+}
+
+export async function requestNotificationsPermission(): Promise<PushRegistration> {
+  if (isWeb) return { fcmToken: null, granted: false };
+  const status = await Notifications.requestPermissionsAsync();
+  const granted = isNotificationPermissionGranted(status);
+  await ensureAndroidChannel();
+  if (!granted) return { fcmToken: null, granted: false };
+  await messaging().registerDeviceForRemoteMessages();
+  return { fcmToken: await messaging().getToken(), granted: true };
+}
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -42,18 +79,7 @@ export async function initNotifications(): Promise<PushRegistration> {
   if (isWeb) return { fcmToken: null, granted: false };
 
   try {
-    const settings = await Notifications.requestPermissionsAsync();
-    const granted =
-      settings.granted ||
-      settings.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED;
-
-    await ensureAndroidChannel();
-
-    if (!granted) return { fcmToken: null, granted: false };
-
-    await messaging().registerDeviceForRemoteMessages();
-    const fcmToken = await messaging().getToken();
-    return { fcmToken, granted: true };
+    return await requestNotificationsPermission();
   } catch (err) {
     logError('initNotifications failed', err);
     return { fcmToken: null, granted: false };

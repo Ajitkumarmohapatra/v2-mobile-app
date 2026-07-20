@@ -34,6 +34,13 @@ export enum AppRoute {
   HomeWithdrawOtp = '/home/withdraw/otp',
   HomeWithdrawSelectFolios = '/home/withdraw/select-folios',
 
+  // ── Profile / support ─────────────────────────────────────────────────────────────
+  Profile = '/profile',
+  ProfileUserDetails = '/profile/user-details',
+  ProfileAbout = '/profile/about',
+  ProfileTerms = '/profile/terms',
+  HelpCenter = '/help-center',
+
   // ── Wealth: portfolio ────────────────────────────────────────────────────
   WealthTransactions = '/wealth/transactions',
 

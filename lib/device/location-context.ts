@@ -7,6 +7,27 @@ export interface GeoCoords {
   longitude: number;
 }
 
+export interface PermissionStatus {
+  granted: boolean;
+  canAskAgain: boolean;
+}
+
+export async function getLocationPermissionStatus(): Promise<PermissionStatus> {
+  if (isWeb) return { granted: false, canAskAgain: false };
+  const status = await Location.getForegroundPermissionsAsync();
+  return { granted: status.granted, canAskAgain: status.canAskAgain };
+}
+
+export async function hasLocationPermission(): Promise<boolean> {
+  return (await getLocationPermissionStatus()).granted;
+}
+
+export async function requestLocationPermission(): Promise<PermissionStatus> {
+  if (isWeb) return { granted: false, canAskAgain: false };
+  const status = await Location.requestForegroundPermissionsAsync();
+  return { granted: status.granted, canAskAgain: status.canAskAgain };
+}
+
 export async function getCurrentLocation(): Promise<GeoCoords | null> {
   if (isWeb) return null;
   try {
