@@ -44,10 +44,10 @@ export function Page({
 
   return (
     <SafeAreaView
-      edges={['top', 'bottom', 'left', 'right']}
+      edges={['top', 'bottom', 'left', 'right', 'bottom']}
       className={cn('relative h-screen w-full bg-bg-page', className)}
     >
-      <View className="h-full w-full flex-col gap-6 px-4 py-4">
+      <View className="h-full w-full flex-col gap-6 px-4">
         {header}
         {scrollable ? (
           <ScrollView

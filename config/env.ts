@@ -27,10 +27,19 @@ export interface FirebaseWebConfig {
   vapidKey?: string;
 }
 
-const APP_ENV: AppEnv =
-  (Constants.expoConfig?.extra?.appEnv as AppEnv) ||
-  (process.env.APP_ENV as AppEnv) ||
-  'dev';
+const VALID_ENVS: readonly AppEnv[] = ['dev', 'uat', 'prod'];
+
+function coerceAppEnv(raw: string | undefined): AppEnv {
+  const trimmed = raw?.trim();
+  return (VALID_ENVS as readonly string[]).includes(trimmed ?? '')
+    ? (trimmed as AppEnv)
+    : 'dev';
+}
+
+const APP_ENV: AppEnv = coerceAppEnv(
+  (Constants.expoConfig?.extra?.appEnv as string | undefined) ??
+    process.env.APP_ENV,
+);
 
 export function getAppEnv(): AppEnv {
   return APP_ENV;

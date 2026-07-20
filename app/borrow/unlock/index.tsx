@@ -2,14 +2,6 @@ import { Text, View } from 'react-native';
 
 import { Page, PageHeader } from '@/components/ui-v2/page';
 
-/**
- * STUB — LAMF unlock-credit screen.
- *
- * Borrow-intent users reach this after completing PAN → email → bank setup.
- * The full flow (port of v1 `app/home/borrow`: portfolio summary, ₹25k unlock
- * threshold, CreditUnlockCard, CreditLineFlow webview) is a separate step.
- * See lib/routes.ts `borrowUnlock`.
- */
 export default function BorrowUnlockScreen() {
   return (
     <Page>

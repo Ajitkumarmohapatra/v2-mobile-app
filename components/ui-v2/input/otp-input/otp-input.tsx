@@ -52,10 +52,7 @@ const textClass = {
     textStyleClassName(mobileTextStyles.secondary),
     'font-mulish-bold text-text-primary',
   ),
-  digit: cn(
-    textStyleClassName(mobileTextStyles.h3),
-    'font-mulish-bold text-text-primary',
-  ),
+  digit: cn('font-mulish text-text-primary text-lg'),
   helper: cn(
     textStyleClassName(mobileTextStyles.tertiary),
     'text-text-secondary',
@@ -221,7 +218,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
               <View
                 key={index}
                 className={cn(
-                  'h-space-48 min-w-0 flex-1 items-center justify-center rounded-input border',
+                  'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
                   getBoxClass({
                     disabled,
                     hasValue,

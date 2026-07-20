@@ -13,7 +13,7 @@ export function PageFooter({ className, children }: PageFooterProps) {
     <SafeAreaView
       edges={['bottom']}
       className={cn(
-        'relative flex w-full flex-col items-center justify-center gap-3 bg-bg-page py-3',
+        'relative m-0 flex h-fit w-full flex-col items-center justify-center gap-3 bg-bg-page p-0',
         className,
       )}
     >

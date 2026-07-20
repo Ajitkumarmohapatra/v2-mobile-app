@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useState } from 'react';
@@ -67,7 +66,7 @@ function CreateSipScreenBody() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName='gap-6'>
         <PageHeader
           leftContent={
             <IconButton variant="back" onPress={() => router.back()} />
@@ -171,55 +170,49 @@ function CreateSipScreenBody() {
         </View>
 
         <ComparisonChart />
-
+        <Text className="h-fit w-full text-left text-sm leading-[100%]">
+          *T&amp;C apply
+        </Text>
         <PageFooter>
-          <View className="w-full gap-space-8">
+          <Button
+            icon={ArrowRight}
+            className="m-0"
+            size="lg"
+            status={
+              sip.submitting
+                ? 'loading'
+                : sip.canSubmit
+                  ? 'default'
+                  : 'disabled'
+            }
+            widthStyle="fill"
+            onPress={sip.submit}
+          >
+            {sip.ctaLabel}
+          </Button>
+          {sip.submitError ? (
             <Text
               className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-tertiary',
+                colorClass: 'text-semantic-error',
               })}
             >
-              *T&amp;C apply
+              {sip.submitError}
             </Text>
-            <Button
-              icon={ArrowRight}
-              size="lg"
-              status={
-                sip.submitting
-                  ? 'loading'
-                  : sip.canSubmit
-                    ? 'default'
-                    : 'disabled'
-              }
-              widthStyle="fill"
-              onPress={sip.submit}
+          ) : null}
+          {/* <View className="flex-row items-center justify-center gap-space-4">
+            <Ionicons
+              color={colors.brand.secondary}
+              name="shield-checkmark"
+              size={16}
+            />
+            <Text
+              className={textStyleClassName(mobileTextStyles.tertiary, {
+                colorClass: 'text-text-secondary',
+              })}
             >
-              {sip.ctaLabel}
-            </Button>
-            {sip.submitError ? (
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-semantic-error',
-                })}
-              >
-                {sip.submitError}
-              </Text>
-            ) : null}
-            <View className="flex-row items-center justify-center gap-space-4">
-              <Ionicons
-                color={colors.brand.secondary}
-                name="shield-checkmark"
-                size={16}
-              />
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
-                Order details are saved securely before verification.
-              </Text>
-            </View>
-          </View>
+              Order details are saved securely before verification.
+            </Text>
+          </View> */}
         </PageFooter>
       </Page>
 

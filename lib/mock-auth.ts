@@ -1,11 +1,15 @@
+import { getAppEnv } from '@/config/env';
+
 /** Dev-only OTP for onboarding flows until auth API is wired. */
 export const MOCK_OTP = '123456';
 
 const OTP_LENGTH = MOCK_OTP.length;
 
-/** Use mock OTP in dev unless `EXPO_PUBLIC_USE_MOCK_AUTH=false`. */
 export function isMockAuthEnabled(): boolean {
-  return process.env.EXPO_PUBLIC_USE_MOCK_AUTH !== 'false';
+  const override = process.env.EXPO_PUBLIC_USE_MOCK_AUTH;
+  if (override === 'false') return false;
+  if (override === 'true') return true;
+  return getAppEnv() === 'dev';
 }
 
 export type MockOtpResult = 'valid' | 'incorrect' | 'expired';

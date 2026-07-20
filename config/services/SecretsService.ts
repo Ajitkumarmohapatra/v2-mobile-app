@@ -2,26 +2,6 @@ import type { AppEnv, FirebaseWebConfig } from '@/config/env';
 import { getAppEnv } from '@/config/env';
 import Constants from 'expo-constants';
 
-/**
- * SecretsService — client-scoped, build-time "secrets".
- *
- * On a mobile client there is no secure runtime vault: the device can't hold
- * cloud-vault IAM creds, and true server secrets (DB URIs, private keys, lender
- * creds) must never leave the backend. So the only secure channel is build-time
- * injection via EAS Environment Variables, surfaced through
- * `Constants.expoConfig.extra` — NOT `process.env` at runtime.
- *
- * Values here are client-needed and either public (RSA *public* key, Firebase
- * web config, SSL pin hashes, publishable PostHog key) or native-SDK build creds
- * (CleverTap). They are required at/near boot, before Firebase Remote Config is
- * available, which is why they live here rather than in ConfigService.
- *
- * `load()` is async-shaped to match the bootstrap contract and leave a seam for
- * a future backend `/app-secrets` endpoint, but resolves synchronously from
- * build-injected values merged over hardcoded per-env defaults — it never
- * throws and never hits the network.
- */
-
 export interface AppSecrets {
   apiUrl: string;
   /** RSA SPKI public key (PEM body, base64) for hybrid payload encryption. */
@@ -59,7 +39,7 @@ const FIREBASE_WEB_PROD: FirebaseWebConfig = {
 
 const DEFAULTS: Record<AppEnv, AppSecrets> = {
   dev: {
-    apiUrl: 'http://localhost:8080',
+    apiUrl: 'http://10.0.2.2:8080', //android studio emulator ? '' : 'http://localhost:8080'
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {},
     firebaseWeb: null,
@@ -109,7 +89,6 @@ function injectedOverrides(): Partial<AppSecrets> {
 function resolve(): Readonly<AppSecrets> {
   const base = DEFAULTS[getAppEnv()];
   const overrides = injectedOverrides();
-  // Only override keys that are actually present (and non-empty for strings).
   const merged: AppSecrets = { ...base };
   for (const [key, value] of Object.entries(overrides) as [
     keyof AppSecrets,

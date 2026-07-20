@@ -20,7 +20,12 @@ import { resolve } from 'node:path';
 
 type AppEnv = 'dev' | 'uat' | 'prod';
 
-const APP_ENV = (process.env.APP_ENV as AppEnv) || 'dev';
+const RAW_APP_ENV = process.env.APP_ENV?.trim();
+const APP_ENV: AppEnv = (['dev', 'uat', 'prod'] as string[]).includes(
+  RAW_APP_ENV ?? '',
+)
+  ? (RAW_APP_ENV as AppEnv)
+  : 'dev';
 
 const ANDROID_PACKAGE: Record<AppEnv, string> = {
   dev: 'com.mridulmathur.blinkmoney',
