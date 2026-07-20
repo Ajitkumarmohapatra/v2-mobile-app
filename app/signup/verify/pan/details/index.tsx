@@ -5,17 +5,14 @@ import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popu
 import { Under18Popup } from '@/components/app/signup/pan/under-18-popup';
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import {
@@ -42,7 +39,14 @@ const requiredMarkClass = `${textStyleClassName(mobileTextStyles.tertiary)} font
  * renders the fetch/verified interstitials and the entry form.
  */
 export default function PanDetailsScreen() {
-  const colors = useThemeColors();
+  return (
+    <ErrorBoundary flow="signup_pan" screen="pan_details">
+      <PanDetailsScreenBody />
+    </ErrorBoundary>
+  );
+}
+
+function PanDetailsScreenBody() {
   const pan = usePanDetails();
 
   if (pan.step === 'fetching') return <PanFetchingScreen />;
@@ -50,12 +54,14 @@ export default function PanDetailsScreen() {
     return (
       <PanErrorScreen
         message={pan.loadError ?? "We couldn't load your PAN details."}
-        retrying={false}
-        onRetry={() => void pan.retryLoad()}
+        retrying={pan.retrying}
+        onRetry={pan.retryLoad}
       />
     );
   }
-  if (pan.step === 'verified') return <PanVerifiedScreen />;
+  if (pan.step === 'verified') {
+    return <PanVerifiedScreen route={pan.verifiedRoute} />;
+  }
 
   return (
     <>
@@ -65,7 +71,7 @@ export default function PanDetailsScreen() {
           leftContent={
             <IconButton variant="back" onPress={() => router.back()} />
           }
-          rightContent={<IconButton variant="help" onPress={() => {}} />}
+          rightContent={<IconButton variant="help" onPress={pan.openHelp} />}
         />
 
         <Stepper currentStep={1} totalSteps={7} />
@@ -86,6 +92,8 @@ export default function PanDetailsScreen() {
           error={pan.panError}
           label="PAN"
           required
+          disabled={pan.submitting}
+          variant="pan"
           value={pan.pan}
           onBlur={pan.onPanBlur}
           onChangeText={pan.setPanValue}
@@ -95,6 +103,7 @@ export default function PanDetailsScreen() {
           error={pan.nameError}
           label="Full name"
           required
+          disabled={pan.submitting}
           value={pan.fullName}
           onChangeText={pan.setNameValue}
         />
@@ -105,6 +114,7 @@ export default function PanDetailsScreen() {
           </Text>
           <DateInput
             defaultValue={pan.defaultDob}
+            disabled={pan.submitting}
             error={pan.dobError}
             onChange={pan.onDobChange}
           />
@@ -135,9 +145,9 @@ export default function PanDetailsScreen() {
               Verify PAN
             </Button>
             <View className="flex-row items-center justify-center gap-space-4">
-              <Ionicons
-                color={colors.brand.secondary}
-                name="shield-checkmark"
+              <NativeWindLucideIcon
+                className="text-brand-secondary"
+                icon={ShieldCheck}
                 size={16}
               />
               <Text

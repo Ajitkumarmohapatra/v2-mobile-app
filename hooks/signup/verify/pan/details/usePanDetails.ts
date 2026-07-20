@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { usePanLinkedAccount } from '@/api/queries/user/usePanLinkedAccount';
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useGetUserQuery,
   usePopulateUserDetailsMutation,
@@ -9,10 +10,16 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
+import { useSubmitGuard } from '@/hooks/shared';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { ROUTES, verifyEmailRoute } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import { sanitizePan, validatePan } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { router, type Href } from 'expo-router';
 
 import {
   buildPanProfilePayload,
@@ -32,13 +39,35 @@ function toIsoDate(date: Date): string {
 }
 
 function normalizeIsoDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return value.slice(0, 10);
+  const iso = value?.slice(0, 10);
+  return iso && parseIsoDate(iso) ? iso : null;
+}
+
+function parseIsoDate(iso: string): Date | null {
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+function isValidBirthDate(iso: string): boolean {
+  const birth = parseIsoDate(iso);
+  return Boolean(birth && birth.getTime() <= Date.now());
 }
 
 function isAdult(iso: string): boolean {
-  const birth = new Date(iso);
-  if (Number.isNaN(birth.getTime())) return false;
+  const birth = parseIsoDate(iso);
+  if (!birth || birth.getTime() > Date.now()) return false;
   const now = new Date();
   let age = now.getFullYear() - birth.getFullYear();
   const monthDiff = now.getMonth() - birth.getMonth();
@@ -59,6 +88,8 @@ export interface UsePanDetails {
   dobError: string | undefined;
   submitError: string | undefined;
   loadError: string | undefined;
+  retrying: boolean;
+  verifiedRoute: Href;
   canSubmit: boolean;
   submitting: boolean;
   under18Visible: boolean;
@@ -72,6 +103,7 @@ export interface UsePanDetails {
   onDobChange: (date: Date | null) => void;
   handleContinue: () => Promise<void>;
   retryLoad: () => Promise<void>;
+  openHelp: () => void;
   dismissPanInUse: () => void;
   dismissPanNotFound: () => void;
 }
@@ -83,6 +115,7 @@ export interface UsePanDetails {
  */
 export function usePanDetails(): UsePanDetails {
   const storedUser = useUserStore((state) => state.user);
+  const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
   const setUser = useUserStore((state) => state.setUser);
   const panDraft = useSignupDraftStore((state) => state.panDetails);
@@ -95,15 +128,15 @@ export function usePanDetails(): UsePanDetails {
   const updateUser = useUpdateUserMutation();
   const populateDetails = usePopulateUserDetailsMutation(userId);
   const verifyPan = useVerifyPanMutation(userId);
-  const panLinkedAccount = usePanLinkedAccount();
+  const gate = useOnboardingGate();
   const initialRunStarted = useRef(false);
+  const navigated = useRef(false);
 
   const [step, setStep] = useState<PanStep>('fetching');
   // 'confirm' when auto-population prefilled the identity (user checks it),
   // 'manual' when nothing came back and they must type it in. Drives the
   // heading + subtitle copy.
   const [mode, setMode] = useState<'manual' | 'confirm'>('manual');
-  const [linkedPhone, setLinkedPhone] = useState<string | null>(null);
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(
     panDraft?.fullName || aadhaarName || '',
@@ -112,6 +145,7 @@ export function usePanDetails(): UsePanDetails {
   const [panTouched, setPanTouched] = useState(false);
   const [dobTouched, setDobTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [under18Visible, setUnder18Visible] = useState(false);
   const [panInUseVisible, setPanInUseVisible] = useState(false);
   const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
@@ -120,6 +154,42 @@ export function usePanDetails(): UsePanDetails {
   const [serverPanError, setServerPanError] = useState<string | undefined>();
   const [serverNameError, setServerNameError] = useState<string | undefined>();
   const [serverDobError, setServerDobError] = useState<string | undefined>();
+
+  const verifiedRoute =
+    gate.route && gate.step && !['invest-amount', 'pan'].includes(gate.step)
+      ? gate.route
+      : verifyEmailRoute({ redirect: ROUTES.bankAccountAdd });
+
+  useEffect(() => {
+    if (
+      !userHydrated ||
+      gate.loading ||
+      gate.error ||
+      submitting ||
+      step === 'verified' ||
+      navigated.current
+    ) {
+      return;
+    }
+    if (!userId) {
+      navigated.current = true;
+      router.replace(ROUTES.signupVerifyMobile);
+      return;
+    }
+    if (!gate.step || gate.step === 'pan') return;
+    if (!gate.route) return;
+    navigated.current = true;
+    router.replace(gate.route);
+  }, [
+    gate.error,
+    gate.loading,
+    gate.route,
+    gate.step,
+    step,
+    submitting,
+    userHydrated,
+    userId,
+  ]);
 
   const hydrateFromProfile = useCallback(
     (profile: User, options?: { verified?: boolean }) => {
@@ -202,12 +272,15 @@ export function usePanDetails(): UsePanDetails {
       try {
         const result = await populateDetails.mutateAsync();
         if (!result.success) {
-          logApiError(result.reason ?? 'pan_auto_population_unsuccessful', {
+          logApiError('pan_auto_population_unsuccessful', {
             api: 'users/populate-details',
             flow: FLOW,
             screen: 'pan_fetching',
             action: 'auto_populate',
-            safePayload: { has_saved_name: true },
+            safePayload: {
+              has_saved_name: true,
+              has_reason: Boolean(result.reason),
+            },
           });
         }
       } catch (error) {
@@ -253,9 +326,16 @@ export function usePanDetails(): UsePanDetails {
   useEffect(() => {
     if (
       step !== 'fetching' ||
+      !userHydrated ||
+      gate.loading ||
       profileQuery.isLoading ||
       profileQuery.isFetching
     ) {
+      return;
+    }
+    if (gate.error) {
+      setLoadError(gate.error);
+      setStep('error');
       return;
     }
     if (!userId) {
@@ -289,8 +369,11 @@ export function usePanDetails(): UsePanDetails {
     profileQuery.isError,
     profileQuery.isFetching,
     profileQuery.isLoading,
+    gate.error,
+    gate.loading,
     runAutoPopulation,
     step,
+    userHydrated,
     userId,
   ]);
 
@@ -309,7 +392,9 @@ export function usePanDetails(): UsePanDetails {
   const dobValidationError = useMemo(() => {
     if (serverDobError) return serverDobError;
     if (!dobTouched) return undefined;
-    if (!dobIso) return 'Enter a valid date of birth';
+    if (!dobIso || !isValidBirthDate(dobIso)) {
+      return 'Enter a valid date of birth';
+    }
     // Under-18 is surfaced by Under18Popup on submit (it offers help/exit
     // actions), so it is deliberately not duplicated as an inline error.
     return undefined;
@@ -319,12 +404,16 @@ export function usePanDetails(): UsePanDetails {
   // pressable so submitting can open Under18Popup. Gating here instead would
   // leave that popup unreachable.
   const canSubmit =
+    userHydrated &&
+    !gate.loading &&
+    !gate.error &&
     validatePan(pan) &&
     fullName.trim().length >= 2 &&
     dobIso !== null &&
+    isValidBirthDate(dobIso) &&
     !submitting;
 
-  const handleContinue = useCallback(async () => {
+  const runContinue = useCallback(async () => {
     setPanTouched(true);
     setDobTouched(true);
     setSubmitError(undefined);
@@ -337,6 +426,10 @@ export function usePanDetails(): UsePanDetails {
       setUnder18Visible(true);
       return;
     }
+
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {
+      is_confirm: mode === 'confirm',
+    });
 
     setPanDetailsDraft({
       pan: pan.toUpperCase(),
@@ -355,7 +448,14 @@ export function usePanDetails(): UsePanDetails {
       });
 
       stage = 'verify_pan';
-      await verifyPan.mutateAsync({ panNumber: pan.toUpperCase() });
+      const verification = await verifyPan.mutateAsync({
+        panNumber: pan.toUpperCase(),
+      });
+      if (!verification.success) {
+        throw new Error(
+          verification.error?.trim() || 'PAN verification was unsuccessful',
+        );
+      }
 
       stage = 'refresh_profile';
       const refreshed = await profileQuery.refetch({ throwOnError: true });
@@ -385,22 +485,6 @@ export function usePanDetails(): UsePanDetails {
 
       const mapped = getPanVerificationError(error);
       if (mapped.kind === 'duplicate') {
-        // Resolve the owning account's masked mobile before showing the popup,
-        // so it opens complete rather than popping the number in late. Still
-        // inside the shared `submitting` state; a failure just omits the number.
-        try {
-          const linked = await panLinkedAccount.mutateAsync(pan.toUpperCase());
-          setLinkedPhone(linked.maskedMobile);
-        } catch (lookupError) {
-          logApiError(lookupError, {
-            api: 'users/pan/linked-account',
-            flow: FLOW,
-            screen: 'pan_details',
-            action: 'resolve_linked_account',
-            safePayload: { has_pan: true, mocked: true },
-          });
-          setLinkedPhone(null);
-        }
         setPanInUseVisible(true);
       } else if (mapped.kind === 'pan_not_found') {
         setPanNotFoundVisible(true);
@@ -419,9 +503,9 @@ export function usePanDetails(): UsePanDetails {
     dobIso,
     fullName,
     hydrateFromProfile,
+    mode,
     pan,
     panDraft?.gender,
-    panLinkedAccount,
     profileQuery,
     setPanDetailsDraft,
     updateUser,
@@ -429,13 +513,84 @@ export function usePanDetails(): UsePanDetails {
     verifyPan,
   ]);
 
-  const retryLoad = useCallback(async () => {
-    if (!userId) return;
+  const guardedContinue = useSubmitGuard(runContinue);
+  const handleContinue = useCallback(async () => {
+    try {
+      await guardedContinue();
+    } catch (error) {
+      logApiError(error, {
+        api: 'users/pan/verify',
+        flow: FLOW,
+        screen: 'pan_details',
+        action: 'submit_unexpected',
+        safePayload: { unexpected: true },
+      });
+      setSubmitError(
+        "We couldn't verify your PAN right now. Please try again.",
+      );
+      setSubmitting(false);
+    }
+  }, [guardedContinue]);
+
+  const runRetryLoad = useCallback(async () => {
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_RETRY, {
+      is_gate_retry: Boolean(gate.error),
+    });
+    if (!userId) {
+      router.replace(ROUTES.signupVerifyMobile);
+      return;
+    }
+    setRetrying(true);
     setLoadError(undefined);
-    setStep('fetching');
     initialRunStarted.current = false;
-    await profileQuery.refetch();
-  }, [profileQuery, userId]);
+    try {
+      await Promise.all([
+        gate.error ? gate.retry() : Promise.resolve(),
+        profileQuery.refetch({ throwOnError: true }),
+      ]);
+      setStep('fetching');
+    } catch (error) {
+      logApiError(error, {
+        api: gate.error ? 'onboarding_gate' : 'users/:id',
+        flow: FLOW,
+        screen: 'pan_fetching',
+        action: 'retry',
+        safePayload: { is_gate_retry: Boolean(gate.error) },
+      });
+      setLoadError(
+        errorCopy(error, {
+          api: gate.error ? 'onboarding_gate' : 'users/:id',
+          fallback: "We couldn't load your PAN details. Please try again.",
+        }),
+      );
+      setStep('error');
+    } finally {
+      setRetrying(false);
+    }
+  }, [gate, profileQuery, userId]);
+
+  const guardedRetryLoad = useSubmitGuard(runRetryLoad);
+  const retryLoad = useCallback(async () => {
+    try {
+      await guardedRetryLoad();
+    } catch (error) {
+      logApiError(error, {
+        api: 'users/:id',
+        flow: FLOW,
+        screen: 'pan_fetching',
+        action: 'retry_unexpected',
+        safePayload: { unexpected: true },
+      });
+      setLoadError("We couldn't load your PAN details. Please try again.");
+      setStep('error');
+      setRetrying(false);
+    }
+  }, [guardedRetryLoad]);
+
+  const openHelp = useCallback(() => {
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_HELP_OPENED);
+    openSupportEmail({ flow: FLOW, screen: 'pan_details' });
+  }, []);
 
   return {
     step,
@@ -448,12 +603,14 @@ export function usePanDetails(): UsePanDetails {
     dobError: dobValidationError,
     submitError,
     loadError,
+    retrying,
+    verifiedRoute,
     canSubmit,
     submitting,
     under18Visible,
     panInUseVisible,
     panNotFoundVisible,
-    linkedPhone,
+    linkedPhone: null,
     setPanValue: (value: string) => {
       setServerPanError(undefined);
       setSubmitError(undefined);
@@ -473,6 +630,7 @@ export function usePanDetails(): UsePanDetails {
     },
     handleContinue,
     retryLoad,
+    openHelp,
     dismissPanInUse: () => setPanInUseVisible(false),
     dismissPanNotFound: () => setPanNotFoundVisible(false),
   };

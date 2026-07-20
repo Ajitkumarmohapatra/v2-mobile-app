@@ -12,38 +12,11 @@ import type {
   UpdateUserDto,
   User,
 } from '@/api/types/user.types';
-import {
-  getPanLinkedAccountMock,
-  type PanLinkedAccountResponse,
-} from './users-pan-linked-account.mock';
 
 const USERS_BASE = '/api/v1/users';
 
-/**
- * No backend endpoint resolves which account owns a duplicate PAN.
- * See api/mocks/users-pan-linked-account.get.md.
- */
-const USE_MOCK_PAN_LINKED_ACCOUNT = true;
-
 export function getUserApi(id: string): Promise<User> {
   return apiRequest<User>(`${USERS_BASE}/${id}`, 'GET');
-}
-
-/**
- * Masked mobile of the account that already verified this PAN, for the
- * PAN-conflict popup. ⚠️ MOCKED — `POST /users/pan/verify` only says "PAN is
- * already verified for another user" with no account reference.
- */
-export function getPanLinkedAccountApi(
-  panNumber: string,
-): Promise<PanLinkedAccountResponse> {
-  if (USE_MOCK_PAN_LINKED_ACCOUNT) {
-    return getPanLinkedAccountMock(panNumber);
-  }
-  return apiRequest<PanLinkedAccountResponse>(
-    `${USERS_BASE}/pan/linked-account?panNumber=${encodeURIComponent(panNumber)}`,
-    'GET',
-  );
 }
 
 export function updateUserApi(

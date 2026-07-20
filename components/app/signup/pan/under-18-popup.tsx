@@ -1,11 +1,12 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
+import { ROUTES } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
-import { Linking } from 'react-native';
+import { router } from 'expo-router';
 
 const UNDER_18_IMAGE = require('@/assets/images/wealth/under-18-puppy.png');
-
-const SUPPORT_EMAIL = 'support@blinkmoney.in';
 
 export interface Under18PopupProps {
   visible: boolean;
@@ -14,11 +15,18 @@ export interface Under18PopupProps {
 /** BM Design under-18 gate (`4960:22981` popup). No dismiss / close control. */
 export function Under18Popup({ visible }: Under18PopupProps) {
   const handleGoHome = () => {
-    router.replace('/wealth/sip/invest/create' as Href);
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_UNDER_18_EXIT);
+    router.replace(ROUTES.home);
   };
 
   const handleContact = () => {
-    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`);
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_SUPPORT_OPENED, {
+      is_under_18: true,
+    });
+    openSupportEmail({
+      flow: 'signup_pan',
+      screen: 'under_18',
+    });
   };
 
   return (

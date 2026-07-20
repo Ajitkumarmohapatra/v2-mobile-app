@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
 import { Image } from 'expo-image';
 
@@ -37,7 +39,12 @@ export function PanAlreadyInUsePopup({
       secondaryActionLabel="Change PAN"
       title="This PAN is already in use"
       visible={visible}
-      onSecondaryAction={onChangePan}
+      onSecondaryAction={() => {
+        logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_CHANGE_AFTER_CONFLICT, {
+          has_linked_phone: Boolean(linkedPhone),
+        });
+        onChangePan();
+      }}
     />
   );
 }

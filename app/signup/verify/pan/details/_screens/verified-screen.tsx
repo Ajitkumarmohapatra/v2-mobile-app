@@ -1,7 +1,7 @@
+import type { Href } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { ROUTES, verifyEmailRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
@@ -24,7 +24,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 /** PAN verified success view (`5674:21781`). */
-export function PanVerifiedScreen() {
+export function PanVerifiedScreen({ route }: { route: Href }) {
   const preview = useKycPreviewData();
 
   return (
@@ -33,7 +33,7 @@ export function PanVerifiedScreen() {
       accent="Verified"
       description="Your PAN details have been verified"
       routeSeconds={3000}
-      route={verifyEmailRoute({ redirect: ROUTES.bankAccountAdd })}
+      route={route}
       container={
         <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
           <DetailRow label="Name" value={preview.name} />

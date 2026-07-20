@@ -1,10 +1,10 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
+import { openSupportEmail } from '@/lib/support';
 import { Image } from 'expo-image';
-import { Linking } from 'react-native';
 
 const PAN_NOT_FOUND_IMAGE = require('@/assets/images/wealth/pan-not-found.png');
-
-const SUPPORT_EMAIL = 'support@blinkmoney.in';
 
 export interface PanNotFoundPopupProps {
   visible: boolean;
@@ -17,7 +17,13 @@ export function PanNotFoundPopup({
   onRecheckPan,
 }: PanNotFoundPopupProps) {
   const handleContact = () => {
-    void Linking.openURL(`mailto:${SUPPORT_EMAIL}`);
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_SUPPORT_OPENED, {
+      is_under_18: false,
+    });
+    openSupportEmail({
+      flow: 'signup_pan',
+      screen: 'pan_not_found',
+    });
   };
 
   return (
@@ -35,7 +41,10 @@ export function PanNotFoundPopup({
       secondaryActionLabel="Facing a problem? Contact us"
       title="PAN not found"
       visible={visible}
-      onAction={onRecheckPan}
+      onAction={() => {
+        logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_RECHECK_NOT_FOUND);
+        onRecheckPan();
+      }}
       onSecondaryAction={handleContact}
     />
   );
