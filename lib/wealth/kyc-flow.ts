@@ -1,8 +1,12 @@
+import {
+  getInAppNavigationAction,
+  type InAppNavigationAction,
+} from '@/lib/navigation/in-app-browser';
+
 export type KycStatusOutcome = 'pending' | 'resume' | 'success' | 'failure';
 export type KycInitAction =
   'complete' | 'details' | 'signature' | 'redirect' | 'poll';
-export type KycRedirectNavigationAction =
-  'web' | 'complete' | 'external' | 'block';
+export type KycRedirectNavigationAction = InAppNavigationAction;
 
 export interface KycInitDecisionInput {
   alreadyDone: boolean;
@@ -46,16 +50,8 @@ export function getKycInitAction(input: KycInitDecisionInput): KycInitAction {
   return 'poll';
 }
 
-export function getKycRedirectNavigationAction(
-  rawUrl: string,
-): KycRedirectNavigationAction {
-  try {
-    const url = new URL(rawUrl.trim());
-    if (url.protocol === 'https:') return 'web';
-    if (url.protocol === 'blinkmoney:') return 'complete';
-    if (url.protocol === 'http:') return 'block';
-    return url.protocol ? 'external' : 'block';
-  } catch {
-    return 'block';
-  }
-}
+/**
+ * Kept as the KYC-facing name; the rule itself is shared with every in-app
+ * browser journey so there is one place that decides what may be navigated to.
+ */
+export const getKycRedirectNavigationAction = getInAppNavigationAction;

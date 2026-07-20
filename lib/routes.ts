@@ -47,6 +47,7 @@ export enum AppRoute {
   SipBankAccountAdd = '/wealth/sip/bank-account/add',
   SipBankAccounts = '/wealth/sip/bank-account/accounts',
   SipBankAccountMandate = '/wealth/sip/bank-account/mandate',
+  SipBankAccountMandateAuthorize = '/wealth/sip/bank-account/mandate/authorize',
   SipDigilocker = '/wealth/sip/digilocker',
   SipDigilockerRedirect = '/wealth/sip/digilocker/redirect',
   SipDigilockerSignature = '/wealth/sip/digilocker/signature',

@@ -1,5 +1,6 @@
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { router } from 'expo-router';
 
 import {
   useAdditionalDetailsEvaluationQuery,
@@ -184,8 +185,11 @@ export function useMandateFlow() {
         failureReason: null,
         startedAt: Date.now(),
       });
-      // Closing the bank page proves nothing — the poll above decides.
-      await WebBrowser.openBrowserAsync(result.url);
+      // Stay inside the app: the authorization page renders in our own
+      // WebView, so the user keeps our chrome and returns by closing rather
+      // than switching back from a browser. Closing it proves nothing — the
+      // status poll above decides the outcome.
+      router.push(href(AppRoute.SipBankAccountMandateAuthorize));
     } catch (cause) {
       logApiError(cause, {
         api: 'wealth/investment-order/:id/mandate/url',
