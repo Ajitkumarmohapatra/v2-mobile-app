@@ -321,13 +321,21 @@ export function useAdditionalDetails(
     canSubmit,
     submit,
     error,
+    // `!evaluation.data` deliberately excludes the settled-but-empty case: a
+    // query that succeeded with no body would otherwise spin forever, since
+    // it is neither loading nor an error. That case falls through to
+    // `loadError` below instead.
     loading:
       !userHydrated ||
       (Boolean(user?.id) &&
-        (profile.isLoading || evaluation.isLoading || !evaluation.data)),
+        (profile.isLoading ||
+          evaluation.isLoading ||
+          (!evaluation.data && !evaluation.isError && !evaluation.isSuccess))),
     actionLoading: submitting,
     loadError:
-      profile.isError || evaluation.isError
+      profile.isError ||
+      evaluation.isError ||
+      (evaluation.isSuccess && !evaluation.data)
         ? "We couldn't load your required details."
         : classified.unsupported.length > 0
           ? 'Some required identity details need support before you can continue.'

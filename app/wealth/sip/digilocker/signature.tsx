@@ -6,7 +6,7 @@ import {
   type CameraCapturedPicture,
 } from 'expo-camera';
 import { router } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -53,8 +54,8 @@ function SignatureFlow() {
   const upload = useUploadSignatureMutation();
   const setSession = useWealthKycSessionStore((state) => state.setKycSession);
 
-  const capture = useCallback(async () => {
-    if (!cameraRef.current || capturing) return;
+  const runCapture = useCallback(async () => {
+    if (!cameraRef.current) return;
     setCapturing(true);
     setError(undefined);
     try {
@@ -76,7 +77,11 @@ function SignatureFlow() {
     } finally {
       setCapturing(false);
     }
-  }, [capturing, permission?.granted]);
+  }, [permission?.granted]);
+
+  // Ref latch, not the `capturing` flag: that is set on a re-render, so a fast
+  // double tap could fire two captures and leave the second one's result.
+  const capture = useSubmitGuard(runCapture);
 
   const runUpload = useCallback(async () => {
     const validated = validateSignatureBase64Input(captured?.base64 ?? '');
@@ -101,11 +106,49 @@ function SignatureFlow() {
         action: 'upload',
         safePayload: { has_signature: true },
       });
-      setError("We couldn't upload your signature. Please retry.");
+      // Not opted into backend text, so offline and timeout read correctly and
+      // anything else stays generic.
+      setError(
+        errorCopy(cause, {
+          api: 'wealth/kyc/signature',
+          fallback: "We couldn't upload your signature. Please retry.",
+        }),
+      );
     }
   }, [captured?.base64, setSession, upload]);
 
   const guardedUpload = useSubmitGuard(runUpload);
+
+  // `canAskAgain === false` means the OS will never show the prompt again, so
+  // the only route back is the system settings screen.
+  const permissionBlocked = Boolean(permission && !permission.canAskAgain);
+
+  const askPermission = useCallback(() => {
+    void requestPermission().catch((cause) => {
+      logApiError(cause, {
+        api: 'device_camera',
+        flow: FLOW,
+        screen: 'kyc_signature',
+        action: 'request_permission',
+        safePayload: {},
+      });
+      setError("We couldn't open the camera permission prompt.");
+    });
+  }, [requestPermission]);
+
+  const openSettings = useCallback(() => {
+    void Linking.openSettings().catch((cause) => {
+      logApiError(cause, {
+        api: 'device_settings',
+        flow: FLOW,
+        screen: 'kyc_signature',
+        action: 'open_settings',
+        safePayload: {},
+      });
+      setError('Open Settings › BlinkMoney and turn on Camera access.');
+    });
+  }, []);
+
   const openHelp = useCallback(() => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {
       is_signature: true,
@@ -161,10 +204,17 @@ function SignatureFlow() {
       ) : (
         <View className="items-center gap-space-16 rounded-small-card bg-bg-card p-space-24">
           <Text className="text-center text-text-secondary">
-            Camera access is needed only to capture your signature.
+            {permissionBlocked
+              ? 'Camera access is turned off for BlinkMoney. Enable it in Settings to capture your signature.'
+              : 'Camera access is needed only to capture your signature.'}
           </Text>
-          <Button onPress={() => void requestPermission()}>
-            Allow camera access
+          {/*
+            Once the OS refuses to ask again, `requestPermission` resolves
+            without a prompt — the button would silently do nothing, leaving
+            the user stuck on a step they cannot complete.
+          */}
+          <Button onPress={permissionBlocked ? openSettings : askPermission}>
+            {permissionBlocked ? 'Open settings' : 'Allow camera access'}
           </Button>
         </View>
       )}
