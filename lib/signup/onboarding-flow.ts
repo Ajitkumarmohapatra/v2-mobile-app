@@ -10,6 +10,7 @@ import type { Href } from 'expo-router';
  *
  *   no first name          → name
  *   no product interest    → intent
+ *   invest + no SIP order  → amount
  *   no verified PAN        → PAN
  *   no verified email      → email
  *   no bank account        → bank
@@ -37,18 +38,28 @@ export interface OnboardingContext {
   productInterest: SignupProductInterest | null | undefined;
   /** How many bank accounts the user has on file. */
   bankAccountCount: number;
+  /** Existing server-side SIP orders; only relevant for invest onboarding. */
+  investmentOrderCount: number;
 }
 
 export type OnboardingStep =
-  'name' | 'intent' | 'pan' | 'email' | 'bank' | 'done';
+  'name' | 'intent' | 'invest-amount' | 'pan' | 'email' | 'bank' | 'done';
 
 /** Which step the user still owes us, by the rule above. */
 export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
-  const { user, productInterest, bankAccountCount } = ctx;
+  const { user, productInterest, bankAccountCount, investmentOrderCount } = ctx;
+  const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
 
   if (!hasText(user?.firstName)) return 'name';
   if (!hasText(productInterest)) return 'intent';
-  if (!hasText(user?.panNumber) || !user?.isPanVerified) return 'pan';
+  if (
+    productInterest === 'invest' &&
+    !panVerified &&
+    investmentOrderCount <= 0
+  ) {
+    return 'invest-amount';
+  }
+  if (!panVerified) return 'pan';
   if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
   if (bankAccountCount <= 0) return 'bank';
   return 'done';
@@ -57,6 +68,7 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
   name: ROUTES.signupName,
   intent: ROUTES.signupIntent,
+  'invest-amount': ROUTES.investCreate,
   pan: ROUTES.panDetails,
   // Email hands off to bank setup, the next step for both product interests.
   email: verifyEmailRoute({ redirect: ROUTES.bankAccountAdd }),

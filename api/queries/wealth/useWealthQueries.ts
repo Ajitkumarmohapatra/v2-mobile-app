@@ -583,10 +583,9 @@ export function useUpsertInvestmentOrderMutation() {
       const shouldEmit = !userId || !hasFiredOnce(userId, eventName);
       if (shouldEmit) {
         logAnalyticsEvent(eventName, {
-          investmentOrderId: data.investmentOrderId,
-          amount: payload.amount ?? data.amount,
-          frequency: payload.frequency ?? data.frequency,
           is_update: Boolean(payload.investmentOrderId),
+          is_monthly: (payload.frequency ?? data.frequency) === 'monthly',
+          has_amount: Number(payload.amount ?? data.amount) > 0,
         });
         if (userId) markFiredOnce(userId, eventName);
       }
@@ -595,17 +594,16 @@ export function useUpsertInvestmentOrderMutation() {
           ? 'WEALTH_INVESTMENT_ORDER_UPDATED'
           : 'WEALTH_INVESTMENT_ORDER_CREATED',
         {
-          investmentOrderId: data.investmentOrderId,
-          frequency: data.frequency,
+          is_monthly: data.frequency === 'monthly',
           has_bank: Boolean(data.bankId ?? payload.bankId),
         },
       );
       if (payload.bankId || data.bankId) {
         logAnalyticsEvent('WEALTH_INVESTMENT_BANK_LINKED', {
-          investmentOrderId: data.investmentOrderId,
+          has_bank: true,
         });
         logAnalyticsEvent('USER_BANK_ACCOUNT_SELECTED', {
-          investmentOrderId: data.investmentOrderId,
+          has_bank: true,
         });
       }
       invalidateInvestmentOrderState(queryClient, data.investmentOrderId);

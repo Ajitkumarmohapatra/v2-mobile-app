@@ -1,11 +1,13 @@
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn } from '@/lib/utils';
-import { ScrollView, Text, View } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
 
 export interface GoalOption {
   id: string;
   label: string;
-  icon?: string;
+  icon?: LucideIcon;
 }
 
 export interface GoalsPickerProps {
@@ -39,22 +41,29 @@ export function GoalsPicker({
             Add goal
           </Chip>
         ) : null}
-        {goals.map((goal) => (
-          <Chip
-            key={goal.id}
-            icon={
-              goal.icon ? (
-                <Text style={{ fontSize: 12, lineHeight: 12 }}>
-                  {goal.icon}
-                </Text>
-              ) : undefined
-            }
-            selected={goal.id === selectedId}
-            onPress={() => onSelect?.(goal.id)}
-          >
-            {goal.label}
-          </Chip>
-        ))}
+        {goals.map((goal) => {
+          const selected = goal.id === selectedId;
+          return (
+            <Chip
+              key={goal.id}
+              icon={
+                goal.icon ? (
+                  <NativeWindLucideIcon
+                    className={
+                      selected ? 'text-neutrals-white' : 'text-text-primary'
+                    }
+                    icon={goal.icon}
+                    size={12}
+                  />
+                ) : undefined
+              }
+              selected={selected}
+              onPress={() => onSelect?.(goal.id)}
+            >
+              {goal.label}
+            </Chip>
+          );
+        })}
       </ScrollView>
     </View>
   );

@@ -1,13 +1,10 @@
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
+import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -65,7 +62,6 @@ export function EnterAmountCard({
   onExpandedChange,
   className,
 }: EnterAmountCardProps) {
-  const colors = useThemeColors();
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
@@ -98,7 +94,11 @@ export function EnterAmountCard({
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
               onPress={() => onAmountChange(Math.max(1, amount - 1))}
             >
-              <Ionicons color={colors.text.secondary} name="remove" size={24} />
+              <NativeWindLucideIcon
+                className="text-text-secondary"
+                icon={Minus}
+                size={24}
+              />
             </Pressable>
 
             <Text
@@ -119,7 +119,11 @@ export function EnterAmountCard({
               className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
               onPress={() => onAmountChange(amount + 1)}
             >
-              <Ionicons color={colors.text.secondary} name="add" size={24} />
+              <NativeWindLucideIcon
+                className="text-text-secondary"
+                icon={Plus}
+                size={24}
+              />
             </Pressable>
           </View>
 
@@ -199,9 +203,9 @@ export function EnterAmountCard({
             >
               {`${projectionYears} years`}
             </InlineTextLink>
-            <Ionicons
-              color={colors.text.link}
-              name={expanded ? 'chevron-up' : 'chevron-down'}
+            <NativeWindLucideIcon
+              className="text-text-link"
+              icon={expanded ? ChevronUp : ChevronDown}
               size={8}
             />
           </View>

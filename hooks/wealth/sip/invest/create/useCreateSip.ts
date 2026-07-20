@@ -3,13 +3,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useFundsQuery,
   useUpsertInvestmentOrderMutation,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { FundDetailsResponse } from '@/api/types/wealth';
+import { useSubmitGuard } from '@/hooks/shared';
+import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { ROUTES } from '@/lib/routes';
+import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import {
@@ -23,6 +28,9 @@ import {
 
 const FLOW = 'sip_create';
 const EMPTY_FUNDS: FundDetailsResponse[] = [];
+const SAVE_FAILED_COPY =
+  "Couldn't save your investment details. Tap Continue to retry.";
+const RETRY_FAILED_COPY = "Couldn't refresh this screen. Please try again.";
 
 export const SIP_FREQUENCY_OPTIONS = [
   { value: 'daily' as const, label: 'Daily' },
@@ -38,8 +46,10 @@ export interface UseCreateSip {
   loading: boolean;
   refreshing: boolean;
   fetchError: boolean;
+  fetchErrorTitle: string;
+  fetchErrorMessage: string;
   empty: boolean;
-  refetch: () => void;
+  refetch: () => Promise<void>;
   funds: FundDetailsResponse[];
   fundOptions: {
     fund: FundDetailsResponse;
@@ -74,6 +84,9 @@ export interface UseCreateSip {
 export function useCreateSip(): UseCreateSip {
   const fundsQuery = useFundsQuery();
   const upsertOrder = useUpsertInvestmentOrderMutation();
+  const gate = useOnboardingGate();
+  const userHydrated = useUserStore((state) => state._hasHydrated);
+  const userId = useUserStore((state) => state.user?.id);
   const draft = useInvestmentOrderFlowStore((state) => state.draft);
   const patchDraft = useInvestmentOrderFlowStore((state) => state.patchDraft);
 
@@ -88,7 +101,25 @@ export function useCreateSip(): UseCreateSip {
   const [amountExpanded, setAmountExpanded] = useState(false);
   const [goal, setGoal] = useState('freedom');
   const [submitError, setSubmitError] = useState<string | undefined>();
+  const [retrying, setRetrying] = useState(false);
   const amountTouched = useRef(Boolean(draft?.amount));
+  const navigated = useRef(false);
+
+  useEffect(() => {
+    if (!userHydrated || gate.loading || gate.error || navigated.current)
+      return;
+    if (!userId) {
+      navigated.current = true;
+      router.replace(ROUTES.signupVerifyMobile);
+      return;
+    }
+    if (!gate.step || gate.step === 'invest-amount' || gate.step === 'done') {
+      return;
+    }
+    if (!gate.route) return;
+    navigated.current = true;
+    router.replace(gate.route);
+  }, [gate.error, gate.loading, gate.route, gate.step, userHydrated, userId]);
 
   const selectedFund = useMemo(
     () => resolveSelectedFund(funds, selectedFundId),
@@ -163,6 +194,9 @@ export function useCreateSip(): UseCreateSip {
 
       setSubmitError(undefined);
       setSelectedFundId(fundId);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_SELECTED, {
+        is_supported: getAmountLimits(nextFund, frequency).supported,
+      });
       patchDraft({
         investmentOrderId:
           draft?.investmentOrderId && draft.fundId !== fundId
@@ -176,22 +210,34 @@ export function useCreateSip(): UseCreateSip {
         isin: nextFund.isin,
       });
     },
-    [draft?.bankId, draft?.fundId, draft?.investmentOrderId, funds, patchDraft],
+    [
+      draft?.bankId,
+      draft?.fundId,
+      draft?.investmentOrderId,
+      frequency,
+      funds,
+      patchDraft,
+    ],
   );
 
   const amountError = selectedFund ? getAmountError(amount, limits) : undefined;
   const ctaLabel = FREQUENCY_CTA[frequency](
     `₹${amount.toLocaleString('en-IN')}`,
   );
-  const submitting = upsertOrder.isPending;
+  const submitting = upsertOrder.isPending || retrying;
   const canSubmit =
+    userHydrated &&
+    !gate.loading &&
+    !gate.error &&
+    (gate.step === 'invest-amount' || gate.step === 'done') &&
     Boolean(selectedFund) &&
+    Boolean(selectedFund?.fundId?.trim() || selectedFund?.isin?.trim()) &&
     limits.supported &&
     amount > 0 &&
     !amountError &&
     !submitting;
 
-  const submit = useCallback(async () => {
+  const runSubmit = useCallback(async () => {
     if (!selectedFund || !canSubmit) return;
 
     setSubmitError(undefined);
@@ -209,6 +255,9 @@ export function useCreateSip(): UseCreateSip {
 
     try {
       const response = await upsertOrder.mutateAsync(payload);
+      if (!response.investmentOrderId?.trim()) {
+        throw new Error('Investment order response is missing its id');
+      }
       const responseFrequency =
         response.frequency === 'daily' || response.frequency === 'monthly'
           ? response.frequency
@@ -227,14 +276,13 @@ export function useCreateSip(): UseCreateSip {
         systematic: true,
       });
 
-      logEvent('SIP_CREATE_CONTINUED', {
-        frequency,
-        amount,
-        fund_id: payload.fundId,
-        investment_order_id: response.investmentOrderId,
-        goal,
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_CONTINUE, {
+        is_monthly: frequency === 'monthly',
+        is_update: Boolean(draft?.investmentOrderId),
+        is_default_goal: goal === 'freedom',
       });
-      router.push(ROUTES.panDetails);
+      navigated.current = true;
+      router.replace(ROUTES.panDetails);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order',
@@ -242,14 +290,15 @@ export function useCreateSip(): UseCreateSip {
         screen: 'create',
         action: draft?.investmentOrderId ? 'update_order' : 'create_order',
         safePayload: {
-          amount,
-          frequency,
-          fund_id: payload.fundId,
+          is_monthly: frequency === 'monthly',
           is_update: Boolean(draft?.investmentOrderId),
         },
       });
       setSubmitError(
-        "Couldn't save your investment details. Tap Continue to retry.",
+        errorCopy(error, {
+          api: 'wealth/investment-order',
+          fallback: SAVE_FAILED_COPY,
+        }),
       );
     }
   }, [
@@ -265,14 +314,87 @@ export function useCreateSip(): UseCreateSip {
     upsertOrder,
   ]);
 
+  const guardedSubmit = useSubmitGuard(runSubmit);
+
+  const submit = useCallback(async () => {
+    try {
+      await guardedSubmit();
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/investment-order',
+        flow: FLOW,
+        screen: 'create',
+        action: 'submit_unexpected',
+        safePayload: { unexpected: true },
+      });
+      setSubmitError(SAVE_FAILED_COPY);
+    }
+  }, [guardedSubmit]);
+
+  const runRefetch = useCallback(async () => {
+    setSubmitError(undefined);
+    setRetrying(true);
+    const isGateRetry = Boolean(gate.error);
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_RETRY, {
+      is_gate_retry: isGateRetry,
+    });
+    try {
+      if (isGateRetry) {
+        await gate.retry();
+      } else {
+        await fundsQuery.refetch({ throwOnError: true });
+      }
+    } catch (error) {
+      logApiError(error, {
+        api: isGateRetry ? 'onboarding_gate' : 'wealth/funds',
+        flow: FLOW,
+        screen: 'create',
+        action: 'retry',
+        safePayload: { is_gate_retry: isGateRetry },
+      });
+      setSubmitError(
+        errorCopy(error, {
+          api: isGateRetry ? 'onboarding_gate' : 'wealth/funds',
+          fallback: RETRY_FAILED_COPY,
+        }),
+      );
+    } finally {
+      setRetrying(false);
+    }
+  }, [fundsQuery, gate]);
+
+  const guardedRefetch = useSubmitGuard(runRefetch);
+  const refetch = useCallback(async () => {
+    try {
+      await guardedRefetch();
+    } catch (error) {
+      logApiError(error, {
+        api: gate.error ? 'onboarding_gate' : 'wealth/funds',
+        flow: FLOW,
+        screen: 'create',
+        action: 'retry_unexpected',
+        safePayload: { unexpected: true },
+      });
+      setSubmitError(RETRY_FAILED_COPY);
+    }
+  }, [gate.error, guardedRefetch]);
+
+  const fetchErrorValue = gate.error ? undefined : fundsQuery.error;
+  const hasFetchError = Boolean(gate.error) || fundsQuery.isError;
+
   return {
-    loading: fundsQuery.isLoading,
-    refreshing: fundsQuery.isFetching && !fundsQuery.isLoading,
-    fetchError: fundsQuery.isError,
-    empty: !fundsQuery.isLoading && !fundsQuery.isError && funds.length === 0,
-    refetch: () => {
-      void fundsQuery.refetch();
-    },
+    loading: !userHydrated || gate.loading || fundsQuery.isLoading,
+    refreshing: retrying || (fundsQuery.isFetching && !fundsQuery.isLoading),
+    fetchError: hasFetchError,
+    fetchErrorTitle: gate.error ? "Couldn't continue" : "Couldn't load funds",
+    fetchErrorMessage:
+      gate.error ??
+      errorCopy(fetchErrorValue, {
+        api: 'wealth/funds',
+        fallback: 'Check your connection and try again.',
+      }),
+    empty: !fundsQuery.isLoading && !hasFetchError && funds.length === 0,
+    refetch,
     funds,
     fundOptions,
     selectedFund,
@@ -283,6 +405,9 @@ export function useCreateSip(): UseCreateSip {
     setFrequency: (value) => {
       setSubmitError(undefined);
       setFrequency(value);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FREQUENCY_SELECTED, {
+        is_monthly: value === 'monthly',
+      });
     },
     amount,
     setAmount: setAmountTouched,
@@ -290,7 +415,13 @@ export function useCreateSip(): UseCreateSip {
     setAmountExpanded,
     amountError,
     goal,
-    setGoal,
+    setGoal: (value) => {
+      setSubmitError(undefined);
+      setGoal(value);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_GOAL_SELECTED, {
+        is_default_goal: value === 'freedom',
+      });
+    },
     ctaLabel,
     canSubmit,
     submitting,

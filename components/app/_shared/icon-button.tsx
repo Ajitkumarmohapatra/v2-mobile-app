@@ -1,12 +1,10 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { ChevronLeft, CircleHelp, type LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, Text, type PressableProps } from 'react-native';
+
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 export type IconButtonVariant = 'back' | 'help';
 
@@ -15,14 +13,12 @@ const containerClasses: Record<IconButtonVariant, string> = {
   help: 'h-10 flex-row items-center justify-center gap-space-8 rounded-pill border border-brand-tint-border bg-buttons-secondary px-space-12',
 };
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
 const iconGlyphs: Record<
   IconButtonVariant,
-  { name: IoniconName; size: number }
+  { icon: LucideIcon; size: number; className: string }
 > = {
-  back: { name: 'chevron-back', size: 18 },
-  help: { name: 'help-circle-outline', size: 20 },
+  back: { icon: ChevronLeft, size: 18, className: 'text-text-primary' },
+  help: { icon: CircleHelp, size: 20, className: 'text-brand-secondary' },
 };
 
 const labels: Record<IconButtonVariant, string> = {
@@ -46,11 +42,8 @@ export function IconButton({
   accessibilityRole = 'button',
   ...pressableProps
 }: IconButtonProps) {
-  const colors = useThemeColors();
   const text = label ?? labels[variant];
   const glyph = iconGlyphs[variant];
-  const iconColor =
-    variant === 'help' ? colors.brand.secondary : colors.text.primary;
 
   return (
     <Pressable
@@ -60,7 +53,11 @@ export function IconButton({
       {...pressableProps}
     >
       {icon ?? (
-        <Ionicons color={iconColor} name={glyph.name} size={glyph.size} />
+        <NativeWindLucideIcon
+          className={glyph.className}
+          icon={glyph.icon}
+          size={glyph.size}
+        />
       )}
       <Text
         className={cn(

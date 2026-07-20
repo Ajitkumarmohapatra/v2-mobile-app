@@ -24,16 +24,22 @@ export function getAmountLimits(
   fund: FundDetailsResponse | undefined,
   frequency: SipFrequency,
 ): AmountLimits {
-  const range = fund?.investmentLimits.sip?.[frequency];
+  const range = fund?.investmentLimits?.sip?.[frequency];
   if (!range || range.allowed === false) {
+    return { supported: false, min: 0, max: 0, allowedDates: [] };
+  }
+
+  const min = Number(range.minAmount);
+  const max = Number(range.maxAmount);
+  if (!Number.isFinite(min) || min < 0 || !Number.isFinite(max)) {
     return { supported: false, min: 0, max: 0, allowedDates: [] };
   }
 
   return {
     supported: true,
-    min: range.minAmount,
-    max: range.maxAmount > 0 ? range.maxAmount : Number.POSITIVE_INFINITY,
-    allowedDates: range.allowedDates ?? [],
+    min,
+    max: max > 0 ? max : Number.POSITIVE_INFINITY,
+    allowedDates: Array.isArray(range.allowedDates) ? range.allowedDates : [],
   };
 }
 
@@ -42,6 +48,7 @@ export function getAmountError(
   limits: AmountLimits,
 ): string | undefined {
   if (!limits.supported) return 'This fund does not support this frequency';
+  if (!Number.isFinite(amount) || amount <= 0) return 'Enter a valid amount';
   if (amount < limits.min) {
     return `Minimum is ₹${limits.min.toLocaleString('en-IN')}`;
   }
@@ -94,11 +101,13 @@ export function buildInvestmentOrderPayload({
   monthlyStartDate: string;
 }): UpsertInvestmentOrderPayload {
   const payload: UpsertInvestmentOrderPayload = {
-    fundId: fund.fundId.trim() || fund.isin.trim(),
+    fundId: (fund.fundId ?? '').trim() || (fund.isin ?? '').trim(),
     amount,
     frequency,
     systematic: true,
   };
+
+  if (!payload.fundId) throw new Error('Selected fund is missing its id');
 
   if (investmentOrderId) payload.investmentOrderId = investmentOrderId;
   if (frequency === 'monthly') payload.startDate = monthlyStartDate;

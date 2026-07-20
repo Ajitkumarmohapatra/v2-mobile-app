@@ -4,26 +4,23 @@ import {
   SbiTrustLogo,
 } from '@/components/app/_shared';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
 import { Image, type ImageSource } from 'expo-image';
+import {
+  ArrowRight,
+  ChartNoAxesColumnIncreasing,
+  ChevronRight,
+  ExternalLink,
+  Gem,
+  Landmark,
+  type LucideIcon,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 
 const FUND_MANAGER_AVATAR = require('@/assets/images/wealth/fund-manager-avatar.png');
-
-type HoldingIconKey = 'stocks' | 'fd' | 'gold';
-
-const HOLDING_ICONS: Record<HoldingIconKey, ImageSource> = {
-  stocks: require('@/assets/images/wealth/holding-stocks.png'),
-  fd: require('@/assets/images/wealth/holding-fd.png'),
-  gold: require('@/assets/images/wealth/holding-gold.png'),
-};
 
 export interface BasketAllocation {
   label: string;
@@ -40,7 +37,7 @@ export interface BasketAllocationSegment {
 export interface BasketHolding {
   label: string;
   amount: string;
-  icon: HoldingIconKey;
+  icon: LucideIcon;
   tintClassName: string;
   iconRotate?: boolean;
 }
@@ -79,20 +76,20 @@ const defaultSipHoldings: BasketHolding[] = [
   {
     label: 'Stocks',
     amount: '₹114',
-    icon: 'stocks',
+    icon: ChartNoAxesColumnIncreasing,
     tintClassName: 'bg-[#e1fcf3]',
     iconRotate: true,
   },
   {
     label: 'FD',
     amount: '₹22',
-    icon: 'fd',
+    icon: Landmark,
     tintClassName: 'bg-[#d3e1f5]',
   },
   {
     label: 'Gold',
     amount: '₹15',
-    icon: 'gold',
+    icon: Gem,
     tintClassName: 'bg-[#fef5e7]',
   },
 ];
@@ -130,11 +127,10 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
                 : undefined
             }
           >
-            <Image
-              accessibilityIgnoresInvertColors
-              contentFit="contain"
-              source={HOLDING_ICONS[holding.icon]}
-              style={{ width: 18, height: 18 }}
+            <NativeWindLucideIcon
+              className="text-text-secondary"
+              icon={holding.icon}
+              size={18}
             />
           </View>
         </View>
@@ -182,7 +178,6 @@ export function BasketCard({
   onPress,
   ...pressableProps
 }: BasketCardProps) {
-  const colors = useThemeColors();
   const isCompact = variant === 'compact' || variant === 'fund';
   const isSip = variant === 'sip';
 
@@ -220,9 +215,9 @@ export function BasketCard({
                 >
                   {title}
                 </Text>
-                <Ionicons
-                  color={colors.brand.secondary}
-                  name="open-outline"
+                <NativeWindLucideIcon
+                  className="text-brand-secondary"
+                  icon={ExternalLink}
                   size={12}
                 />
               </View>
@@ -386,9 +381,9 @@ export function BasketCard({
             {returnsSuffix}
           </Text>
         </View>
-        <Ionicons
-          color={colors.text.secondary}
-          name="chevron-forward"
+        <NativeWindLucideIcon
+          className="text-text-secondary"
+          icon={ChevronRight}
           size={20}
         />
       </View>
@@ -442,9 +437,9 @@ export function BasketCard({
             >
               {exploreLabel}
             </Text>
-            <Ionicons
-              color={colors.text.primary}
-              name="arrow-forward"
+            <NativeWindLucideIcon
+              className="text-text-primary"
+              icon={ArrowRight}
               size={10}
             />
           </View>

@@ -21,7 +21,7 @@ export const ROUTES = {
 
   panDetails: r('/signup/verify/pan/details'),
 
-  /** LAMF unlock-credit screen — borrow users land here after bank setup. Stub. */
+  /** LAMF unlock-credit screen — borrow users land here after bank setup. */
   borrowUnlock: r('/borrow/unlock'),
 
   sipAdditionalDetails: r('/wealth/sip/additional-details'),

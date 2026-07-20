@@ -1,3 +1,4 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -50,7 +51,15 @@ const defaultBars: ComparisonBar[] = [
 ];
 
 function ComparisonStarIcon({ fill }: { fill: string }) {
-  return <Sparkle color={fill} fill={fill} size={20} strokeWidth={0} />;
+  return (
+    <NativeWindLucideIcon
+      color={fill}
+      fill={fill}
+      icon={Sparkle}
+      size={20}
+      strokeWidth={0}
+    />
+  );
 }
 
 function ChartGrid({

@@ -5,6 +5,7 @@ import {
   useGetUserBankAccountsQuery,
   useGetUserQuery,
 } from '@/api/queries/user/useUsersQueries';
+import { useWealthOrdersQuery } from '@/api/queries/wealth/useWealthQueries';
 import { errorCopy, GENERIC_ERROR_COPY } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import {
@@ -37,6 +38,7 @@ export interface UseOnboardingGate {
    */
   productInterest: SignupProductInterest | null | undefined;
   bankAccountCount: number;
+  investmentOrderCount: number;
 }
 
 /**
@@ -69,15 +71,32 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     enabled && Boolean(userId) && (userQuery.isPending || bankQuery.isPending);
   const hasLeadLookup = Boolean(leadId || leadMobile);
   const leadSettled = !hasLeadLookup || !leadQuery.isPending;
-  const loading = blockingLoading || (enabled && hasLeadLookup && !leadSettled);
-
-  const blockingError = userQuery.isError || bankQuery.isError;
-
   const serverProductInterest = leadQuery.data?.productInterest;
   const productInterest = isSignupProductInterest(serverProductInterest)
     ? serverProductInterest
     : (localProductInterest ?? undefined);
-  const blockingErrorValue = userQuery.error ?? bankQuery.error;
+  const resolvedUser = userQuery.data ?? storedUser;
+  const needsPan =
+    !resolvedUser?.panNumber?.trim() || !resolvedUser.isPanVerified;
+  const ordersEnabled =
+    enabled &&
+    Boolean(userId) &&
+    !userQuery.isPending &&
+    !userQuery.isError &&
+    leadSettled &&
+    productInterest === 'invest' &&
+    needsPan;
+  const ordersQuery = useWealthOrdersQuery({ enabled: ordersEnabled });
+  const ordersLoading = ordersEnabled && ordersQuery.isPending;
+  const ordersError = ordersEnabled && ordersQuery.isError;
+  const loading =
+    blockingLoading ||
+    (enabled && hasLeadLookup && !leadSettled) ||
+    ordersLoading;
+  const blockingError = userQuery.isError || bankQuery.isError || ordersError;
+  const blockingErrorValue =
+    userQuery.error ?? bankQuery.error ?? ordersQuery.error;
+  const investmentOrderCount = ordersQuery.data?.data.length ?? 0;
 
   const step = useMemo<OnboardingStep | null>(() => {
     if (!enabled || loading) return null;
@@ -87,9 +106,10 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     if (blockingError) return null;
 
     return resolveOnboardingStep({
-      user: userQuery.data ?? storedUser,
+      user: resolvedUser,
       productInterest,
       bankAccountCount: bankQuery.data?.length ?? 0,
+      investmentOrderCount,
     });
   }, [
     bankQuery.data,
@@ -97,9 +117,9 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     enabled,
     loading,
     productInterest,
-    storedUser,
+    resolvedUser,
+    investmentOrderCount,
     userId,
-    userQuery.data,
   ]);
 
   const retry = useCallback(async () => {
@@ -107,8 +127,16 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       userQuery.refetch(),
       bankQuery.refetch(),
       hasLeadLookup ? leadQuery.refetch() : Promise.resolve(),
+      ordersEnabled ? ordersQuery.refetch() : Promise.resolve(),
     ]);
-  }, [bankQuery, hasLeadLookup, leadQuery, userQuery]);
+  }, [
+    bankQuery,
+    hasLeadLookup,
+    leadQuery,
+    ordersEnabled,
+    ordersQuery,
+    userQuery,
+  ]);
 
   // Log each failure combination once, not once per render.
   const loggedFailure = useRef('');
@@ -122,25 +150,35 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       userQuery.isError ? 'user' : '',
       bankQuery.isError ? 'bank' : '',
       leadQuery.isError ? 'lead' : '',
+      ordersError ? 'orders' : '',
     ].join(':');
     if (loggedFailure.current === failureKey) return;
     loggedFailure.current = failureKey;
-    logApiError(userQuery.error ?? bankQuery.error ?? leadQuery.error, {
-      api: 'onboarding_gate',
-      flow: FLOW,
-      action: 'resolve_step',
-      safePayload: {
-        user_failed: userQuery.isError,
-        bank_failed: bankQuery.isError,
-        lead_failed: leadQuery.isError,
+    logApiError(
+      userQuery.error ??
+        bankQuery.error ??
+        ordersQuery.error ??
+        leadQuery.error,
+      {
+        api: 'onboarding_gate',
+        flow: FLOW,
+        action: 'resolve_step',
+        safePayload: {
+          user_failed: userQuery.isError,
+          bank_failed: bankQuery.isError,
+          lead_failed: leadQuery.isError,
+          orders_failed: ordersError,
+        },
       },
-    });
+    );
   }, [
     bankQuery.error,
     bankQuery.isError,
     blockingError,
     leadQuery.error,
     leadQuery.isError,
+    ordersQuery.error,
+    ordersError,
     userQuery.error,
     userQuery.isError,
   ]);
@@ -180,5 +218,6 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     retry,
     productInterest,
     bankAccountCount: bankQuery.data?.length ?? 0,
+    investmentOrderCount,
   };
 }

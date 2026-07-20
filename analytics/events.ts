@@ -11,6 +11,16 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_COMPLETED: 'signup_completed',
   SIGNUP_INTENT_OPTION_SELECTED: 'signup_intent_option_selected',
   SIGNUP_INTENT_CONTINUE: 'signup_intent_continue',
+  SIGNUP_INVEST_AMOUNT_FREQUENCY_SELECTED:
+    'signup_invest_amount_frequency_selected',
+  SIGNUP_INVEST_AMOUNT_FUND_SELECTED: 'signup_invest_amount_fund_selected',
+  SIGNUP_INVEST_AMOUNT_GOAL_SELECTED: 'signup_invest_amount_goal_selected',
+  SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED:
+    'signup_invest_amount_fund_details_opened',
+  SIGNUP_INVEST_AMOUNT_HELP_OPENED: 'signup_invest_amount_help_opened',
+  SIGNUP_INVEST_AMOUNT_RETRY: 'signup_invest_amount_retry',
+  SIGNUP_INVEST_AMOUNT_CONTINUE: 'signup_invest_amount_continue',
+  SIGNUP_BORROW_UNLOCK_RETRY: 'signup_borrow_unlock_retry',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
   API_ERROR: 'api_error',

@@ -93,10 +93,11 @@ export function useSignupName(): UseSignupName {
           user: freshUser ?? useUserStore.getState().user,
           productInterest: gate.productInterest,
           bankAccountCount: gate.bankAccountCount,
+          investmentOrderCount: gate.investmentOrderCount,
         }),
       );
     },
-    [gate.bankAccountCount, gate.productInterest],
+    [gate.bankAccountCount, gate.investmentOrderCount, gate.productInterest],
   );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is
