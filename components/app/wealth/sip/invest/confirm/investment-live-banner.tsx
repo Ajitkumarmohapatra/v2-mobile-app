@@ -5,7 +5,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import PlayButtonCircle from '@/assets/images/wealth/play-button-circle.svg';
 import PlayButtonTriangle from '@/assets/images/wealth/play-button-triangle.svg';
 
-const QUESTION_MARK = require('@/assets/images/wealth/investment-question-mark.png');
+const QUESTION_MARK = require('@/assets/images/wealth/investment-question-mark.webp');
 
 const BANNER_HEIGHT = 122;
 

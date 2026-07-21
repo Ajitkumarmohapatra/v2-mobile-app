@@ -83,7 +83,8 @@
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "usesCleartextTraffic": false,
-            "enableMinifyInReleaseBuilds": true
+            "enableMinifyInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": false
           }
         }
       ],
@@ -113,6 +114,7 @@
         }
       ],
       "./plugins/withNonModularHeaders",
+      "./plugins/withGradleJvmArgs",
       "react-native-quick-crypto",
       "@react-native-firebase/app",
       "@react-native-firebase/app-check",

@@ -5,16 +5,17 @@ import {
   useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import type { BankLogo } from '@/lib/wealth/bank-branding';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Pressable, Text, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export interface BankAccountItem {
   id: string;
   holderName: string;
   bankLabel: string;
   /** Resolved from the account's IFSC — see lib/wealth/bank-branding. */
-  logo: ImageSourcePropType;
+  logo: BankLogo;
   verified: boolean;
 }
 
@@ -24,15 +25,19 @@ export interface BankAccountCardProps {
   onPress: () => void;
 }
 
-function BankLogoBadge({ source }: { source: ImageSourcePropType }) {
+function BankLogoBadge({ logo }: { logo: BankLogo }) {
   return (
     <View className="size-9 items-center justify-center rounded-full border border-border bg-white p-[7px]">
-      <Image
-        accessibilityIgnoresInvertColors
-        contentFit="contain"
-        source={source}
-        style={{ width: 22, height: 22 }}
-      />
+      {logo.kind === 'svg' ? (
+        <logo.Component height={22} width={22} />
+      ) : (
+        <Image
+          accessibilityIgnoresInvertColors
+          contentFit="contain"
+          source={logo.source}
+          style={{ width: 22, height: 22 }}
+        />
+      )}
     </View>
   );
 }
@@ -115,7 +120,7 @@ export function BankAccountCard({
       onPress={onPress}
     >
       <View className="w-full flex-row items-center gap-space-8">
-        <BankLogoBadge source={account.logo} />
+        <BankLogoBadge logo={account.logo} />
         <View className="min-w-0 flex-1 flex-col gap-space-4">
           <Text
             className={textStyleClassName(mobileTextStyles.h3, {

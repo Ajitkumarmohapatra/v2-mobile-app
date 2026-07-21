@@ -9,7 +9,7 @@ import {
   textStyleProps,
 } from '@/lib/theme';
 
-const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.png');
+const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
 const bodyClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',

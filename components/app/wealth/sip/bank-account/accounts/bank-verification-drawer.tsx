@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BankVerifyingSpinner } from '@/components/app/wealth/sip/bank-account/accounts/bank-verifying-spinner';
 
-const BANK_GREEN = require('@/assets/images/bank/bank-green.png');
+const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
 
 const BANK_BOX = 78;
 

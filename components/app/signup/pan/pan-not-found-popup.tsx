@@ -4,7 +4,7 @@ import { PopupNotification } from '@/components/app/signup/pan/popup-notificatio
 import { openSupportEmail } from '@/lib/support';
 import { Image } from 'expo-image';
 
-const PAN_NOT_FOUND_IMAGE = require('@/assets/images/wealth/pan-not-found.png');
+const PAN_NOT_FOUND_IMAGE = require('@/assets/images/wealth/pan-not-found.webp');
 
 export interface PanNotFoundPopupProps {
   visible: boolean;

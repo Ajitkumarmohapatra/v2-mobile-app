@@ -3,7 +3,7 @@ import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { Image, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BANK_GREEN = require('@/assets/images/bank/bank-green.png');
+const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
 
 const BANK_BOX = 78;
 

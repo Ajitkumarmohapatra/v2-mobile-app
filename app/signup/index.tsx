@@ -7,7 +7,7 @@ import { ArrowRight } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-const SPLASH_SCREEN = require('@/assets/images/splash-screen.png');
+const SPLASH_SCREEN = require('@/assets/images/splash-screen.webp');
 
 /** First-launch welcome — routes to mobile verify when complete. */
 export default function SignupWelcomeScreen() {
