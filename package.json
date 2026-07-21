@@ -1,7 +1,7 @@
 {
   "name": "blinkmoney",
   "main": "./index.js",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "start": "expo start --dev-client",
@@ -14,8 +14,12 @@
     "config:prod": "node scripts/eas-profile-command.cjs config prod",
     "build:android:uat": "node scripts/eas-profile-command.cjs build android uat",
     "build:android:prod": "node scripts/eas-profile-command.cjs build android prod",
+    "build:android:prod:local": "node scripts/eas-profile-command.cjs build android prod --local",
+    "build:android:uat:local": "node scripts/eas-profile-command.cjs build android uat --local",
     "build:ios:uat": "node scripts/eas-profile-command.cjs build ios uat",
     "build:ios:prod": "node scripts/eas-profile-command.cjs build ios prod",
+    "build:ios:prod:local": "node scripts/eas-profile-command.cjs build ios prod --local",
+    "build:ios:uat:local": "node scripts/eas-profile-command.cjs build ios uat --local",
     "update:uat": "node scripts/eas-profile-command.cjs update uat",
     "update:prod": "node scripts/eas-profile-command.cjs update prod",
     "deploy:hosting": "npm run web:export && npx -y firebase-tools@latest deploy --only hosting --config deployment/firebase/firebase.json",
