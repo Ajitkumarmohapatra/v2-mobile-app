@@ -163,6 +163,8 @@ expo-env.d.ts
 
 AGENTS.md
 
+.git/
+
 # NOTE: credentials/firebase/* intentionally NOT ignored here — EAS needs the
 # real google-services / GoogleService-Info files inside the build tarball.
 # They stay git-ignored via .gitignore.
