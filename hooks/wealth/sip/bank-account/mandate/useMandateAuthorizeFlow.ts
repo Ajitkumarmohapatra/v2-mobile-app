@@ -82,5 +82,6 @@ export function useMandateAuthorizeFlow() {
     url: validUrl ? url : null,
     statusError,
     close,
+    refreshStatus: status.refetch,
   };
 }

@@ -1,183 +1,270 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { X } from 'lucide-react-native';
 import {
   ActivityIndicator,
-  Linking,
+  Platform,
   Pressable,
   Text,
   View,
 } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView, type WebViewNavigation } from 'react-native-webview';
 import type {
   ShouldStartLoadRequest,
   WebViewErrorEvent,
   WebViewHttpErrorEvent,
 } from 'react-native-webview/lib/WebViewTypes';
 
-import { FeedbackState } from '@/components/app/_shared/feedback-state';
+import { Dialog } from '@/components/ui-v2/dialog';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageHeader } from '@/components/ui-v2/page';
-import { getInAppNavigationAction } from '@/lib/navigation/in-app-browser';
-import { logApiError } from '@/lib/observability';
+import {
+  openExternalTarget,
+  shouldOpenExternally,
+} from '@/lib/navigation/external-target';
+
+function parseReturnUrl(
+  rawUrl: string,
+  returnScheme: string,
+  returnParamKeys: readonly string[],
+): { isReturn: boolean; params: Record<string, string> } {
+  const proto = `${returnScheme.toLowerCase()}:`;
+  const trimmed = rawUrl.trim();
+  if (!trimmed.toLowerCase().startsWith(proto)) {
+    return { isReturn: false, params: {} };
+  }
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== proto) return { isReturn: false, params: {} };
+    const params: Record<string, string> = {};
+    url.searchParams.forEach((value, key) => {
+      params[key] = value;
+    });
+    const isReturn = returnParamKeys.some(
+      (key) => params[key] !== undefined && params[key] !== '',
+    );
+    return { isReturn, params };
+  } catch {
+    return { isReturn: false, params: {} };
+  }
+}
+
+/** Keep provider portals from downgrading or rejecting an embedded WebView. */
+function getAppWebViewUserAgent(): string {
+  if (Platform.OS === 'ios') {
+    return 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  }
+  return 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+}
+
+function hostFromUrl(uri: string): string {
+  try {
+    return new URL(uri).hostname || uri;
+  } catch {
+    return uri;
+  }
+}
 
 export interface InAppWebViewProps {
-  /** The https page to render. Null renders the unavailable state. */
-  url: string | null;
+  url: string;
+  returnScheme: string;
+  returnParamKeys: readonly string[];
   title: string;
-  /** Flow name for error reporting. */
-  flow: string;
-  /** Screen name for error reporting. */
-  screen: string;
-  /** The provider signalled completion via our own scheme. */
-  onComplete: () => void;
-  /** The user closed the page, or there is nothing to show. */
-  onCancel: () => void;
-  /** Non-fatal notice shown above the page, e.g. a failing status poll. */
+  onComplete: (params: Record<string, string>) => void;
+  getCompletionParams?: (url: string) => Record<string, string> | null;
+  onDismiss: () => void;
+  onFatalError?: (error: Error) => void;
+  onContinueInBrowser?: () => void | Promise<void>;
+  /** Non-fatal provider-status notice; does not alter WebView navigation. */
   notice?: string;
-  /** Copy for the state where no valid link is available. */
-  unavailableDescription?: string;
+  /** Accepted for parity with V1's web implementation. */
+  preferInlineFrame?: boolean;
 }
 
 /**
- * The app's in-app browser for provider journeys (bank mandate, DigiLocker,
- * e-sign).
- *
- * These flows stay inside the app rather than handing off to the system
- * browser: the user keeps our chrome and the visible host, we can block an
- * unsafe redirect, and returning is a close rather than an app switch.
+ * V1-compatible in-app WebView for mandate, DigiLocker/e-sign, and legal pages.
+ * Flow-level polling and navigation remain the caller's responsibility.
  */
 export function InAppWebView({
   url,
+  returnScheme,
+  returnParamKeys,
   title,
-  flow,
-  screen,
   onComplete,
-  onCancel,
+  getCompletionParams,
+  onDismiss,
+  onFatalError,
+  onContinueInBrowser,
   notice,
-  unavailableDescription = 'Please go back and start again to generate a fresh link.',
 }: InAppWebViewProps) {
-  const [loaded, setLoaded] = useState(false);
-  const [fatalError, setFatalError] = useState<string>();
+  const completionRef = useRef(false);
+  const [displayUrl, setDisplayUrl] = useState(url);
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
+  const [fatalMessage, setFatalMessage] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [noExternalAppVisible, setNoExternalAppVisible] = useState(false);
 
-  // Shown so the user can always see whose page they are entering details on.
-  const host = useMemo(() => {
-    try {
-      return url ? new URL(url).hostname : '';
-    } catch {
-      return '';
-    }
+  useEffect(() => {
+    setDisplayUrl(url);
   }, [url]);
 
-  const report = useCallback(
-    (cause: unknown, action: string) => {
-      logApiError(cause, {
-        api: 'in_app_web_view',
-        flow,
-        screen,
-        action,
-        safePayload: { is_webview: true },
-      });
+  const maskedHost = useMemo(() => hostFromUrl(displayUrl), [displayUrl]);
+  const userAgent = useMemo(() => getAppWebViewUserAgent(), []);
+
+  const runComplete = useCallback(
+    (params: Record<string, string>) => {
+      if (completionRef.current) return;
+      completionRef.current = true;
+      onComplete(params);
     },
-    [flow, screen],
+    [onComplete],
   );
 
-  const handleNavigation = useCallback(
-    (request: ShouldStartLoadRequest): boolean => {
-      const action = getInAppNavigationAction(request.url);
-      if (action === 'web') return true;
-      if (action === 'complete') {
-        onComplete();
+  const onShouldStartLoadWithRequest = useCallback(
+    (event: ShouldStartLoadRequest): boolean => {
+      const navUrl = event.url;
+      const { isReturn, params } = parseReturnUrl(
+        navUrl,
+        returnScheme,
+        returnParamKeys,
+      );
+      if (isReturn) {
+        runComplete(params);
         return false;
       }
-      if (action === 'external') {
-        void Linking.openURL(request.url).catch((cause) => {
-          report(cause, 'open_external');
-          setFatalError("We couldn't open the required app.");
+
+      const completionParams = getCompletionParams?.(navUrl);
+      if (completionParams) {
+        runComplete(completionParams);
+        return false;
+      }
+
+      if (shouldOpenExternally(navUrl)) {
+        void openExternalTarget(navUrl).then((result) => {
+          if (result.kind === 'intent_fallback') {
+            setDisplayUrl(result.fallbackUrl);
+          } else if (result.kind === 'failed' && onContinueInBrowser) {
+            setNoExternalAppVisible(true);
+          }
         });
         return false;
       }
-      report('blocked_unsafe_redirect', 'block_navigation');
-      setFatalError('This redirect could not be opened safely.');
-      return false;
+
+      return true;
     },
-    [onComplete, report],
+    [
+      getCompletionParams,
+      onContinueInBrowser,
+      returnParamKeys,
+      returnScheme,
+      runComplete,
+    ],
   );
 
-  const handleError = useCallback(
+  const onNavigationStateChange = useCallback(
+    (navigation: WebViewNavigation) => {
+      if (!navigation.url || completionRef.current) return;
+      const { isReturn, params } = parseReturnUrl(
+        navigation.url,
+        returnScheme,
+        returnParamKeys,
+      );
+      if (isReturn) runComplete(params);
+
+      const completionParams = getCompletionParams?.(navigation.url);
+      if (completionParams) runComplete(completionParams);
+    },
+    [getCompletionParams, returnParamKeys, returnScheme, runComplete],
+  );
+
+  const handleRetry = useCallback(() => {
+    completionRef.current = false;
+    setFatalMessage(null);
+    setFirstLoadDone(false);
+    setRetryCount((count) => count + 1);
+  }, []);
+
+  const onError = useCallback(
     (event: WebViewErrorEvent) => {
-      report(event.nativeEvent.description, 'load_error');
-      setFatalError("Couldn't connect. Check your internet and try again.");
+      const raw = event.nativeEvent.description ?? 'WebView error';
+      setFatalMessage('network');
+      onFatalError?.(new Error(raw));
     },
-    [report],
+    [onFatalError],
   );
 
-  const handleHttpError = useCallback(
+  const onHttpError = useCallback(
     (event: WebViewHttpErrorEvent) => {
-      report(`HTTP ${event.nativeEvent.statusCode}`, 'http_error');
-      setFatalError('This page is temporarily unavailable.');
+      const code = event.nativeEvent.statusCode;
+      setFatalMessage(code >= 500 ? 'server' : 'unavailable');
+      onFatalError?.(new Error(`HTTP ${code}`));
     },
-    [report],
+    [onFatalError],
   );
 
-  if (!url) {
-    return (
-      <Page>
-        <FeedbackState
-          actionLabel="Go back"
-          description={unavailableDescription}
-          title="Link unavailable"
-          onAction={onCancel}
-        />
-      </Page>
-    );
-  }
+  if (fatalMessage) {
+    const errorCopy =
+      fatalMessage === 'network'
+        ? "Couldn't connect. Check your internet and try again."
+        : fatalMessage === 'server'
+          ? 'Something went wrong on our end. Please try again.'
+          : 'This page is unavailable. Please go back and try again.';
 
-  if (fatalError) {
     return (
-      <Page>
-        <FeedbackState
-          actionLabel="Try again"
-          description={fatalError}
-          title="Couldn't load the page"
-          onAction={() => {
-            setFatalError(undefined);
-            setLoaded(false);
-            setRetryCount((count) => count + 1);
-          }}
-        />
-      </Page>
+      <SafeAreaView
+        className="w-full flex-1 bg-bg-card px-4"
+        edges={['top', 'bottom']}
+      >
+        <View className="flex-1">
+          <WebViewHeader title={title} onDismiss={onDismiss} />
+          <View className="flex-1 items-center justify-center gap-4 px-6">
+            <Text className="text-center font-mulish text-base text-text-primary">
+              {errorCopy}
+            </Text>
+            <View className="w-full gap-3">
+              <Pressable
+                accessibilityRole="button"
+                className="w-full items-center rounded-xl bg-brand-accent px-6 py-3"
+                onPress={handleRetry}
+              >
+                <Text className="font-mulish-bold text-text-on-accent">
+                  Try again
+                </Text>
+              </Pressable>
+              {onContinueInBrowser ? (
+                <Pressable
+                  accessibilityRole="button"
+                  className="w-full items-center rounded-xl border border-border-subtle bg-bg-card px-6 py-3"
+                  onPress={() => void onContinueInBrowser()}
+                >
+                  <Text className="font-mulish-bold text-text-primary">
+                    Continue in browser
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                className="w-full items-center px-6 py-2"
+                onPress={onDismiss}
+              >
+                <Text className="font-mulish text-sm text-text-secondary">
+                  Go back
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <Page contentClassName="p-0" scrollable={false}>
-      <PageHeader
-        pageName={title}
-        leftContent={
-          <Pressable
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={onCancel}
-          >
-            <NativeWindLucideIcon
-              className="text-text-primary"
-              icon={X}
-              size={24}
-              strokeWidth={1.9}
-            />
-          </Pressable>
-        }
-      />
-      <Text className="px-space-16 pb-space-8 text-center text-xs text-text-tertiary">
-        {host}
-      </Text>
+    <SafeAreaView className="flex-1 bg-bg-card" edges={['top', 'bottom']}>
+      <WebViewHeader host={maskedHost} title={title} onDismiss={onDismiss} />
       <View className="relative flex-1">
-        {!loaded ? (
-          <View className="absolute inset-0 z-10 items-center justify-center bg-bg-page">
-            <ActivityIndicator size="large" />
+        {!firstLoadDone ? (
+          <View className="absolute inset-0 z-10 items-center justify-center bg-bg-card/80">
+            <ActivityIndicator color="#00BAFF" size="large" />
           </View>
         ) : null}
         {notice ? (
@@ -186,24 +273,111 @@ export function InAppWebView({
           </Text>
         ) : null}
         <WebView
-          // Remounting on retry is what actually reloads the page.
-          key={`${url}-${retryCount}`}
+          key={`${displayUrl}-${retryCount}`}
           displayZoomControls={false}
           domStorageEnabled
+          incognito={false}
           javaScriptEnabled
           originWhitelist={['*']}
           pullToRefreshEnabled={false}
           setBuiltInZoomControls={false}
           setSupportMultipleWindows={false}
           sharedCookiesEnabled
-          source={{ uri: url }}
-          thirdPartyCookiesEnabled
-          onError={handleError}
-          onHttpError={handleHttpError}
-          onLoadEnd={() => setLoaded(true)}
-          onShouldStartLoadWithRequest={handleNavigation}
+          source={{ uri: displayUrl }}
+          thirdPartyCookiesEnabled={Platform.OS === 'android'}
+          userAgent={userAgent}
+          onError={onError}
+          onHttpError={onHttpError}
+          onLoadEnd={() => setFirstLoadDone(true)}
+          onNavigationStateChange={onNavigationStateChange}
+          onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         />
       </View>
-    </Page>
+
+      <Dialog
+        open={noExternalAppVisible}
+        onClose={() => setNoExternalAppVisible(false)}
+      >
+        <View className="gap-space-16">
+          <View className="gap-space-8">
+            <Text className="font-mulish-bold text-xl text-text-primary">
+              No app opened
+            </Text>
+            <Text className="font-mulish text-sm text-text-secondary">
+              No app opened from this link. You can continue in your browser
+              instead.
+            </Text>
+          </View>
+          <View className="flex-row gap-space-8">
+            <Pressable
+              accessibilityRole="button"
+              className="flex-1 items-center justify-center rounded-xl border border-border-subtle bg-bg-card px-4 py-4"
+              onPress={() => setNoExternalAppVisible(false)}
+            >
+              <Text className="font-mulish-bold text-text-primary">
+                Stay in app
+              </Text>
+            </Pressable>
+            {onContinueInBrowser ? (
+              <Pressable
+                accessibilityRole="button"
+                className="flex-1 items-center justify-center rounded-xl bg-brand-accent px-4 py-4"
+                onPress={() => {
+                  setNoExternalAppVisible(false);
+                  void onContinueInBrowser();
+                }}
+              >
+                <Text className="font-mulish-bold text-text-on-accent">
+                  Continue in browser
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </Dialog>
+    </SafeAreaView>
+  );
+}
+
+interface WebViewHeaderProps {
+  title: string;
+  host?: string;
+  onDismiss: () => void;
+}
+
+function WebViewHeader({ title, host, onDismiss }: WebViewHeaderProps) {
+  return (
+    <View className="border-border-default flex-row items-center justify-between border-b px-4 py-3">
+      <Pressable
+        accessibilityLabel="Close"
+        accessibilityRole="button"
+        className="p-1"
+        hitSlop={12}
+        onPress={onDismiss}
+      >
+        <NativeWindLucideIcon
+          className="text-text-primary"
+          icon={X}
+          size={24}
+        />
+      </Pressable>
+      <View className="max-w-[70%] items-center">
+        <Text
+          className="font-mulish-bold text-base text-text-primary"
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+        {host ? (
+          <Text
+            className="font-mulish text-xs text-text-tertiary"
+            numberOfLines={1}
+          >
+            {host}
+          </Text>
+        ) : null}
+      </View>
+      <View className="w-7" />
+    </View>
   );
 }

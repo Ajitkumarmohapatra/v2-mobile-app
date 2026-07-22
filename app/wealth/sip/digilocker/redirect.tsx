@@ -1,22 +1,38 @@
 import { InAppWebView } from '@/components/app/_shared';
+import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
+import { getKycRedirectCompletionParams } from '@/lib/wealth/kyc-redirect-completion';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const FLOW = 'wealth_kyc';
 
 function KycRedirectFlow() {
   const flow = useKycRedirectFlow();
 
+  if (!flow.url) {
+    return (
+      <SafeAreaView className="flex-1 bg-bg-card" edges={['top', 'bottom']}>
+        <FeedbackState
+          actionLabel="Go back"
+          description="Restart KYC to generate a fresh verification link."
+          title="Verification link unavailable"
+          onAction={flow.cancel}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <InAppWebView
-      flow={FLOW}
+      getCompletionParams={getKycRedirectCompletionParams}
       notice={flow.statusError}
-      screen="kyc_redirect"
+      returnParamKeys={['kycId', 'status']}
+      returnScheme="blinkmoney"
       title={flow.title}
-      unavailableDescription="Restart KYC to generate a fresh verification link."
       url={flow.url}
-      onCancel={flow.cancel}
       onComplete={flow.finish}
+      onDismiss={flow.cancel}
     />
   );
 }
