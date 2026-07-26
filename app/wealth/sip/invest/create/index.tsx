@@ -8,7 +8,7 @@ import {
   Smartphone,
   Target,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -62,6 +62,8 @@ const GOALS: GoalOption[] = [
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
 const COMPARISON_YEARS = 3;
+/** Long enough for the push to commit, short enough to feel unblocked. */
+const DETAILS_PUSH_COOLDOWN_MS = 700;
 
 const COMPARISON_OPTIONS = [
   {
@@ -103,6 +105,22 @@ function CreateSipScreenEntry() {
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
   const sip = useCreateSip();
+  // Router pushes are async; two quick taps would stack two detail screens.
+  const detailsNavigating = useRef(false);
+
+  const openFundDetails = useCallback((isin: string, supported: boolean) => {
+    if (detailsNavigating.current) return;
+    detailsNavigating.current = true;
+    setTimeout(() => {
+      detailsNavigating.current = false;
+    }, DETAILS_PUSH_COOLDOWN_MS);
+
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED, {
+      is_supported: supported,
+    });
+    router.push(fundDetailsRoute(isin));
+  }, []);
+
   const projectionHorizons = PROJECTION_YEARS.map((years) => ({
     label: `${years} Year`,
     value: formatCompactSipAmount(
@@ -247,13 +265,7 @@ function CreateSipScreenBody() {
                   subtitle={fund.fundName}
                   supported={supported}
                   title={fund.schemeName}
-                  onDetails={() => {
-                    logEvent(
-                      ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED,
-                      { is_supported: supported },
-                    );
-                    router.push(fundDetailsRoute(fund.isin));
-                  }}
+                  onDetails={() => openFundDetails(fund.isin, supported)}
                   onSelect={() => sip.selectFund(fund.fundId)}
                 />
               ))}

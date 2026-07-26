@@ -1,3 +1,4 @@
+import type { FundFact } from '@/api/types/wealth';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -7,31 +8,15 @@ import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
-interface DetailItem {
-  label: string;
-  value: string;
-}
-
-const DEFAULT_FUND_DETAILS: DetailItem[] = [
-  { label: 'Fund manager', value: 'Diljeet Dosanjh' },
-  { label: 'AUM', value: '₹42,568 Cr' },
-  { label: 'NAV', value: '₹87.42 (as of today)' },
-  { label: 'Inception date', value: '15 May 2008' },
-  { label: 'Benchmark', value: 'NIFTY 50 TR Index' },
-  { label: 'SEBI category', value: 'Hybrid' },
-  { label: 'Expense ratio', value: '1.82%' },
-  { label: 'Lock-in', value: 'None' },
-  { label: 'Exit load', value: '1% if redeemed < 1yr' },
-];
-
 export interface FundDetailsContentProps {
-  details?: DetailItem[];
+  /** Arbitrary label/value rows. Labels are not unique by contract. */
+  details?: FundFact[];
 }
 
 const SEBI_DISCLAIMER =
   'SEBI registered. Distributed by Capline Ventures Pvt Ltd (ARN319535).';
 
-function DetailRow({ label, value }: DetailItem) {
+function DetailRow({ label, value }: FundFact) {
   return (
     <View className="w-full flex-row items-center justify-between">
       <Text
@@ -87,19 +72,32 @@ function SebiInfoBanner() {
 
 /** Details tab body from Figma `4960:22338`. */
 export function FundDetailsContent({
-  details = DEFAULT_FUND_DETAILS,
+  details = [],
 }: FundDetailsContentProps = {}) {
   return (
     <View className="w-full gap-space-16 px-space-16">
       <View className="w-full gap-space-16 rounded-small-card bg-bg-card px-space-16 py-space-24">
-        {details.map((item, index) => (
-          <View key={item.label} className="w-full gap-space-16">
-            <DetailRow {...item} />
-            {index < details.length - 1 ? (
-              <View className="bg-border-default h-px w-full" />
-            ) : null}
-          </View>
-        ))}
+        {details.length > 0 ? (
+          details.map((item, index) => (
+            <View
+              key={`${item.label}-${index}`}
+              className="w-full gap-space-16"
+            >
+              <DetailRow {...item} />
+              {index < details.length - 1 ? (
+                <View className="bg-border-default h-px w-full" />
+              ) : null}
+            </View>
+          ))
+        ) : (
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            Fund facts unavailable for this fund.
+          </Text>
+        )}
       </View>
 
       <SebiInfoBanner />

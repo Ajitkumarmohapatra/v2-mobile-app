@@ -2,12 +2,12 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Badge } from '@/components/ui-v2/badge';
+import { AmcLogo, amcLogoSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 
-const AMC_BASE = 'https://assets.blinkmoney.in/mobile-app/images/amc';
-const ICICI = { uri: `${AMC_BASE}/icici_blinkmoney.png` };
-const SBI = { uri: `${AMC_BASE}/sbi_blinkmoney.png` };
-const AXIS = { uri: `${AMC_BASE}/axis_blinkmoney.png` };
+const ICICI = amcLogoSource(AmcLogo.Icici);
+const SBI = amcLogoSource(AmcLogo.Sbi);
+const AXIS = amcLogoSource(AmcLogo.Axis);
 
 function BankLogo({ source }: { source: { uri: string } }) {
   return (

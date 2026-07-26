@@ -10,17 +10,21 @@ const DEBT_COLOR = '#f97171';
 const EQUITY_COLOR = '#b277ff';
 
 export interface FundAllocationDonutProps {
-  debtPercent?: number;
-  equityPercent?: number;
+  /** Percentage points, 0–100. Validated by the caller. */
+  debtPercent: number;
+  equityPercent: number;
 }
+
+const clampPercent = (value: number): number =>
+  Number.isFinite(value) ? Math.min(Math.max(value, 0), 100) : 0;
 
 /** Donut chart from Figma `4960:22436`. */
 export function FundAllocationDonut({
-  debtPercent = 30,
-  equityPercent = 70,
+  debtPercent,
+  equityPercent,
 }: FundAllocationDonutProps) {
-  const debtLength = CIRCUMFERENCE * (debtPercent / 100);
-  const equityLength = CIRCUMFERENCE * (equityPercent / 100);
+  const debtLength = CIRCUMFERENCE * (clampPercent(debtPercent) / 100);
+  const equityLength = CIRCUMFERENCE * (clampPercent(equityPercent) / 100);
 
   return (
     <Svg height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE}>

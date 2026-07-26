@@ -62,7 +62,10 @@ export enum AppRoute {
   SipDigilockerSignature = '/wealth/sip/digilocker/signature',
   SipInvestCreate = '/wealth/sip/invest/create',
   SipInvestConfirm = '/wealth/sip/invest/confirm',
+  /** Legacy `?isin=` entry point — redirects to {@link WealthFundDetails}. */
   SipInvestFundDetails = '/wealth/sip/invest/fund-details',
+  /** Pattern — use {@link fundDetailsRoute}. */
+  WealthFundDetails = '/wealth/funds/[isin]/details',
 }
 
 /**
@@ -80,7 +83,10 @@ export const ROUTE_PREFIX = {
 } as const;
 
 /** Routes that carry a path parameter and cannot be navigated to directly. */
-export type AppRoutePattern = AppRoute.HomeFundDetail | AppRoute.HomeFundCancel;
+export type AppRoutePattern =
+  | AppRoute.HomeFundDetail
+  | AppRoute.HomeFundCancel
+  | AppRoute.WealthFundDetails;
 
 /** Every route that is navigable as-is. */
 export type StaticAppRoute = Exclude<AppRoute, AppRoutePattern>;
@@ -105,9 +111,17 @@ const withId = (pattern: AppRoutePattern, id: string): Href =>
 export const verifyEmailRoute = (params: { redirect: Href }): Href =>
   r(`${AppRoute.SignupVerifyEmail}?redirect=${String(params.redirect)}`);
 
-/** Fund details for a given ISIN (query param, not a path param). */
+/**
+ * Fund details for a given ISIN. The backend looks ISINs up exactly, so the
+ * canonical uppercase form is what travels in the path.
+ */
 export const fundDetailsRoute = (isin: string): Href =>
-  r(`${AppRoute.SipInvestFundDetails}?isin=${encodeURIComponent(isin)}`);
+  r(
+    AppRoute.WealthFundDetails.replace(
+      '[isin]',
+      encodeURIComponent(isin.trim().toUpperCase()),
+    ),
+  );
 
 /** Holding detail for a fund the user owns. */
 export const fundDetailsByIdRoute = (id: string): Href =>

@@ -198,6 +198,8 @@ function getPreVerificationAnalyticsParams(
 export const WEALTH_QUERY_KEYS = {
   root: ['wealth'] as const,
   funds: ['wealth', 'funds'] as const,
+  /** In-depth fact sheet for one fund. `isin` must already be canonical. */
+  fundDetails: (isin: string) => ['wealth', 'funds', isin, 'details'] as const,
   orders: ['wealth', 'orders'] as const,
   order: (investmentOrderId: string) =>
     ['wealth', 'orders', investmentOrderId] as const,

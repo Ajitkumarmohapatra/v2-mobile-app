@@ -44,10 +44,58 @@ export interface FundHoldingItem {
   percent: string;
 }
 
+export interface FundManager {
+  name: string;
+  bio: string;
+  /** Years of experience. Absent for many curated sheets. */
+  yearsExp: number | null;
+}
+
+export interface FundAllocation {
+  /** Percentage points, 0–100. */
+  equityPercent: number;
+  /** Percentage points, 0–100. */
+  debtPercent: number;
+}
+
 /**
- * In-depth details for a single fund.
- * ⚠️ MOCKED — no backend endpoint. `GET /wealth/funds` returns only a basic
- * array; there is no per-fund detail API. See api/mocks/wealth-fund-details.get.md.
+ * Raw `GET /api/v1/wealth/funds/:isin/details` body.
+ *
+ * The backend returns the curated `funds.in_depth_details` JSONB column
+ * unvalidated, so every field here is modelled as it can actually arrive —
+ * missing, null or malformed. Never consume this directly; run it through
+ * `normalizeFundInDepth` first.
+ */
+export interface FundInDepthDetailsResponse {
+  isin?: string | null;
+  summary?: {
+    title?: string | null;
+    category?: string | null;
+    riskProfile?: string | null;
+    returns?: string | null;
+    returnsSuffix?: string | null;
+  } | null;
+  about?: string | null;
+  manager?: {
+    name?: string | null;
+    bio?: string | null;
+    yearsExp?: number | null;
+  } | null;
+  stats?: FundFact[] | null;
+  allocation?: {
+    equityPercent?: number | null;
+    debtPercent?: number | null;
+  } | null;
+  holdings?: FundHoldingItem[] | null;
+  details?: FundFact[] | null;
+}
+
+/**
+ * Validated view model for the fund-details screen.
+ *
+ * Required fields are guaranteed non-empty. Optional sections are `null` when
+ * the fact sheet omits them — the UI hides those sections rather than filling
+ * them in. Arrays are always arrays: `[]` means "known empty", not "missing".
  */
 export interface FundInDepthDetails {
   isin: string;
@@ -55,25 +103,19 @@ export interface FundInDepthDetails {
     title: string;
     category: string;
     riskProfile: string;
-    /** e.g. `~14%`. */
+    /** Rendered verbatim, e.g. `~14%`. Never reformatted or suffixed. */
     returns: string;
-    returnsSuffix: string;
+    returnsSuffix: string | null;
   };
   about: string;
-  manager: {
-    name: string;
-    bio: string;
-    yearsExp: number;
-  };
-  /** Overview tab stat cards (fund house, category, min SIP, exit load). */
+  manager: FundManager | null;
+  /** Overview tab stat cards. Labels are arbitrary and not unique. */
   stats: FundFact[];
-  allocation: {
-    equityPercent: number;
-    debtPercent: number;
-  };
-  /** Holdings tab — top holdings. */
+  /** Null when absent or outside 0–100 — an unchartable allocation. */
+  allocation: FundAllocation | null;
+  /** Holdings tab — top holdings, weights pre-formatted by the backend. */
   holdings: FundHoldingItem[];
-  /** Details tab — full fact sheet rows. */
+  /** Details tab — fact sheet rows. Labels are arbitrary and not unique. */
   details: FundFact[];
 }
 

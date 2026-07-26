@@ -1,21 +1,36 @@
 /**
- * In-depth single-fund details service.
+ * In-depth single-fund details — `GET /api/v1/wealth/funds/:isin/details`.
  *
- * ⚠️ MOCKED — no backend endpoint exists (see fund-details.mock.ts and
- * api/mocks/wealth-fund-details.get.md). The real `wealthGet` call is written
- * for the proposed contract and gated behind USE_MOCK.
+ * Authenticated (bearer, via `wealthGet`'s default). The backend looks the ISIN
+ * up exactly, so the canonical uppercase form is what goes in the path and in
+ * the cache key. A 404 covers missing, inactive and fact-sheet-less funds
+ * alike — the client cannot tell them apart.
  */
+import type { CustomAxiosRequestConfig } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import type { FundInDepthDetails } from '@/api/types/wealth';
 
-import { getFundInDepthMock } from './fund-details.mock';
+import {
+  canonicalIsin,
+  isValidIsin,
+  normalizeFundInDepth,
+} from './fund-details.normalizer';
 import { wealthGet, wealthPath } from './wealth-http';
 
-/** Flip to false once the backend ships an in-depth fund-details endpoint. */
-const USE_MOCK = true;
+export function getFundInDepthApi(
+  isin: string,
+  config?: CustomAxiosRequestConfig,
+): Promise<FundInDepthDetails> {
+  const code = canonicalIsin(isin);
 
-export function getFundInDepthApi(isin: string): Promise<FundInDepthDetails> {
-  if (USE_MOCK) return getFundInDepthMock(isin);
-  return wealthGet<FundInDepthDetails>(
-    wealthPath(`/funds/${encodeURIComponent(isin)}/details`),
-  );
+  if (!isValidIsin(code)) {
+    return Promise.reject(
+      new ApiError('Invalid ISIN.', undefined, undefined, 'INVALID_ISIN'),
+    );
+  }
+
+  return wealthGet<unknown>(
+    wealthPath(`/funds/${encodeURIComponent(code)}/details`),
+    config,
+  ).then((body) => normalizeFundInDepth(body, code));
 }
