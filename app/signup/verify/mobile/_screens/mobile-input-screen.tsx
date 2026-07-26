@@ -29,6 +29,8 @@ export interface MobileInputScreenProps {
   referralResolving?: boolean;
   /** True when the code resolved but is not a valid referral. */
   referralInvalid?: boolean;
+  /** True when the check itself failed — offer a retry, never call it invalid. */
+  referralUnavailable?: boolean;
   canSubmit: boolean;
   loading?: boolean;
   onMobileBlur: () => void;
@@ -36,6 +38,7 @@ export interface MobileInputScreenProps {
   onConsentChange: (checked: boolean) => void;
   onReferralToggle?: () => void;
   onReferralCodeChange?: (code: string) => void;
+  onReferralRetry?: () => void;
   onSubmit: () => void;
 }
 
@@ -48,6 +51,7 @@ export function MobileInputScreen({
   referralCode = '',
   referralResolving = false,
   referralInvalid = false,
+  referralUnavailable = false,
   canSubmit,
   loading = false,
   onMobileBlur,
@@ -55,6 +59,7 @@ export function MobileInputScreen({
   onConsentChange,
   onReferralToggle,
   onReferralCodeChange,
+  onReferralRetry,
   onSubmit,
 }: MobileInputScreenProps) {
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
@@ -69,6 +74,7 @@ export function MobileInputScreen({
           <TextInput
             autoFocus
             error={error}
+            disabled={loading}
             className="w-full"
             inputClassName="text-left text-base "
             inputMode="numeric"
@@ -97,7 +103,11 @@ export function MobileInputScreen({
         </View>
         <View className="flex w-full flex-col gap-2">
           <View className="flex w-full flex-col gap-1">
-            <Pressable className="self-start" onPress={onReferralToggle}>
+            <Pressable
+              className="self-start"
+              disabled={loading}
+              onPress={onReferralToggle}
+            >
               <Text className="text-brand-secondary">
                 Have a referral code?
               </Text>
@@ -105,6 +115,7 @@ export function MobileInputScreen({
             {referralOpen ? (
               <TextInput
                 autoCapitalize="characters"
+                disabled={loading}
                 error={
                   referralInvalid
                     ? "This referral code isn't valid."
@@ -117,12 +128,20 @@ export function MobileInputScreen({
                 value={referralCode}
               />
             ) : null}
+            {referralOpen && referralUnavailable && !referralResolving ? (
+              <Text className="text-sm text-text-secondary">
+                Couldn&apos;t check this code.{' '}
+                <Text
+                  className="font-mulish-bold text-brand-secondary underline"
+                  onPress={onReferralRetry}
+                >
+                  Retry
+                </Text>
+              </Text>
+            ) : null}
           </View>
           {detectedReferral ? (
-            <InviteCard
-              code={detectedReferral.code}
-              referredByName={detectedReferral.referredByName}
-            />
+            <InviteCard referredByName={detectedReferral.referredByName} />
           ) : null}
         </View>
       </View>
@@ -131,6 +150,7 @@ export function MobileInputScreen({
         <TrustFooter />
         <CheckboxInput
           checked={consent}
+          disabled={loading}
           label={
             <Text className="text-sm text-text-primary">
               I agree to the{' '}

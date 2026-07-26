@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
@@ -9,6 +10,7 @@ import {
 } from '@/hooks/signup/verify/mobile';
 import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
+import { useAuthStore } from '@/store/auth';
 
 import { MobileInputScreen } from './_screens/mobile-input-screen';
 import { MobileOtpScreen } from './_screens/mobile-otp-screen';
@@ -20,9 +22,37 @@ const SUCCESS_DELAY_MS = 2000;
 /** Effectively "don't navigate yet" while the destination is still resolving. */
 const ROUTE_PENDING_DELAY_MS = 60_000;
 
+interface PersistedOtpRequest {
+  requestId: string | null;
+  identifier: string | null;
+  channel: 'email' | 'mobile' | null;
+}
+
+function resumableMobileDigits(snapshot: PersistedOtpRequest): string | null {
+  if (snapshot.channel !== 'mobile') return null;
+  if (!snapshot.requestId || !snapshot.identifier) return null;
+  const digits = snapshot.identifier.replace(/\D/g, '').slice(-10);
+  return digits.length === 10 ? digits : null;
+}
+
 function SignupVerifyMobileFlow() {
-  const [screen, setScreen] = useState<ScreenType>('mobile');
+  const hydrated = useAuthStore((s) => s._hasHydrated);
+  const otpRequest = useAuthStore((s) => s.otpRequest);
+  const clearOtpRequest = useAuthStore((s) => s.clearOtpRequest);
+
+  const [screen, setScreen] = useState<ScreenType | null>(null);
   const [mobile, setMobile] = useState('');
+
+  useEffect(() => {
+    if (!hydrated || screen !== null) return;
+    const resumed = resumableMobileDigits(otpRequest);
+    if (resumed) {
+      setMobile(resumed);
+      setScreen('otp');
+      return;
+    }
+    setScreen('mobile');
+  }, [hydrated, otpRequest, screen]);
 
   const input = useMobileInput({
     onOtpSent: useCallback((digits: string) => {
@@ -43,8 +73,13 @@ function SignupVerifyMobileFlow() {
 
   const handleChangeNumber = useCallback(() => {
     otp.reset();
+    clearOtpRequest();
     setScreen('mobile');
-  }, [otp]);
+  }, [clearOtpRequest, otp]);
+
+  if (screen === null) {
+    return <View className="flex-1 bg-bg-page" accessibilityLabel="Loading" />;
+  }
 
   if (screen === 'success') {
     // Until `route` resolves, the splash renders with a delay long enough that
@@ -93,10 +128,12 @@ function SignupVerifyMobileFlow() {
       referralInvalid={input.referralInvalid}
       referralOpen={input.referralOpen}
       referralResolving={input.referralResolving}
+      referralUnavailable={input.referralUnavailable}
       onConsentChange={input.setConsent}
       onMobileBlur={input.markTouched}
       onMobileChange={input.setMobile}
       onReferralCodeChange={input.setReferralCode}
+      onReferralRetry={input.retryReferral}
       onReferralToggle={input.toggleReferral}
       onSubmit={input.sendOtp}
     />

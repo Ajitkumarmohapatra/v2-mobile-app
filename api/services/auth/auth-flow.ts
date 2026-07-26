@@ -28,9 +28,5 @@ export const resolveOtpRequestId = (requestId: unknown): string | null => {
     return trimmed.length > 0 ? trimmed : null;
   }
 
-  try {
-    return JSON.stringify(requestId);
-  } catch {
-    return null;
-  }
+  return null;
 };

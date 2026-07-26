@@ -1,17 +1,43 @@
-import { resolveReferrerApi } from '@/api/services/rewards';
+import { ApiError, TimeoutError } from '@/api/errors';
+import {
+  canonicalReferralCode,
+  resolveReferrerApi,
+} from '@/api/services/rewards';
+import type { ResolveReferrerResponse } from '@/api/types/rewards.types';
 import { useQuery } from '@tanstack/react-query';
 
-/**
- * Resolve a referrer name + validity for a referral code.
- * ⚠️ Backed by a MOCK until `GET /rewards/referrer` ships (see api/mocks/).
- */
+const REFERRER_STALE_MS = 30 * 1000;
+
+export const referrerQueryKey = (referralCode: string) =>
+  ['referrals', 'referrer', canonicalReferralCode(referralCode)] as const;
+
+function shouldRetryReferrer(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 1) return false;
+  if (error instanceof TimeoutError) return true;
+  return (
+    error instanceof ApiError &&
+    typeof error.status === 'number' &&
+    error.status >= 500
+  );
+}
+
+export function resolveReferrerQueryOptions(
+  referralCode: string | null | undefined,
+) {
+  const code = canonicalReferralCode(referralCode);
+  return {
+    queryKey: referrerQueryKey(code),
+    queryFn: (): Promise<ResolveReferrerResponse> => resolveReferrerApi(code),
+    staleTime: REFERRER_STALE_MS,
+    retry: shouldRetryReferrer,
+    refetchOnReconnect: true,
+  };
+}
+
 export const useResolveReferrer = (referralCode: string | null | undefined) => {
-  const code = referralCode?.trim() ?? '';
+  const code = canonicalReferralCode(referralCode);
   return useQuery({
-    queryKey: ['rewards', 'referrer', code.toUpperCase()],
-    queryFn: () => resolveReferrerApi(code),
+    ...resolveReferrerQueryOptions(code),
     enabled: code.length > 0,
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
   });
 };

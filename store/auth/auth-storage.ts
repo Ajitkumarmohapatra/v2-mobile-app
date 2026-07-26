@@ -12,6 +12,8 @@ type AuthOtpRequestState = {
   identifier: string | null;
   channel: 'email' | 'mobile' | null;
   referralCode: string | null;
+  /** Epoch ms of the OTP request; absent on snapshots written before it existed. */
+  requestedAt?: number | null;
 };
 
 type PersistedAuthState = {
@@ -149,6 +151,7 @@ const authSecureStorage: StateStorage = {
             identifier: null,
             channel: null,
             referralCode: null,
+            requestedAt: null,
           },
         },
       };

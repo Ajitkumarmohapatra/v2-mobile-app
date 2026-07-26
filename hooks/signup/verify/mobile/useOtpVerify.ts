@@ -25,6 +25,13 @@ const RESEND_SECONDS = 30;
 /** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
 const MAX_RESEND_SECONDS = 300;
 
+function remainingResendSeconds(requestedAt: number | null): number {
+  if (!requestedAt) return RESEND_SECONDS;
+  const elapsed = Math.floor((Date.now() - requestedAt) / 1000);
+  if (!Number.isFinite(elapsed) || elapsed < 0) return RESEND_SECONDS;
+  return Math.max(0, Math.min(RESEND_SECONDS, RESEND_SECONDS - elapsed));
+}
+
 const MOCK_ERROR_EXPIRED = OTP_ERROR_COPY.OTP_EXPIRED;
 const MOCK_ERROR_INCORRECT = OTP_ERROR_COPY.INVALID_OTP;
 const SESSION_EXPIRED_COPY = OTP_ERROR_COPY.OTP_NOT_FOUND;
@@ -90,13 +97,12 @@ export function useOtpVerify({
     setErrorNonce((nonce) => nonce + 1);
   }, []);
 
-  // Start a fresh countdown each time the OTP step opens.
   useEffect(() => {
     if (!active) return;
-    setSecondsRemaining(RESEND_SECONDS);
+    setSecondsRemaining(remainingResendSeconds(otpRequest.requestedAt));
     setOtpExpired(false);
     verified.current = false;
-  }, [active]);
+  }, [active, otpRequest.requestedAt]);
 
   // Resend countdown — only ticks while the OTP step is on screen.
   useEffect(() => {
@@ -182,6 +188,7 @@ export function useOtpVerify({
           identifier,
           channel: ChannelEnum.MOBILE,
           generateAuth: true,
+          referralCode: otpRequest.referralCode ?? undefined,
         });
         verified.current = true;
         onVerified();
@@ -223,6 +230,7 @@ export function useOtpVerify({
       otp,
       otpExpired,
       otpRequest.identifier,
+      otpRequest.referralCode,
       otpRequest.requestId,
       setErrorMessage,
       verifyOtp,

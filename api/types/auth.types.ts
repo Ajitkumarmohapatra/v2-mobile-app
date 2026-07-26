@@ -33,7 +33,7 @@ export interface OtpRequestPayload {
 }
 
 export interface OtpRequestResponse {
-  requestId: string | Record<string, unknown>;
+  requestId: string | Record<string, unknown> | null;
   success: boolean;
   error?: string | null;
 }
@@ -44,6 +44,7 @@ export interface OtpVerifyPayload {
   identifier: string;
   channel: ChannelEnum;
   generateAuth: boolean;
+  referralCode?: string | null;
 }
 
 export interface OtpVerifyResponse {

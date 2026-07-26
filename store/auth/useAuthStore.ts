@@ -14,6 +14,7 @@ interface OtpRequestState {
   identifier: string | null;
   channel: 'email' | 'mobile' | null;
   referralCode: string | null;
+  requestedAt: number | null;
 }
 
 interface AuthState {
@@ -35,6 +36,7 @@ interface AuthState {
     identifier: string;
     channel: 'email' | 'mobile';
     referralCode?: string | null;
+    requestedAt?: number | null;
   }) => void;
   clearOtpRequest: () => void;
 }
@@ -44,6 +46,7 @@ const createInitialOtpRequest = (): OtpRequestState => ({
   identifier: null,
   channel: null,
   referralCode: null,
+  requestedAt: null,
 });
 
 const createClearedAuthState = () => ({
@@ -79,6 +82,7 @@ export const useAuthStore = create<AuthState>()(
             identifier: payload.identifier,
             channel: payload.channel,
             referralCode: payload.referralCode ?? null,
+            requestedAt: payload.requestedAt ?? Date.now(),
           },
         }),
       clearOtpRequest: () => set({ otpRequest: createInitialOtpRequest() }),
@@ -92,8 +96,26 @@ export const useAuthStore = create<AuthState>()(
         user: state.user,
         otpRequest: state.otpRequest,
       }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<AuthState>;
+        return {
+          ...current,
+          ...saved,
+          otpRequest: {
+            ...createInitialOtpRequest(),
+            ...(saved.otpRequest ?? {}),
+          },
+        };
+      },
+      onRehydrateStorage: () => (state, error) => {
+        if (error || !state) {
+          useAuthStore.setState({
+            ...createClearedAuthState(),
+            _hasHydrated: true,
+          });
+          return;
+        }
+        state.setHasHydrated(true);
       },
     },
   ),

@@ -2,7 +2,9 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useCreateLead } from '@/api/queries/lead/useCreateLead';
+import { resolveOtpRequestId } from '@/api/services/auth';
 import { buildSignupLeadPayload } from '@/api/services/lead';
+import { canonicalReferralCode } from '@/api/services/rewards';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
@@ -40,6 +42,8 @@ export interface UseMobileInput {
   referralResolving: boolean;
   /** Set when the code resolved but is not a valid referral. */
   referralInvalid: boolean;
+  /** Set when the lookup failed — the verdict is unknown, not negative. */
+  referralUnavailable: boolean;
   error: string | undefined;
   canSubmit: boolean;
   loading: boolean;
@@ -48,6 +52,7 @@ export interface UseMobileInput {
   setReferralCode: (code: string) => void;
   toggleReferral: () => void;
   markTouched: () => void;
+  retryReferral: () => void;
   sendOtp: () => Promise<void>;
 }
 
@@ -70,11 +75,17 @@ export function useMobileInput({
   const [referralOpen, setReferralOpen] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const [submitError, setSubmitError] = useState<string | undefined>();
+  const [resolvingReferral, setResolvingReferral] = useState(false);
+  // A submit-time lookup can fail for a code the debounced query never ran
+  // (CTA tapped mid-debounce), so that failure is tracked separately.
+  const [submitReferralFailed, setSubmitReferralFailed] = useState(false);
 
   const digits = sanitizeTextInputValue('phone', mobileInput);
   const isValid = isValidIndianMobile(digits);
 
   const referral = useReferralResolve(referralCode);
+  const { resolveNow: resolveReferralNow, retry: retryReferralResolve } =
+    referral;
 
   const error = useMemo(() => {
     if (submitError) return submitError;
@@ -87,13 +98,16 @@ export function useMobileInput({
   const detectedReferral = useMemo<DetectedReferral | null>(
     () =>
       referral.valid && referral.referrerName
-        ? { code: referralCode.trim(), referredByName: referral.referrerName }
+        ? {
+            code: referral.canonicalCode,
+            referredByName: referral.referrerName,
+          }
         : null,
-    [referral.valid, referral.referrerName, referralCode],
+    [referral.valid, referral.referrerName, referral.canonicalCode],
   );
 
-  // One shared flag for the lead + OTP calls fired on submit.
-  const loading = createLead.isPending || requestOtp.isPending;
+  const loading =
+    resolvingReferral || createLead.isPending || requestOtp.isPending;
   const canSubmit = isValid && consent && !loading;
 
   const setMobile = useCallback((value: string) => {
@@ -127,13 +141,39 @@ export function useMobileInput({
     [createLead],
   );
 
+  const resolveReferralForSubmit = useCallback(async () => {
+    const canonical = canonicalReferralCode(referralCode);
+    if (!canonical) return undefined;
+
+    setResolvingReferral(true);
+    try {
+      const resolution = await resolveReferralNow();
+      setSubmitReferralFailed(resolution.unavailable);
+      return resolution.code === canonical && resolution.valid
+        ? canonical
+        : undefined;
+    } finally {
+      setResolvingReferral(false);
+    }
+  }, [referralCode, resolveReferralNow]);
+
+  const changeReferralCode = useCallback((code: string) => {
+    setReferralCode(code);
+    setSubmitReferralFailed(false);
+  }, []);
+
+  const retryReferral = useCallback(() => {
+    setSubmitReferralFailed(false);
+    retryReferralResolve();
+  }, [retryReferralResolve]);
+
   const runSendOtp = useCallback(async () => {
     setTouched(true);
     setSubmitError(undefined);
     if (!canSubmit) return;
 
     const identifier = `+91${digits}`;
-    const referralForOtp = referralCode.trim() || undefined;
+    const referralForOtp = await resolveReferralForSubmit();
 
     if (isMockAuthEnabled()) {
       setOtpRequest({
@@ -155,8 +195,7 @@ export function useMobileInput({
         identifier,
         referralCode: referralForOtp,
       });
-      // `/otp/request` never throws — failures arrive as { success: false }.
-      if (!response.success) {
+      if (!response.success || !resolveOtpRequestId(response.requestId)) {
         logApiError(response.error ?? 'otp_request_unsuccessful', {
           api: 'auth/otp/request',
           flow: FLOW,
@@ -183,8 +222,8 @@ export function useMobileInput({
     captureLead,
     digits,
     onOtpSent,
-    referralCode,
     requestOtp,
+    resolveReferralForSubmit,
     setOtpRequest,
   ]);
 
@@ -213,14 +252,16 @@ export function useMobileInput({
     detectedReferral,
     referralResolving: referral.resolving,
     referralInvalid: referral.invalidCode,
+    referralUnavailable: referral.unavailable || submitReferralFailed,
     error,
     canSubmit,
     loading,
     setMobile,
     setConsent,
-    setReferralCode,
+    setReferralCode: changeReferralCode,
     toggleReferral: () => setReferralOpen((open) => !open),
     markTouched: () => setTouched(true),
+    retryReferral,
     sendOtp,
   };
 }

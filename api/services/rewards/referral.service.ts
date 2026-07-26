@@ -1,40 +1,33 @@
-/**
- * Referral resolve + offer service.
- *
- * ⚠️ MOCKED: `GET /rewards/referrer` and `GET /rewards/offer` do not exist in
- * core-server yet. While `USE_MOCK` is true these return canned data from
- * referral.mock.ts. The real `apiRequest` calls are written below and kept in
- * sync with the proposed contract — to switch, set USE_MOCK to false (or remove
- * the guard) once the endpoints ship. See api/mocks/*.md.
- */
 import { apiRequest } from '@/api/client';
-import type {
-  ReferralOfferResponse,
-  ResolveReferrerResponse,
-} from '@/api/types/rewards.types';
-import { getReferralOfferMock, resolveReferrerMock } from './referral.mock';
+import { ApiError } from '@/api/errors';
+import type { ResolveReferrerResponse } from '@/api/types/rewards.types';
 
-/** Flip to false once the backend implements the referral endpoints. */
-const USE_MOCK = true;
+const REFERRER_PATH = '/api/v1/referrals/referrer';
+
+export function canonicalReferralCode(
+  referralCode: string | null | undefined,
+): string {
+  return referralCode?.trim().toUpperCase() ?? '';
+}
 
 export function resolveReferrerApi(
   referralCode: string,
 ): Promise<ResolveReferrerResponse> {
-  if (USE_MOCK) return resolveReferrerMock(referralCode);
-  return apiRequest<ResolveReferrerResponse>(
-    `/api/v1/rewards/referrer?referral-code=${encodeURIComponent(referralCode)}`,
-    'GET',
-    undefined,
-    { requiresAuth: false },
-  );
-}
+  const code = canonicalReferralCode(referralCode);
 
-export function getReferralOfferApi(
-  referralCode: string,
-): Promise<ReferralOfferResponse> {
-  if (USE_MOCK) return getReferralOfferMock(referralCode);
-  return apiRequest<ReferralOfferResponse>(
-    `/api/v1/rewards/offer?referral-code=${encodeURIComponent(referralCode)}`,
+  if (!code) {
+    return Promise.reject(
+      new ApiError(
+        'Referral code is required.',
+        400,
+        undefined,
+        'INVALID_REFERRAL_CODE',
+      ),
+    );
+  }
+
+  return apiRequest<ResolveReferrerResponse>(
+    `${REFERRER_PATH}?referral-code=${encodeURIComponent(code)}`,
     'GET',
     undefined,
     { requiresAuth: false },

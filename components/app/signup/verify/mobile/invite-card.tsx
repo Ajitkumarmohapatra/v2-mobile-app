@@ -6,16 +6,15 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { cn } from '@/lib/utils';
 
 export interface InviteCardProps {
-  code: string;
   referredByName: string;
-  cashbackLabel?: string;
-  className?: string;
 }
 
-export function InviteCard({
-  referredByName,
-  cashbackLabel = 'Rs.100 first-SIP',
-}: InviteCardProps) {
+/**
+ * Confirms the referrer only. The backend resolver returns nothing about
+ * rewards — no offer, amount or eligibility — so this card must not promise a
+ * payout.
+ */
+export function InviteCard({ referredByName }: InviteCardProps) {
   return (
     <Card
       bg="elevated"
@@ -29,14 +28,11 @@ export function InviteCard({
         strokeWidth={1.8}
       />
       <Text className={cn('w-full text-text-primary')}>
-        Your{' '}
-        <Text className={'font-mulish-bold text-brand-secondary'}>
-          {cashbackLabel}
-        </Text>{' '}
-        cashback is unlocked through this referral by{' '}
+        Referred by{' '}
         <Text className={'font-mulish-bold text-brand-secondary'}>
           {referredByName}
-        </Text>
+        </Text>{' '}
+        — referral applied to your signup
       </Text>
     </Card>
   );
