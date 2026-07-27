@@ -18,10 +18,12 @@ import type {
 
 import { Dialog } from '@/components/ui-v2/dialog';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
 import {
   openExternalTarget,
   shouldOpenExternally,
 } from '@/lib/navigation/external-target';
+import { getInAppNavigationAction } from '@/lib/navigation/in-app-browser';
 
 function parseReturnUrl(
   rawUrl: string,
@@ -105,7 +107,7 @@ export function InAppWebView({
   const [noExternalAppVisible, setNoExternalAppVisible] = useState(false);
 
   useEffect(() => {
-    setDisplayUrl(url);
+    setDisplayUrl(withHideDownloadCta(url));
   }, [url]);
 
   const maskedHost = useMemo(() => hostFromUrl(displayUrl), [displayUrl]);
@@ -147,6 +149,15 @@ export function InAppWebView({
             setNoExternalAppVisible(true);
           }
         });
+        return false;
+      }
+
+      const tagged =
+        getInAppNavigationAction(navUrl) === 'web'
+          ? withHideDownloadCta(navUrl)
+          : navUrl;
+      if (tagged !== navUrl) {
+        setDisplayUrl(tagged);
         return false;
       }
 
