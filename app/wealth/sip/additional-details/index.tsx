@@ -1,5 +1,10 @@
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -11,7 +16,7 @@ import {
   textStyleProps,
 } from '@/lib/theme';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
@@ -61,6 +66,7 @@ function AdditionalDetailsFlow() {
         : href(AppRoute.SipDigilocker),
     ),
   );
+  const [helpVisible, setHelpVisible] = useState(false);
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
@@ -99,7 +105,9 @@ function AdditionalDetailsFlow() {
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
-        rightContent={<IconButton variant="help" onPress={flow.openHelp} />}
+        rightContent={
+          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+        }
       />
 
       <Stepper currentStep={5} totalSteps={7} />
@@ -192,6 +200,16 @@ function AdditionalDetailsFlow() {
           </Button>
         </View>
       </PageFooter>
+
+      <HelpDrawer
+        items={SIP_HELP_ITEMS}
+        supportContext={{
+          flow: 'wealth_additional_details',
+          screen: 'details_mcq',
+        }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
+      />
     </Page>
   );
 }

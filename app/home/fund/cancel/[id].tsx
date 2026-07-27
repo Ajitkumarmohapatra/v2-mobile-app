@@ -1,5 +1,6 @@
-import { IconButton } from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
@@ -14,7 +15,6 @@ import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { openSupportEmail } from '@/lib/support';
 import { CancelSuccessScreen } from './_screens/cancel-success-screen';
 
 const SUCCESS_REDIRECT_MS = 2500;
@@ -60,6 +60,7 @@ function CancelPlanFlow() {
   // `confirm` → `success` is a state change, not a route change; the success
   // view auto-continues home.
   const [step, setStep] = useState<'confirm' | 'success'>('confirm');
+  const [helpVisible, setHelpVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const cancelMutation = useCancelSipMutation();
   const investmentOrderId = typeof id === 'string' ? id.trim() : '';
@@ -124,12 +125,7 @@ function CancelPlanFlow() {
           <IconButton variant="back" onPress={() => router.back()} />
         }
         rightContent={
-          <IconButton
-            variant="help"
-            onPress={() =>
-              openSupportEmail({ flow: 'wealth_sip_cancel', screen: 'confirm' })
-            }
-          />
+          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }
       />
 
@@ -226,6 +222,13 @@ function CancelPlanFlow() {
           </View>
         </View>
       </PageFooter>
+
+      <HelpDrawer
+        items={SIP_HELP_ITEMS}
+        supportContext={{ flow: 'wealth_sip_cancel', screen: 'confirm' }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
+      />
     </Page>
   );
 }

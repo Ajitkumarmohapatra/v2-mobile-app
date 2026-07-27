@@ -1,12 +1,17 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 
 import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
 import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
@@ -18,6 +23,7 @@ const FLOW = 'wealth_sip_consent';
 /** Investment success view (`5723:20336`) — shown after SIP OTP is verified. */
 export function InvestmentSuccessScreen() {
   const summary = useSipOrderSummary();
+  const [helpVisible, setHelpVisible] = useState(false);
 
   // The SIP is already live at this point, so leaving is always safe — but
   // going *back* would return into a flow the user has just completed.
@@ -27,13 +33,17 @@ export function InvestmentSuccessScreen() {
     <PageHeader
       leftContent={<IconButton variant="back" onPress={goHome} />}
       rightContent={
-        <IconButton
-          variant="help"
-          onPress={() =>
-            openSupportEmail({ flow: FLOW, screen: 'sip_success' })
-          }
-        />
+        <IconButton variant="help" onPress={() => setHelpVisible(true)} />
       }
+    />
+  );
+
+  const help = (
+    <HelpDrawer
+      items={SIP_HELP_ITEMS}
+      supportContext={{ flow: FLOW, screen: 'sip_success' }}
+      visible={helpVisible}
+      onClose={() => setHelpVisible(false)}
     />
   );
 
@@ -49,13 +59,16 @@ export function InvestmentSuccessScreen() {
   // card before the order loads would congratulate the user on a ₹0 SIP.
   if (summary.loading) {
     return (
-      <Page contentClassName="gap-space-24">
-        {header}
-        <CardSkeleton height={12} />
-        <CardSkeleton height={8} />
-        <CardSkeleton height={10} />
-        {footer}
-      </Page>
+      <>
+        <Page contentClassName="gap-space-24">
+          {header}
+          <CardSkeleton height={12} />
+          <CardSkeleton height={8} />
+          <CardSkeleton height={10} />
+          {footer}
+        </Page>
+        {help}
+      </>
     );
   }
 
@@ -63,38 +76,44 @@ export function InvestmentSuccessScreen() {
   // read. Say so rather than presenting ₹0 as the amount they committed to.
   if (summary.error) {
     return (
-      <Page contentClassName="gap-space-24">
-        {header}
-        <FeedbackState
-          actionLabel="Retry"
-          description="Your investment is set up. We couldn't load its details right now."
-          title="Investment started"
-          onAction={() => void summary.retry()}
-        />
-        {footer}
-      </Page>
+      <>
+        <Page contentClassName="gap-space-24">
+          {header}
+          <FeedbackState
+            actionLabel="Retry"
+            description="Your investment is set up. We couldn't load its details right now."
+            title="Investment started"
+            onAction={() => void summary.retry()}
+          />
+          {footer}
+        </Page>
+        {help}
+      </>
     );
   }
 
   return (
-    <Page contentClassName="gap-space-24">
-      {header}
+    <>
+      <Page contentClassName="gap-space-24">
+        {header}
 
-      <CongratulationsCard
-        amount={summary.amountLabel}
-        frequency={summary.frequencyLabel}
-        fundName={summary.fundName ?? 'your fund'}
-        nextPaymentDate={summary.firstPaymentDate}
-      />
-      <InvestmentLiveBanner />
-      <ImportantNotesCard />
-      <ProjectionCard
-        contributionLabel={summary.contributionLabel}
-        futureValueLabel={summary.projection.futureValueLabel}
-        years={summary.projection.years}
-      />
+        <CongratulationsCard
+          amount={summary.amountLabel}
+          frequency={summary.frequencyLabel}
+          fundName={summary.fundName ?? 'your fund'}
+          nextPaymentDate={summary.firstPaymentDate}
+        />
+        <InvestmentLiveBanner />
+        <ImportantNotesCard />
+        <ProjectionCard
+          contributionLabel={summary.contributionLabel}
+          futureValueLabel={summary.projection.futureValueLabel}
+          years={summary.projection.years}
+        />
 
-      {footer}
-    </Page>
+        {footer}
+      </Page>
+      {help}
+    </>
   );
 }

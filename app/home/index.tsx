@@ -1,9 +1,14 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HomeBottomNav } from '@/components/app/home/home-bottom-nav';
 import { HomeFaq } from '@/components/app/home/home-faq';
@@ -22,8 +27,8 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
 import { errorCopy } from '@/lib/errors';
+import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
 
@@ -52,6 +57,7 @@ function openSip(item: HomeSipItem): void {
 
 function WealthDashboardFlow() {
   const dashboard = useWealthDashboard();
+  const [helpVisible, setHelpVisible] = useState(false);
 
   if (dashboard.loading) return <DashboardSkeleton />;
 
@@ -87,7 +93,7 @@ function WealthDashboardFlow() {
               variant="help"
               onPress={() => {
                 logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_HELP_OPENED);
-                openSupportEmail({ flow: FLOW, screen: 'home' });
+                setHelpVisible(true);
               }}
             />
           }
@@ -186,6 +192,16 @@ function WealthDashboardFlow() {
         <HomeFaq />
       </Page>
       <HomeBottomNav />
+      <HelpDrawer
+        items={HOME_FAQ_ITEMS.map((item) => ({
+          question: item.question,
+          answer: item.answer,
+        }))}
+        subtitle="Everything about your money, in plain words"
+        supportContext={{ flow: FLOW, screen: 'home' }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
+      />
     </>
   );
 }

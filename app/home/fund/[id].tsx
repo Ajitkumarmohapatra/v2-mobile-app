@@ -19,9 +19,14 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import FundChart from '@/assets/images/home/fund/chart.svg';
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  HelpDrawer,
+  IconButton,
+} from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -30,7 +35,6 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, wealthTransactionsRoute } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
@@ -133,6 +137,7 @@ function FundDetailFlow() {
   const orderId = typeof id === 'string' ? id.trim() : '';
   const query = useInvestmentOrderQuery(orderId, { enabled: Boolean(orderId) });
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
 
   useEffect(() => {
     if (!query.error) return;
@@ -246,10 +251,7 @@ function FundDetailFlow() {
           <IconButton variant="back" onPress={() => router.back()} />
         }
         rightContent={
-          <IconButton
-            variant="help"
-            onPress={() => openSupportEmail({ flow: FLOW, screen: 'details' })}
-          />
+          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }
       />
 
@@ -498,6 +500,13 @@ function FundDetailFlow() {
           setCancelOpen(false);
           router.replace(href(AppRoute.Home));
         }}
+      />
+
+      <HelpDrawer
+        items={SIP_HELP_ITEMS}
+        supportContext={{ flow: FLOW, screen: 'details' }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
       />
     </Page>
   );

@@ -11,8 +11,9 @@ import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useUploadSignatureMutation } from '@/api/queries/wealth/useWealthQueries';
-import { IconButton } from '@/components/app/_shared';
+import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -20,7 +21,6 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
 import { useWealthKycSessionStore } from '@/store/wealth';
@@ -51,6 +51,7 @@ function SignatureFlow() {
   const [captured, setCaptured] = useState<CameraCapturedPicture>();
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string>();
+  const [helpVisible, setHelpVisible] = useState(false);
   const upload = useUploadSignatureMutation();
   const setSession = useWealthKycSessionStore((state) => state.setKycSession);
 
@@ -153,7 +154,7 @@ function SignatureFlow() {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {
       is_signature: true,
     });
-    openSupportEmail({ flow: FLOW, screen: 'kyc_signature' });
+    setHelpVisible(true);
   }, []);
 
   return (
@@ -254,6 +255,13 @@ function SignatureFlow() {
           </Button>
         ) : null}
       </PageFooter>
+
+      <HelpDrawer
+        items={SIP_HELP_ITEMS}
+        supportContext={{ flow: FLOW, screen: 'kyc_signature' }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
+      />
     </Page>
   );
 }

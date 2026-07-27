@@ -1,4 +1,11 @@
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui-v2/accordion';
+import { openSupportEmail } from '@/lib/support';
+import {
   mobileTextStyles,
   textStyleClassName,
   useThemeColors,
@@ -39,18 +46,29 @@ export function DrawerSheet({
   const colors = useThemeColors();
 
   return (
-    <Modal animationType="slide" transparent visible={visible} {...modalProps}>
-      <Pressable
-        accessibilityLabel="Close drawer"
-        className="flex-1 justify-end bg-black/50"
-        onPress={onClose}
-      >
+    <Modal
+      animationType="slide"
+      transparent
+      visible={visible}
+      onRequestClose={onClose}
+      {...modalProps}
+    >
+      <View className="flex-1 justify-end">
+        {/*
+          The scrim is a sibling, not a parent: nesting the sheet inside a
+          Pressable made every control in it — accordion rows included —
+          compete with the close handler for the touch responder.
+        */}
         <Pressable
+          accessibilityLabel="Close drawer"
+          className="absolute inset-0 bg-black/50"
+          onPress={onClose}
+        />
+        <View
           className={cn(
             'max-h-[90%] gap-space-16 rounded-t-large-card bg-bg-page p-space-16',
             className,
           )}
-          onPress={(event) => event.stopPropagation()}
         >
           <View className="items-center">
             <View className="h-1 w-[35px] rounded-pill bg-neutrals-grey" />
@@ -91,14 +109,15 @@ export function DrawerSheet({
 
           <ScrollView
             className="min-h-0 shrink"
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {children}
           </ScrollView>
 
           {footer ? <View>{footer}</View> : null}
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -114,9 +133,12 @@ export interface HelpDrawerProps {
   title?: string;
   subtitle?: string;
   items: HelpDrawerItem[];
+  /** Tags the support-email escalation in logs. */
+  supportContext?: { flow: string; screen: string };
   primaryActionLabel?: string;
-  secondaryActionLabel?: string;
   onPrimaryAction?: () => void;
+  /** Optional extra action; without it only "Contact support" is shown. */
+  secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
 }
 
@@ -151,11 +173,18 @@ export function HelpDrawer({
   title = 'Quick answers',
   subtitle = 'Everything about your SIP, in plain words',
   items,
+  supportContext,
   primaryActionLabel = 'Contact support',
-  secondaryActionLabel = 'Contact support',
   onPrimaryAction,
+  secondaryActionLabel,
   onSecondaryAction,
 }: HelpDrawerProps) {
+  // Email is the escalation path out of the sheet, not the entry point to help,
+  // so it lives on this button rather than on a screen's help icon.
+  const contactSupport =
+    onPrimaryAction ??
+    (() => openSupportEmail(supportContext ?? { flow: 'app', screen: 'help' }));
+
   return (
     <DrawerSheet
       subtitle={subtitle}
@@ -164,37 +193,40 @@ export function HelpDrawer({
       onClose={onClose}
     >
       <View className="gap-space-8">
-        {items.map((item) => (
-          <View
-            key={item.question}
-            className="border-border-default gap-space-8 rounded-small-card border bg-bg-card p-space-16"
-          >
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-primary',
-              })}
-            >
-              {item.question}
-            </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              {item.answer}
-            </Text>
-          </View>
-        ))}
+        <Accordion
+          collapsible
+          contentClassName="px-space-16 pb-space-16 pt-0"
+          itemClassName="rounded-small-card border-border-default"
+          triggerClassName="p-space-16"
+          variant="card"
+        >
+          {items.map((item) => (
+            <AccordionItem key={item.question} value={item.question}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>
+                <Text
+                  className={textStyleClassName(mobileTextStyles.secondary, {
+                    colorClass: 'text-text-secondary',
+                  })}
+                >
+                  {item.answer}
+                </Text>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
 
         <View className="flex-row gap-space-8">
           <HelpDrawerActionButton
             label={primaryActionLabel}
-            onPress={onPrimaryAction}
+            onPress={contactSupport}
           />
-          <HelpDrawerActionButton
-            label={secondaryActionLabel}
-            onPress={onSecondaryAction}
-          />
+          {secondaryActionLabel ? (
+            <HelpDrawerActionButton
+              label={secondaryActionLabel}
+              onPress={onSecondaryAction}
+            />
+          ) : null}
         </View>
       </View>
     </DrawerSheet>
