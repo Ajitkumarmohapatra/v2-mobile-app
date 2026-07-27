@@ -100,7 +100,7 @@ export function InAppWebView({
   notice,
 }: InAppWebViewProps) {
   const completionRef = useRef(false);
-  const [displayUrl, setDisplayUrl] = useState(url);
+  const [displayUrl, setDisplayUrl] = useState(() => withHideDownloadCta(url));
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [fatalMessage, setFatalMessage] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
