@@ -269,6 +269,36 @@ export function useMandateFlow() {
     [guardedRetry, runSafely],
   );
 
+  /**
+   * Re-open the authorization page for the mandate already in flight.
+   *
+   * Distinct from `retry`, which creates a *new* mandate: while the bank has
+   * not answered, the user's way forward is the page they closed, not a second
+   * ₹1 request against their account.
+   */
+  const canReopen = Boolean(
+    sessionMatchesOrder &&
+    !terminal &&
+    session.redirectUrl?.startsWith('https://'),
+  );
+
+  const reopen = useCallback(() => {
+    if (!canReopen) return;
+    router.push(href(AppRoute.SipBankAccountMandateAuthorize));
+  }, [canReopen]);
+
+  /**
+   * Leave the mandate step for the bank-account list.
+   *
+   * This screen is entered with `replace`, so the list is no longer on the
+   * stack and a plain `back` pops past the whole SIP flow onto whatever
+   * happens to be underneath — which is how back-twice ended on a blank
+   * screen. The previous valid step is named explicitly instead.
+   */
+  const leave = useCallback(() => {
+    router.replace(href(AppRoute.SipBankAccounts));
+  }, []);
+
   // A bank's rejection reason is a genuine domain error and the most useful
   // thing we can show — but it is still untrusted text, so only a short,
   // single-line reason is passed through.
@@ -281,6 +311,11 @@ export function useMandateFlow() {
   return {
     start,
     retry,
+    /** Re-open the in-flight authorization page. No new mandate is created. */
+    reopen,
+    canReopen,
+    /** Step back to the bank-account list — always a real screen. */
+    leave,
     status,
     approved,
     failed: status ? FAILED.has(status) : false,

@@ -18,11 +18,13 @@ import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import {
+  buildAmountPresets,
   buildInvestmentOrderPayload,
   getAmountError,
   getAmountLimits,
   resolveMonthlyStartDate,
   resolveSelectedFund,
+  type AmountPresetOption,
   type SipFrequency,
 } from './sip-create.helpers';
 
@@ -60,6 +62,12 @@ export interface UseCreateSip {
   selectedFundId: string | null;
   selectFund: (fundId: string) => void;
   selectedFundMinimum: number;
+  /** Chip values for the amount row — always inside the selected fund's range. */
+  amountPresets: AmountPresetOption[];
+  /** Lowest amount the selected fund accepts, for the stepper's floor. */
+  amountMin: number;
+  /** Highest amount the selected fund accepts. `Infinity` when uncapped. */
+  amountMax: number;
   frequency: SipFrequency;
   setFrequency: (value: SipFrequency) => void;
   amount: number;
@@ -221,6 +229,7 @@ export function useCreateSip(): UseCreateSip {
   );
 
   const amountError = selectedFund ? getAmountError(amount, limits) : undefined;
+  const amountPresets = useMemo(() => buildAmountPresets(limits), [limits]);
   const ctaLabel = FREQUENCY_CTA[frequency](
     `₹${amount.toLocaleString('en-IN')}`,
   );
@@ -408,6 +417,11 @@ export function useCreateSip(): UseCreateSip {
     selectedFundId,
     selectFund,
     selectedFundMinimum: limits.min,
+    /** Chip values for the amount row — always inside the fund's range. */
+    amountPresets,
+    /** Bounds for the −/+ stepper, so it cannot step outside the range. */
+    amountMin: limits.supported ? limits.min : 0,
+    amountMax: limits.max,
     frequency,
     setFrequency: (value) => {
       setSubmitError(undefined);

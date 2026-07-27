@@ -3,25 +3,31 @@ import { Calculator } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
 
+/**
+ * The gradient is translucent, so whatever sits behind it decides the plate
+ * colour — that has to be the themed card surface, not a fixed white.
+ * Border colours are the flow's own brand tokens.
+ */
 const calculatorStyles: Record<
   IntentFlow,
   {
-    borderColor: string;
+    borderColorKey: 'saveTeal' | 'borrowSlate';
     colors: readonly [string, string];
     iconClassName: string;
   }
 > = {
   save: {
-    borderColor: '#26AE95',
+    borderColorKey: 'saveTeal',
     colors: ['rgba(21, 178, 149, 0.2)', 'rgba(0, 255, 208, 0.2)'],
     iconClassName: 'text-flow-save-teal',
   },
   borrow: {
-    borderColor: '#6C4DFF',
+    borderColorKey: 'borrowSlate',
     colors: ['rgba(108, 77, 255, 0.2)', 'rgba(40, 28, 94, 0.2)'],
     iconClassName: 'text-flow-borrow-slate',
   },
@@ -38,6 +44,7 @@ export function IntentCalculatorButton({
   className?: string;
 }) {
   const style = calculatorStyles[flow];
+  const colors = useThemeColors();
 
   return (
     <Pressable
@@ -52,8 +59,8 @@ export function IntentCalculatorButton({
         start={{ x: 0.5, y: 0 }}
         style={{
           alignItems: 'center',
-          backgroundColor: '#FFFFFF',
-          borderColor: style.borderColor,
+          backgroundColor: colors.bg.card,
+          borderColor: colors.flow[style.borderColorKey],
           borderRadius: 12,
           borderWidth: 1,
           height: 40,

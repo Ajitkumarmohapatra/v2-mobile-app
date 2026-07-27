@@ -6,6 +6,8 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
+export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
+
 export type HomeSipItem = {
   id: string;
   name: string;
@@ -13,7 +15,15 @@ export type HomeSipItem = {
   cadence: string;
   value?: string;
   returns?: string;
-  status?: 'mandate-pending';
+  /** Per-order status chip. Omitted when the SIP is simply live. */
+  status?: { label: string; tone: HomeSipStatusTone };
+};
+
+const STATUS_CHIP: Record<HomeSipStatusTone, { box: string; text: string }> = {
+  warning: { box: 'bg-semantic-warn-bg', text: 'text-semantic-warning' },
+  success: { box: 'bg-semantic-succ-bg', text: 'text-semantic-success' },
+  danger: { box: 'bg-semantic-error-bg', text: 'text-semantic-error' },
+  muted: { box: 'bg-bg-chip', text: 'text-text-secondary' },
 };
 
 function MetaDivider() {
@@ -31,7 +41,7 @@ export function SipBasketCard({
   className?: string;
   onPress?: () => void;
 }) {
-  const isPending = item.status === 'mandate-pending';
+  const chip = item.status ? STATUS_CHIP[item.status.tone] : null;
 
   return (
     <Pressable
@@ -89,12 +99,12 @@ export function SipBasketCard({
             >
               {item.cadence}
             </Text>
-            {isPending ? (
+            {item.status && chip ? (
               <>
                 <MetaDivider />
-                <View className="rounded-small-card bg-semantic-warn-bg px-space-8">
-                  <Text className="text-[8px] text-semantic-warning">
-                    Mandate pending
+                <View className={cn('rounded-small-card px-space-8', chip.box)}>
+                  <Text className={cn('text-[8px]', chip.text)}>
+                    {item.status.label}
                   </Text>
                 </View>
               </>

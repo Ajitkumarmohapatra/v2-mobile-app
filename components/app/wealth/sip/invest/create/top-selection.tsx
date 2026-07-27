@@ -1,4 +1,8 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,6 +25,10 @@ export function TopSelection<T extends string>({
   onValueChange,
   className,
 }: TopSelectionProps<T>) {
+  // A fixed pale shadow reads as a glow on a dark canvas; the subtle border
+  // colour is the shadow the current theme actually wants.
+  const shadowColour = useThemeColors().border.subtle;
+
   return (
     <View
       className={cn(
@@ -28,7 +36,7 @@ export function TopSelection<T extends string>({
         className,
       )}
       style={{
-        shadowColor: '#EDEFEB',
+        shadowColor: shadowColour,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 1,
         shadowRadius: 8,

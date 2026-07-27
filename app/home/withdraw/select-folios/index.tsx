@@ -158,7 +158,7 @@ function SelectFoliosFlow() {
           <View className="w-full flex-row items-center gap-space-8">
             <CheckboxInput
               boxClassName={cn(
-                !selectedId && 'border-border-accent bg-neutrals-white',
+                !selectedId && 'border-border-accent bg-bg-input-field',
               )}
               checked={Boolean(selectedId)}
               className="w-auto shrink-0"

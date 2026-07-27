@@ -282,7 +282,7 @@ function FundDetailFlow() {
             </View>
             <View className="items-end gap-space-8">
               <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-                <Text className="font-mulish-bold text-[12px] text-[#2d7100]">
+                <Text className="font-mulish-bold text-[12px] text-text-link">
                   {frequency.toUpperCase()}
                 </Text>
               </View>
@@ -306,7 +306,7 @@ function FundDetailFlow() {
                 {money(currentValue)}
               </Text>
               <View className="flex-row items-center gap-1">
-                <Text className="font-mulish-bold text-[12px] text-[#039855]">
+                <Text className="font-mulish-bold text-[12px] text-semantic-success">
                   +{money(Math.max(gain, 0))}
                 </Text>
                 <NativeWindLucideIcon
@@ -314,7 +314,7 @@ function FundDetailFlow() {
                   icon={TrendingUp}
                   size={12}
                 />
-                <Text className="text-[12px] text-[#039855]">
+                <Text className="text-[12px] text-semantic-success">
                   {Math.max(gainPercentage, 0).toFixed(2)}%
                 </Text>
               </View>
@@ -357,7 +357,7 @@ function FundDetailFlow() {
             <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
               <View className="h-full w-[92%] rounded-pill bg-brand-accent" />
             </View>
-            <Text className="w-9 font-mulish-bold text-[12px] text-[#296700]">
+            <Text className="w-9 font-mulish-bold text-[12px] text-text-link">
               39.1%
             </Text>
           </View>

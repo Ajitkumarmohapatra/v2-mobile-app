@@ -20,6 +20,11 @@ export interface WealthDashboardSipItem {
   holdingAsOn: string | null;
 }
 
+/**
+ * Setup states read left-to-right as the user's own progress, so an order
+ * whose mandate the bank has approved never reads the same as one still
+ * waiting on it.
+ */
 const STATUS_META: Record<
   string,
   { label: string; tone: DashboardStatusTone }
@@ -27,13 +32,41 @@ const STATUS_META: Record<
   amount_selected: { label: 'Amount selected', tone: 'warning' },
   bank_linked: { label: 'Bank linked', tone: 'warning' },
   mandate_pending: { label: 'Mandate pending', tone: 'warning' },
-  consent_pending: { label: 'Consent pending', tone: 'warning' },
-  consent_verified: { label: 'Consent verified', tone: 'warning' },
-  order_placed: { label: 'Order placed', tone: 'warning' },
+  consent_pending: { label: 'Mandate approved', tone: 'warning' },
+  consent_verified: { label: 'Activating', tone: 'warning' },
+  order_placed: { label: 'Activating', tone: 'warning' },
   order_active: { label: 'Active', tone: 'success' },
   order_paused: { label: 'Paused', tone: 'muted' },
   order_failed: { label: 'Failed', tone: 'danger' },
 };
+
+/**
+ * The order status stays `mandate_pending` from the moment the mandate is
+ * created until consent is collected, so two orders can sit on it while the
+ * bank has already approved one of them. The mandate endpoint is the only
+ * thing that knows the difference — fold it in when it is known.
+ */
+export function refineMandateStatus(
+  orderStatus: string,
+  mandateStatus: string | null | undefined,
+): { label: string; tone: DashboardStatusTone } | null {
+  if (normalizeToken(orderStatus) !== 'mandate_pending') return null;
+
+  switch (normalizeToken(mandateStatus)) {
+    case 'approved':
+    case 'success':
+    case 'active':
+      return { label: 'Mandate approved', tone: 'warning' };
+    case 'rejected':
+      return { label: 'Mandate rejected', tone: 'danger' };
+    case 'cancelled':
+    case 'canceled':
+      return { label: 'Mandate cancelled', tone: 'danger' };
+    default:
+      // Unknown, still pending, or not fetched yet: say nothing new.
+      return null;
+  }
+}
 
 function normalizeToken(value: string | null | undefined): string {
   return String(value ?? '')

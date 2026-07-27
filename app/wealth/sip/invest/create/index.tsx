@@ -190,8 +190,13 @@ function CreateSipScreenBody() {
             dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')} /${sip.frequency === 'monthly' ? 'month' : 'day'}`}
             expanded={sip.amountExpanded}
             horizons={projectionHorizons}
+            // Chips and stepper bounds come from the selected fund, so no
+            // offered value can contradict the minimum shown below the field.
+            max={sip.amountMax}
+            min={sip.amountMin}
             onAmountChange={sip.setAmount}
             onExpandedChange={sip.setAmountExpanded}
+            presets={sip.amountPresets}
             projectionTotal={projectionTotal}
             projectionYears={FEATURED_PROJECTION_YEARS}
           />

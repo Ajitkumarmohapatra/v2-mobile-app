@@ -2,6 +2,7 @@ import {
   mobileTextStyles,
   textStyleClassName,
   textStyleProps,
+  useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
@@ -42,6 +43,8 @@ export function ProjectionCard({
   years,
   assumedReturnPercent = 12,
 }: ProjectionCardProps) {
+  const colors = useThemeColors();
+
   return (
     <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-8">
@@ -75,7 +78,7 @@ export function ProjectionCard({
           className="font-mulish-extrabold"
           style={{
             ...textStyleProps(mobileTextStyles.tertiary),
-            color: '#808080',
+            color: colors.text.secondary,
             lineHeight: 26,
           }}
         >

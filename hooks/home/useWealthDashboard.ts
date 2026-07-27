@@ -2,17 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   useHoldingsQuery,
+  useMandateStatuses,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
-import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
+import {
+  buildDashboardSipItems,
+  refineMandateStatus,
+} from '@/lib/wealth/dashboard-model';
 import {
   isActiveSipStatus,
   isPendingSipStatus,
 } from '@/lib/wealth/sip-order-status';
+import { useQueryClient } from '@tanstack/react-query';
 
 const FLOW = 'wealth_dashboard';
 
@@ -27,6 +32,7 @@ function cadence(value: string): string {
 }
 
 export function useWealthDashboard() {
+  const queryClient = useQueryClient();
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
   const holdings = useHoldingsQuery();
@@ -70,6 +76,17 @@ export function useWealthDashboard() {
     [holdings.data?.holdings, orders.data?.data],
   );
 
+  // Only orders parked on `mandate_pending` need the extra call; everything
+  // else already carries a status that distinguishes it.
+  const mandatePendingIds = useMemo(
+    () =>
+      dashboardItems
+        .filter((item) => item.status === 'mandate_pending')
+        .map((item) => item.id),
+    [dashboardItems],
+  );
+  const mandateStatuses = useMandateStatuses(mandatePendingIds);
+
   const items = useMemo(
     () =>
       dashboardItems.map<HomeSipItem>((item) => {
@@ -96,10 +113,18 @@ export function useWealthDashboard() {
               ? undefined
               : money(item.currentMarketValue),
           returns: pending ? undefined : backendReturns,
-          status: pending ? 'mandate-pending' : undefined,
+          // The chip carries this order's own status. Collapsing every pending
+          // order to one label hid the difference between a mandate the bank
+          // has approved and one still waiting on it.
+          status: pending
+            ? (refineMandateStatus(item.status, mandateStatuses[item.id]) ?? {
+                label: item.statusLabel,
+                tone: item.statusTone,
+              })
+            : undefined,
         };
       }),
-    [dashboardItems],
+    [dashboardItems, mandateStatuses],
   );
 
   const pending = useMemo(
@@ -120,6 +145,11 @@ export function useWealthDashboard() {
   const runRetry = useCallback(async () => {
     setRetrying(true);
     try {
+      // Mandate statuses are per-order queries, so they refresh by
+      // invalidation rather than through a refetch handle of their own.
+      void queryClient.invalidateQueries({
+        queryKey: ['wealth', 'mandate-status'],
+      });
       await Promise.all([
         summary.refetch({ throwOnError: true }),
         orders.refetch({ throwOnError: true }),
@@ -135,7 +165,7 @@ export function useWealthDashboard() {
     } finally {
       setRetrying(false);
     }
-  }, [holdings, orders, summary]);
+  }, [holdings, orders, queryClient, summary]);
   const guardedRetry = useSubmitGuard(runRetry);
   const retry = useCallback(async () => {
     await guardedRetry();

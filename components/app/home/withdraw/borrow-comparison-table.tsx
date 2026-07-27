@@ -1,4 +1,8 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -41,6 +45,8 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
 
 /** Withdraw vs borrow comparison (`4960:27297`). */
 export function BorrowComparisonTable() {
+  // Follow the theme: a fixed grey shadow glows on the dark canvas.
+  const shadowColour = useThemeColors().border.strong;
   return (
     <View className="w-full gap-space-8">
       <Text
@@ -54,7 +60,7 @@ export function BorrowComparisonTable() {
       <View
         className="w-full overflow-hidden rounded-small-card border border-brand-secondary bg-bg-card"
         style={{
-          shadowColor: '#8A8D88',
+          shadowColor: shadowColour,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.5,
           shadowRadius: 8,

@@ -27,7 +27,7 @@ export interface BankAccountCardProps {
 
 function BankLogoBadge({ logo }: { logo: BankLogo }) {
   return (
-    <View className="size-9 items-center justify-center rounded-full border border-border bg-white p-[7px]">
+    <View className="size-9 items-center justify-center rounded-full border border-border bg-neutrals-white p-[7px]">
       {logo.kind === 'svg' ? (
         <logo.Component height={22} width={22} />
       ) : (
@@ -89,8 +89,8 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 
   if (selected) {
     return (
-      <View className="size-5 items-center justify-center rounded-full bg-[#2563EB]">
-        <Ionicons color="#FFFFFF" name="checkmark" size={14} />
+      <View className="size-5 items-center justify-center rounded-full bg-semantic-info">
+        <Ionicons color={colors.neutrals.white} name="checkmark" size={14} />
       </View>
     );
   }

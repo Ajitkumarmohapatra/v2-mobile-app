@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
+import { BackHandler, Text, View } from 'react-native';
 
+import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -14,6 +15,27 @@ const FLOW = 'wealth_mandate';
 function Mandate() {
   const flow = useMandateFlow();
   const navigated = useRef(false);
+  const leave = flow.leave;
+  const approved = flow.approved;
+
+  // Android hardware back must reach the same place as the header button.
+  // The default pop leaves the SIP flow entirely: this screen replaced the
+  // account list, so there is no valid step beneath it to pop back onto.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          // Approved: the forward transition is already scheduled, so back
+          // would yank the user out of a step that just succeeded.
+          if (approved) return true;
+          leave();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [approved, leave]),
+  );
 
   useEffect(() => {
     const next = flow.nextRoute;
@@ -49,7 +71,10 @@ function Mandate() {
 
   return (
     <Page contentClassName="gap-space-24">
-      <PageHeader pageName="Set up AutoPay" />
+      <PageHeader
+        pageName="Set up AutoPay"
+        leftContent={<IconButton variant="back" onPress={flow.leave} />}
+      />
 
       {flow.loading ? (
         <CardSkeleton height={10} />
@@ -82,17 +107,46 @@ function Mandate() {
         </Text>
       ) : null}
 
+      {/*
+        The footer is never empty. While the bank has not answered, the way
+        forward is the authorization page the user closed — not a second
+        mandate — and there is always a way back out of the step.
+      */}
       <PageFooter>
-        {showCta ? (
-          <Button
-            size="lg"
-            status={flow.loading ? 'loading' : 'default'}
-            widthStyle="fill"
-            onPress={() => void flow.retry()}
-          >
-            {flow.error || flow.failed ? 'Retry' : 'Continue to bank'}
-          </Button>
-        ) : null}
+        <View className="w-full gap-space-8">
+          {showCta ? (
+            <Button
+              size="lg"
+              status={flow.loading ? 'loading' : 'default'}
+              widthStyle="fill"
+              onPress={() => void flow.retry()}
+            >
+              {flow.error || flow.failed ? 'Retry' : 'Continue to bank'}
+            </Button>
+          ) : null}
+
+          {flow.pending && flow.canReopen ? (
+            <Button
+              size="lg"
+              variant="secondary"
+              widthStyle="fill"
+              onPress={flow.reopen}
+            >
+              Open bank page again
+            </Button>
+          ) : null}
+
+          {!flow.approved ? (
+            <Button
+              size="lg"
+              variant="ghost"
+              widthStyle="fill"
+              onPress={flow.leave}
+            >
+              Use a different bank account
+            </Button>
+          ) : null}
+        </View>
       </PageFooter>
     </Page>
   );

@@ -1,5 +1,6 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { BlurView } from 'expo-blur';
 import { Car, Frown, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -8,17 +9,13 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 const CANCEL_ALERT = require('@/assets/images/home/fund/cancel-alert.png');
 
 function Divider() {
-  return (
-    <View className="h-px w-full" style={{ backgroundColor: '#edefeb' }} />
-  );
+  return <View className="h-px w-full bg-border-subtle" />;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className="text-[14px]" style={{ color: '#5a5d58' }}>
-        {label}
-      </Text>
+      <Text className="text-[14px] text-text-secondary">{label}</Text>
       {children}
     </View>
   );
@@ -59,10 +56,7 @@ export function CancelPlanDrawer({
         <View className="bg-black/40" style={StyleSheet.absoluteFill} />
 
         <View className="mx-auto w-full max-w-[390px]">
-          <View
-            className="w-full rounded-t-[24px] bg-bg-card px-space-16 pb-space-32 pt-space-16"
-            style={{ borderTopWidth: 2, borderTopColor: '#a3a3a3' }}
-          >
+          <View className="w-full rounded-t-[24px] border-t-2 border-border-strong bg-bg-card px-space-16 pb-space-32 pt-space-16">
             {/* Alert badge overlapping the top edge */}
             <Image
               className="absolute self-center"
@@ -91,15 +85,10 @@ export function CancelPlanDrawer({
                 style={{ lineHeight: 38 }}
               >
                 Cancel this{' '}
-                <Text className="italic" style={{ color: '#D92D20' }}>
-                  plan?
-                </Text>
+                <Text className="italic text-semantic-error">plan?</Text>
               </Text>
 
-              <Text
-                className="text-center text-[14px]"
-                style={{ color: '#5a5d58' }}
-              >
+              <Text className="text-center text-[14px] text-text-secondary">
                 Your daily {dailyAmount} auto-payment stops permanently. Units
                 you already own stay safe.
               </Text>
@@ -108,10 +97,7 @@ export function CancelPlanDrawer({
                 <Text className="font-mulish-bold text-[14px] text-text-primary">
                   What gets cancelled
                 </Text>
-                <View
-                  className="w-full gap-space-12 rounded-[16px] p-space-16"
-                  style={{ backgroundColor: '#F9FAF7' }}
-                >
+                <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
                   <Row label="Daily amount">
                     <Text className="font-mulish-bold text-[14px] text-text-primary">
                       {dailyAmount}
@@ -119,10 +105,7 @@ export function CancelPlanDrawer({
                   </Row>
                   <Divider />
                   <Row label="Investment goal">
-                    <View
-                      className="flex-row items-center gap-1 rounded-pill border bg-bg-card px-space-12 py-1"
-                      style={{ borderColor: '#E2E5E0' }}
-                    >
+                    <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-card px-space-12 py-1">
                       <NativeWindLucideIcon
                         className="text-text-primary"
                         icon={Car}
@@ -141,47 +124,36 @@ export function CancelPlanDrawer({
                         icon={Frown}
                         size={14}
                       />
-                      <Text
-                        className="font-mulish-bold"
-                        style={{ color: '#D92D20' }}
-                      >
+                      <Text className="font-mulish-bold text-semantic-error">
                         Zero
                       </Text>
                     </View>
                   </Row>
                   <Divider />
                   <Row label={`Units you own (${unitsValue})`}>
-                    <View
-                      className="rounded-pill px-space-8 py-0.5"
-                      style={{ backgroundColor: '#9FE870' }}
-                    >
-                      <Text
-                        className="text-[10px]"
-                        style={{ color: '#039855' }}
-                      >
-                        Safe & intact
+                    <View className="rounded-pill bg-semantic-succ-bg px-space-8 py-0.5">
+                      <Text className="text-[10px] text-semantic-success">
+                        Safe &amp; intact
                       </Text>
                     </View>
                   </Row>
                 </View>
               </View>
 
-              <Text
-                className="text-center text-[14px]"
-                style={{ color: '#5a5d58' }}
-              >
+              <Text className="text-center text-[14px] text-text-secondary">
                 One final payment will still be deducted on {nextDate}
               </Text>
 
               <Pressable
                 accessibilityRole="button"
-                className="w-full items-center rounded-button px-space-24 py-space-16"
+                className="w-full items-center rounded-button bg-buttons-primary px-space-24 py-space-16"
                 onPress={onGoHome}
-                style={{ backgroundColor: '#9FE870' }}
               >
                 <Text
-                  className={textStyleClassName(mobileTextStyles.button)}
-                  style={{ color: '#0C1F00' }}
+                  className={cn(
+                    textStyleClassName(mobileTextStyles.button),
+                    'text-text-on-accent',
+                  )}
                 >
                   Go to home
                 </Text>
@@ -189,13 +161,14 @@ export function CancelPlanDrawer({
 
               <Pressable
                 accessibilityRole="button"
-                className="w-full items-center rounded-button border px-space-24 py-space-16"
+                className="w-full items-center rounded-button border border-semantic-error bg-semantic-error-bg px-space-24 py-space-16"
                 onPress={onContinueCancel}
-                style={{ backgroundColor: '#FEE4E2', borderColor: '#D92D20' }}
               >
                 <Text
-                  className={textStyleClassName(mobileTextStyles.button)}
-                  style={{ color: '#D92D20' }}
+                  className={cn(
+                    textStyleClassName(mobileTextStyles.button),
+                    'text-semantic-error',
+                  )}
                 >
                   Continue to cancel
                 </Text>

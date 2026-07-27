@@ -37,7 +37,7 @@ export default function RootLayout() {
   const prevPath = useRef<string | null>(null);
 
   // Owns the color scheme for the whole tree — see `useAppTheme`.
-  useAppTheme(pathname);
+  useAppTheme();
   const { colorScheme } = useColorScheme();
   const themeColors = useThemeColors();
 

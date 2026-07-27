@@ -5,7 +5,11 @@ import {
 } from '@/components/app/_shared';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, type ImageSource } from 'expo-image';
 import {
@@ -178,6 +182,8 @@ export function BasketCard({
   onPress,
   ...pressableProps
 }: BasketCardProps) {
+  // A pale fixed shadow glows against the dark canvas; follow the theme.
+  const shadowColour = useThemeColors().border.subtle;
   const isCompact = variant === 'compact' || variant === 'fund';
   const isSip = variant === 'sip';
 
@@ -191,7 +197,7 @@ export function BasketCard({
         )}
         onPress={onPress}
         style={{
-          shadowColor: '#EDEFEB',
+          shadowColor: shadowColour,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 1,
           shadowRadius: 4,

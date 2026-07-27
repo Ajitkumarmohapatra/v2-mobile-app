@@ -60,7 +60,12 @@ import type {
 } from '@/api/types/wealth';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 const PAYMENT_URL_FETCH_DELAY_MS = 2_000;
@@ -403,6 +408,53 @@ export function useMandateStatusQuery(
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
   });
+}
+
+/**
+ * Mandate status for several orders at once, keyed exactly like the single
+ * query so both share one cache entry per order.
+ *
+ * Returns a map of order id → status string (as the bank reports it).
+ * Orders whose status has not arrived are simply absent from the map.
+ */
+export function useMandateStatuses(
+  investmentOrderIds: readonly string[],
+): Record<string, string> {
+  const ids = useMemo(
+    () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
+    [investmentOrderIds],
+  );
+
+  const results = useQueries({
+    queries: ids.map((investmentOrderId) => ({
+      queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
+      queryFn: async () => {
+        const data = await getMandateStatusApi(investmentOrderId);
+        logMandateStatus(investmentOrderId, data);
+        return data;
+      },
+      staleTime: WEALTH_QUERY_STALE_TIME_MS,
+      // Coming back to a screen is exactly when someone checks whether the
+      // bank has approved their mandate yet.
+      refetchOnMount: 'always' as const,
+    })),
+  });
+
+  // A joined string, not the results array: `useQueries` returns a new array
+  // every render, and a spread dep list would change size as orders load.
+  const statusKey = results
+    .map((result) => result.data?.status ?? '')
+    .join('|');
+
+  return useMemo(() => {
+    const statuses = statusKey.split('|');
+    const map: Record<string, string> = {};
+    ids.forEach((id, index) => {
+      const status = statuses[index]?.trim();
+      if (status) map[id] = status;
+    });
+    return map;
+  }, [ids, statusKey]);
 }
 
 export function usePaymentUrlQuery(

@@ -27,7 +27,6 @@ export interface ComparisonChartProps {
 
 const CHART_HEIGHT = 187.5;
 const BAR_WIDTH = 70;
-const GREY_PRINCIPAL = '#D9D9D9';
 
 function ComparisonStarIcon({ fill }: { fill: string }) {
   return (
@@ -76,7 +75,7 @@ export function ComparisonChart({
           barWidth: BAR_WIDTH,
           disablePress: true,
           stacks: [
-            { value: principal, color: GREY_PRINCIPAL },
+            { value: principal, color: colors.bg.elevated },
             {
               value: growth,
               color: colors.brand.decorative,
@@ -107,7 +106,12 @@ export function ComparisonChart({
           ),
         };
       }),
-    [colors.brand.decorative, colors.semantic.warning, safeBars],
+    [
+      colors.bg.elevated,
+      colors.brand.decorative,
+      colors.semantic.warning,
+      safeBars,
+    ],
   );
 
   const safeInflationValue = Math.max(
@@ -190,7 +194,7 @@ export function ComparisonChart({
                 zIndex: 10,
               }}
               referenceLine1Position={safeInflationValue}
-              rulesColor="#D1D1D1"
+              rulesColor={colors.border.default}
               rulesLength={chartWidth}
               rulesThickness={1}
               rulesType="dashed"

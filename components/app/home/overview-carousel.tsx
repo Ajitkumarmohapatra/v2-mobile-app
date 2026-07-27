@@ -1,12 +1,15 @@
 import {
   usePortfolioAllocationQuery,
+  usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { getCreditLineProgress } from '@/lib/borrow';
 import {
   fontFamilies,
   mobileTextStyles,
   textStyleClassName,
+  useThemeColors,
 } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import {
@@ -17,6 +20,7 @@ import {
   BadgeIndianRupee,
   ChevronRight,
   LockKeyhole,
+  LockKeyholeOpen,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
@@ -27,7 +31,27 @@ import {
 } from '@/components/app/home/allocation-donut';
 import { HomeCarousel } from '@/components/app/home/home-carousel';
 
+function rupees(value: number): string {
+  return `₹${Math.round(value).toLocaleString('en-IN')}`;
+}
+
+/**
+ * One bar, one number pair, one next step.
+ *
+ * The earlier version split the fill into "You invested" / "To unlock" with a
+ * midpoint tick and a two-swatch legend, which made the reader work out their
+ * position from three sources. Progress now reads off the fill alone, with the
+ * exact figures spelled out above it.
+ */
 function CreditLineCard() {
+  const colors = useThemeColors();
+  const summaryQuery = usePortfolioSummaryQuery();
+  const holdingsValue = summaryQuery.data?.currentMarketValue;
+  const progress = getCreditLineProgress(holdingsValue);
+  // Without a portfolio figure the bar would claim ₹0 invested, which is a
+  // statement about the user's money we have not earned the right to make.
+  const known = holdingsValue != null;
+
   return (
     <View
       className="w-full justify-between gap-space-16 rounded-small-card bg-bg-card p-space-16"
@@ -54,58 +78,99 @@ function CreditLineCard() {
               colorClass: 'text-text-secondary',
             })}
           >
-            Unlocks at ₹25,000
+            {progress.unlocked
+              ? 'Borrow against your funds'
+              : `Unlocks at ${rupees(progress.threshold)}`}
           </Text>
         </View>
         <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-1 py-0.5">
           <NativeWindLucideIcon
             className="text-brand-secondary"
-            icon={LockKeyhole}
+            icon={progress.unlocked ? LockKeyholeOpen : LockKeyhole}
             size={10}
           />
-          <Text className="text-[10px] text-text-primary">Locked</Text>
+          <Text className="text-[10px] text-text-primary">
+            {progress.unlocked ? 'Unlocked' : 'Locked'}
+          </Text>
         </View>
       </View>
 
-      <View className="w-full gap-space-8">
-        <View className="h-2 w-full overflow-hidden rounded-pill bg-neutrals-white/10">
-          <View className="h-full w-[44%] flex-row">
-            <View className="h-full flex-1 bg-brand-secondary" />
-            <View className="h-full flex-1 bg-brand-accent" />
+      {known ? (
+        <View className="w-full gap-space-8">
+          {/* The headline states position outright; the bar only echoes it. */}
+          <View className="w-full flex-row items-end justify-between">
+            <Text className="text-[12px] text-text-secondary">
+              <Text className="font-mulish-bold text-[16px] text-text-primary">
+                {rupees(progress.holdingsValue)}
+              </Text>
+              <Text> of {rupees(progress.threshold)}</Text>
+            </Text>
+            <Text className="font-mulish-bold text-[12px] text-text-link">
+              {progress.percent}%
+            </Text>
+          </View>
+
+          <View
+            accessibilityLabel={`${progress.percent}% of ${rupees(progress.threshold)}`}
+            accessibilityRole="progressbar"
+            accessibilityValue={{
+              min: 0,
+              max: progress.threshold,
+              now: Math.round(progress.holdingsValue),
+            }}
+            className="h-2 w-full overflow-hidden rounded-pill bg-bg-icon-bg"
+          >
+            {/*
+              `text.link` is the one green that stays high-contrast against the
+              track in both themes: the light-theme accent green washes out on
+              a near-white track, and the dark-theme secondary green disappears
+              on a near-black one.
+            */}
+            <View
+              className="h-full rounded-pill"
+              style={{
+                backgroundColor: colors.text.link,
+                width: `${progress.barFraction * 100}%`,
+              }}
+            />
           </View>
         </View>
-        <View className="w-full flex-row justify-between">
-          <Text className="text-[10px] text-text-secondary">₹0</Text>
-          <Text className="text-[10px] text-text-secondary">₹12,500</Text>
-          <Text className="font-mulish-bold text-[10px] text-text-link">
-            ₹25,000
+      ) : (
+        <View className="w-full gap-space-8">
+          <View className="h-2 w-full rounded-pill bg-bg-icon-bg" />
+          <Text className="text-[12px] text-text-secondary">
+            {summaryQuery.isError
+              ? "We couldn't load your progress."
+              : 'Loading your progress…'}
           </Text>
         </View>
-        <View className="flex-row gap-space-16">
-          <View className="flex-row items-center gap-1.5">
-            <View className="size-2 rounded-[2px] bg-brand-secondary" />
-            <Text className="text-[12px] text-text-secondary">
-              You invested
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1.5">
-            <View className="size-2 rounded-[2px] bg-brand-accent" />
-            <Text className="text-[12px] text-text-secondary">
-              To unlock credit line
-            </Text>
-          </View>
-        </View>
-      </View>
+      )}
 
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
         <Text className="text-[10px] text-text-secondary">
-          <Text className="font-mulish-bold text-neutrals-white">
-            50% there. Invest{' '}
-          </Text>
-          <Text className="font-mulish-bold text-brand-accent">₹12,500 </Text>
-          <Text className="font-mulish-bold text-neutrals-white">
-            more to unlock your credit line
-          </Text>
+          {!known ? (
+            <Text className="font-mulish-bold text-neutrals-white">
+              Invest {rupees(progress.threshold)} in funds to unlock your credit
+              line
+            </Text>
+          ) : progress.unlocked ? (
+            <Text className="font-mulish-bold text-neutrals-white">
+              Your credit line is unlocked — borrow against your funds without
+              selling them
+            </Text>
+          ) : (
+            <>
+              <Text className="font-mulish-bold text-neutrals-white">
+                Invest{' '}
+              </Text>
+              <Text className="font-mulish-bold text-brand-accent">
+                {rupees(progress.remaining)}{' '}
+              </Text>
+              <Text className="font-mulish-bold text-neutrals-white">
+                more to unlock your credit line
+              </Text>
+            </>
+          )}
         </Text>
       </View>
     </View>

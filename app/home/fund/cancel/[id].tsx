@@ -7,6 +7,7 @@ import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -26,15 +27,21 @@ function Divider() {
 function ConsequenceItem({
   title,
   subtitle,
-  titleColor = '#D92D20',
+  tone = 'error',
 }: {
   title: string;
   subtitle: string;
-  titleColor?: string;
+  /** `error` for what is lost, `success` for what survives. */
+  tone?: 'error' | 'success';
 }) {
   return (
     <View className="w-full gap-0">
-      <Text className="text-[14px]" style={{ color: titleColor }}>
+      <Text
+        className={cn(
+          'text-[14px]',
+          tone === 'success' ? 'text-semantic-success' : 'text-semantic-error',
+        )}
+      >
         {title}
       </Text>
       <Text className="text-[12px] text-text-secondary">{subtitle}</Text>
@@ -157,7 +164,7 @@ function CancelPlanFlow() {
           <ConsequenceItem
             subtitle="Units remain invested. Withdraw any time."
             title={`${investedValue} invested stays safe`}
-            titleColor="#039855"
+            tone="success"
           />
         </View>
       </View>
@@ -193,21 +200,26 @@ function CancelPlanFlow() {
 
             <Pressable
               accessibilityRole="button"
-              className="w-full items-center rounded-button border px-space-24 py-space-16"
+              className={cn(
+                'w-full items-center rounded-button border px-space-24 py-space-16',
+                acknowledged
+                  ? 'border-semantic-error bg-semantic-error-bg'
+                  : 'border-border-input bg-bg-elevated',
+              )}
               disabled={!acknowledged || cancelMutation.isPending}
               onPress={() => {
                 if (!acknowledged) return;
                 void cancel();
               }}
               style={{
-                backgroundColor: acknowledged ? '#FEE4E2' : '#F5F5F5',
-                borderColor: acknowledged ? '#D92D20' : '#E2E5E0',
                 opacity: acknowledged && !cancelMutation.isPending ? 1 : 0.6,
               }}
             >
               <Text
-                className={textStyleClassName(mobileTextStyles.button)}
-                style={{ color: acknowledged ? '#D92D20' : '#A3A3A3' }}
+                className={cn(
+                  textStyleClassName(mobileTextStyles.button),
+                  acknowledged ? 'text-semantic-error' : 'text-text-tertiary',
+                )}
               >
                 {cancelMutation.isPending
                   ? 'Cancelling...'

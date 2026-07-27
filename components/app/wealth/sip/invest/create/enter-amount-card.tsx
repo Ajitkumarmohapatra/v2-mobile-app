@@ -2,7 +2,11 @@ import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popula
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  useThemeColors,
+} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
@@ -24,6 +28,10 @@ export interface EnterAmountCardProps {
   onAmountChange: (amount: number) => void;
   /** How much the −/+ buttons move the amount by. */
   step?: number;
+  /** Lowest amount the fund accepts. The stepper never goes below it. */
+  min?: number;
+  /** Highest amount the fund accepts. */
+  max?: number;
   presets?: AmountPreset[];
   dailyAmountLabel: string;
   projectionTotal: string;
@@ -57,6 +65,8 @@ export function EnterAmountCard({
   amount,
   onAmountChange,
   step = 10,
+  min = 1,
+  max = Number.POSITIVE_INFINITY,
   presets = defaultPresets,
   dailyAmountLabel,
   projectionTotal,
@@ -66,6 +76,10 @@ export function EnterAmountCard({
   onExpandedChange,
   className,
 }: EnterAmountCardProps) {
+  // Mid-grey reads as a drop shadow in light and as depth in dark; a fixed
+  // one would glow against the dark canvas.
+  const shadowColour = useThemeColors().border.strong;
+
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
@@ -90,14 +104,21 @@ export function EnterAmountCard({
     [onAmountChange],
   );
 
+  // Typing is left free — the field must accept a half-entered "1" — but the
+  // stepper is a set of offered values, so it stays inside the fund's range
+  // rather than walking the user under the stated minimum.
   const stepBy = useCallback(
     (delta: number) => {
-      const next = Math.max(1, amount + delta);
+      const floor = Math.max(1, min);
+      const next = Math.min(Math.max(floor, amount + delta), max);
       setDraftText(String(next));
       onAmountChange(next);
     },
-    [amount, onAmountChange],
+    [amount, max, min, onAmountChange],
   );
+
+  const atMin = amount <= Math.max(1, min);
+  const atMax = amount >= max;
 
   const displayLabel = dailyAmountLabel;
   const showPopularBadge = presets.some((preset) => preset.popular);
@@ -111,20 +132,25 @@ export function EnterAmountCard({
     <View
       className={cn('w-full', className)}
       style={{
-        shadowColor: '#808080',
+        shadowColor: shadowColour,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.5,
         shadowRadius: 4,
         elevation: 4,
       }}
     >
-      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-neutrals-white px-4 py-4">
+      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-bg-card px-4 py-4">
         <View className="items-center gap-6 px-space-8">
           <View className="w-full flex-row items-center justify-between">
             <Pressable
               accessibilityLabel="Decrease amount"
               accessibilityRole="button"
-              className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
+              accessibilityState={{ disabled: atMin }}
+              className={cn(
+                'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                atMin && 'opacity-40',
+              )}
+              disabled={atMin}
               onPress={() => stepBy(-step)}
             >
               <NativeWindLucideIcon
@@ -174,7 +200,12 @@ export function EnterAmountCard({
             <Pressable
               accessibilityLabel="Increase amount"
               accessibilityRole="button"
-              className="size-10 items-center justify-center rounded-pill bg-bg-icon-bg"
+              accessibilityState={{ disabled: atMax }}
+              className={cn(
+                'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                atMax && 'opacity-40',
+              )}
+              disabled={atMax}
               onPress={() => stepBy(step)}
             >
               <NativeWindLucideIcon
@@ -185,7 +216,14 @@ export function EnterAmountCard({
             </Pressable>
           </View>
 
-          <View className="relative w-full flex-row gap-space-8 py-space-8">
+          {/* No presets means the fund has no usable range for this
+              frequency — an empty chip row would just be dead space. */}
+          <View
+            className={cn(
+              'relative w-full flex-row gap-space-8 py-space-8',
+              presets.length === 0 && 'hidden',
+            )}
+          >
             {showPopularBadge ? (
               <View
                 className="absolute left-0 right-0 z-10 items-center"

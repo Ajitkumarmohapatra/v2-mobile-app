@@ -47,7 +47,7 @@ function DashboardSkeleton() {
 
 function openSip(item: HomeSipItem): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
-    is_pending: item.status === 'mandate-pending',
+    is_pending: Boolean(item.status),
   });
   router.push({
     pathname: AppRoute.HomeFundDetail,
