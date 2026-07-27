@@ -1,17 +1,41 @@
 import { ArrowRight } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  Text,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { openSystemBrowser } from '@/lib/navigation/system-browser';
 
+import { InAppWebView } from '@/components/app/_shared';
 import { TrustFooter } from '@/components/app/signup/_shared';
 import {
   EnterMobileHeading,
   InviteCard,
   SocialProofStrip,
 } from '@/components/app/signup/verify/mobile';
+
+interface LegalDoc {
+  title: string;
+  url: string;
+}
+
+const TERMS_DOC: LegalDoc = {
+  title: 'Terms & Conditions',
+  url: 'https://blinkmoney.in/legal/terms-of-use',
+};
+
+const PRIVACY_DOC: LegalDoc = {
+  title: 'Privacy Policy',
+  url: 'https://blinkmoney.in/legal/privacy-policy',
+};
 
 export interface DetectedReferral {
   code: string;
@@ -64,6 +88,16 @@ export function MobileInputScreen({
 }: MobileInputScreenProps) {
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+
+  const openLegalDoc = useCallback(
+    (doc: LegalDoc) => (event: GestureResponderEvent) => {
+      event.stopPropagation();
+      setLegalDoc(doc);
+    },
+    [],
+  );
+  const closeLegalDoc = useCallback(() => setLegalDoc(null), []);
 
   return (
     <Page>
@@ -154,11 +188,21 @@ export function MobileInputScreen({
           label={
             <Text className="text-sm text-text-primary">
               I agree to the{' '}
-              <Text className={`font-bold text-brand-secondary underline`}>
+              <Text
+                accessibilityRole="link"
+                className={`font-bold text-brand-secondary underline`}
+                suppressHighlighting={false}
+                onPress={openLegalDoc(TERMS_DOC)}
+              >
                 Terms &amp; Conditions
               </Text>{' '}
               and{' '}
-              <Text className={`font-bold text-brand-secondary underline`}>
+              <Text
+                accessibilityRole="link"
+                className={`font-bold text-brand-secondary underline`}
+                suppressHighlighting={false}
+                onPress={openLegalDoc(PRIVACY_DOC)}
+              >
                 Privacy Policy
               </Text>
               , and consent to receive relevant marketing and informational
@@ -178,6 +222,27 @@ export function MobileInputScreen({
           Send OTP
         </Button>
       </PageFooter>
+
+      <Modal
+        animationType="slide"
+        presentationStyle="fullScreen"
+        visible={legalDoc !== null}
+        onRequestClose={closeLegalDoc}
+      >
+        {legalDoc ? (
+          <InAppWebView
+            returnParamKeys={[]}
+            returnScheme="blinkmoney"
+            title={legalDoc.title}
+            url={legalDoc.url}
+            onComplete={closeLegalDoc}
+            onContinueInBrowser={async () => {
+              await openSystemBrowser(legalDoc.url);
+            }}
+            onDismiss={closeLegalDoc}
+          />
+        ) : null}
+      </Modal>
     </Page>
   );
 }
