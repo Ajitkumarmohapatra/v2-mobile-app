@@ -17,7 +17,7 @@ import {
 } from '@/lib/errors';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
-import { useAuthStore } from '@/store/auth';
+import { otpLockoutKey, useAuthStore } from '@/store/auth';
 
 const FLOW = 'signup_mobile_verify';
 const OTP_LENGTH = 6;
@@ -59,6 +59,8 @@ export interface UseOtpVerify {
   /** Single shared flag for verify + resend so the UI shows one loader. */
   loading: boolean;
   locked: boolean;
+  /** Seconds until the number's block lifts. 0 when it is not blocked. */
+  lockedSecondsRemaining: number;
   mockOtp: string | undefined;
   otpLength: number;
   changeOtp: (value: string) => void;
@@ -76,7 +78,9 @@ export function useOtpVerify({
   const verifyOtp = useVerifyOtp();
   const requestOtp = useRequestOtp();
   const otpRequest = useAuthStore((s) => s.otpRequest);
-  const attempts = useOtpAttemptLimit();
+  // Keyed to the number, so the block survives change-number → same-number,
+  // a remount and an app restart.
+  const attempts = useOtpAttemptLimit(otpLockoutKey('mobile', mobileDigits));
 
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -191,6 +195,8 @@ export function useOtpVerify({
           referralCode: otpRequest.referralCode ?? undefined,
         });
         verified.current = true;
+        // This number proved itself — drop any persisted block for it.
+        attempts.clearLock();
         onVerified();
       } catch (err) {
         logApiError(err, {
@@ -239,6 +245,12 @@ export function useOtpVerify({
 
   const runResend = useCallback(async () => {
     if (secondsRemaining > 0) return;
+    // A blocked number must not be able to pull a fresh code — that was the
+    // other way the old block could be shrugged off, and it costs an SMS.
+    if (locked) {
+      setErrorMessage(LOCKED_COPY);
+      return;
+    }
 
     if (isMockAuthEnabled()) {
       reset();
@@ -280,6 +292,7 @@ export function useOtpVerify({
     }
   }, [
     applyRetryAfter,
+    locked,
     mobileDigits,
     otpRequest.identifier,
     otpRequest.referralCode,
@@ -328,6 +341,7 @@ export function useOtpVerify({
     canSubmit: otp.length === OTP_LENGTH && !loading && !locked,
     loading,
     locked,
+    lockedSecondsRemaining: attempts.lockedSecondsRemaining,
     mockOtp: isMockAuthEnabled() ? MOCK_OTP : undefined,
     otpLength: OTP_LENGTH,
     changeOtp,

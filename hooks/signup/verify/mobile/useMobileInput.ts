@@ -8,12 +8,12 @@ import { canonicalReferralCode } from '@/api/services/rewards';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
-import { otpErrorCopy } from '@/lib/auth/otp-errors';
+import { OTP_ERROR_COPY, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { isValidIndianMobile } from '@/lib/utils';
-import { useAuthStore } from '@/store/auth';
+import { otpLockoutKey, useAuthStore, useOtpLockoutStore } from '@/store/auth';
 import { useInstallAttributionStore } from '@/store/onboarding';
 
 import { useReferralResolve } from './useReferralResolve';
@@ -172,6 +172,17 @@ export function useMobileInput({
     setTouched(true);
     setSubmitError(undefined);
     if (!canSubmit) return;
+
+    // Re-entering a blocked number after "change number" must not start a new
+    // OTP round. The block belongs to the number, not to the screen.
+    const blockedUntil =
+      useOtpLockoutStore.getState().lockedUntil[
+        otpLockoutKey('mobile', digits)
+      ] ?? 0;
+    if (blockedUntil > Date.now()) {
+      setSubmitError(OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED);
+      return;
+    }
 
     const identifier = `+91${digits}`;
     const referralForOtp = await resolveReferralForSubmit();

@@ -36,6 +36,24 @@ function isAlreadyVerified(error: unknown): boolean {
   );
 }
 
+/**
+ * `triggerSipConsentOtp` refuses unless the order is exactly `consent_pending`
+ * (`wealth.services.ts`: "Order is not awaiting consent"). That happens when
+ * the screen is reached before the mandate-approval webhook has promoted
+ * `mandate_pending → consent_pending`.
+ *
+ * Retrying the trigger can never fix it — only the order moving on can — so
+ * this must not be reported as a transient send failure.
+ */
+function isNotAwaitingConsent(error: unknown): boolean {
+  return (
+    error instanceof Error && /not awaiting consent/i.test(error.message ?? '')
+  );
+}
+
+const NOT_AWAITING_CONSENT_COPY =
+  "Your mandate approval is still being confirmed. We'll be able to send the code once it completes — please try again shortly.";
+
 export function useSipConsentOtp() {
   const investmentOrderId = useInvestmentOrderFlowStore(
     (s) => s.draft?.investmentOrderId,
@@ -51,6 +69,8 @@ export function useSipConsentOtp() {
   const [error, setError] = useState<string>();
   const [errorNonce, setErrorNonce] = useState(0);
   const [success, setSuccess] = useState(false);
+  /** Order has not reached `consent_pending` — a resend cannot help. */
+  const [awaitingEarlierStep, setAwaitingEarlierStep] = useState(false);
 
   // Consent places the order. Once it has gone through, a late second call must
   // not be able to run it again.
@@ -89,6 +109,7 @@ export function useSipConsentOtp() {
           payload: { investmentOrderId },
         });
         if (!response.requestId) throw new Error('OTP request ID was missing');
+        setAwaitingEarlierStep(false);
         setRequestId(response.requestId);
         setSeconds(RESEND_SECONDS);
         setOtpState('');
@@ -97,6 +118,23 @@ export function useSipConsentOtp() {
         // The order was already consented (e.g. revisiting the screen) — skip.
         if (isAlreadyVerified(cause)) {
           markConsented();
+          return;
+        }
+        // Not a delivery failure: the order has not reached the consent stage.
+        // Say so, and stop offering a retry that cannot succeed.
+        if (isNotAwaitingConsent(cause)) {
+          logApiError(cause, {
+            api: TRIGGER_API,
+            flow: FLOW,
+            screen: 'sip_otp',
+            action,
+            safePayload: {
+              investment_order_id: investmentOrderId,
+              not_awaiting_consent: true,
+            },
+          });
+          setAwaitingEarlierStep(true);
+          setErrorMessage(NOT_AWAITING_CONSENT_COPY);
           return;
         }
         logApiError(cause, {
@@ -246,6 +284,12 @@ export function useSipConsentOtp() {
     success,
     /** Attempts exhausted — only a fresh code recovers. */
     locked: attempts.isLocked,
+    /**
+     * The order has not reached `consent_pending` yet (mandate approval still
+     * settling), so no code can be sent. Resend stays available because it is
+     * exactly what recovers once the order moves on.
+     */
+    awaitingEarlierStep,
     /**
      * A resend is genuinely available. The countdown only runs once a code has
      * been sent, so when the first send failed there is nothing to wait for —
