@@ -8,6 +8,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 
+import { REFERRAL_CODE_MAX_LENGTH } from '@/api/services/rewards';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
@@ -157,6 +158,7 @@ export function MobileInputScreen({
                 }
                 helperText={referralResolving ? 'Checking code…' : undefined}
                 inputClassName="text-lg"
+                maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}
                 placeholder="Enter referral code"
                 value={referralCode}

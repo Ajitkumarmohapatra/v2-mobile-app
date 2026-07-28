@@ -4,7 +4,10 @@ import {
   resolveReferrerQueryOptions,
   useResolveReferrer,
 } from '@/api/queries/rewards/useResolveReferrer';
-import { canonicalReferralCode } from '@/api/services/rewards';
+import {
+  canonicalReferralCode,
+  isReferralCodeLookupReady,
+} from '@/api/services/rewards';
 import { logApiError } from '@/lib/observability';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -56,14 +59,16 @@ export function useReferralResolve(
   referralCode: string | null | undefined,
 ): UseReferralResolve {
   const canonical = canonicalReferralCode(referralCode);
+  // Codes below the minimum length never reach the API.
+  const lookupCode = isReferralCodeLookupReady(canonical) ? canonical : '';
   const [debounced, setDebounced] = useState('');
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (canonical === debounced) return;
-    const timer = setTimeout(() => setDebounced(canonical), DEBOUNCE_MS);
+    if (lookupCode === debounced) return;
+    const timer = setTimeout(() => setDebounced(lookupCode), DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [canonical, debounced]);
+  }, [lookupCode, debounced]);
 
   const query = useResolveReferrer(debounced);
 
@@ -71,12 +76,12 @@ export function useReferralResolve(
     if (query.error) logResolveFailure(query.error);
   }, [query.error]);
 
-  const settled = canonical.length > 0 && canonical === debounced;
+  const settled = lookupCode.length > 0 && lookupCode === debounced;
   const fetched = settled && !query.isPending && !query.isFetching;
   const data = fetched ? query.data : undefined;
 
   let status: ReferralResolveStatus = 'idle';
-  if (canonical.length === 0) status = 'idle';
+  if (lookupCode.length === 0) status = 'idle';
   else if (!settled) status = 'debouncing';
   else if (!fetched) status = 'resolving';
   else if (query.isError) status = 'unavailable';
@@ -86,7 +91,7 @@ export function useReferralResolve(
 
   const resolveNow = useCallback(async (): Promise<ReferralResolution> => {
     const code = canonicalReferralCode(referralCode);
-    if (!code) return emptyResolution('');
+    if (!isReferralCodeLookupReady(code)) return emptyResolution(code);
 
     try {
       const result = await queryClient.fetchQuery(
@@ -107,9 +112,9 @@ export function useReferralResolve(
   const { refetch } = query;
   const retry = useCallback(() => {
     // Pull the debounce forward so a retry mid-typing targets what is on screen.
-    setDebounced(canonical);
-    if (canonical.length > 0) void refetch();
-  }, [canonical, refetch]);
+    setDebounced(lookupCode);
+    if (lookupCode.length > 0) void refetch();
+  }, [lookupCode, refetch]);
 
   return {
     status,

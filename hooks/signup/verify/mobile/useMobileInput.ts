@@ -158,7 +158,8 @@ export function useMobileInput({
   }, [referralCode, resolveReferralNow]);
 
   const changeReferralCode = useCallback((code: string) => {
-    setReferralCode(code);
+    // Drop unsupported characters and cap length as the user types/pastes.
+    setReferralCode(canonicalReferralCode(code));
     setSubmitReferralFailed(false);
   }, []);
 
