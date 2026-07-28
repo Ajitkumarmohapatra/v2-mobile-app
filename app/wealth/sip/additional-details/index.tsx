@@ -21,6 +21,7 @@ import { Text, View } from 'react-native';
 
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { useAdditionalDetails } from '@/hooks/wealth/sip/additional-details';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 
 const MARITAL_OPTIONS = [
   { value: 'single' as const, label: 'Single' },
@@ -67,6 +68,9 @@ function AdditionalDetailsFlow() {
     ),
   );
   const [helpVisible, setHelpVisible] = useState(false);
+  // Past the mandate, back must not reach the amount screen: the approved
+  // mandate is fixed at the amount it was created for.
+  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
@@ -103,7 +107,10 @@ function AdditionalDetailsFlow() {
       <PageHeader
         pageName="Your details"
         leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
+          <IconButton
+            variant="back"
+            onPress={sipBack.onBack ?? (() => router.back())}
+          />
         }
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />

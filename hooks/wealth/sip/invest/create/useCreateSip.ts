@@ -6,6 +6,7 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useFundsQuery,
+  useInvestmentOrderQuery,
   useUpsertInvestmentOrderMutation,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { FundDetailsResponse } from '@/api/types/wealth';
@@ -14,6 +15,7 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
+import { isSipOrderLockedForAmountEdit } from '@/lib/wealth/sip-back-routing';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
@@ -112,6 +114,26 @@ export function useCreateSip(): UseCreateSip {
   const [retrying, setRetrying] = useState(false);
   const amountTouched = useRef(Boolean(draft?.amount));
   const navigated = useRef(false);
+
+  // Fail-closed on the order the draft is carrying. Once its mandate is
+  // approved the backend promotes it past `mandate_pending` and refuses a
+  // second mandate, so its amount can no longer be edited here — whatever
+  // route got the user back to this screen (hardware back, deep link, a stale
+  // draft after a restart). Server status, not local state: it is the only
+  // answer that survives a reinstall or a device switch.
+  const draftOrderId = draft?.investmentOrderId ?? '';
+  const draftOrderQuery = useInvestmentOrderQuery(draftOrderId, {
+    enabled: Boolean(draftOrderId),
+  });
+  const draftOrderLocked = isSipOrderLockedForAmountEdit(
+    draftOrderQuery.data?.status,
+  );
+
+  useEffect(() => {
+    if (!draftOrderLocked || navigated.current) return;
+    navigated.current = true;
+    router.replace(href(AppRoute.Home));
+  }, [draftOrderLocked]);
 
   useEffect(() => {
     if (!userHydrated || gate.loading || gate.error || navigated.current)
@@ -235,6 +257,7 @@ export function useCreateSip(): UseCreateSip {
   );
   const submitting = upsertOrder.isPending || retrying;
   const canSubmit =
+    !draftOrderLocked &&
     userHydrated &&
     !gate.loading &&
     !gate.error &&

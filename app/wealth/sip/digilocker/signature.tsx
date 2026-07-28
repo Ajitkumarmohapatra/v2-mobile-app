@@ -18,6 +18,7 @@ import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -150,6 +151,9 @@ function SignatureFlow() {
     });
   }, []);
 
+  // Past the mandate, back must not reach the amount screen.
+  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
+
   const openHelp = useCallback(() => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {
       is_signature: true,
@@ -162,7 +166,10 @@ function SignatureFlow() {
       <PageHeader
         pageName="Signature"
         leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
+          <IconButton
+            variant="back"
+            onPress={sipBack.onBack ?? (() => router.back())}
+          />
         }
         rightContent={<IconButton variant="help" onPress={openHelp} />}
       />

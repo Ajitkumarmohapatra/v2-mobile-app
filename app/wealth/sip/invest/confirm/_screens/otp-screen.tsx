@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 
 const FLOW = 'wealth_sip_consent';
 
@@ -65,6 +66,8 @@ export function InvestmentOtpScreen({
   mobileDisplay,
 }: InvestmentOtpScreenProps) {
   const summary = useSipOrderSummary();
+  // Past the mandate, back must not reach the amount screen.
+  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
@@ -72,7 +75,10 @@ export function InvestmentOtpScreen({
         <PageHeader
           pageName="Enter OTP"
           leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
+            <IconButton
+              variant="back"
+              onPress={sipBack.onBack ?? (() => router.back())}
+            />
           }
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />

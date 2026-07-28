@@ -11,6 +11,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
@@ -38,6 +39,8 @@ function PersonalDetailsFlow() {
     router.replace(href(AppRoute.SipDigilocker)),
   );
   const [helpVisible, setHelpVisible] = useState(false);
+  // Past the mandate, back must not reach the amount screen.
+  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
@@ -76,7 +79,10 @@ function PersonalDetailsFlow() {
       <PageHeader
         pageName="Your details"
         leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
+          <IconButton
+            variant="back"
+            onPress={sipBack.onBack ?? (() => router.back())}
+          />
         }
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />

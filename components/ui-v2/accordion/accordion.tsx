@@ -10,18 +10,18 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Animated,
+  Easing,
   I18nManager,
+  LayoutAnimation,
+  Platform,
   Pressable,
   ScrollView,
   Text,
+  UIManager,
   View,
-  type LayoutChangeEvent,
+  type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,18 @@ const DURATIONS: Record<AccordionAnimationDuration, number> = {
   normal: 250,
   slow: 350,
 };
+
+/** Resting style for closed content that is still mounted (`keepMounted`). */
+const COLLAPSED_STYLE: ViewStyle = { height: 0 };
+
+// Old-architecture Android needs LayoutAnimation switched on explicitly.
+if (
+  Platform.OS === 'android' &&
+  !('nativeFabricUIManager' in globalThis) &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const ICON_PX: Record<AccordionSize, number> = {
   sm: 16,
@@ -224,6 +236,8 @@ export function Accordion({
     [openValues],
   );
 
+  const durationMs = DURATIONS[animationDuration];
+
   const toggle = useCallback(
     (v: string) => {
       const open = openValues.includes(v);
@@ -241,9 +255,24 @@ export function Accordion({
       } else {
         next = [v];
       }
+      // Configured before the state change so it animates this same commit.
+      if (animation !== 'none') {
+        LayoutAnimation.configureNext({
+          duration: durationMs,
+          update: { type: LayoutAnimation.Types.easeInEaseOut },
+          create: {
+            type: LayoutAnimation.Types.easeInEaseOut,
+            property: LayoutAnimation.Properties.opacity,
+          },
+          delete: {
+            type: LayoutAnimation.Types.easeInEaseOut,
+            property: LayoutAnimation.Properties.opacity,
+          },
+        });
+      }
       commit(next);
     },
-    [openValues, multiple, collapsible, commit],
+    [openValues, multiple, collapsible, commit, animation, durationMs],
   );
 
   const isRtl = dir === 'rtl' || (dir === 'auto' && I18nManager.isRTL);
@@ -255,7 +284,7 @@ export function Accordion({
     size,
     variant: variant ?? 'default',
     animation,
-    durationMs: DURATIONS[animationDuration],
+    durationMs,
     keepMounted,
     isRtl,
     itemClassName,
@@ -382,18 +411,33 @@ export function AccordionTrigger({
       : triggerTextClass[size];
 
   // Icon rotation (animated-style exception; visuals stay in className).
-  const rotation = useSharedValue(open ? 1 : 0);
+  const rotation = useRef(new Animated.Value(open ? 1 : 0)).current;
   useEffect(() => {
-    const target = open ? 1 : 0;
-    rotation.value =
-      animation === 'none'
-        ? target
-        : withTiming(target, { duration: durationMs });
+    const toValue = open ? 1 : 0;
+    if (animation === 'none') {
+      rotation.setValue(toValue);
+      return;
+    }
+    const timing = Animated.timing(rotation, {
+      toValue,
+      duration: durationMs,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    });
+    timing.start();
+    return () => timing.stop();
   }, [open, animation, durationMs, rotation]);
 
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value * 180}deg` }],
-  }));
+  const iconStyle = {
+    transform: [
+      {
+        rotate: rotation.interpolate({
+          inputRange: [0, 1],
+          outputRange: ['0deg', '180deg'],
+        }),
+      },
+    ],
+  };
 
   const handlePress = () => {
     if (disabled) return;
@@ -413,20 +457,25 @@ export function AccordionTrigger({
     </Animated.View>
   );
 
-  const label =
-    typeof children === 'string' ? (
-      <Text
-        className={cn(
-          resolvedTriggerTextClass,
-          'text-text-primary',
-          textClassName,
-        )}
-      >
-        {children}
-      </Text>
-    ) : (
-      children
-    );
+  // Label takes the free space so long questions wrap instead of squeezing
+  // the chevron out of the row.
+  const label = (
+    <View className="min-w-0 flex-1">
+      {typeof children === 'string' ? (
+        <Text
+          className={cn(
+            resolvedTriggerTextClass,
+            'text-text-primary',
+            textClassName,
+          )}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
+    </View>
+  );
 
   // RTL flips which side the icon sits on.
   const iconOnLeft = iconPosition === 'left' ? !isRtl : isRtl;
@@ -481,60 +530,14 @@ export function AccordionContent({
   testID,
 }: AccordionContentProps) {
   const { open } = useAccordionItem();
-  const { animation, durationMs, keepMounted, size, contentClassName } =
-    useAccordion();
+  const { keepMounted, size, contentClassName } = useAccordion();
 
   const persist = keepMounted || forceMount;
-  const useHeightAnim = animation === 'height' || animation === 'height-fade';
-  const useFadeAnim = animation === 'fade' || animation === 'height-fade';
 
-  const measuredHeight = useSharedValue(0);
-  const heightProgress = useSharedValue(open ? 1 : 0);
-  const opacityProgress = useSharedValue(open ? 1 : 0);
-  const [mounted, setMounted] = useState(open || persist);
-
-  useEffect(() => {
-    const target = open ? 1 : 0;
-    heightProgress.value = useHeightAnim
-      ? withTiming(target, { duration: durationMs })
-      : target;
-    opacityProgress.value = useFadeAnim
-      ? withTiming(target, { duration: durationMs })
-      : target;
-
-    if (open) {
-      setMounted(true);
-      return;
-    }
-    if (persist) return;
-    const delay = useHeightAnim || useFadeAnim ? durationMs + 30 : 0;
-    const timer = setTimeout(() => setMounted(false), delay);
-    return () => clearTimeout(timer);
-  }, [
-    open,
-    persist,
-    useHeightAnim,
-    useFadeAnim,
-    durationMs,
-    heightProgress,
-    opacityProgress,
-  ]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    // `undefined` height before measurement → natural height, no first-frame
-    // flash. Height always collapses to 0 when closed so it takes no space.
-    height:
-      measuredHeight.value > 0
-        ? heightProgress.value * measuredHeight.value
-        : undefined,
-    opacity: useFadeAnim ? opacityProgress.value : 1,
-  }));
-
-  const onInnerLayout = (e: LayoutChangeEvent) => {
-    measuredHeight.value = e.nativeEvent.layout.height;
-  };
-
-  if (!mounted) return null;
+  // Visibility is derived from `open` alone — never from an animated value, so
+  // a stalled or dropped animation driver can never strand content invisible.
+  // The expand/collapse transition is scheduled by the root's toggle.
+  if (!open && !persist) return null;
 
   const inner = (
     <View
@@ -544,16 +547,18 @@ export function AccordionContent({
         contentClassName,
         innerClassName,
       )}
-      onLayout={onInnerLayout}
     >
       {children}
     </View>
   );
 
+  // `keepMounted` content stays in the tree but must not occupy space.
+  const collapsed = !open;
+
   return (
-    <Animated.View
+    <View
       className={cn('w-full overflow-hidden', className)}
-      style={animatedStyle}
+      style={collapsed ? COLLAPSED_STYLE : undefined}
       testID={testID}
     >
       {scrollable ? (
@@ -568,6 +573,6 @@ export function AccordionContent({
       ) : (
         inner
       )}
-    </Animated.View>
+    </View>
   );
 }

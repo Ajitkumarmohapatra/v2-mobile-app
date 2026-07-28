@@ -16,6 +16,7 @@ import {
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 
 export interface DigilockerAuthorizeScreenProps {
   authorised: boolean;
@@ -37,12 +38,17 @@ export function DigilockerAuthorizeScreen({
   onContinue,
   onHelp,
 }: DigilockerAuthorizeScreenProps) {
+  // Past the mandate, back must not reach the amount screen.
+  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName="Verification"
         leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
+          <IconButton
+            variant="back"
+            onPress={sipBack.onBack ?? (() => router.back())}
+          />
         }
         rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
