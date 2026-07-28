@@ -44,6 +44,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_DASHBOARD_HELP_OPENED: 'wealth_dashboard_help_opened',
   WEALTH_DASHBOARD_RETRY: 'wealth_dashboard_retry',
   WEALTH_DASHBOARD_SIP_OPENED: 'wealth_dashboard_sip_opened',
+  WEALTH_DASHBOARD_SIP_RESUMED: 'wealth_dashboard_sip_resumed',
   WEALTH_DASHBOARD_WITHDRAW_OPENED: 'wealth_dashboard_withdraw_opened',
   WEALTH_DASHBOARD_TRANSACTIONS_OPENED: 'wealth_dashboard_transactions_opened',
   WEALTH_DASHBOARD_INVEST_MORE: 'wealth_dashboard_invest_more',

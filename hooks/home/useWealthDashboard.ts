@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useHoldingsQuery,
   useMandateStatuses,
@@ -9,6 +11,8 @@ import {
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
+import { href } from '@/lib/routes';
+import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import {
   buildDashboardSipItems,
   refineMandateStatus,
@@ -16,10 +20,31 @@ import {
 import {
   isActiveSipStatus,
   isPendingSipStatus,
+  isSetupIncompleteSipStatus,
 } from '@/lib/wealth/sip-order-status';
+import { seedSipResumeDraft } from '@/lib/wealth/sip-resume';
+import {
+  getSipStageModel,
+  SIP_SETUP_STEPS,
+  type SipResumeRoute,
+} from '@/lib/wealth/sip-stage';
 import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 
 const FLOW = 'wealth_dashboard';
+
+/**
+ * Resume a pending SIP at the step the backend status says it is on. The draft
+ * is seeded first so the flow continues *this* order rather than starting a
+ * new one.
+ */
+function resumeSip(item: WealthDashboardSipItem, route: SipResumeRoute): void {
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
+    status: item.status,
+  });
+  seedSipResumeDraft(item);
+  router.push(href(route));
+}
 
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -91,6 +116,7 @@ export function useWealthDashboard() {
     () =>
       dashboardItems.map<HomeSipItem>((item) => {
         const pending = isPendingSipStatus(item.status);
+        const incomplete = isSetupIncompleteSipStatus(item.status);
         const gain = item.gainAmount;
         const gainPercent = item.gainPercentage;
         const backendReturns =
@@ -103,6 +129,10 @@ export function useWealthDashboard() {
         // they are left undefined and the card omits those rows, exactly as it
         // already does for a pending mandate. Never substitute a stand-in
         // figure: an invented balance reads as fact.
+        const stage = incomplete
+          ? getSipStageModel(item.status, mandateStatuses[item.id])
+          : null;
+
         return {
           id: item.id,
           name: item.name || 'Fund Basket',
@@ -122,6 +152,19 @@ export function useWealthDashboard() {
                 tone: item.statusTone,
               })
             : undefined,
+          setup: stage
+            ? {
+                label: stage.label,
+                subtext: stage.subtext,
+                tone: stage.tone,
+                step: stage.step,
+                totalSteps: SIP_SETUP_STEPS,
+                ctaLabel: stage.ctaLabel,
+                onResume: stage.route
+                  ? () => resumeSip(item, stage.route as SipResumeRoute)
+                  : undefined,
+              }
+            : undefined,
         };
       }),
     [dashboardItems, mandateStatuses],
@@ -130,7 +173,7 @@ export function useWealthDashboard() {
   const pending = useMemo(
     () =>
       items.filter((_, index) =>
-        isPendingSipStatus(dashboardItems[index]?.status),
+        isSetupIncompleteSipStatus(dashboardItems[index]?.status),
       ),
     [dashboardItems, items],
   );

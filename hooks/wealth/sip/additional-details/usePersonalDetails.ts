@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { ApiError } from '@/api/errors';
 import {
   useGetUserQuery,
   useUpdateUserMutation,
@@ -12,6 +13,13 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
+import {
+  ADDRESS_MAX_LENGTH,
+  getAddressError,
+  hasUnsupportedAddressChars,
+  normalizeAddress,
+  sanitizeAddressInput,
+} from '@/lib/utils/address';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
@@ -30,9 +38,17 @@ export function usePersonalDetails(onComplete: () => void) {
   });
   const update = useUpdateUserMutation();
   const routed = useRef(false);
+  const seeded = useRef(false);
 
   const [fatherName, setFatherName] = useState(user?.fatherName ?? '');
-  const [address, setAddress] = useState(user?.addressLine1 ?? '');
+  // Prefilled values come from KYC/CAS and can predate these rules, so they are
+  // sanitised on the way in too — otherwise a stored address with unsupported
+  // characters would sit in the field silently blocking submission.
+  const [address, setAddress] = useState(() =>
+    sanitizeAddressInput(user?.addressLine1 ?? ''),
+  );
+  const [addressTouched, setAddressTouched] = useState(false);
+  const [addressCharsDropped, setAddressCharsDropped] = useState(false);
   const [pincode, setPincode] = useState(user?.pincode ?? '');
   const [aadhaarLastFour, setAadhaarLastFour] = useState(
     user?.aadhaarLastFour ?? '',
@@ -57,8 +73,12 @@ export function usePersonalDetails(onComplete: () => void) {
     const current = profile.data;
     if (!current) return;
     setUser(current);
+    // Seed the form once. A later refetch (retry, refocus, post-submit) must
+    // not overwrite what the user is part-way through typing.
+    if (seeded.current) return;
+    seeded.current = true;
     setFatherName(current.fatherName ?? '');
-    setAddress(current.addressLine1 ?? '');
+    setAddress(sanitizeAddressInput(current.addressLine1 ?? ''));
     setPincode(current.pincode ?? '');
     setAadhaarLastFour(current.aadhaarLastFour ?? '');
   }, [profile.data, setUser]);
@@ -94,17 +114,35 @@ export function usePersonalDetails(onComplete: () => void) {
     }
   }, [evaluation.error, profile.error, user?.id]);
 
+  const addressError = shows.address ? getAddressError(address) : null;
+  /** Shown only once the user has committed the value, not while typing. */
+  const visibleAddressError = addressTouched ? addressError : undefined;
+
   const canSubmit = Boolean(
     user?.id &&
     classified.personal.length > 0 &&
     classified.mcq.length === 0 &&
     classified.unsupported.length === 0 &&
     (!shows.family || fatherName.trim().length >= 2) &&
-    (!shows.address ||
-      (address.trim().length >= 5 && /^\d{6}$/.test(pincode))) &&
+    (!shows.address || (!addressError && /^\d{6}$/.test(pincode))) &&
     (!shows.aadhaar || /^\d{4}$/.test(aadhaarLastFour)) &&
     !submitting,
   );
+
+  const changeAddress = useCallback((value: string) => {
+    const sanitized = sanitizeAddressInput(value);
+    // Tell the user why characters disappeared instead of dropping them
+    // silently. Cleared as soon as they type something acceptable.
+    setAddressCharsDropped(hasUnsupportedAddressChars(value));
+    setAddress(sanitized);
+  }, []);
+
+  const blurAddress = useCallback(() => {
+    setAddressTouched(true);
+    // Commit the canonical value: trailing space allowed while typing is not
+    // part of the address.
+    setAddress((current) => normalizeAddress(current));
+  }, []);
 
   const runSubmit = useCallback(async () => {
     if (!canSubmit || !user?.id) return;
@@ -113,7 +151,9 @@ export function usePersonalDetails(onComplete: () => void) {
     const data: UpdateUserDto = {};
     if (shows.family) data.fatherName = fatherName.trim();
     if (shows.address) {
-      data.addressLine1 = address.trim();
+      // Already within the 110 the KYC provider accepts, so nothing is lost
+      // downstream by its `.slice()`.
+      data.addressLine1 = normalizeAddress(address);
       data.pincode = pincode;
     }
     if (shows.aadhaar) data.aadhaarLastFour = aadhaarLastFour;
@@ -143,11 +183,18 @@ export function usePersonalDetails(onComplete: () => void) {
         action: 'save_and_recheck',
         safePayload: { fields_count: Object.keys(data).length },
       });
+      // A 400 means the server rejected the values themselves — retrying the
+      // same input cannot help, so ask the user to correct them instead. The
+      // backend's own message is never surfaced.
+      const rejected = cause instanceof ApiError && cause.status === 400;
+      if (rejected && shows.address) setAddressTouched(true);
       setError(
-        errorCopy(cause, {
-          api: 'users/:id',
-          fallback: "We couldn't save your personal details. Please retry.",
-        }),
+        rejected
+          ? 'Some details could not be accepted. Check your address and try again.'
+          : errorCopy(cause, {
+              api: 'users/:id',
+              fallback: "We couldn't save your personal details. Please retry.",
+            }),
       );
     } finally {
       setSubmitting(false);
@@ -219,7 +266,11 @@ export function usePersonalDetails(onComplete: () => void) {
     fatherName,
     setFatherName,
     address,
-    setAddress,
+    setAddress: changeAddress,
+    blurAddress,
+    addressError: visibleAddressError,
+    addressCharsDropped,
+    addressMaxLength: ADDRESS_MAX_LENGTH,
     pincode,
     setPincode: (value: string) =>
       setPincode(value.replace(/\D/g, '').slice(0, 6)),

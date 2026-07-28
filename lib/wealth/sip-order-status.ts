@@ -31,6 +31,21 @@ export function isActiveSipStatus(status: string | null | undefined): boolean {
   return !PENDING_STATUSES.has(value) && !TERMINAL_STATUSES.has(value);
 }
 
+/**
+ * Setup started but never reached a live SIP — pending, or failed outright.
+ *
+ * A failed order is still returned by the list endpoint (core-server filters
+ * only `order_cancelled`), but counts as neither pending nor active, so it
+ * used to disappear from the dashboard with no explanation. It belongs with
+ * the orders that still need the user's attention.
+ */
+export function isSetupIncompleteSipStatus(
+  status: string | null | undefined,
+): boolean {
+  const value = (status ?? '').toLowerCase();
+  return PENDING_STATUSES.has(value) || value === 'order_failed';
+}
+
 export function isDailyFrequency(
   frequency: string | null | undefined,
 ): boolean {

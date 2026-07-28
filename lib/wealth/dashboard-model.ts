@@ -8,6 +8,9 @@ export type DashboardStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 export interface WealthDashboardSipItem {
   id: string;
   name: string;
+  /** Carried so a resumed order re-enters the flow against the same fund. */
+  fundId: string | null;
+  isin: string | null;
   sipAmount: number;
   frequency: string;
   status: string;
@@ -124,7 +127,13 @@ export function buildDashboardSipItems(
 
       return {
         id: order.id,
-        name: order.fundName || holding?.schemeName || 'Fund unavailable',
+        // A missing `fundName` means the order list could not join the fund
+        // row — it is not a verdict that the fund is gone. Saying so here made
+        // healthy SIPs read as broken; the detail screen decides that only
+        // after its own lookup completes.
+        name: order.fundName || holding?.schemeName || 'Your SIP',
+        fundId: order.fundId ?? null,
+        isin: order.isin ?? null,
         sipAmount: order.sipAmount,
         frequency: order.frequency,
         status,

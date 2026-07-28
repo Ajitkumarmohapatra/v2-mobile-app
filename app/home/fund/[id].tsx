@@ -9,6 +9,8 @@ import {
   Gem,
   Landmark,
   List,
+  PieChart,
+  TrendingDown,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -17,7 +19,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import FundChart from '@/assets/images/home/fund/chart.svg';
 import {
   FeedbackState,
@@ -31,16 +32,35 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
+import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, wealthTransactionsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_sip_details';
-const MOCK_CURRENT_VALUE = 800;
-const MOCK_INVESTED_VALUE = 612;
+
+/** Asset-class icons for the backend's free-form allocation `type`. */
+const ALLOCATION_ICONS: Record<string, LucideIcon> = {
+  equity: Landmark,
+  stocks: Landmark,
+  fd: Coins,
+  debt: Coins,
+  gold: Gem,
+};
+
+function allocationIcon(type: string): LucideIcon {
+  return ALLOCATION_ICONS[type.trim().toLowerCase()] ?? PieChart;
+}
+
+function allocationLabel(type: string): string {
+  const key = type.trim();
+  if (!key) return 'Other';
+  if (key.toLowerCase() === 'fd') return 'FD';
+  return key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
+}
 
 function MetaDot() {
   return <View className="h-3 w-px bg-border" />;
@@ -133,26 +153,29 @@ function ActionRow({
 }
 
 function FundDetailFlow() {
-  const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const orderId = typeof id === 'string' ? id.trim() : '';
-  const query = useInvestmentOrderQuery(orderId, { enabled: Boolean(orderId) });
+  const { state, refreshing, refetch } = useSipFundDetails(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
 
   useEffect(() => {
-    if (!query.error) return;
-    logApiError(query.error, {
+    if (state.kind !== 'order-error' && state.kind !== 'fund-unavailable') {
+      return;
+    }
+    logApiError(new Error(`SIP details unresolved: ${state.kind}`), {
       api: 'wealth/investment-order/details',
       flow: FLOW,
       screen: 'details',
       action: 'load',
+      safePayload: { state: state.kind },
     });
-  }, [query.error]);
+  }, [state.kind]);
 
   const runRetry = useCallback(async () => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_RETRY);
     try {
-      await query.refetch({ throwOnError: true });
+      await refetch();
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order/details',
@@ -161,10 +184,10 @@ function FundDetailFlow() {
         action: 'retry',
       });
     }
-  }, [query]);
+  }, [refetch]);
   const retry = useSubmitGuard(runRetry);
 
-  if (!orderId) {
+  if (state.kind === 'invalid') {
     return (
       <Page className="bg-bg-page">
         <FeedbackState
@@ -177,7 +200,9 @@ function FundDetailFlow() {
     );
   }
 
-  if (query.isLoading && !query.data) {
+  // Nothing below renders until every dependency has resolved: a partially
+  // loaded screen would have to invent the numbers it is missing.
+  if (state.kind === 'loading') {
     return (
       <Page className="bg-bg-page" contentClassName="gap-space-16">
         <CardSkeleton height={4} />
@@ -187,16 +212,13 @@ function FundDetailFlow() {
     );
   }
 
-  if (query.isError && !query.data) {
+  if (state.kind === 'order-error') {
     return (
       <Page className="bg-bg-page">
         <FeedbackState
           actionLabel="Retry"
-          description={errorCopy(query.error, {
-            api: 'wealth/investment-order/details',
-            fallback: 'Check your connection and try again.',
-          })}
-          loading={query.isRefetching}
+          description="Check your connection and try again."
+          loading={refreshing}
           title="Could not load SIP details"
           onAction={() => void retry()}
         />
@@ -204,40 +226,46 @@ function FundDetailFlow() {
     );
   }
 
-  const details = query.data;
-  const routeName = typeof name === 'string' ? name : '';
-  const fundName =
-    details?.fundName?.trim() ||
-    routeName.replace(' Fund Basket', '') ||
-    'Your fund';
-  const amount = details?.amount && details.amount > 0 ? details.amount : 200;
-  const currentValue =
-    details?.holdings.totalMarketValue && details.holdings.totalMarketValue > 0
-      ? details.holdings.totalMarketValue
-      : MOCK_CURRENT_VALUE;
-  const investedValue =
-    details?.holdings.totalInvestedValue &&
-    details.holdings.totalInvestedValue > 0
-      ? details.holdings.totalInvestedValue
-      : MOCK_INVESTED_VALUE;
-  const gain = currentValue - investedValue;
-  const gainPercentage = investedValue > 0 ? (gain / investedValue) * 100 : 0;
-  const frequency = details?.frequency?.trim() || 'daily';
-  const nextPayment = formatDate(details?.nextInstallmentDate);
+  // Reached only once the order, orders list and fund list have all settled and
+  // the fund is genuinely absent from the configured list.
+  if (state.kind === 'fund-unavailable') {
+    return (
+      <Page className="bg-bg-page">
+        <FeedbackState
+          actionLabel="Retry"
+          description="This fund is no longer offered or is not mapped to your SIP. Your investment is unaffected — contact support if this persists."
+          loading={refreshing}
+          title="Fund unavailable"
+          onAction={() => void retry()}
+        />
+      </Page>
+    );
+  }
+
+  const { data } = state;
+  const details = data.order;
+  const fundName = data.fundName;
+  const amount = details.amount;
+  const currentValue = data.currentValue;
+  const investedValue = data.investedValue;
+  const gain = data.gainAmount;
+  const gainPercentage = data.gainPercentage;
+  const frequency = details.frequency?.trim() || 'daily';
+  const nextPayment = formatDate(details.nextInstallmentDate);
 
   const increaseAmount = (): void => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_INCREASE_AMOUNT, {
-      has_backend_order: Boolean(details?.investmentOrderId),
+      has_backend_order: Boolean(details.investmentOrderId),
     });
     useInvestmentOrderFlowStore.getState().replaceDraft({
-      investmentOrderId: details?.investmentOrderId || orderId,
-      fundId: details?.fundId ?? null,
-      isin: details?.isin ?? null,
+      investmentOrderId: details.investmentOrderId || orderId,
+      fundId: details.fundId ?? data.fund.fundId ?? null,
+      isin: data.isin,
       amount,
       frequency: frequency.toLowerCase() === 'monthly' ? 'monthly' : 'daily',
-      startDate: details?.startDate ?? '',
+      startDate: details.startDate ?? '',
       endDate: null,
-      bankId: details?.bankId ?? null,
+      bankId: details.bankId ?? null,
       systematic: true,
     });
     router.push(href(AppRoute.SipInvestCreate));
@@ -301,30 +329,62 @@ function FundDetailFlow() {
             <Text className="text-[10px] text-text-secondary">
               CURRENT VALUE
             </Text>
-            <View className="flex-row items-baseline gap-1">
-              <Text className="font-mulish-bold text-[32px] text-text-primary">
-                {money(currentValue)}
+            {currentValue == null ? (
+              // No holding yet — a SIP that has not been debited has no value.
+              // An invented figure here would read as the user's real money.
+              <Text className="font-mulish-bold text-[20px] text-text-secondary">
+                Awaiting first instalment
               </Text>
-              <View className="flex-row items-center gap-1">
-                <Text className="font-mulish-bold text-[12px] text-semantic-success">
-                  +{money(Math.max(gain, 0))}
+            ) : (
+              <View className="flex-row items-baseline gap-1">
+                <Text className="font-mulish-bold text-[32px] text-text-primary">
+                  {money(currentValue)}
                 </Text>
-                <NativeWindLucideIcon
-                  className="text-semantic-success"
-                  icon={TrendingUp}
-                  size={12}
-                />
-                <Text className="text-[12px] text-semantic-success">
-                  {Math.max(gainPercentage, 0).toFixed(2)}%
-                </Text>
+                {gain != null && gainPercentage != null ? (
+                  <View className="flex-row items-center gap-1">
+                    <Text
+                      className={cn(
+                        'font-mulish-bold text-[12px]',
+                        gain >= 0
+                          ? 'text-semantic-success'
+                          : 'text-semantic-error',
+                      )}
+                    >
+                      {gain >= 0 ? '+' : '-'}
+                      {money(Math.abs(gain))}
+                    </Text>
+                    <NativeWindLucideIcon
+                      className={
+                        gain >= 0
+                          ? 'text-semantic-success'
+                          : 'text-semantic-error'
+                      }
+                      icon={gain >= 0 ? TrendingUp : TrendingDown}
+                      size={12}
+                    />
+                    <Text
+                      className={cn(
+                        'text-[12px]',
+                        gain >= 0
+                          ? 'text-semantic-success'
+                          : 'text-semantic-error',
+                      )}
+                    >
+                      {gainPercentage.toFixed(2)}%
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            </View>
+            )}
           </View>
 
           <FundChart height={84} width="100%" />
           <View className="h-px w-full bg-border-subtle" />
           <View className="w-full flex-row items-center justify-between px-space-16">
-            <StatColumn label="Invested value" value={money(investedValue)} />
+            <StatColumn
+              label="Invested value"
+              value={investedValue == null ? '—' : money(investedValue)}
+            />
             <StatColumn
               align="center"
               label={`${frequency} amount`}
@@ -379,41 +439,42 @@ function FundDetailFlow() {
         </Text>
       </View>
 
-      <View className="w-full gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          What&apos;s inside
-        </Text>
-        <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16">
-          <View className="w-full flex-row gap-space-8">
-            {[
-              { label: 'Stocks · 65%', Icon: Landmark },
-              { label: 'FD · 15%', Icon: Coins },
-              { label: 'Gold · 10%', Icon: Gem },
-            ].map(({ label, Icon }) => (
-              <View
-                key={label}
-                className="flex-1 items-center justify-center gap-space-8 rounded-small-card bg-bg-input-field p-space-8"
-              >
-                <NativeWindLucideIcon
-                  className="text-brand-secondary"
-                  icon={Icon}
-                  size={24}
-                />
-                <Text className="text-center text-[14px] text-text-primary">
-                  {label}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <Text className="text-[12px] text-text-secondary">
-            Asset allocation is indicative & may include other asset classes too
+      {/* Allocation comes from the fund record; omitted when unpublished
+          rather than shown as an invented split. */}
+      {data.allocation ? (
+        <View className="w-full gap-space-8">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            What&apos;s inside
           </Text>
+          <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16">
+            <View className="w-full flex-row gap-space-8">
+              {data.allocation.map((slice) => (
+                <View
+                  key={slice.type}
+                  className="flex-1 items-center justify-center gap-space-8 rounded-small-card bg-bg-input-field p-space-8"
+                >
+                  <NativeWindLucideIcon
+                    className="text-brand-secondary"
+                    icon={allocationIcon(slice.type)}
+                    size={24}
+                  />
+                  <Text className="text-center text-[14px] text-text-primary">
+                    {allocationLabel(slice.type)} · {slice.percentage}%
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text className="text-[12px] text-text-secondary">
+              Asset allocation is indicative & may include other asset classes
+              too
+            </Text>
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <View className="w-full gap-space-8">
         <Text
@@ -491,7 +552,7 @@ function FundDetailFlow() {
             params: {
               id: orderId,
               dailyAmount: money(amount),
-              investedValue: money(investedValue),
+              investedValue: investedValue == null ? '—' : money(investedValue),
               streakDays: '24',
             },
           });

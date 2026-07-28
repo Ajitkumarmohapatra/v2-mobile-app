@@ -1,0 +1,198 @@
+import { useMemo } from 'react';
+
+import {
+  useFundsQuery,
+  useHoldingsQuery,
+  useInvestmentOrderQuery,
+  useWealthOrdersQuery,
+} from '@/api/queries/wealth/useWealthQueries';
+import type {
+  FundDetailsResponse,
+  InvestmentOrderDetailsResponse,
+  WealthHolding,
+} from '@/api/types/wealth';
+
+/**
+ * Resolves everything the SIP detail screen renders for one investment order.
+ *
+ * Why this is not a single query: `GET /wealth/investment-order/:id` returns
+ * `sipId, fundId, fundName, startDate, amount, frequency, nextInstallmentDate,
+ * status, bankId` — it carries **no ISIN and no holdings**. So the fund itself
+ * and the money figures have to come from the two endpoints that do have them:
+ *
+ *   - `GET /wealth/funds`     → fund identity + allocation, matched on ISIN
+ *   - `GET /wealth/holdings`  → invested / market value, matched on ISIN
+ *
+ * The ISIN is recovered from the orders list, which is the only response that
+ * pairs an order id with its `isin`.
+ */
+
+export type SipFundDetailsState =
+  /** No order id in the route. */
+  | { kind: 'invalid' }
+  /** A request the screen depends on is still in flight. */
+  | { kind: 'loading' }
+  /** The order itself could not be loaded. Retryable. */
+  | { kind: 'order-error' }
+  /**
+   * Every lookup finished and the fund is genuinely not resolvable — the order
+   * carries no ISIN, or the ISIN is absent from the configured fund list
+   * (delisted, inactive, or unmapped). Only reachable after the requests
+   * settle, never while they are pending.
+   */
+  | { kind: 'fund-unavailable' }
+  | { kind: 'ready'; data: SipFundDetailsData };
+
+export interface SipFundDetailsData {
+  order: InvestmentOrderDetailsResponse;
+  isin: string;
+  fund: FundDetailsResponse;
+  /** Display name, preferring the fund record over the order's copy. */
+  fundName: string;
+  /** Null when this SIP has no holding yet — a new SIP has not been debited. */
+  holding: WealthHolding | null;
+  investedValue: number | null;
+  currentValue: number | null;
+  gainAmount: number | null;
+  gainPercentage: number | null;
+  /** Null when the backend publishes no allocation for this fund. */
+  allocation: { type: string; percentage: number }[] | null;
+}
+
+function normalizeIsin(value: string | null | undefined): string {
+  return String(value ?? '')
+    .trim()
+    .toUpperCase();
+}
+
+export interface UseSipFundDetails {
+  state: SipFundDetailsState;
+  /** True while a manual refresh is in flight over already-rendered data. */
+  refreshing: boolean;
+  refetch: () => Promise<void>;
+}
+
+export function useSipFundDetails(orderId: string): UseSipFundDetails {
+  const enabled = Boolean(orderId);
+  const orderQuery = useInvestmentOrderQuery(orderId, { enabled });
+  // Only consulted for the ISIN the details response omits.
+  const ordersQuery = useWealthOrdersQuery({ enabled });
+
+  const isin = useMemo(() => {
+    const fromDetails = normalizeIsin(orderQuery.data?.isin);
+    if (fromDetails) return fromDetails;
+    const row = ordersQuery.data?.data.find((order) => order.id === orderId);
+    return normalizeIsin(row?.isin);
+  }, [orderQuery.data?.isin, ordersQuery.data?.data, orderId]);
+
+  const fundsQuery = useFundsQuery({ enabled: enabled && Boolean(isin) });
+  const holdingsQuery = useHoldingsQuery({ enabled: enabled && Boolean(isin) });
+
+  const fund = useMemo(
+    () => fundsQuery.data?.find((row) => normalizeIsin(row.isin) === isin),
+    [fundsQuery.data, isin],
+  );
+
+  const holding = useMemo(
+    () =>
+      holdingsQuery.data?.holdings.find(
+        (row) => normalizeIsin(row.isin) === isin,
+      ) ?? null,
+    [holdingsQuery.data?.holdings, isin],
+  );
+
+  const state = useMemo<SipFundDetailsState>(() => {
+    if (!orderId) return { kind: 'invalid' };
+
+    if (orderQuery.data === undefined) {
+      return orderQuery.isError ? { kind: 'order-error' } : { kind: 'loading' };
+    }
+
+    // The ISIN can still arrive from the orders list; keep waiting for it.
+    if (!isin) {
+      if (ordersQuery.isLoading || ordersQuery.isFetching) {
+        return { kind: 'loading' };
+      }
+      // Both sources settled without an ISIN: the order is unmapped.
+      return { kind: 'fund-unavailable' };
+    }
+
+    if (!fundsQuery.data) {
+      // A failed fund list is not a verdict on the fund — treat it as loading
+      // until it errors, then as unavailable rather than inventing a fund.
+      return fundsQuery.isError
+        ? { kind: 'fund-unavailable' }
+        : { kind: 'loading' };
+    }
+
+    if (!fund) return { kind: 'fund-unavailable' };
+
+    const investedValue = holding?.investedAmount ?? null;
+    const currentValue = holding?.currentMarketValue ?? null;
+    const gainAmount =
+      investedValue == null || currentValue == null
+        ? null
+        : currentValue - investedValue;
+    const gainPercentage =
+      gainAmount == null || !investedValue
+        ? null
+        : (gainAmount / investedValue) * 100;
+
+    const allocation =
+      fund.allocation && fund.allocation.length > 0
+        ? fund.allocation
+            .filter((item) => Number.isFinite(item.percentage))
+            .map((item) => ({
+              type: String(item.type ?? ''),
+              percentage: Number(item.percentage),
+            }))
+        : null;
+
+    return {
+      kind: 'ready',
+      data: {
+        order: orderQuery.data,
+        isin,
+        fund,
+        fundName:
+          fund.schemeName?.trim() ||
+          fund.fundName?.trim() ||
+          orderQuery.data.fundName?.trim() ||
+          'Your fund',
+        holding,
+        investedValue,
+        currentValue,
+        gainAmount,
+        gainPercentage,
+        allocation: allocation && allocation.length > 0 ? allocation : null,
+      },
+    };
+  }, [
+    orderId,
+    orderQuery.data,
+    orderQuery.isError,
+    ordersQuery.isLoading,
+    ordersQuery.isFetching,
+    isin,
+    fundsQuery.data,
+    fundsQuery.isError,
+    fund,
+    holding,
+  ]);
+
+  const refreshing =
+    (orderQuery.isFetching && !orderQuery.isLoading) ||
+    (fundsQuery.isFetching && !fundsQuery.isLoading) ||
+    (holdingsQuery.isFetching && !holdingsQuery.isLoading);
+
+  const refetch = async (): Promise<void> => {
+    await Promise.all([
+      orderQuery.refetch(),
+      ordersQuery.refetch(),
+      isin ? fundsQuery.refetch() : Promise.resolve(),
+      isin ? holdingsQuery.refetch() : Promise.resolve(),
+    ]);
+  };
+
+  return { state, refreshing, refetch };
+}

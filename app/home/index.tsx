@@ -45,13 +45,16 @@ function DashboardSkeleton() {
   );
 }
 
+/** Active SIPs only — a SIP still in setup resumes its step instead. */
 function openSip(item: HomeSipItem): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
-    is_pending: Boolean(item.status),
+    is_pending: false,
   });
+  // Only the order id travels. The screen resolves the fund itself, so a stale
+  // display name from the dashboard can never become its title.
   router.push({
     pathname: AppRoute.HomeFundDetail,
-    params: { id: item.id, name: item.name },
+    params: { id: item.id },
   });
 }
 
@@ -138,10 +141,12 @@ function WealthDashboardFlow() {
             {dashboard.pending.map((item) => (
               <SipBasketCard
                 key={item.id}
-                className="rounded-small-card border-[0.5px] border-brand-secondary"
+                className="overflow-hidden rounded-small-card border-[0.5px] border-brand-secondary"
                 item={item}
-                showChevron
-                onPress={() => openSip(item)}
+                // A SIP still being set up has no holdings, so the fund-detail
+                // screen has nothing real to show. The card's own CTA resumes
+                // the step the order is actually on.
+                onPress={item.setup?.onResume}
               />
             ))}
           </View>

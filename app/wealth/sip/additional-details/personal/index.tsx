@@ -128,10 +128,28 @@ function PersonalDetailsFlow() {
         {flow.shows.address ? (
           <>
             <TextInput
+              autoCapitalize="words"
               disabled={flow.loading}
+              error={flow.addressError}
+              helperText={
+                flow.addressCharsDropped
+                  ? 'Only letters, numbers, spaces and , . - / # ( ) are allowed'
+                  : undefined
+              }
               label="Address"
+              // Matches the KYC provider's 110-character limit, so nothing the
+              // user types is cut later without them seeing it.
+              maxLength={flow.addressMaxLength}
+              placeholder="Flat 402, Palm Residency, MG Road"
               required
+              // Multi-line so a pasted address stays readable; newlines are
+              // flattened to spaces on input, and Enter submits rather than
+              // inserting a line break.
+              multiline
+              blurOnSubmit
+              returnKeyType="done"
               value={flow.address}
+              onBlur={flow.blurAddress}
               onChangeText={flow.setAddress}
             />
             <TextInput
