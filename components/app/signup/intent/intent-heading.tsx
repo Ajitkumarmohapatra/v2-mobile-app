@@ -13,7 +13,7 @@ export function IntentHeading({ className }: { className?: string }) {
         )}
       >
         Pick your{' '}
-        <Text className="font-helvetica-bold italic text-brand-secondary">
+        <Text className="font-helvetica-bold-italic text-brand-secondary">
           starting point
         </Text>
       </Text>

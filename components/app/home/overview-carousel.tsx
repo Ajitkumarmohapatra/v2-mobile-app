@@ -242,7 +242,7 @@ function DailyAutoInvestCard() {
       <View className="h-px w-full bg-border-subtle" />
 
       <Text
-        className="italic text-text-secondary"
+        className="font-helvetica-regular-italic text-text-secondary"
         style={{ fontSize: 12, lineHeight: 18 }}
       >
         This is what you invest daily & doesn&apos;t include monthly & one-time

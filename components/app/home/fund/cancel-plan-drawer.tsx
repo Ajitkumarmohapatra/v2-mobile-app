@@ -81,11 +81,13 @@ export function CancelPlanDrawer({
 
             <View className="mt-space-8 w-full gap-space-16">
               <Text
-                className="text-center font-helvetica-bold text-[32px] text-text-primary"
+                className="font-helvetica-bold text-center text-[32px] text-text-primary"
                 style={{ lineHeight: 38 }}
               >
                 Cancel this{' '}
-                <Text className="italic text-semantic-error">plan?</Text>
+                <Text className="font-helvetica-regular-italic text-semantic-error">
+                  plan?
+                </Text>
               </Text>
 
               <Text className="text-center text-[14px] text-text-secondary">

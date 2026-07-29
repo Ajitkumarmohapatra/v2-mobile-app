@@ -64,7 +64,7 @@ export function MobileOtpScreen({
         <View className="w-full gap-2">
           <VerifyMobileHeading />
           <ScreenBodyText>
-            OTP sent to {mobileDisplay} -{' '}
+            OTP sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
             <Text className={linkClass} onPress={onChangeNumber}>
               change number
             </Text>
