@@ -32,12 +32,12 @@ function handleAction(id: QuickAction['id']): void {
       source_is_primary: false,
     });
     resetSipDraftForNewOrder();
-    router.push(href(AppRoute.SipInvestCreate));
+    router.push(href(AppRoute.SipCreate));
     return;
   }
   if (id === 'withdraw') {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAW_OPENED);
-    router.push(href(AppRoute.HomeWithdraw));
+    router.push(href(AppRoute.WealthWithdraw));
     return;
   }
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED);

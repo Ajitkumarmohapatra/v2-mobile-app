@@ -19,9 +19,9 @@ import {
   type PanDetailsHeadingVariant,
 } from '@/components/app/signup/pan/pan-details-heading';
 
-import { PanErrorScreen } from './_screens/error-screen';
-import { PanFetchingScreen } from './_screens/fetching-screen';
-import { PanVerifiedScreen } from './_screens/verified-screen';
+import { PanErrorScreen } from '@/components/app/signup/verify/pan/details/error-screen';
+import { PanFetchingScreen } from '@/components/app/signup/verify/pan/details/fetching-screen';
+import { PanVerifiedScreen } from '@/components/app/signup/verify/pan/details/verified-screen';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
   enter: 'We need a few details to verify your KYC',

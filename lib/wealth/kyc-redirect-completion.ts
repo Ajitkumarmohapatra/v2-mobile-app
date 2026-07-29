@@ -8,7 +8,12 @@ export function getKycRedirectCompletionParams(
     }
 
     const pathname = parsed.pathname.replace(/\/+$/, '');
-    if (pathname !== '/wealth/kyc/status') return null;
+    if (
+      pathname !== '/wealth/kyc/status' &&
+      pathname !== '/webview/wealth/kyc/verify'
+    ) {
+      return null;
+    }
 
     const params: Record<string, string> = {};
     parsed.searchParams.forEach((value, key) => {

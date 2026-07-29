@@ -24,7 +24,10 @@ const APP_HOST_SUFFIX = 'blinkmoney.in';
  * WebView closes instead and the flow behind it reads the outcome from its
  * own status poll. Add a path here whenever a provider gains a return URL.
  */
-const CALLBACK_PATHS = new Set<string>([AppRoute.SipBankAccountVerifyMandate]);
+const CALLBACK_PATHS = new Set<string>([
+  AppRoute.SipBankAccountMandateVerify,
+  AppRoute.WealthKycVerifyWebView,
+]);
 
 function isAppCallback(url: URL): boolean {
   const host = url.hostname.toLowerCase();

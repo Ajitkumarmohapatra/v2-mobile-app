@@ -1,5 +1,4 @@
 import {
-  ArrowLeftRight,
   Gift,
   HandCoins,
   TrendingUp,
@@ -7,24 +6,21 @@ import {
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
 
-export type HomeTab = 'grow' | 'borrow' | 'activity' | 'refer';
+export type HomeTab = 'invest' | 'borrow' | 'rewards';
 
 const TABS: { id: HomeTab; label: string; Icon: LucideIcon }[] = [
-  { id: 'grow', label: 'Grow', Icon: TrendingUp },
+  { id: 'invest', label: 'Invest', Icon: TrendingUp },
   { id: 'borrow', label: 'Borrow', Icon: HandCoins },
-  { id: 'activity', label: 'Activity', Icon: ArrowLeftRight },
-  { id: 'refer', label: 'Refer & Earn', Icon: Gift },
+  { id: 'rewards', label: 'Rewards', Icon: Gift },
 ];
 
 export function HomeBottomNav({
-  activeTab = 'grow',
+  activeTab = 'invest',
   onTabChange,
 }: {
   activeTab?: HomeTab;
@@ -32,11 +28,8 @@ export function HomeBottomNav({
 }) {
   const selectTab = (tab: HomeTab): void => {
     onTabChange?.(tab);
-    if (tab === 'activity') {
-      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
-        source_is_bottom_navigation: true,
-      });
-      router.push(href(AppRoute.WealthTransactions));
+    if (tab === 'borrow') {
+      router.push(href(AppRoute.BorrowUnlock));
     }
   };
 

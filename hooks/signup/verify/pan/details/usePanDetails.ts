@@ -167,7 +167,7 @@ export function usePanDetails(): UsePanDetails {
       ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
       : verifyEmailRoute({
           redirect: sipInvestmentOrderRoute(
-            AppRoute.SipBankAccountAdd,
+            AppRoute.WealthBankAccountAdd,
             investmentOrderId,
           ),
         });

@@ -151,7 +151,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
         setSession({ awaitingExternalReturn: false });
         router.push(
           sipInvestmentOrderRoute(
-            AppRoute.SipDigilockerSignature,
+            AppRoute.WealthKycSignature,
             investmentOrderId,
           ),
         );
@@ -173,7 +173,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
         });
         router.push(
           sipInvestmentOrderRoute(
-            AppRoute.SipDigilockerRedirect,
+            AppRoute.WealthKycDigilockerRedirect,
             investmentOrderId,
           ),
         );

@@ -45,9 +45,9 @@ export interface SipStageModel {
 }
 
 export type SipResumeRoute =
-  | AppRoute.SipBankAccounts
+  | AppRoute.SipBankAccountSelect
   | AppRoute.SipAdditionalDetails
-  | AppRoute.SipInvestCreate;
+  | AppRoute.SipCreate;
 
 /** Setup steps the user progresses through, for "Step x of 4". */
 export const SIP_SETUP_STEPS = 4;
@@ -101,7 +101,7 @@ export function getSipStageModel(
         subtext: 'Your amount is saved. Link a bank to set up auto-debit.',
         step: 1,
         ctaLabel: 'Add bank account',
-        route: AppRoute.SipBankAccounts,
+        route: AppRoute.SipBankAccountSelect,
       };
 
     case 'bank_linked':
@@ -114,7 +114,7 @@ export function getSipStageModel(
           'Approve the mandate once so instalments can be debited automatically.',
         step: 2,
         ctaLabel: 'Approve mandate',
-        route: AppRoute.SipBankAccounts,
+        route: AppRoute.SipBankAccountSelect,
       };
 
     case 'mandate_pending':
@@ -141,7 +141,7 @@ export function getSipStageModel(
           'Your bank is approving the auto-debit mandate. This can take a little time.',
         step: 2,
         ctaLabel: 'Check mandate',
-        route: AppRoute.SipBankAccounts,
+        route: AppRoute.SipBankAccountSelect,
       };
 
     case 'consent_pending':
@@ -180,7 +180,7 @@ export function getSipStageModel(
         subtext: 'This SIP could not be set up. Start again to retry.',
         step: 1,
         ctaLabel: 'Try again',
-        route: AppRoute.SipInvestCreate,
+        route: AppRoute.SipCreate,
       };
 
     default:

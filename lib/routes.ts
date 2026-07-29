@@ -24,15 +24,7 @@ export enum AppRoute {
   SignupPanDetails = '/signup/verify/pan/details',
 
   // ── Home ──────────────────────────────────────────────────────────────────
-  Home = '/home',
-  /** Pattern — use {@link fundDetailsByIdRoute}. */
-  HomeFundDetail = '/home/fund/[id]',
-  /** Pattern — use {@link cancelFundRoute}. */
-  HomeFundCancel = '/home/fund/cancel/[id]',
-  HomeWithdraw = '/home/withdraw',
-  HomeWithdrawAmount = '/home/withdraw/amount',
-  HomeWithdrawOtp = '/home/withdraw/otp',
-  HomeWithdrawSelectFolios = '/home/withdraw/select-folios',
+  Home = '/',
 
   // ── Profile / support ─────────────────────────────────────────────────────────────
   Profile = '/profile',
@@ -43,29 +35,36 @@ export enum AppRoute {
 
   // ── Wealth: portfolio ────────────────────────────────────────────────────
   WealthTransactions = '/wealth/transactions',
+  WealthWithdraw = '/wealth/withdraw',
+  WealthWithdrawAmount = '/wealth/withdraw/amount',
+  WealthWithdrawConsent = '/wealth/withdraw/consent',
+  WealthWithdrawFolioSelect = '/wealth/withdraw/folio/select',
+  /** Pattern — use {@link sipDetailsRoute}. */
+  WealthSipDetails = '/wealth/sip/details/[sipId]',
+  /** Pattern — use {@link sipCancellationRoute}. */
+  WealthSipCancel = '/wealth/sip/cancel/[sipId]',
+  /** Pattern — use {@link fundDetailsRoute}. */
+  WealthFundDetails = '/wealth/fund/[isin]',
 
   // ── Borrow (LAMF) ─────────────────────────────────────────────────────────
   /** Unlock-credit screen — borrow users land here after bank setup. */
-  BorrowUnlock = '/borrow/unlock',
+  BorrowUnlock = '/lamf/loan/unlock',
 
   // ── Wealth: SIP setup ─────────────────────────────────────────────────────
-  SipAdditionalDetails = '/wealth/sip/additional-details',
-  SipAdditionalDetailsPersonal = '/wealth/sip/additional-details/personal',
-  SipBankAccountAdd = '/wealth/sip/bank-account/add',
-  SipBankAccounts = '/wealth/sip/bank-account/accounts',
+  SipAdditionalDetails = '/wealth/additional-details/compliance',
+  SipAdditionalDetailsPersonal = '/wealth/additional-details',
+  WealthBankAccountAdd = '/wealth/bank-account/add',
+  SipBankAccountSelect = '/wealth/sip/bank-account/select',
   SipBankAccountMandate = '/wealth/sip/bank-account/mandate',
-  SipBankAccountMandateAuthorize = '/wealth/sip/bank-account/mandate/authorize',
+  SipBankAccountMandateCreate = '/wealth/sip/bank-account/mandate/create',
   /** Return URL the bank redirects to after AutoPay authorisation. */
-  SipBankAccountVerifyMandate = '/wealth/sip/bank-account/verify-mandate',
-  SipDigilocker = '/wealth/sip/digilocker',
-  SipDigilockerRedirect = '/wealth/sip/digilocker/redirect',
-  SipDigilockerSignature = '/wealth/sip/digilocker/signature',
-  SipInvestCreate = '/wealth/sip/invest/create',
-  SipInvestConfirm = '/wealth/sip/invest/confirm',
-  /** Legacy `?isin=` entry point — redirects to {@link WealthFundDetails}. */
-  SipInvestFundDetails = '/wealth/sip/invest/fund-details',
-  /** Pattern — use {@link fundDetailsRoute}. */
-  WealthFundDetails = '/wealth/funds/[isin]/details',
+  SipBankAccountMandateVerify = '/wealth/sip/bank-account/mandate/verify',
+  WealthKycDigilocker = '/wealth/kyc/digilocker',
+  WealthKycDigilockerRedirect = '/wealth/kyc/digilocker/redirect',
+  WealthKycSignature = '/wealth/kyc/signature',
+  SipCreate = '/wealth/sip/create',
+  SipConsent = '/wealth/sip/consent',
+  WealthKycVerifyWebView = '/webview/wealth/kyc/verify',
 }
 
 /**
@@ -76,16 +75,16 @@ export enum AppRoute {
  */
 export const ROUTE_PREFIX = {
   signup: AppRoute.Signup,
-  home: AppRoute.Home,
-  borrow: '/borrow',
+  home: AppRoute.Root,
+  borrow: '/lamf',
   /** SIP setup — the light-only continuation of onboarding. */
   sip: '/wealth/sip',
 } as const;
 
 /** Routes that carry a path parameter and cannot be navigated to directly. */
 export type AppRoutePattern =
-  | AppRoute.HomeFundDetail
-  | AppRoute.HomeFundCancel
+  | AppRoute.WealthSipDetails
+  | AppRoute.WealthSipCancel
   | AppRoute.WealthFundDetails;
 
 /** Every route that is navigable as-is. */
@@ -101,9 +100,39 @@ export const href = (route: StaticAppRoute): Href => route as Href;
 
 const r = (path: string): Href => path as Href;
 
-/** Fill a pattern's `[id]` with a real value, so the path is never retyped. */
-const withId = (pattern: AppRoutePattern, id: string): Href =>
-  r(pattern.replace('[id]', encodeURIComponent(id)));
+export type RouteSearchParams = Record<string, string | string[] | undefined>;
+
+/** Preserve search params while redirecting an old route to its canonical URL. */
+export const appendSearchParams = (
+  target: Href,
+  params: RouteSearchParams,
+): Href => {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (value != null) {
+      query.append(key, value);
+    }
+  }
+  const encoded = query.toString();
+  if (!encoded) return target;
+  return r(
+    `${String(target)}${String(target).includes('?') ? '&' : '?'}${encoded}`,
+  );
+};
+
+export const routeWithParams = (
+  route: StaticAppRoute,
+  params: RouteSearchParams,
+): Href => appendSearchParams(href(route), params);
+
+/** Fill one dynamic path segment with a real value. */
+const withParam = (
+  pattern: AppRoutePattern,
+  param: 'sipId' | 'isin',
+  value: string,
+): Href => r(pattern.replace(`[${param}]`, encodeURIComponent(value)));
 
 // ── Parameterised routes ────────────────────────────────────────────────────
 
@@ -118,20 +147,29 @@ export const verifyEmailRoute = (params: { redirect: Href }): Href =>
  * canonical uppercase form is what travels in the path.
  */
 export const fundDetailsRoute = (isin: string): Href =>
-  r(
-    AppRoute.WealthFundDetails.replace(
-      '[isin]',
-      encodeURIComponent(isin.trim().toUpperCase()),
+  withParam(AppRoute.WealthFundDetails, 'isin', isin.trim().toUpperCase());
+
+/** Details for an existing SIP investment order. */
+export const sipDetailsRoute = (sipId: string): Href =>
+  withParam(AppRoute.WealthSipDetails, 'sipId', sipId);
+
+/** Cancellation screen for an existing SIP investment order. */
+export const sipCancellationRoute = (
+  sipId: string,
+  params?: {
+    dailyAmount?: string;
+    investedValue?: string;
+    streakDays?: string;
+  },
+): Href => {
+  const base = String(withParam(AppRoute.WealthSipCancel, 'sipId', sipId));
+  const query = new URLSearchParams(
+    Object.entries(params ?? {}).filter(
+      (entry): entry is [string, string] => entry[1] != null,
     ),
-  );
-
-/** Holding detail for a fund the user owns. */
-export const fundDetailsByIdRoute = (id: string): Href =>
-  withId(AppRoute.HomeFundDetail, id);
-
-/** Cancel-SIP screen for a given holding. */
-export const cancelFundRoute = (id: string): Href =>
-  withId(AppRoute.HomeFundCancel, id);
+  ).toString();
+  return r(`${base}${query ? `?${query}` : ''}`);
+};
 
 /** Wealth transactions with optional SIP/fund filters preselected. */
 export const wealthTransactionsRoute = (params?: {

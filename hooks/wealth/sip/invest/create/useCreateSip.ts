@@ -319,7 +319,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       router.replace(
         sipInvestmentOrderRoute(
           gate.step === 'done'
-            ? AppRoute.SipBankAccounts
+            ? AppRoute.SipBankAccountSelect
             : AppRoute.SignupPanDetails,
           response.investmentOrderId,
         ),

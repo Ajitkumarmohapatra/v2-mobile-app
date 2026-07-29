@@ -1,0 +1,73 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { router } from 'expo-router';
+
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { CardSkeleton } from '@/components/ui-v2/card';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Page } from '@/components/ui-v2/page';
+import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute } from '@/lib/routes';
+
+import { DigilockerAuthorizeScreen } from '@/components/app/wealth/kyc/digilocker/authorize-screen';
+import { DigilockerProcessingScreen } from '@/components/app/wealth/kyc/digilocker/processing-screen';
+import { DigilockerVerifiedScreen } from '@/components/app/wealth/kyc/digilocker/verified-screen';
+
+const FLOW = 'wealth_kyc';
+
+function DigilockerFlow() {
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const flow = useDigilockerFlow(investmentOrderId);
+  const [authorised, setAuthorised] = useState(false);
+  const navigated = useRef(false);
+
+  useEffect(() => {
+    if (!flow.complete || navigated.current) return;
+    const timer = setTimeout(() => {
+      if (navigated.current) return;
+      navigated.current = true;
+      router.replace(sipRoute(AppRoute.SipConsent));
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [flow.complete, sipRoute]);
+
+  if (flow.complete) return <DigilockerVerifiedScreen />;
+  if (flow.polling || (flow.loading && authorised)) {
+    return <DigilockerProcessingScreen />;
+  }
+  if (flow.loading) {
+    return (
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={5} />
+        <CardSkeleton height={14} />
+      </Page>
+    );
+  }
+
+  return (
+    <DigilockerAuthorizeScreen
+      authorised={authorised}
+      error={flow.error}
+      loading={flow.loading}
+      submitLabel={flow.error ? 'Retry KYC' : 'Continue to DigiLocker'}
+      onAuthorisedChange={(value) => {
+        setAuthorised(value);
+        logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONSENT_CHANGED, {
+          is_authorised: value,
+        });
+      }}
+      onContinue={() => void flow.start()}
+      onHelp={flow.openHelp}
+    />
+  );
+}
+
+export default function DigilockerScreen() {
+  return (
+    <ErrorBoundary flow={FLOW} screen="digilocker">
+      <DigilockerFlow />
+    </ErrorBoundary>
+  );
+}

@@ -7,20 +7,20 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { IconButton } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
+import { TransactionFiltersDrawer } from '@/components/app/wealth/transactions/transaction-filters-drawer';
+import { TransactionRow } from '@/components/app/wealth/transactions/transaction-row';
+import { TransactionSectionHeader } from '@/components/app/wealth/transactions/transaction-section-header';
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
+import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
-import { TransactionFiltersDrawer } from './_components/transaction-filters-drawer';
-import { TransactionRow } from './_components/transaction-row';
-import { TransactionSectionHeader } from './_components/transaction-section-header';
-import { useWealthTransactions } from './hooks/useWealthTransactions';
 
 const FLOW = 'wealth_transactions';
 
@@ -163,7 +163,7 @@ function WealthTransactionsFlow() {
 
   const startSip = (): void => {
     resetSipDraftForNewOrder();
-    router.push(href(AppRoute.SipInvestCreate));
+    router.push(href(AppRoute.SipCreate));
   };
 
   return (

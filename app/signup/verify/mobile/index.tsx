@@ -12,8 +12,8 @@ import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 
-import { MobileInputScreen } from './_screens/mobile-input-screen';
-import { MobileOtpScreen } from './_screens/mobile-otp-screen';
+import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
+import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 

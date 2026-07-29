@@ -14,7 +14,7 @@ function startNewSip(): void {
     source_is_primary: true,
   });
   resetSipDraftForNewOrder();
-  router.push(href(AppRoute.SipInvestCreate));
+  router.push(href(AppRoute.SipCreate));
 }
 
 /** Invest more + Refer CTAs (`5723:20730`). */

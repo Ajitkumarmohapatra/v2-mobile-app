@@ -4,7 +4,8 @@ import {
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-order-route';
 
-export const DEFAULT_EMAIL_SUCCESS_ROUTE: string = AppRoute.SipBankAccountAdd;
+export const DEFAULT_EMAIL_SUCCESS_ROUTE: string =
+  AppRoute.WealthBankAccountAdd;
 
 export type EmailOtpErrorCode =
   | 'INVALID_OTP'

@@ -50,7 +50,7 @@ export function getIntentNextRoute(
 ): Href {
   return productInterest === 'lamf'
     ? href(AppRoute.SignupPanDetails)
-    : href(AppRoute.SipInvestCreate);
+    : href(AppRoute.SipCreate);
 }
 
 export function getPostBankAction(

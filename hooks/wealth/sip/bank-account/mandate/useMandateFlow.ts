@@ -188,7 +188,7 @@ export function useMandateFlow(investmentOrderId: string) {
       // status poll above decides the outcome.
       router.push(
         sipInvestmentOrderRoute(
-          AppRoute.SipBankAccountMandateAuthorize,
+          AppRoute.SipBankAccountMandateCreate,
           investmentOrderId,
         ),
       );
@@ -229,11 +229,11 @@ export function useMandateFlow(investmentOrderId: string) {
             investmentOrderId,
           )
         : kycQuery.data?.kycNeeded
-          ? sipInvestmentOrderRoute(AppRoute.SipDigilocker, investmentOrderId)
-          : sipInvestmentOrderRoute(
-              AppRoute.SipInvestConfirm,
+          ? sipInvestmentOrderRoute(
+              AppRoute.WealthKycDigilocker,
               investmentOrderId,
-            );
+            )
+          : sipInvestmentOrderRoute(AppRoute.SipConsent, investmentOrderId);
 
   const runRetry = useCallback(async () => {
     if (nextStepFailed) {
@@ -294,7 +294,7 @@ export function useMandateFlow(investmentOrderId: string) {
     if (!canReopen) return;
     router.push(
       sipInvestmentOrderRoute(
-        AppRoute.SipBankAccountMandateAuthorize,
+        AppRoute.SipBankAccountMandateCreate,
         investmentOrderId,
       ),
     );
@@ -310,7 +310,7 @@ export function useMandateFlow(investmentOrderId: string) {
    */
   const leave = useCallback(() => {
     router.replace(
-      sipInvestmentOrderRoute(AppRoute.SipBankAccounts, investmentOrderId),
+      sipInvestmentOrderRoute(AppRoute.SipBankAccountSelect, investmentOrderId),
     );
   }, [investmentOrderId]);
 

@@ -68,13 +68,13 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
   name: href(AppRoute.SignupName),
   intent: href(AppRoute.SignupIntent),
-  'invest-amount': href(AppRoute.SipInvestCreate),
+  'invest-amount': href(AppRoute.SipCreate),
   pan: href(AppRoute.SignupPanDetails),
   // Email hands off to bank setup, the next step for both product interests.
-  email: verifyEmailRoute({ redirect: href(AppRoute.SipBankAccountAdd) }),
+  email: verifyEmailRoute({ redirect: href(AppRoute.WealthBankAccountAdd) }),
   // With no accounts on file there is nothing to select, so send them to the
   // screen that adds one rather than to an empty list.
-  bank: href(AppRoute.SipBankAccountAdd),
+  bank: href(AppRoute.WealthBankAccountAdd),
   done: href(AppRoute.Home),
 };
 
