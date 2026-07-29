@@ -116,8 +116,8 @@ export function useDigilockerFlow(investmentOrderId: string) {
       router.replace(
         sipInvestmentOrderRoute(
           stage === 'personal'
-            ? AppRoute.SipAdditionalDetailsPersonal
-            : AppRoute.SipAdditionalDetails,
+            ? AppRoute.WealthAdditionalDetails
+            : AppRoute.WealthAdditionalDetailsCompliance,
           investmentOrderId,
         ),
       );

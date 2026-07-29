@@ -1,3 +1,5 @@
+import { AppRoute } from '@/lib/routes';
+
 export function getKycRedirectCompletionParams(
   url: string,
 ): Record<string, string> | null {
@@ -8,10 +10,7 @@ export function getKycRedirectCompletionParams(
     }
 
     const pathname = parsed.pathname.replace(/\/+$/, '');
-    if (
-      pathname !== '/wealth/kyc/status' &&
-      pathname !== '/webview/wealth/kyc/verify'
-    ) {
+    if (pathname !== AppRoute.WealthKycVerifyWebView) {
       return null;
     }
 

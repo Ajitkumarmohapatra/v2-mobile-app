@@ -46,7 +46,7 @@ export interface SipStageModel {
 
 export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
-  | AppRoute.SipAdditionalDetails
+  | AppRoute.WealthAdditionalDetailsCompliance
   | AppRoute.SipCreate;
 
 /** Setup steps the user progresses through, for "Step x of 4". */
@@ -129,7 +129,7 @@ export function getSipStageModel(
           subtext: 'Mandate approved. Complete your details to start this SIP.',
           step: 3,
           ctaLabel: 'Finish setup',
-          route: AppRoute.SipAdditionalDetails,
+          route: AppRoute.WealthAdditionalDetailsCompliance,
         };
       }
       return {
@@ -154,7 +154,7 @@ export function getSipStageModel(
           'Mandate approved. Complete your details and confirm to start this SIP.',
         step: 3,
         ctaLabel: 'Finish setup',
-        route: AppRoute.SipAdditionalDetails,
+        route: AppRoute.WealthAdditionalDetailsCompliance,
       };
 
     case 'consent_verified':

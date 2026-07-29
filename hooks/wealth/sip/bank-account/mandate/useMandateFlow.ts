@@ -225,7 +225,7 @@ export function useMandateFlow(investmentOrderId: string) {
       ? null
       : !detailsQuery.data?.complete
         ? sipInvestmentOrderRoute(
-            AppRoute.SipAdditionalDetails,
+            AppRoute.WealthAdditionalDetailsCompliance,
             investmentOrderId,
           )
         : kycQuery.data?.kycNeeded

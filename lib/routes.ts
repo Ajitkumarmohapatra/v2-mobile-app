@@ -7,13 +7,14 @@ import type { Href } from 'expo-router';
  * of inline path strings so a route rename is one edit and a typo is a compile
  * error rather than a blank screen.
  *
- * Routes with a path parameter are listed here as their *pattern* (the literal
- * `[id]` form Expo Router uses). A pattern is not navigable on its own — build
- * a concrete target with the matching helper at the bottom of this file.
+ * Routes with a path parameter are listed here as their Expo Router pattern.
+ * A pattern is not navigable on its own — build a concrete target with the
+ * matching helper at the bottom of this file.
  */
 export enum AppRoute {
-  /** Launch route — decides where a returning user lands. */
-  Root = '/',
+  // ── Home / launch ─────────────────────────────────────────────────────────
+  /** Launch route and authenticated home dashboard. */
+  Home = '/',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
   Signup = '/signup',
@@ -23,10 +24,7 @@ export enum AppRoute {
   SignupVerifyEmail = '/signup/verify/email',
   SignupPanDetails = '/signup/verify/pan/details',
 
-  // ── Home ──────────────────────────────────────────────────────────────────
-  Home = '/',
-
-  // ── Profile / support ─────────────────────────────────────────────────────────────
+  // ── Profile / support ─────────────────────────────────────────────────────
   Profile = '/profile',
   ProfileUserDetails = '/profile/user-details',
   ProfileAbout = '/profile/about',
@@ -51,8 +49,8 @@ export enum AppRoute {
   BorrowUnlock = '/lamf/loan/unlock',
 
   // ── Wealth: SIP setup ─────────────────────────────────────────────────────
-  SipAdditionalDetails = '/wealth/additional-details/compliance',
-  SipAdditionalDetailsPersonal = '/wealth/additional-details',
+  WealthAdditionalDetails = '/wealth/additional-details',
+  WealthAdditionalDetailsCompliance = '/wealth/additional-details/compliance',
   WealthBankAccountAdd = '/wealth/bank-account/add',
   SipBankAccountSelect = '/wealth/sip/bank-account/select',
   SipBankAccountMandate = '/wealth/sip/bank-account/mandate',
@@ -67,20 +65,6 @@ export enum AppRoute {
   WealthKycVerifyWebView = '/webview/wealth/kyc/verify',
 }
 
-/**
- * Path prefixes for whole sections of the app.
- *
- * These are not routes — nothing renders at `/wealth/sip` — so they are kept
- * out of {@link AppRoute}. Use them for `pathname.startsWith(...)` checks.
- */
-export const ROUTE_PREFIX = {
-  signup: AppRoute.Signup,
-  home: AppRoute.Root,
-  borrow: '/lamf',
-  /** SIP setup — the light-only continuation of onboarding. */
-  sip: '/wealth/sip',
-} as const;
-
 /** Routes that carry a path parameter and cannot be navigated to directly. */
 export type AppRoutePattern =
   | AppRoute.WealthSipDetails
@@ -93,8 +77,8 @@ export type StaticAppRoute = Exclude<AppRoute, AppRoutePattern>;
 /**
  * Cast a route to the `Href` expo-router expects.
  *
- * Only static routes are accepted: a pattern still containing `[id]` would
- * navigate to a literal path that does not exist.
+ * Only static routes are accepted: a pattern still containing a dynamic
+ * segment would navigate to a literal path that does not exist.
  */
 export const href = (route: StaticAppRoute): Href => route as Href;
 
@@ -102,8 +86,8 @@ const r = (path: string): Href => path as Href;
 
 export type RouteSearchParams = Record<string, string | string[] | undefined>;
 
-/** Preserve search params while redirecting an old route to its canonical URL. */
-export const appendSearchParams = (
+/** Add search parameters to a current route without retyping its pathname. */
+export const routeWithSearchParams = (
   target: Href,
   params: RouteSearchParams,
 ): Href => {
@@ -121,11 +105,6 @@ export const appendSearchParams = (
     `${String(target)}${String(target).includes('?') ? '&' : '?'}${encoded}`,
   );
 };
-
-export const routeWithParams = (
-  route: StaticAppRoute,
-  params: RouteSearchParams,
-): Href => appendSearchParams(href(route), params);
 
 /** Fill one dynamic path segment with a real value. */
 const withParam = (

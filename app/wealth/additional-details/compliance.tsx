@@ -66,7 +66,7 @@ function AdditionalDetailsFlow() {
   const flow = useAdditionalDetails((destination) =>
     router.replace(
       destination === 'personal'
-        ? sipOrder.route(AppRoute.SipAdditionalDetailsPersonal)
+        ? sipOrder.route(AppRoute.WealthAdditionalDetails)
         : sipOrder.route(AppRoute.WealthKycDigilocker),
     ),
   );

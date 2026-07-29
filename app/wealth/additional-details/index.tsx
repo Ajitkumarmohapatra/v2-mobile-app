@@ -50,7 +50,7 @@ function PersonalDetailsFlow() {
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
     else if (flow.needsMcq)
-      router.replace(sipRoute(AppRoute.SipAdditionalDetails));
+      router.replace(sipRoute(AppRoute.WealthAdditionalDetailsCompliance));
   }, [flow.needsMcq, flow.sessionMissing, sipRoute]);
 
   if (flow.initialLoading) {
