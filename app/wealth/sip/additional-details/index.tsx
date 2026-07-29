@@ -8,6 +8,7 @@ import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-he
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -185,14 +186,24 @@ function AdditionalDetailsFlow() {
 
       <PageFooter>
         <View className="w-full gap-space-16">
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            I, confirm above information is accurate, I am an Indian Resident
-            and I am not a politically exposed person (PEP) or related to one.
-          </Text>
+          <CheckboxInput
+            accessibilityLabel="I confirm the above information is accurate, I am an Indian Resident and I am not a politically exposed person or related to one"
+            checked={flow.pepDeclarationAccepted}
+            disabled={flow.actionLoading}
+            label={
+              <Text
+                className={textStyleClassName(mobileTextStyles.secondary, {
+                  colorClass: 'text-text-primary',
+                })}
+              >
+                I confirm the above information is accurate, I am an Indian
+                Resident and I am not a politically exposed person (PEP) or
+                related to one.
+              </Text>
+            }
+            size="sm"
+            onCheckedChange={flow.setPepDeclarationAccepted}
+          />
           {flow.error ? (
             <Text className="text-semantic-error">{flow.error}</Text>
           ) : null}

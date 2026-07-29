@@ -119,26 +119,28 @@ export function BankAccountCard({
       )}
       onPress={onPress}
     >
-      <View className="w-full flex-row items-center gap-space-8">
-        <BankLogoBadge logo={account.logo} />
-        <View className="min-w-0 flex-1 flex-col gap-space-4">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            {account.holderName}
-          </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
-            {account.bankLabel}
-          </Text>
-          <View className="flex-row">
-            {account.verified ? <VerifiedTag /> : <UnverifiedTag />}
+      <View className="min-w-0 flex-1 flex-col gap-space-4">
+        <View className="w-full flex-row items-center gap-2">
+          <BankLogoBadge logo={account.logo} />
+          <View className="min-w-0 flex-1 flex-col gap-0">
+            <Text
+              className={textStyleClassName(mobileTextStyles.h3, {
+                colorClass: 'text-text-primary',
+              })}
+            >
+              {account.holderName}
+            </Text>
+            <Text
+              className={textStyleClassName(mobileTextStyles.body, {
+                colorClass: 'text-text-secondary',
+              })}
+            >
+              {account.bankLabel}
+            </Text>
           </View>
+        </View>
+        <View className="flex-row">
+          {account.verified ? <VerifiedTag /> : <UnverifiedTag />}
         </View>
         <SelectionIndicator selected={selected} />
       </View>

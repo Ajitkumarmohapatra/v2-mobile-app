@@ -7,18 +7,15 @@
  *   → FP KYC `buildAddressPayload`:
  *     `line1: user.addressLine1.trim().slice(0, FP_ADDRESS_LINE1_MAX_LENGTH)`
  *
- * That `.slice(0, 110)` is the real constraint: anything longer is silently cut
- * on its way to the KYC provider, so the address on the user's KYC record stops
- * matching what they typed. The input is capped at the same 110 so the user
- * always sees exactly what will be submitted.
+ * That `.slice(0, 110)` is the provider ceiling. Product validation is stricter:
+ * the app accepts at most 100 characters, so nothing is silently cut downstream.
  *
- * Character set matches V1 `sanitizeAddress` / `validateAddress` exactly
- * (`lib/validators.ts` in `mobile-app-BM`) so both apps send the KYC provider
- * the same shape of string.
+ * The product allowlist below is intentionally narrower than the provider
+ * ceiling: only alphanumeric characters, spaces, hyphens, commas and slashes.
  */
 
-/** Mirrors `FP_ADDRESS_LINE1_MAX_LENGTH` in core-server. Never raise above it. */
-export const ADDRESS_MAX_LENGTH = 110;
+/** Product limit. Must remain within the provider's 110-character ceiling. */
+export const ADDRESS_MAX_LENGTH = 100;
 
 /** V1 `validateAddress` minimum. A full postal address is never shorter. */
 export const ADDRESS_MIN_LENGTH = 10;
@@ -26,11 +23,11 @@ export const ADDRESS_MIN_LENGTH = 10;
 /** Longest run of one repeated character before it reads as keyboard mashing. */
 const MAX_REPEATED_CHARS = 4;
 
-/** Letters, digits, space, and the punctuation Indian addresses actually use. */
-const DISALLOWED_CHARS = /[^a-zA-Z0-9 ,.\-/#()]/g;
+/** Exact product allowlist: letters, digits, space, hyphen, comma, and slash. */
+const DISALLOWED_CHARS = /[^a-zA-Z0-9 ,/-]/g;
 // Separate non-global copy: `.test()` on a /g regex is stateful via lastIndex
 // and would alternate true/false across calls.
-const DISALLOWED_CHARS_TEST = /[^a-zA-Z0-9 ,.\-/#()]/;
+const DISALLOWED_CHARS_TEST = /[^a-zA-Z0-9 ,/-]/;
 
 const HAS_ALPHANUMERIC = /[a-zA-Z0-9]/;
 

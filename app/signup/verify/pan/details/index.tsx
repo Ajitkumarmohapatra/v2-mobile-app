@@ -2,7 +2,6 @@ import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
-import { Under18Popup } from '@/components/app/signup/pan/under-18-popup';
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -162,7 +161,6 @@ function PanDetailsScreenBody() {
         </PageFooter>
       </Page>
 
-      <Under18Popup visible={pan.under18Visible} />
       <PanAlreadyInUsePopup
         linkedPhone={pan.linkedPhone}
         visible={pan.panInUseVisible}

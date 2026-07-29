@@ -139,12 +139,12 @@ function PersonalDetailsFlow() {
               error={flow.addressError}
               helperText={
                 flow.addressCharsDropped
-                  ? 'Only letters, numbers, spaces and , . - / # ( ) are allowed'
+                  ? 'Only letters, numbers, spaces, hyphens, commas and / are allowed'
                   : undefined
               }
               label="Address"
-              // Matches the KYC provider's 110-character limit, so nothing the
-              // user types is cut later without them seeing it.
+              // Product limit is stricter than the provider's 110-character
+              // ceiling, so nothing is cut later without the user seeing it.
               maxLength={flow.addressMaxLength}
               placeholder="Flat 402, Palm Residency, MG Road"
               required

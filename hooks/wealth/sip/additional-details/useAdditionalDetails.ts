@@ -20,9 +20,14 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import {
+  INITIAL_PEP_DECLARATION_ACCEPTED,
+  canSubmitAdditionalDetails,
+} from '@/lib/wealth/additional-details-declaration';
+import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
+import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-details-selections';
 import { useUserStore } from '@/store/user';
 
 const FLOW = 'wealth_additional_details';
@@ -62,24 +67,6 @@ const FIELD_TOKENS: Record<
   occupation: ['occupation_type', 'source_of_wealth'],
 };
 
-function incomeChoiceFromSlab(
-  slab: string | null | undefined,
-): IncomeChoice | null {
-  const match = (
-    Object.entries(incomeMap) as [IncomeChoice, IncomeSlab][]
-  ).find(([, value]) => value === slab);
-  return match?.[0] ?? null;
-}
-
-function occupationChoiceFromType(
-  type: string | null | undefined,
-): OccupationChoice | null {
-  if (!type) return null;
-  if (type === OccupationType.PRIVATE_SECTOR) return 'salaried';
-  if (type === OccupationType.BUSINESS) return 'business';
-  return 'other';
-}
-
 function destinationForFields(fields: readonly string[]) {
   const classified = classifyAdditionalDetailFields(fields);
   const stage = resolveAdditionalDetailsStage(classified);
@@ -101,10 +88,21 @@ export function useAdditionalDetails(
   const update = useUpdateUserMutation();
   const routed = useRef(false);
 
-  const [maritalStatus, setMaritalStatus] = useState<DetailChoice | null>(null);
-  const [gender, setGender] = useState<GenderChoice | null>(null);
-  const [income, setIncome] = useState<IncomeChoice | null>(null);
-  const [occupation, setOccupation] = useState<OccupationChoice | null>(null);
+  const [maritalStatus, setMaritalStatus] = useState<DetailChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.maritalStatus,
+  );
+  const [gender, setGender] = useState<GenderChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.gender,
+  );
+  const [income, setIncome] = useState<IncomeChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.income,
+  );
+  const [occupation, setOccupation] = useState<OccupationChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.occupation,
+  );
+  const [pepDeclarationAccepted, setPepDeclarationAccepted] = useState(
+    INITIAL_PEP_DECLARATION_ACCEPTED,
+  );
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -130,23 +128,6 @@ export function useAdditionalDetails(
     const current = profile.data;
     if (!current) return;
     setUser(current);
-    setMaritalStatus(
-      current.maritalStatus === 'Married'
-        ? 'married'
-        : current.maritalStatus
-          ? 'single'
-          : null,
-    );
-    const normalizedGender = current.gender?.toLowerCase();
-    setGender(
-      normalizedGender === 'male' ||
-        normalizedGender === 'female' ||
-        normalizedGender === 'other'
-        ? normalizedGender
-        : null,
-    );
-    setIncome(incomeChoiceFromSlab(current.incomeSlab));
-    setOccupation(occupationChoiceFromType(current.occupationType));
   }, [profile.data, setUser]);
 
   useEffect(() => {
@@ -180,16 +161,20 @@ export function useAdditionalDetails(
     }
   }, [evaluation.error, profile.error, user?.id]);
 
-  const canSubmit = Boolean(
+  const detailsComplete = Boolean(
     user?.id &&
     classified.mcq.length > 0 &&
     classified.unsupported.length === 0 &&
     (!shows.maritalStatus || maritalStatus) &&
     (!shows.gender || gender) &&
     (!shows.income || income) &&
-    (!shows.occupation || occupation) &&
-    !submitting,
+    (!shows.occupation || occupation),
   );
+  const canSubmit = canSubmitAdditionalDetails({
+    declarationAccepted: pepDeclarationAccepted,
+    detailsComplete,
+    submitting,
+  });
 
   const runSubmit = useCallback(async () => {
     if (!canSubmit || !user?.id) return;
@@ -318,6 +303,8 @@ export function useAdditionalDetails(
     setIncome,
     occupation,
     setOccupation,
+    pepDeclarationAccepted,
+    setPepDeclarationAccepted,
     canSubmit,
     submit,
     error,

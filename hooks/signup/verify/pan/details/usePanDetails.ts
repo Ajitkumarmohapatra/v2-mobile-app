@@ -27,6 +27,10 @@ import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import {
+  getMinimumInvestmentAgeError,
+  isAtLeastInvestmentAge,
+} from './pan-age-validation';
+import {
   buildPanProfilePayload,
   formatProfileName,
   getPanVerificationError,
@@ -70,18 +74,6 @@ function isValidBirthDate(iso: string): boolean {
   return Boolean(birth && birth.getTime() <= Date.now());
 }
 
-function isAdult(iso: string): boolean {
-  const birth = parseIsoDate(iso);
-  if (!birth || birth.getTime() > Date.now()) return false;
-  const now = new Date();
-  let age = now.getFullYear() - birth.getFullYear();
-  const monthDiff = now.getMonth() - birth.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < birth.getDate())) {
-    age -= 1;
-  }
-  return age >= 18;
-}
-
 export interface UsePanDetails {
   step: PanStep;
   variant: PanDetailsHeadingVariant;
@@ -97,7 +89,6 @@ export interface UsePanDetails {
   verifiedRoute: Href;
   canSubmit: boolean;
   submitting: boolean;
-  under18Visible: boolean;
   panInUseVisible: boolean;
   panNotFoundVisible: boolean;
   /** Masked mobile owning a duplicate PAN; null when it can't be resolved. */
@@ -161,7 +152,6 @@ export function usePanDetails(): UsePanDetails {
   const [dobTouched, setDobTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [under18Visible, setUnder18Visible] = useState(false);
   const [panInUseVisible, setPanInUseVisible] = useState(false);
   const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
@@ -420,14 +410,9 @@ export function usePanDetails(): UsePanDetails {
     if (!dobIso || !isValidBirthDate(dobIso)) {
       return 'Enter a valid date of birth';
     }
-    // Under-18 is surfaced by Under18Popup on submit (it offers help/exit
-    // actions), so it is deliberately not duplicated as an inline error.
-    return undefined;
+    return getMinimumInvestmentAgeError(dobIso);
   }, [dobIso, dobTouched, serverDobError]);
 
-  // `isAdult` is intentionally NOT part of canSubmit: the CTA must stay
-  // pressable so submitting can open Under18Popup. Gating here instead would
-  // leave that popup unreachable.
   const canSubmit =
     userHydrated &&
     !gate.loading &&
@@ -436,6 +421,7 @@ export function usePanDetails(): UsePanDetails {
     fullName.trim().length >= 2 &&
     dobIso !== null &&
     isValidBirthDate(dobIso) &&
+    isAtLeastInvestmentAge(dobIso) &&
     !submitting;
 
   const runContinue = useCallback(async () => {
@@ -446,11 +432,6 @@ export function usePanDetails(): UsePanDetails {
     setServerNameError(undefined);
     setServerDobError(undefined);
     if (!canSubmit || !dobIso || !userId) return;
-
-    if (!isAdult(dobIso)) {
-      setUnder18Visible(true);
-      return;
-    }
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {
       is_confirm: mode === 'confirm',
@@ -632,7 +613,6 @@ export function usePanDetails(): UsePanDetails {
     verifiedRoute,
     canSubmit,
     submitting,
-    under18Visible,
     panInUseVisible,
     panNotFoundVisible,
     linkedPhone: null,

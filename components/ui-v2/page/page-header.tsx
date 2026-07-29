@@ -52,17 +52,17 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
+        'flex-3 relative flex w-full  flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
         className,
       )}
     >
-      <View className="flex flex-row items-center justify-start">
+      <View className="flex flex-1 flex-row items-center justify-start">
         {leftContent}
       </View>
-      <View className="flex flex-row items-center justify-center">
+      <View className="flex w-full flex-1 flex-row items-center justify-center">
         {center}
       </View>
-      <View className="flex flex-row items-center justify-end">
+      <View className="flex flex-1  flex-row items-center justify-end">
         {rightContent}
       </View>
     </View>

@@ -20,8 +20,6 @@ function AddBankForm() {
     router.replace(sipOrder.route(AppRoute.SipBankAccounts)),
   );
 
-  // While the ₹1 pull is awaiting the UPI payment the screen owns a single
-  // waiting state — the poll, not the browser closing, decides the outcome.
   if (flow.fetching) {
     return (
       <Page contentClassName="gap-space-24">

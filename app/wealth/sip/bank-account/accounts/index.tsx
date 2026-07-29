@@ -34,9 +34,6 @@ function SelectLinkedBankAccounts() {
     retryOrder: sipOrder.orderQuery.refetch,
   });
 
-  // Product interest is owned by the lead; the local store is only a mirror and
-  // is empty after a reinstall, which would route a borrow user into the
-  // invest mandate flow.
   const leadProductInterest = useLeadStore(
     (s) => s.currentLead?.productInterest,
   );
@@ -58,8 +55,6 @@ function SelectLinkedBankAccounts() {
     }, [flow, productInterest, sipOrder]),
   );
 
-  // The verification verdict is the more urgent of the two; a selection failure
-  // shows in the same slot once there is no verification message to display.
   const footerMessage = flow.verificationMessage ?? flow.actionError;
 
   return (
@@ -84,9 +79,6 @@ function SelectLinkedBankAccounts() {
           <CardSkeleton height={7} />
         </View>
       ) : flow.settleFailed ? (
-        // Verification reported success but the account has not appeared yet.
-        // Retry re-reads the list — it must not start a second ₹1 request for
-        // an account the server is already creating.
         <FeedbackState
           actionLabel="Check again"
           description="Your verification went through and the account is still being linked. This can take a moment."
