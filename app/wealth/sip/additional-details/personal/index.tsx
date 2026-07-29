@@ -12,6 +12,7 @@ import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
 import {
   mobileTextStyles,
@@ -35,17 +36,22 @@ export default function PersonalDetailsScreen() {
 }
 
 function PersonalDetailsFlow() {
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const flow = usePersonalDetails(() =>
-    router.replace(href(AppRoute.SipDigilocker)),
+    router.replace(sipRoute(AppRoute.SipDigilocker)),
   );
   const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen.
-  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
+  const sipBack = useSipCreationBackNavigation({
+    investmentOrderId,
+    lockWhileLoading: true,
+  });
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
-    else if (flow.needsMcq) router.replace(href(AppRoute.SipAdditionalDetails));
-  }, [flow.needsMcq, flow.sessionMissing]);
+    else if (flow.needsMcq)
+      router.replace(sipRoute(AppRoute.SipAdditionalDetails));
+  }, [flow.needsMcq, flow.sessionMissing, sipRoute]);
 
   if (flow.initialLoading) {
     return (

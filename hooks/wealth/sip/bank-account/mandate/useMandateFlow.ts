@@ -11,10 +11,10 @@ import {
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute } from '@/lib/routes';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import {
   isMandateWaitExhausted,
-  useInvestmentOrderFlowStore,
   useWealthMandateSessionStore,
 } from '@/store/wealth';
 
@@ -39,10 +39,7 @@ function isTerminal(status: string | null): boolean {
   return status === APPROVED || (status != null && FAILED.has(status));
 }
 
-export function useMandateFlow() {
-  const investmentOrderId = useInvestmentOrderFlowStore(
-    (s) => s.draft?.investmentOrderId,
-  );
+export function useMandateFlow(investmentOrderId: string) {
   const session = useWealthMandateSessionStore((s) => s.session);
   const setSession = useWealthMandateSessionStore((s) => s.setMandateSession);
   const resetSession = useWealthMandateSessionStore(
@@ -164,7 +161,7 @@ export function useMandateFlow() {
   const runStart = useCallback(async () => {
     if (!investmentOrderId) {
       setError(
-        'Your investment setup is incomplete. Please restart SIP setup.',
+        "We couldn't identify this in-progress investment. Return to Home and resume it again.",
       );
       return;
     }
@@ -189,7 +186,12 @@ export function useMandateFlow() {
       // WebView, so the user keeps our chrome and returns by closing rather
       // than switching back from a browser. Closing it proves nothing — the
       // status poll above decides the outcome.
-      router.push(href(AppRoute.SipBankAccountMandateAuthorize));
+      router.push(
+        sipInvestmentOrderRoute(
+          AppRoute.SipBankAccountMandateAuthorize,
+          investmentOrderId,
+        ),
+      );
     } catch (cause) {
       logApiError(cause, {
         api: 'wealth/investment-order/:id/mandate/url',
@@ -222,10 +224,16 @@ export function useMandateFlow() {
     !approved || resolvingNextStep || nextStepFailed
       ? null
       : !detailsQuery.data?.complete
-        ? href(AppRoute.SipAdditionalDetails)
+        ? sipInvestmentOrderRoute(
+            AppRoute.SipAdditionalDetails,
+            investmentOrderId,
+          )
         : kycQuery.data?.kycNeeded
-          ? href(AppRoute.SipDigilocker)
-          : href(AppRoute.SipInvestConfirm);
+          ? sipInvestmentOrderRoute(AppRoute.SipDigilocker, investmentOrderId)
+          : sipInvestmentOrderRoute(
+              AppRoute.SipInvestConfirm,
+              investmentOrderId,
+            );
 
   const runRetry = useCallback(async () => {
     if (nextStepFailed) {
@@ -284,8 +292,13 @@ export function useMandateFlow() {
 
   const reopen = useCallback(() => {
     if (!canReopen) return;
-    router.push(href(AppRoute.SipBankAccountMandateAuthorize));
-  }, [canReopen]);
+    router.push(
+      sipInvestmentOrderRoute(
+        AppRoute.SipBankAccountMandateAuthorize,
+        investmentOrderId,
+      ),
+    );
+  }, [canReopen, investmentOrderId]);
 
   /**
    * Leave the mandate step for the bank-account list.
@@ -296,8 +309,10 @@ export function useMandateFlow() {
    * screen. The previous valid step is named explicitly instead.
    */
   const leave = useCallback(() => {
-    router.replace(href(AppRoute.SipBankAccounts));
-  }, []);
+    router.replace(
+      sipInvestmentOrderRoute(AppRoute.SipBankAccounts, investmentOrderId),
+    );
+  }, [investmentOrderId]);
 
   // A bank's rejection reason is a genuine domain error and the most useful
   // thing we can show — but it is still untrusted text, so only a short,

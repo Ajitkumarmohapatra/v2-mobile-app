@@ -8,14 +8,16 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
-import { AppRoute, href } from '@/lib/routes';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 const FLOW = 'wealth_bank_setup';
 
 function AddBankForm() {
+  const sipOrder = useSipInvestmentOrderRoute();
   const flow = useAddBankAccount(() =>
-    router.replace(href(AppRoute.SipBankAccounts)),
+    router.replace(sipOrder.route(AppRoute.SipBankAccounts)),
   );
 
   // While the ₹1 pull is awaiting the UPI payment the screen owns a single

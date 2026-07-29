@@ -19,9 +19,10 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
 import { useWealthKycSessionStore } from '@/store/wealth';
@@ -47,6 +48,7 @@ function SignatureFrame() {
 }
 
 function SignatureFlow() {
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [captured, setCaptured] = useState<CameraCapturedPicture>();
@@ -99,7 +101,7 @@ function SignatureFlow() {
         errorCode: 'SIGNATURE_UPLOADED',
         awaitingExternalReturn: false,
       });
-      router.replace(href(AppRoute.SipDigilocker));
+      router.replace(sipRoute(AppRoute.SipDigilocker));
     } catch (cause) {
       logApiError(cause, {
         api: 'wealth/kyc/signature',
@@ -117,7 +119,7 @@ function SignatureFlow() {
         }),
       );
     }
-  }, [captured?.base64, setSession, upload]);
+  }, [captured?.base64, setSession, sipRoute, upload]);
 
   const guardedUpload = useSubmitGuard(runUpload);
 
@@ -152,7 +154,10 @@ function SignatureFlow() {
   }, []);
 
   // Past the mandate, back must not reach the amount screen.
-  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
+  const sipBack = useSipCreationBackNavigation({
+    investmentOrderId,
+    lockWhileLoading: true,
+  });
 
   const openHelp = useCallback(() => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {

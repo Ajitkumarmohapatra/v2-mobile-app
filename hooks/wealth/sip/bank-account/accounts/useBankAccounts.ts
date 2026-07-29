@@ -6,6 +6,7 @@ import {
   useGetUserBankAccountsQuery,
 } from '@/api/queries/user/useUsersQueries';
 import { useUpsertInvestmentOrderMutation } from '@/api/queries/wealth/useWealthQueries';
+import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
@@ -27,78 +28,27 @@ const SETTLE_WINDOW_MS = 10_000;
 const SETTLE_POLL_MS = 2_000;
 
 const SELECT_FAILED_COPY = "We couldn't select this account. Please retry.";
+const SETUP_SETTLING_COPY =
+  'Your in-progress investment is still loading. Please try again in a moment.';
 const VERIFICATION_UNREADABLE_COPY =
   "We couldn't check this account's verification status. Tap the account to try again.";
 
-export function useBankAccounts() {
+export function useBankAccounts({
+  investmentOrderId,
+  order,
+  orderLoading,
+  orderError,
+  retryOrder,
+}: {
+  investmentOrderId: string;
+  order?: InvestmentOrderDetailsResponse;
+  orderLoading: boolean;
+  orderError: boolean;
+  retryOrder: () => Promise<unknown>;
+}) {
   const userId = useUserStore((s) => s.user?.id);
-  const draft = useInvestmentOrderFlowStore((s) => s.draft);
-  const draftHydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
-
-  const orderId = draft?.investmentOrderId?.trim() ?? '';
-
-  // A resumed order can carry an ISIN but no `fundId`: the investment-order
-  // list returns `fundId: fund?.id ?? null`, so a failed fund join leaves it
-  // null. The fund list resolves it, and the ISIN is itself a valid fallback
-  // for the upsert — see `fundIdForInvestmentOrderUpsert`. Without this a
-  // perfectly resumable order was told to restart from scratch.
-  const needsFundLookup = Boolean(
-    !draft?.fundId?.trim() && draft?.isin?.trim(),
-  );
-  const fundsQuery = useFundsQuery({ enabled: needsFundLookup });
-
-  // Worse case: the draft carries neither. That happens when the order was
-  // seeded from a list row whose fund join failed, or from a draft written by
-  // an older build. The order itself still knows its fund, so recover from the
-  // backend rather than making the user throw away a half-finished setup.
-  const needsOrderRecovery = Boolean(
-    orderId && !draft?.fundId?.trim() && !draft?.isin?.trim(),
-  );
-  const orderQuery = useInvestmentOrderQuery(orderId, {
-    enabled: needsOrderRecovery,
-  });
-  // `GET /investment-order/:id` has no `isin`; the list is the only response
-  // that pairs an order id with one.
-  const ordersQuery = useWealthOrdersQuery({ enabled: needsOrderRecovery });
-
-  const recoveredFundId = orderQuery.data?.fundId?.trim() ?? '';
-  const recoveredIsin = useMemo(() => {
-    if (!needsOrderRecovery) return '';
-    const row = ordersQuery.data?.data.find((order) => order.id === orderId);
-    return row?.isin?.trim().toUpperCase() ?? '';
-  }, [needsOrderRecovery, ordersQuery.data?.data, orderId]);
-
-  const recovering =
-    needsOrderRecovery &&
-    (orderQuery.isLoading ||
-      ordersQuery.isLoading ||
-      (!recoveredFundId && !recoveredIsin && ordersQuery.isFetching));
-
-  const resolvedFundId = useMemo(() => {
-    const fromDraft = draft?.fundId?.trim();
-    if (fromDraft) return fromDraft;
-    const isin = draft?.isin?.trim().toUpperCase() || recoveredIsin;
-    if (!isin) return recoveredFundId;
-    const match = fundsQuery.data?.find(
-      (fund) => fund.isin.trim().toUpperCase() === isin,
-    );
-    if (match) return fundIdForInvestmentOrderUpsert(match);
-    // Prefer a real fund id over the ISIN fallback when the order supplied one.
-    return recoveredFundId || isin;
-  }, [
-    draft?.fundId,
-    draft?.isin,
-    fundsQuery.data,
-    recoveredFundId,
-    recoveredIsin,
-  ]);
-
-  // Only poll when a ₹1 fetch is genuinely in flight. `bank/verification/status`
-  // 404s ("No bank verification found") when no attempt exists, so polling on
-  // "user has no accounts" alone 404s every 2.5s forever and floods PostHog and
-  // Crashlytics via the axios interceptor.
   const bankFetchSession = useWealthBankFetchStore((s) => s.session);
   const bankFetchHydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const bankFetchActive =
@@ -110,27 +60,15 @@ export function useBankAccounts() {
   });
   const upsert = useUpsertInvestmentOrderMutation();
   const [selectedId, setSelectedIdState] = useState('');
-  // Kept apart from the list error on purpose: a failed selection must not
-  // replace the account list with an error state, or the user loses the very
-  // list they need in order to pick a different account.
   const [actionError, setActionError] = useState<string>();
   const selected = accountsQuery.data?.find((a) => a.id === selectedId);
 
-  // VERIFIED/FAILED are terminal — latch them so polling stops. Without this the
-  // status is re-fetched every 2.5s forever, and a FAILED account sits on
-  // "Verification in progress" with no way out.
   const [verificationTerminal, setVerificationTerminal] = useState<
     'VERIFIED' | 'FAILED' | null
   >(null);
-  // Set when the status can no longer be read at all. Distinct from FAILED:
-  // the account may well be fine, we just cannot tell.
   const [verificationUnreadable, setVerificationUnreadable] = useState(false);
   const verificationPollFailures = useRef(0);
 
-  /**
-   * Selecting an account — including re-tapping the current one — restarts
-   * verification. That re-tap is the user's retry after a poll gives up.
-   */
   const setSelectedId = useCallback((id: string) => {
     verificationPollFailures.current = 0;
     setVerificationUnreadable(false);
@@ -318,53 +256,39 @@ export function useBankAccounts() {
   const runSelectForOrder = useCallback(async () => {
     if (!selectedId) return false;
 
-    // The persisted draft is read back asynchronously. Reporting "incomplete"
-    // before it has been read would blame the user for a race.
-    if (!draftHydrated) {
+    if (orderLoading) {
       setActionError(SETUP_SETTLING_COPY);
       return false;
     }
-
-    // Still resolving which fund this order is for — not a broken setup.
-    if ((needsFundLookup && fundsQuery.isLoading) || recovering) {
-      setActionError(SETUP_SETTLING_COPY);
-      return false;
-    }
-
-    // Genuinely unrecoverable, and each case says which half is missing:
-    // without an order there is nothing to attach the bank to, and without a
-    // fund the upsert would have to guess what is being bought.
-    if (!orderId) {
+    if (!order) {
       setActionError(
-        'We could not find your in-progress investment, so this account cannot be linked to it. Please start the SIP setup again.',
+        orderError
+          ? "We couldn't load this investment. Check your connection and try again."
+          : SETUP_SETTLING_COPY,
       );
+      if (orderError) await retryOrder();
       return false;
     }
-    if (!resolvedFundId) {
+
+    const orderId = order.investmentOrderId.trim() || investmentOrderId.trim();
+    const fundId = order.fundId?.trim();
+    if (!orderId || !fundId) {
       setActionError(
-        "We couldn't confirm which fund this investment is for. Please retry — if it keeps happening, start the SIP setup again.",
+        "We couldn't load the fund for this investment. Please go back and retry.",
       );
       return false;
     }
     setActionError(undefined);
     try {
-      await upsert.mutateAsync({
+      const response = await upsert.mutateAsync({
         investmentOrderId: orderId,
-        fundId: resolvedFundId,
-        amount: draft.amount,
-        frequency: draft.frequency,
-        startDate: draft.startDate || null,
-        systematic: draft.systematic,
+        fundId,
         bankId: selectedId,
       });
-      // Persist what was resolved so later steps do not repeat the lookup, and
-      // a recovered ISIN is not lost again on the next resume.
       patchDraft({
-        bankId: selectedId,
-        fundId: resolvedFundId,
-        ...(draft.isin?.trim() || !recoveredIsin
-          ? {}
-          : { isin: recoveredIsin }),
+        investmentOrderId: response.investmentOrderId?.trim() || orderId,
+        bankId: response.bankId?.trim() || selectedId,
+        fundId: response.fundId?.trim() || fundId,
       });
       return true;
     } catch (cause) {
@@ -376,11 +300,8 @@ export function useBankAccounts() {
         safePayload: {
           investment_order_id: orderId,
           bank_id_present: true,
-          recovered_fund: needsOrderRecovery,
         },
       });
-      // Not opted into backend text, so offline and timeout get real copy and
-      // everything else stays generic.
       setActionError(
         errorCopy(cause, {
           api: 'wealth/investment-order',
@@ -389,7 +310,16 @@ export function useBankAccounts() {
       );
       return false;
     }
-  }, [draft, patchDraft, selectedId, upsert]);
+  }, [
+    investmentOrderId,
+    order,
+    orderError,
+    orderLoading,
+    patchDraft,
+    retryOrder,
+    selectedId,
+    upsert,
+  ]);
 
   // Ref latch, not `isPending`: React Query flips that on a re-render, so a
   // double tap could otherwise fire two investment-order upserts.
@@ -452,6 +382,7 @@ export function useBankAccounts() {
     retryFetch,
     actionLoading:
       upsert.isPending ||
+      orderLoading ||
       verification.isFetching ||
       (bankFetchActive && bankFetchStatus.data?.status === 'CREATED'),
     retry: accountsQuery.refetch,

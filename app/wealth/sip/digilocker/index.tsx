@@ -8,7 +8,8 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
-import { AppRoute, href } from '@/lib/routes';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute } from '@/lib/routes';
 
 import { DigilockerAuthorizeScreen } from './_screens/authorize-screen';
 import { DigilockerProcessingScreen } from './_screens/processing-screen';
@@ -17,7 +18,8 @@ import { DigilockerVerifiedScreen } from './_screens/verified-screen';
 const FLOW = 'wealth_kyc';
 
 function DigilockerFlow() {
-  const flow = useDigilockerFlow();
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const flow = useDigilockerFlow(investmentOrderId);
   const [authorised, setAuthorised] = useState(false);
   const navigated = useRef(false);
 
@@ -26,10 +28,10 @@ function DigilockerFlow() {
     const timer = setTimeout(() => {
       if (navigated.current) return;
       navigated.current = true;
-      router.replace(href(AppRoute.SipInvestConfirm));
+      router.replace(sipRoute(AppRoute.SipInvestConfirm));
     }, 1200);
     return () => clearTimeout(timer);
-  }, [flow.complete]);
+  }, [flow.complete, sipRoute]);
 
   if (flow.complete) return <DigilockerVerifiedScreen />;
   if (flow.polling || (flow.loading && authorised)) {

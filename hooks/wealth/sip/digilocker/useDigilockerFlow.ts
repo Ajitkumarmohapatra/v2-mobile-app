@@ -14,13 +14,14 @@ import type { InitWealthKycResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
 import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_kyc';
@@ -33,7 +34,7 @@ const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
   expired: 'Your KYC session expired. Restart verification to continue.',
 };
 
-export function useDigilockerFlow() {
+export function useDigilockerFlow(investmentOrderId: string) {
   const evaluation = useWealthKycEvaluationQuery();
   const init = useInitWealthKycMutation();
   const identity = useStartWealthKycIdentityVerificationMutation();
@@ -102,21 +103,27 @@ export function useDigilockerFlow() {
     }
   }, [setSession, status.error]);
 
-  const routeFromMissingFields = useCallback((fields: readonly string[]) => {
-    const classified = classifyAdditionalDetailFields(fields);
-    const stage = resolveAdditionalDetailsStage(classified);
-    if (stage === 'blocked') {
-      setError(
-        'Some identity details need support before KYC can continue. Contact us for help.',
+  const routeFromMissingFields = useCallback(
+    (fields: readonly string[]) => {
+      const classified = classifyAdditionalDetailFields(fields);
+      const stage = resolveAdditionalDetailsStage(classified);
+      if (stage === 'blocked') {
+        setError(
+          'Some identity details need support before KYC can continue. Contact us for help.',
+        );
+        return;
+      }
+      router.replace(
+        sipInvestmentOrderRoute(
+          stage === 'personal'
+            ? AppRoute.SipAdditionalDetailsPersonal
+            : AppRoute.SipAdditionalDetails,
+          investmentOrderId,
+        ),
       );
-      return;
-    }
-    router.replace(
-      stage === 'personal'
-        ? href(AppRoute.SipAdditionalDetailsPersonal)
-        : href(AppRoute.SipAdditionalDetails),
-    );
-  }, []);
+    },
+    [investmentOrderId],
+  );
 
   const applyInitResult = useCallback(
     async (result: InitWealthKycResponse) => {
@@ -142,7 +149,12 @@ export function useDigilockerFlow() {
       }
       if (action === 'signature') {
         setSession({ awaitingExternalReturn: false });
-        router.push(href(AppRoute.SipDigilockerSignature));
+        router.push(
+          sipInvestmentOrderRoute(
+            AppRoute.SipDigilockerSignature,
+            investmentOrderId,
+          ),
+        );
         return;
       }
       if (action === 'redirect') {
@@ -159,12 +171,17 @@ export function useDigilockerFlow() {
           awaitingExternalReturn: true,
           lastStatus: null,
         });
-        router.push(href(AppRoute.SipDigilockerRedirect));
+        router.push(
+          sipInvestmentOrderRoute(
+            AppRoute.SipDigilockerRedirect,
+            investmentOrderId,
+          ),
+        );
         return;
       }
       setSession({ awaitingExternalReturn: true });
     },
-    [identity, routeFromMissingFields, setSession],
+    [identity, investmentOrderId, routeFromMissingFields, setSession],
   );
 
   const runInitialize = useCallback(

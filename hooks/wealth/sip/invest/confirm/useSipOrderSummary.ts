@@ -9,7 +9,6 @@ import {
   projectSipGrowth,
 } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { useCallback, useEffect } from 'react';
 
 const FLOW = 'wealth_sip_consent';
@@ -33,13 +32,10 @@ export interface SipOrderSummary {
  * cards — fund, amount, frequency, first payment date, and the funding bank.
  * No hardcoded values; the projection figure is illustrative (see sip-summary).
  */
-export function useSipOrderSummary(): SipOrderSummary {
-  const investmentOrderId = useInvestmentOrderFlowStore(
-    (s) => s.draft?.investmentOrderId,
-  );
+export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
   const userId = useUserStore((s) => s.user?.id);
 
-  const orderQuery = useInvestmentOrderQuery(investmentOrderId ?? '', {
+  const orderQuery = useInvestmentOrderQuery(investmentOrderId, {
     enabled: Boolean(investmentOrderId),
   });
   const accountsQuery = useGetUserBankAccountsQuery(userId);

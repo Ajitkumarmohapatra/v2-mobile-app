@@ -20,6 +20,10 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { validateEmailAddress } from '@/lib/utils';
+import {
+  normalizeInvestmentOrderIdParam,
+  sipInvestmentOrderRoute,
+} from '@/lib/wealth/sip-order-route';
 import { useAuthStore } from '@/store/auth';
 import { useUserStore } from '@/store/user';
 
@@ -66,8 +70,17 @@ export interface UseEmailOtp {
 
 /** Real email OTP flow for the currently authenticated mobile user. */
 export function useEmailOtp(): UseEmailOtp {
-  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
+  const { redirect, investmentOrderId: routeOrderId } = useLocalSearchParams<{
+    redirect?: string;
+    investmentOrderId?: string | string[];
+  }>();
   const fallbackSuccessRoute = resolveEmailSuccessRoute(redirect) as Href;
+  const redirectQuery = String(fallbackSuccessRoute).split('?')[1] ?? '';
+  const investmentOrderId =
+    normalizeInvestmentOrderIdParam(routeOrderId) ||
+    normalizeInvestmentOrderIdParam(
+      new URLSearchParams(redirectQuery).get('investmentOrderId') ?? undefined,
+    );
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
@@ -77,7 +90,7 @@ export function useEmailOtp(): UseEmailOtp {
   const gate = useOnboardingGate(userHydrated && Boolean(userId));
   const successRoute =
     gate.route && gate.step && gate.step !== 'email'
-      ? gate.route
+      ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
       : fallbackSuccessRoute;
 
   const profileQuery = useGetUserQuery(userId);

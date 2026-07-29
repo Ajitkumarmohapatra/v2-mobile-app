@@ -33,6 +33,7 @@ const resendLinkClass = cn(
 );
 
 export interface InvestmentOtpScreenProps {
+  investmentOrderId: string;
   otp: string;
   onOtpChange: (otp: string) => void;
   canVerify: boolean;
@@ -52,6 +53,7 @@ export interface InvestmentOtpScreenProps {
 
 /** Confirm investment OTP view (`5723:20013`). */
 export function InvestmentOtpScreen({
+  investmentOrderId,
   otp,
   onOtpChange,
   canVerify,
@@ -65,9 +67,12 @@ export function InvestmentOtpScreen({
   locked = false,
   mobileDisplay,
 }: InvestmentOtpScreenProps) {
-  const summary = useSipOrderSummary();
+  const summary = useSipOrderSummary(investmentOrderId);
   // Past the mandate, back must not reach the amount screen.
-  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
+  const sipBack = useSipCreationBackNavigation({
+    investmentOrderId,
+    lockWhileLoading: true,
+  });
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>

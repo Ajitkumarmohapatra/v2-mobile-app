@@ -22,6 +22,7 @@ import { Text, View } from 'react-native';
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { useAdditionalDetails } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 
 const MARITAL_OPTIONS = [
   { value: 'single' as const, label: 'Single' },
@@ -60,17 +61,21 @@ export default function AdditionalDetailsScreen() {
 }
 
 function AdditionalDetailsFlow() {
+  const sipOrder = useSipInvestmentOrderRoute();
   const flow = useAdditionalDetails((destination) =>
     router.replace(
       destination === 'personal'
-        ? href(AppRoute.SipAdditionalDetailsPersonal)
-        : href(AppRoute.SipDigilocker),
+        ? sipOrder.route(AppRoute.SipAdditionalDetailsPersonal)
+        : sipOrder.route(AppRoute.SipDigilocker),
     ),
   );
   const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen: the approved
   // mandate is fixed at the amount it was created for.
-  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
+  const sipBack = useSipCreationBackNavigation({
+    investmentOrderId: sipOrder.investmentOrderId,
+    lockWhileLoading: true,
+  });
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));

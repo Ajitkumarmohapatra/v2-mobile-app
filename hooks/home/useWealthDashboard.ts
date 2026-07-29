@@ -7,16 +7,18 @@ import {
   useMandateStatuses,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
+  WEALTH_QUERY_KEYS,
 } from '@/api/queries/wealth/useWealthQueries';
+import { getSipDetailsApi } from '@/api/services/wealth/investment-order.service';
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
-import { href } from '@/lib/routes';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import {
   buildDashboardSipItems,
   refineMandateStatus,
 } from '@/lib/wealth/dashboard-model';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import {
   isActiveSipStatus,
   isPendingSipStatus,
@@ -32,19 +34,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 
 const FLOW = 'wealth_dashboard';
-
-/**
- * Resume a pending SIP at the step the backend status says it is on. The draft
- * is seeded first so the flow continues *this* order rather than starting a
- * new one.
- */
-function resumeSip(item: WealthDashboardSipItem, route: SipResumeRoute): void {
-  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
-    status: item.status,
-  });
-  seedSipResumeDraft(item);
-  router.push(href(route));
-}
 
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -62,6 +51,49 @@ export function useWealthDashboard() {
   const orders = useWealthOrdersQuery();
   const holdings = useHoldingsQuery();
   const [retrying, setRetrying] = useState(false);
+  const [resumingOrderId, setResumingOrderId] = useState<string>();
+  const [resumeErrors, setResumeErrors] = useState<Record<string, string>>({});
+
+  const resumeSip = useCallback(
+    async (item: WealthDashboardSipItem, route: SipResumeRoute) => {
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
+        status: item.status,
+      });
+      setResumingOrderId(item.id);
+      setResumeErrors((current) => {
+        if (!current[item.id]) return current;
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
+      try {
+        const order = await queryClient.fetchQuery({
+          queryKey: WEALTH_QUERY_KEYS.order(item.id),
+          queryFn: () => getSipDetailsApi(item.id),
+        });
+        seedSipResumeDraft(order);
+        router.push(sipInvestmentOrderRoute(route, order.investmentOrderId));
+      } catch (error) {
+        logApiError(error, {
+          api: 'wealth/investment-order/:id',
+          flow: FLOW,
+          screen: 'home',
+          action: 'resume_sip',
+          safePayload: { investment_order_id: item.id },
+        });
+        setResumeErrors((current) => ({
+          ...current,
+          [item.id]:
+            "We couldn't load this investment. Check your connection and try again.",
+        }));
+      } finally {
+        setResumingOrderId((current) =>
+          current === item.id ? undefined : current,
+        );
+      }
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     for (const [api, error] of [
@@ -160,14 +192,16 @@ export function useWealthDashboard() {
                 step: stage.step,
                 totalSteps: SIP_SETUP_STEPS,
                 ctaLabel: stage.ctaLabel,
+                resuming: resumingOrderId === item.id,
+                resumeError: resumeErrors[item.id],
                 onResume: stage.route
-                  ? () => resumeSip(item, stage.route as SipResumeRoute)
+                  ? () => void resumeSip(item, stage.route as SipResumeRoute)
                   : undefined,
               }
             : undefined,
         };
       }),
-    [dashboardItems, mandateStatuses],
+    [dashboardItems, mandateStatuses, resumeErrors, resumeSip, resumingOrderId],
   );
 
   const pending = useMemo(

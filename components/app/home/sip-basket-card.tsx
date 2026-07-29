@@ -22,6 +22,8 @@ export type HomeSipSetup = {
   totalSteps: number;
   ctaLabel: string | null;
   onResume?: () => void;
+  resuming?: boolean;
+  resumeError?: string;
 };
 
 export type HomeSipItem = {
@@ -209,10 +211,15 @@ function SipSetupSection({ setup }: { setup: HomeSipSetup }) {
         {setup.subtext}
       </Text>
 
+      {setup.resumeError ? (
+        <Text className="text-xs text-semantic-error">{setup.resumeError}</Text>
+      ) : null}
+
       {showCta ? (
         <Button
           accessibilityLabel={`${setup.ctaLabel}. ${setup.label}.`}
           size="sm"
+          status={setup.resuming ? 'loading' : 'default'}
           widthStyle="fit"
           onPress={setup.onResume}
         >

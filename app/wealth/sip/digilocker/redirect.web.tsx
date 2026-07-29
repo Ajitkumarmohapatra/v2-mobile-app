@@ -6,11 +6,13 @@ import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 
 const FLOW = 'wealth_kyc';
 const frameStyle: CSSProperties = { border: 0, height: '100%', width: '100%' };
 
 function KycRedirectWebFlow() {
+  useSipInvestmentOrderRoute();
   const flow = useKycRedirectFlow();
   const [loaded, setLoaded] = useState(false);
 

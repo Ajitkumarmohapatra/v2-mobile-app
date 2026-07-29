@@ -16,6 +16,7 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { isSipOrderLockedForAmountEdit } from '@/lib/wealth/sip-back-routing';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
@@ -91,7 +92,7 @@ export interface UseCreateSip {
  * validation, creates the backend investment order, persists its returned ID,
  * then continues to PAN. The screen only renders this state.
  */
-export function useCreateSip(): UseCreateSip {
+export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const fundsQuery = useFundsQuery();
   const upsertOrder = useUpsertInvestmentOrderMutation();
   const gate = useOnboardingGate();
@@ -121,7 +122,8 @@ export function useCreateSip(): UseCreateSip {
   // route got the user back to this screen (hardware back, deep link, a stale
   // draft after a restart). Server status, not local state: it is the only
   // answer that survives a reinstall or a device switch.
-  const draftOrderId = draft?.investmentOrderId ?? '';
+  const draftOrderId =
+    routeInvestmentOrderId.trim() || draft?.investmentOrderId || '';
   const draftOrderQuery = useInvestmentOrderQuery(draftOrderId, {
     enabled: Boolean(draftOrderId),
   });
@@ -278,7 +280,7 @@ export function useCreateSip(): UseCreateSip {
       limits.allowedDates,
     );
     const payload = buildInvestmentOrderPayload({
-      investmentOrderId: draft?.investmentOrderId ?? null,
+      investmentOrderId: draftOrderId || null,
       fund: selectedFund,
       amount,
       frequency,
@@ -315,10 +317,11 @@ export function useCreateSip(): UseCreateSip {
       });
       navigated.current = true;
       router.replace(
-        href(
+        sipInvestmentOrderRoute(
           gate.step === 'done'
             ? AppRoute.SipBankAccounts
             : AppRoute.SignupPanDetails,
+          response.investmentOrderId,
         ),
       );
     } catch (error) {
@@ -344,6 +347,7 @@ export function useCreateSip(): UseCreateSip {
     canSubmit,
     draft?.bankId,
     draft?.investmentOrderId,
+    draftOrderId,
     frequency,
     gate.step,
     goal,

@@ -17,9 +17,14 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { sanitizePan, validatePan } from '@/lib/utils';
+import {
+  normalizeInvestmentOrderIdParam,
+  sipInvestmentOrderRoute,
+} from '@/lib/wealth/sip-order-route';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { router, type Href } from 'expo-router';
+import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import {
   buildPanProfilePayload,
@@ -114,6 +119,16 @@ export interface UsePanDetails {
  * Consecutive calls share one loading state and the screen stays presentational.
  */
 export function usePanDetails(): UsePanDetails {
+  const params = useLocalSearchParams<{
+    investmentOrderId?: string | string[];
+  }>();
+  const draftOrderId = useInvestmentOrderFlowStore(
+    (state) => state.draft?.investmentOrderId,
+  );
+  const investmentOrderId =
+    normalizeInvestmentOrderIdParam(params.investmentOrderId) ||
+    draftOrderId?.trim() ||
+    '';
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
@@ -156,9 +171,16 @@ export function usePanDetails(): UsePanDetails {
   const [serverDobError, setServerDobError] = useState<string | undefined>();
 
   const verifiedRoute =
-    gate.route && gate.step && !['invest-amount', 'pan'].includes(gate.step)
-      ? gate.route
-      : verifyEmailRoute({ redirect: href(AppRoute.SipBankAccountAdd) });
+    gate.route &&
+    gate.step &&
+    !['invest-amount', 'pan', 'email'].includes(gate.step)
+      ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
+      : verifyEmailRoute({
+          redirect: sipInvestmentOrderRoute(
+            AppRoute.SipBankAccountAdd,
+            investmentOrderId,
+          ),
+        });
 
   useEffect(() => {
     if (
@@ -179,12 +201,15 @@ export function usePanDetails(): UsePanDetails {
     if (!gate.step || gate.step === 'pan') return;
     if (!gate.route) return;
     navigated.current = true;
-    router.replace(gate.route);
+    router.replace(
+      sipInvestmentOrderRoute(String(gate.route), investmentOrderId),
+    );
   }, [
     gate.error,
     gate.loading,
     gate.route,
     gate.step,
+    investmentOrderId,
     step,
     submitting,
     userHydrated,

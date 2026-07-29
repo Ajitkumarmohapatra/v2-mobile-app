@@ -1,8 +1,9 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useEffect } from 'react';
 
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { AppRoute, href } from '@/lib/routes';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute } from '@/lib/routes';
 import { useWealthMandateSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_mandate';
@@ -16,22 +17,17 @@ const FLOW = 'wealth_mandate';
  * reads it from the status poll, because a redirect is not proof of approval.
  */
 function VerifyMandate() {
-  const { investmentOrderId } = useLocalSearchParams<{
-    investmentOrderId?: string;
-  }>();
+  const sipOrder = useSipInvestmentOrderRoute();
   const setSession = useWealthMandateSessionStore((s) => s.setMandateSession);
 
   useEffect(() => {
-    const orderId = Array.isArray(investmentOrderId)
-      ? investmentOrderId[0]
-      : investmentOrderId;
-    if (!orderId?.trim()) return;
+    if (!sipOrder.investmentOrderId) return;
     // Only adopt the order id. The status is left alone so the mandate screen
     // polls for the real one rather than trusting the redirect.
-    setSession({ investmentOrderId: orderId.trim() });
-  }, [investmentOrderId, setSession]);
+    setSession({ investmentOrderId: sipOrder.investmentOrderId });
+  }, [setSession, sipOrder.investmentOrderId]);
 
-  return <Redirect href={href(AppRoute.SipBankAccountMandate)} />;
+  return <Redirect href={sipOrder.route(AppRoute.SipBankAccountMandate)} />;
 }
 
 export default function VerifyMandateScreen() {

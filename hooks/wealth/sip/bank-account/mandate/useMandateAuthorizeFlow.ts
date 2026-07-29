@@ -4,10 +4,7 @@ import { router } from 'expo-router';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { logApiError } from '@/lib/observability';
-import {
-  useInvestmentOrderFlowStore,
-  useWealthMandateSessionStore,
-} from '@/store/wealth';
+import { useWealthMandateSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_mandate';
 const MAX_STATUS_FAILURES = 5;
@@ -21,10 +18,7 @@ const SETTLED = new Set([APPROVED, 'REJECTED', 'CANCELLED']);
  * status and close as soon as it settles, so dismissing the browser proves
  * nothing either way.
  */
-export function useMandateAuthorizeFlow() {
-  const investmentOrderId = useInvestmentOrderFlowStore(
-    (s) => s.draft?.investmentOrderId,
-  );
+export function useMandateAuthorizeFlow(investmentOrderId: string) {
   const session = useWealthMandateSessionStore((s) => s.session);
   const setSession = useWealthMandateSessionStore((s) => s.setMandateSession);
 
@@ -36,7 +30,7 @@ export function useMandateAuthorizeFlow() {
   // Only an https page may be rendered — see getInAppNavigationAction.
   const validUrl = Boolean(url?.startsWith('https://'));
 
-  const status = useMandateStatusQuery(investmentOrderId ?? '', {
+  const status = useMandateStatusQuery(investmentOrderId, {
     enabled: Boolean(investmentOrderId) && validUrl,
     refetchInterval: 2500,
   });
@@ -53,7 +47,7 @@ export function useMandateAuthorizeFlow() {
     failures.current = 0;
     setStatusError(undefined);
     setSession({
-      investmentOrderId: investmentOrderId ?? null,
+      investmentOrderId: investmentOrderId || null,
       status: polled,
       failureReason: status.data?.failureReason ?? null,
     });

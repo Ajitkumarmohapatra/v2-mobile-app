@@ -30,6 +30,7 @@ import {
   SIP_FREQUENCY_OPTIONS,
   useCreateSip,
 } from '@/hooks/wealth/sip/invest/create';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { fundDetailsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
@@ -104,22 +105,26 @@ function CreateSipScreenEntry() {
 
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
-  const sip = useCreateSip();
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const sip = useCreateSip(investmentOrderId);
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);
 
-  const openFundDetails = useCallback((isin: string, supported: boolean) => {
-    if (detailsNavigating.current) return;
-    detailsNavigating.current = true;
-    setTimeout(() => {
-      detailsNavigating.current = false;
-    }, DETAILS_PUSH_COOLDOWN_MS);
+  const openFundDetails = useCallback(
+    (isin: string, supported: boolean) => {
+      if (detailsNavigating.current) return;
+      detailsNavigating.current = true;
+      setTimeout(() => {
+        detailsNavigating.current = false;
+      }, DETAILS_PUSH_COOLDOWN_MS);
 
-    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED, {
-      is_supported: supported,
-    });
-    router.push(fundDetailsRoute(isin));
-  }, []);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED, {
+        is_supported: supported,
+      });
+      router.push(sipRoute(String(fundDetailsRoute(isin))));
+    },
+    [sipRoute],
+  );
 
   const projectionHorizons = PROJECTION_YEARS.map((years) => ({
     label: `${years} Year`,

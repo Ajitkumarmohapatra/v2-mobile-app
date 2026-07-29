@@ -2,12 +2,14 @@ import { InAppWebView } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { getKycRedirectCompletionParams } from '@/lib/wealth/kyc-redirect-completion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const FLOW = 'wealth_kyc';
 
 function KycRedirectFlow() {
+  useSipInvestmentOrderRoute();
   const flow = useKycRedirectFlow();
 
   if (!flow.url) {

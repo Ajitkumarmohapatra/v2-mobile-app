@@ -5,7 +5,8 @@ import {
   canonicalIsin,
   isValidIsin,
 } from '@/api/services/wealth/fund-details.normalizer';
-import { AppRoute, fundDetailsRoute, href } from '@/lib/routes';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute, fundDetailsRoute } from '@/lib/routes';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 /**
@@ -13,6 +14,7 @@ import { useInvestmentOrderFlowStore } from '@/store/wealth';
  * draft still open a fund. The canonical screen is `/wealth/funds/[isin]/details`.
  */
 export default function LegacyFundDetailsRedirect() {
+  const sipOrder = useSipInvestmentOrderRoute();
   const params = useLocalSearchParams<{ isin?: string | string[] }>();
   const draftIsin = useInvestmentOrderFlowStore((s) => s.draft?.isin ?? null);
   const hydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
@@ -28,8 +30,8 @@ export default function LegacyFundDetailsRedirect() {
 
   const isin = routeIsin || canonicalIsin(draftIsin);
   if (!isValidIsin(isin)) {
-    return <Redirect href={href(AppRoute.SipInvestCreate)} />;
+    return <Redirect href={sipOrder.route(AppRoute.SipInvestCreate)} />;
   }
 
-  return <Redirect href={fundDetailsRoute(isin)} />;
+  return <Redirect href={sipOrder.route(String(fundDetailsRoute(isin)))} />;
 }

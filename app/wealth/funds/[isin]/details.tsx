@@ -15,8 +15,9 @@ import {
   useFundDetailsFlow,
   type FundDetailsState,
 } from '@/hooks/wealth/sip/invest/fund-details';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { resolveAmcLogoSource } from '@/lib/assets';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute } from '@/lib/routes';
 
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
@@ -85,6 +86,7 @@ function fundHouseFrom(stats: FundFact[]): string | null {
 
 /** App screen — Fund details (`4960:22271`). Thin: data/flow in useFundDetailsFlow. */
 export default function FundDetailsScreen() {
+  const { route: sipRoute } = useSipInvestmentOrderRoute();
   const [helpVisible, setHelpVisible] = useState(false);
   const { state, refreshing, refetch, activeTab, setActiveTab } =
     useFundDetailsFlow();
@@ -95,8 +97,8 @@ export default function FundDetailsScreen() {
       router.back();
       return;
     }
-    router.replace(href(AppRoute.SipInvestCreate));
-  }, []);
+    router.replace(sipRoute(AppRoute.SipInvestCreate));
+  }, [sipRoute]);
 
   return (
     <>
@@ -124,7 +126,7 @@ export default function FundDetailsScreen() {
               icon={ArrowRight}
               size="lg"
               widthStyle="fill"
-              onPress={() => router.replace(href(AppRoute.SipInvestCreate))}
+              onPress={() => router.replace(sipRoute(AppRoute.SipInvestCreate))}
             >
               Start building wealth
             </Button>

@@ -11,7 +11,6 @@ import {
 import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_sip_consent';
@@ -25,7 +24,7 @@ const TRIGGER_API = 'wealth/investment-order/:id/consent/otp-trigger';
 const VERIFY_API = 'wealth/investment-order/:id/consent/verify';
 
 const ORDER_MISSING_COPY =
-  'Your investment setup is incomplete. Please restart SIP setup.';
+  "We couldn't identify this in-progress investment. Return to Home and resume it again.";
 const TRIGGER_FAILED_COPY = "We couldn't send the OTP. Please retry.";
 const LOCKED_COPY = OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED;
 
@@ -54,10 +53,7 @@ function isNotAwaitingConsent(error: unknown): boolean {
 const NOT_AWAITING_CONSENT_COPY =
   "Your mandate approval is still being confirmed. We'll be able to send the code once it completes — please try again shortly.";
 
-export function useSipConsentOtp() {
-  const investmentOrderId = useInvestmentOrderFlowStore(
-    (s) => s.draft?.investmentOrderId,
-  );
+export function useSipConsentOtp(investmentOrderId: string) {
   const mobile = useUserStore((s) => s.user?.mobile);
   const trigger = useTriggerSipConsentOtpMutation();
   const verify = useVerifySipConsentOtpMutation();

@@ -21,8 +21,12 @@ import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/proje
 const FLOW = 'wealth_sip_consent';
 
 /** Investment success view (`5723:20336`) — shown after SIP OTP is verified. */
-export function InvestmentSuccessScreen() {
-  const summary = useSipOrderSummary();
+export function InvestmentSuccessScreen({
+  investmentOrderId,
+}: {
+  investmentOrderId: string;
+}) {
+  const summary = useSipOrderSummary(investmentOrderId);
   const [helpVisible, setHelpVisible] = useState(false);
 
   // The SIP is already live at this point, so leaving is always safe — but

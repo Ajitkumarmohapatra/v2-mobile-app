@@ -1,4 +1,8 @@
 import { AppRoute } from '@/lib/routes';
+import {
+  normalizeInvestmentOrderIdParam,
+  sipInvestmentOrderRoute,
+} from '@/lib/wealth/sip-order-route';
 
 export const DEFAULT_EMAIL_SUCCESS_ROUTE: string = AppRoute.SipBankAccountAdd;
 
@@ -69,9 +73,18 @@ export function resolveEmailSuccessRoute(
   redirect: string | string[] | undefined,
 ): string {
   const value = Array.isArray(redirect) ? redirect[0] : redirect;
-  return value === DEFAULT_EMAIL_SUCCESS_ROUTE
-    ? value
-    : DEFAULT_EMAIL_SUCCESS_ROUTE;
+  if (!value) return DEFAULT_EMAIL_SUCCESS_ROUTE;
+
+  const [path, query = ''] = value.split('?');
+  if (path !== DEFAULT_EMAIL_SUCCESS_ROUTE) return DEFAULT_EMAIL_SUCCESS_ROUTE;
+
+  const orderId = normalizeInvestmentOrderIdParam(
+    new URLSearchParams(query).get('investmentOrderId') ?? undefined,
+  );
+  return sipInvestmentOrderRoute(
+    DEFAULT_EMAIL_SUCCESS_ROUTE,
+    orderId,
+  ) as string;
 }
 
 export function getEmailOtpFailureState(

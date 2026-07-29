@@ -8,12 +8,14 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 const FLOW = 'wealth_mandate';
 
 function Mandate() {
-  const flow = useMandateFlow();
+  const sipOrder = useSipInvestmentOrderRoute();
+  const flow = useMandateFlow(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   const leave = flow.leave;
   const approved = flow.approved;

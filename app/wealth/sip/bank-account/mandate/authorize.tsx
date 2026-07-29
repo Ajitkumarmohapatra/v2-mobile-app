@@ -2,13 +2,15 @@ import { InAppWebView } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useMandateAuthorizeFlow } from '@/hooks/wealth/sip/bank-account/mandate';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const FLOW = 'wealth_mandate';
 
 function MandateAuthorize() {
-  const flow = useMandateAuthorizeFlow();
+  const sipOrder = useSipInvestmentOrderRoute();
+  const flow = useMandateAuthorizeFlow(sipOrder.investmentOrderId);
   const url = flow.url;
 
   if (!url) {

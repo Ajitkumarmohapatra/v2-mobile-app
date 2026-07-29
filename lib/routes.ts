@@ -109,7 +109,9 @@ const withId = (pattern: AppRoutePattern, id: string): Href =>
 
 /** Email verify, carrying the post-verify redirect target. */
 export const verifyEmailRoute = (params: { redirect: Href }): Href =>
-  r(`${AppRoute.SignupVerifyEmail}?redirect=${String(params.redirect)}`);
+  r(
+    `${AppRoute.SignupVerifyEmail}?redirect=${encodeURIComponent(String(params.redirect))}`,
+  );
 
 /**
  * Fund details for a given ISIN. The backend looks ISINs up exactly, so the

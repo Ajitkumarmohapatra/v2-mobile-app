@@ -11,6 +11,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
+import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
@@ -23,7 +24,15 @@ import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 const FLOW = 'wealth_bank_setup';
 
 function SelectLinkedBankAccounts() {
-  const flow = useBankAccounts();
+  const sipOrder = useSipInvestmentOrderRoute();
+  const flow = useBankAccounts({
+    investmentOrderId: sipOrder.investmentOrderId,
+    order: sipOrder.order,
+    orderLoading:
+      sipOrder.orderQuery.isLoading || sipOrder.orderQuery.isFetching,
+    orderError: sipOrder.orderQuery.isError,
+    retryOrder: sipOrder.orderQuery.refetch,
+  });
 
   // Product interest is owned by the lead; the local store is only a mirror and
   // is empty after a reinstall, which would route a borrow user into the
@@ -45,8 +54,8 @@ function SelectLinkedBankAccounts() {
         return;
       }
       if (!(await flow.selectForOrder())) return;
-      router.replace(href(AppRoute.SipBankAccountMandate));
-    }, [flow, productInterest]),
+      router.replace(sipOrder.route(AppRoute.SipBankAccountMandate));
+    }, [flow, productInterest, sipOrder]),
   );
 
   // The verification verdict is the more urgent of the two; a selection failure
@@ -98,7 +107,9 @@ function SelectLinkedBankAccounts() {
           actionLabel="Add bank account"
           description="Fetch it securely with a ₹1 UPI check, or enter the details manually."
           title="No linked bank account"
-          onAction={() => router.push(href(AppRoute.SipBankAccountAdd))}
+          onAction={() =>
+            router.push(sipOrder.route(AppRoute.SipBankAccountAdd))
+          }
         />
       ) : (
         <View className="gap-space-8">
@@ -121,7 +132,9 @@ function SelectLinkedBankAccounts() {
           ))}
           <Button
             variant="link"
-            onPress={() => router.push(href(AppRoute.SipBankAccountAdd))}
+            onPress={() =>
+              router.push(sipOrder.route(AppRoute.SipBankAccountAdd))
+            }
           >
             + Add another bank account
           </Button>
