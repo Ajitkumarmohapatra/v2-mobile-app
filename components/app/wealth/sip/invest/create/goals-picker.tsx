@@ -55,7 +55,7 @@ export function GoalsPicker({
                         : 'text-text-primary'
                     }
                     icon={goal.icon}
-                    size={selected ? 14 : 12}
+                    size={12}
                   />
                 ) : undefined
               }

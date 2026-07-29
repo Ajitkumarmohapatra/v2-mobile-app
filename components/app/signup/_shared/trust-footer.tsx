@@ -2,25 +2,28 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Badge } from '@/components/ui-v2/badge';
-import { BankLogoCode, bankLogoSource } from '@/lib/assets';
+import { AmcLogo, amcLogoSource } from '@/lib/assets';
+import { logWarn } from '@/lib/observability';
 import { cn } from '@/lib/utils';
 
-const ICICI = bankLogoSource(BankLogoCode.Icici);
-const SBI = bankLogoSource(BankLogoCode.Sbi);
-const AXIS = bankLogoSource(BankLogoCode.Axis);
+// Fund houses, not banks — this footer vouches for who manages the money.
+const ICICI = amcLogoSource(AmcLogo.Icici);
+const SBI = amcLogoSource(AmcLogo.Sbi);
+const AXIS = amcLogoSource(AmcLogo.Axis);
 
-function BankLogo({ source }: { source: { uri: string } }) {
+function AmcLogoMark({ source }: { source: { uri: string } }) {
   return (
-    <Image
-      className="border bg-bg-icon-bg"
-      contentFit="contain"
-      source={source}
-      style={{
-        width: 18,
-        height: 18,
-        borderRadius: 20,
-      }}
-    />
+    <View className="overflow-hidden rounded-full border border-border-subtle bg-neutrals-white">
+      <Image
+        accessibilityIgnoresInvertColors
+        contentFit="contain"
+        source={source}
+        style={{ width: 18, height: 18 }}
+        onError={({ error }) =>
+          logWarn('AMC logo failed to load', source.uri, error)
+        }
+      />
+    </View>
   );
 }
 
@@ -30,7 +33,7 @@ function ComplianceTag({ children }: { children: string }) {
       className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-0"
       shape="pill"
       size="xs"
-      textClassName="text-text-primary"
+      textClassName="font-helvetica-bold text-text-primary"
       variant="custom"
     >
       {children}
@@ -48,16 +51,16 @@ export function TrustFooter() {
     >
       <View className="relative flex shrink-0 flex-row items-center justify-center -space-x-1">
         <View className="z-[3]">
-          <BankLogo source={ICICI} />
+          <AmcLogoMark source={ICICI} />
         </View>
         <View className="z-[2]">
-          <BankLogo source={SBI} />
+          <AmcLogoMark source={SBI} />
         </View>
         <View className="z-[1]">
-          <BankLogo source={AXIS} />
+          <AmcLogoMark source={AXIS} />
         </View>
       </View>
-      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-1">
+      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-0">
         <ComplianceTag>✦ SEBI compliant</ComplianceTag>
         <ComplianceTag>✦ RBI compliant</ComplianceTag>
         <ComplianceTag>✦ 100% secure</ComplianceTag>

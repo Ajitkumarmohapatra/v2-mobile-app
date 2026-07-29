@@ -1,3 +1,4 @@
+import { getAppEnv } from '@/config/env';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import PostHog from 'posthog-react-native';
@@ -15,7 +16,12 @@ import PostHog from 'posthog-react-native';
 
 const apiKey = SecretsService.get('posthogProjectKey') || undefined;
 const host = SecretsService.get('posthogUrl') || undefined;
-const posthogEnabled = ConfigService.getBool(CONFIG_KEYS.posthogEnabled, true);
+// Fall back to the env posture, not to `true` — a cache miss in uat must not
+// start shipping events to the production project.
+const posthogEnabled = ConfigService.getBool(
+  CONFIG_KEYS.posthogEnabled,
+  getAppEnv() === 'prod',
+);
 
 export const isPostHogConfigured = Boolean(apiKey) && posthogEnabled;
 

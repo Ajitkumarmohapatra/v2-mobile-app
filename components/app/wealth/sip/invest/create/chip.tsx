@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -27,7 +26,7 @@ export function Chip({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ selected }}
       className={cn(
-        'flex-row items-center gap-1 rounded-pill border px-space-12 py-space-8',
+        'flex-row items-center justify-center gap-1 rounded-pill border px-space-12 py-space-8',
         placeholder
           ? 'border-border-input bg-bg-input-field'
           : selected
@@ -41,11 +40,10 @@ export function Chip({
         <View className="size-3 items-center justify-center">{icon}</View>
       ) : null}
       <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: placeholder
-            ? 'text-text-placeholder'
-            : 'text-text-primary',
-        })}
+        className={cn(
+          'text-sm leading-[100%]',
+          placeholder ? 'text-text-placeholder' : 'text-text-primary',
+        )}
       >
         {children}
       </Text>

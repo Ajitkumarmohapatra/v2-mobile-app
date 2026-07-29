@@ -4,7 +4,7 @@ import {
   ANDROID_DEFAULT_CHANNEL_ID,
 } from '@/lib/notifications/constants';
 import type { PushRegistration } from '@/lib/notifications/types';
-import { logError, logInfo } from '@/lib/observability';
+import { logError, logInfo, logWarn } from '@/lib/observability';
 import messaging from '@react-native-firebase/messaging';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -41,14 +41,65 @@ export async function hasNotificationsPermission(): Promise<boolean> {
   return (await getNotificationPermissionStatus()).granted;
 }
 
+/**
+ * FCM registration failures that are worth another attempt. `SERVICE_NOT_AVAILABLE`
+ * and `TOO_MANY_REGISTRATIONS` are the transport telling us to back off — the
+ * device has no route to FCM right now (no Play Services, offline, or an FCM
+ * blip). Anything else (a bad `google-services.json`, a missing sender ID) will
+ * fail identically forever, so retrying it just delays startup.
+ */
+const RETRIABLE_FCM_ERRORS = [
+  'SERVICE_NOT_AVAILABLE',
+  'TOO_MANY_REGISTRATIONS',
+  'AUTHENTICATION_FAILED',
+  'TIMEOUT',
+];
+
+const TOKEN_RETRY_DELAYS_MS = [1_000, 3_000, 8_000];
+
+function isRetriableFcmError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return RETRIABLE_FCM_ERRORS.some((code) => message.includes(code));
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Fetch the FCM token, retrying transient transport failures.
+ *
+ * Returns null rather than throwing: a device with notifications allowed but no
+ * token yet is a normal, recoverable state, and it must not be reported to the
+ * caller as a denied permission.
+ */
+async function fetchFcmToken(): Promise<string | null> {
+  for (let attempt = 0; attempt <= TOKEN_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      await messaging().registerDeviceForRemoteMessages();
+      return await messaging().getToken();
+    } catch (err) {
+      const canRetry =
+        isRetriableFcmError(err) && attempt < TOKEN_RETRY_DELAYS_MS.length;
+      if (!canRetry) {
+        logWarn('FCM token unavailable', err);
+        return null;
+      }
+      await delay(TOKEN_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+  return null;
+}
+
 export async function requestNotificationsPermission(): Promise<PushRegistration> {
   if (isWeb) return { fcmToken: null, granted: false };
   const status = await Notifications.requestPermissionsAsync();
   const granted = isNotificationPermissionGranted(status);
   await ensureAndroidChannel();
   if (!granted) return { fcmToken: null, granted: false };
-  await messaging().registerDeviceForRemoteMessages();
-  return { fcmToken: await messaging().getToken(), granted: true };
+  // `granted` reflects the OS permission only. A failed token fetch is a
+  // separate, retriable condition and must not downgrade it.
+  return { fcmToken: await fetchFcmToken(), granted: true };
 }
 
 Notifications.setNotificationHandler({

@@ -60,7 +60,10 @@ function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
   return {
     [CONFIG_KEYS.allowScreenCapture]: true,
     [CONFIG_KEYS.enforceJailbreakBlock]: false,
-    [CONFIG_KEYS.posthogEnabled]: true,
+    // Analytics only reports from prod. `analytics/posthog.ts` reads this at
+    // module-construct time — before Remote Config has fetched — so a `true`
+    // default is what actually ships to dev/uat, not whatever RC says later.
+    [CONFIG_KEYS.posthogEnabled]: isProd,
     [CONFIG_KEYS.clevertapEnabled]: isProd,
     [CONFIG_KEYS.apiUrlOverride]: '',
     [CONFIG_KEYS.minVersionRequired]: '1.7.0',
