@@ -1,9 +1,9 @@
-import { fontFamilies } from '@/lib/theme';
+import { CirclePlay } from 'lucide-react-native';
 import { Image, Text, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import PlayButtonCircle from '@/assets/images/wealth/play-button-circle.svg';
-import PlayButtonTriangle from '@/assets/images/wealth/play-button-triangle.svg';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { fontFamilies } from '@/lib/theme';
 
 const QUESTION_MARK = require('@/assets/images/wealth/investment-question-mark.webp');
 
@@ -95,13 +95,12 @@ export function InvestmentLiveBanner() {
             transform: [{ translateX: -21.5 }, { translateY: -21.5 }],
           }}
         >
-          <PlayButtonCircle height={43} width={43} />
-          <View
-            className="absolute items-center justify-center"
-            style={{ transform: [{ rotate: '180deg' }, { scaleX: -1 }] }}
-          >
-            <PlayButtonTriangle height={14} width={14} />
-          </View>
+          <NativeWindLucideIcon
+            className="text-neutrals-black"
+            icon={CirclePlay}
+            size={43}
+            strokeWidth={1.5}
+          />
         </View>
 
         <Image

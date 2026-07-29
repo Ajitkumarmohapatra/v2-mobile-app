@@ -25,19 +25,17 @@ export interface BankAccountCardProps {
   onPress: () => void;
 }
 
+const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
+
 function BankLogoBadge({ logo }: { logo: BankLogo }) {
   return (
     <View className="size-9 items-center justify-center rounded-full border border-border bg-neutrals-white p-[7px]">
-      {logo.kind === 'svg' ? (
-        <logo.Component height={22} width={22} />
-      ) : (
-        <Image
-          accessibilityIgnoresInvertColors
-          contentFit="contain"
-          source={logo.source}
-          style={{ width: 22, height: 22 }}
-        />
-      )}
+      <Image
+        accessibilityIgnoresInvertColors
+        contentFit="contain"
+        source={logo ?? GENERIC_BANK_LOGO}
+        style={{ width: 22, height: 22 }}
+      />
     </View>
   );
 }

@@ -19,7 +19,7 @@ export function InviteCard({ referredByName }: InviteCardProps) {
     <Card
       bg="elevated"
       className="flex flex-row rounded-lg"
-      contentClassName="gap-space-12 flex flex-row items-center justify-start p-space-12"
+      contentClassName="flex flex-row items-center justify-start gap-space-12 p-space-12"
     >
       <NativeWindLucideIcon
         className="shrink-0 text-brand-secondary"

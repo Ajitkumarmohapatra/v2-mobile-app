@@ -125,7 +125,9 @@ for (const [oldFile, newRel] of Object.entries(MIGRATION)) {
 
 // Rewrite imports project-wide
 const files = walk(ROOT).filter(
-  (f) => !f.includes('node_modules') && !f.includes('scripts/migrate-ui-structure.mjs'),
+  (f) =>
+    !f.includes('node_modules') &&
+    !f.includes('scripts/migrate-ui-structure.mjs'),
 );
 for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');

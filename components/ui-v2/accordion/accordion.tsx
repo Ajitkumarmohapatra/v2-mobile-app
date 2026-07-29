@@ -96,9 +96,9 @@ const triggerVariants = cva(
   {
     variants: {
       size: {
-        sm: 'py-space-8 px-space-12',
-        md: 'py-space-12 px-space-16',
-        lg: 'py-space-16 px-space-16',
+        sm: 'px-space-12 py-space-8',
+        md: 'px-space-16 py-space-12',
+        lg: 'px-space-16 py-space-16',
         custom: '',
       },
     },

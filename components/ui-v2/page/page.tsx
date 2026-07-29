@@ -53,7 +53,7 @@ export function Page({
           <ScrollView
             className="w-full shrink grow"
             contentContainerClassName={cn(
-              'flex flex-col grow',
+              'flex grow flex-col',
               contentClassName,
             )}
             keyboardShouldPersistTaps="handled"

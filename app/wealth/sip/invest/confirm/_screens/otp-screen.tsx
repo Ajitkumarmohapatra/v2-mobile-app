@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
+import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import SecurePaymentShield from '@/assets/images/wealth/secure-payment-shield.svg';
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import {
@@ -171,7 +172,12 @@ export function InvestmentOtpScreen({
               {loading ? 'Verifying…' : 'Verify OTP'}
             </Button>
             <View className="flex-row items-center justify-center gap-1">
-              <SecurePaymentShield height={16} width={16} />
+              <NativeWindLucideIcon
+                className="text-brand-decorative"
+                icon={ShieldCheck}
+                size={16}
+                strokeWidth={1.8}
+              />
               <Text
                 className={textStyleClassName(mobileTextStyles.secondary, {
                   colorClass: 'text-text-secondary',

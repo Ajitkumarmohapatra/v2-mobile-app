@@ -115,7 +115,7 @@ function SelectLinkedBankAccounts() {
                   account.bankName,
                   account.accountNumber,
                 ),
-                logo: getBankLogoSource(account.ifscCode),
+                logo: getBankLogoSource(account.ifscCode, account.bankName),
                 verified: Boolean(account.isVerified),
               }}
               selected={flow.selectedId === account.id}

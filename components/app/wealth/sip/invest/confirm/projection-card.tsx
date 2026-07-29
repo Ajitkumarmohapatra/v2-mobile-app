@@ -7,7 +7,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
-import ProjectionCalculator from '@/assets/images/wealth/projection-calculator.svg';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 const titleClass = cn(
   'min-w-0 flex-1 font-helvetica-bold',
@@ -54,7 +54,7 @@ export function ProjectionCard({
           className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-space-8 py-1"
           onPress={() => {}}
         >
-          <ProjectionCalculator height={24} width={24} />
+          <AntDesign color={colors.text.primary} name="calculator" size={24} />
           <Text
             className={textStyleClassName(mobileTextStyles.body, {
               colorClass: 'text-text-primary',

@@ -2,12 +2,12 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Badge } from '@/components/ui-v2/badge';
-import { AmcLogo, amcLogoSource } from '@/lib/assets';
+import { BankLogoCode, bankLogoSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 
-const ICICI = amcLogoSource(AmcLogo.Icici);
-const SBI = amcLogoSource(AmcLogo.Sbi);
-const AXIS = amcLogoSource(AmcLogo.Axis);
+const ICICI = bankLogoSource(BankLogoCode.Icici);
+const SBI = bankLogoSource(BankLogoCode.Sbi);
+const AXIS = bankLogoSource(BankLogoCode.Axis);
 
 function BankLogo({ source }: { source: { uri: string } }) {
   return (

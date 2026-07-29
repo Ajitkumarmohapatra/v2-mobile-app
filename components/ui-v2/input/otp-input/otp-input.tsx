@@ -52,7 +52,7 @@ const textClass = {
     textStyleClassName(mobileTextStyles.secondary),
     'font-helvetica-bold text-text-primary',
   ),
-  digit: cn('font-mono-medium text-text-primary text-lg'),
+  digit: cn('font-mono-medium text-lg text-text-primary'),
   helper: cn(
     textStyleClassName(mobileTextStyles.tertiary),
     'text-text-secondary',

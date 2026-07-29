@@ -81,7 +81,7 @@ export function CancelPlanDrawer({
 
             <View className="mt-space-8 w-full gap-space-16">
               <Text
-                className="font-helvetica-bold text-center text-[32px] text-text-primary"
+                className="text-center font-helvetica-bold text-[32px] text-text-primary"
                 style={{ lineHeight: 38 }}
               >
                 Cancel this{' '}

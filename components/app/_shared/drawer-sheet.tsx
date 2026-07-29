@@ -196,7 +196,7 @@ export function HelpDrawer({
         <Accordion
           collapsible
           contentClassName="px-space-16 pb-space-16 pt-0"
-          itemClassName="rounded-small-card border-border-default"
+          itemClassName="border-border-default rounded-small-card"
           triggerClassName="p-space-16"
           variant="card"
         >

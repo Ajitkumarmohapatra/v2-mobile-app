@@ -3,7 +3,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
 import { Image } from 'expo-image';
 
-const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/pan-already-in-use.png');
+const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/puppy.png');
 
 export interface PanAlreadyInUsePopupProps {
   visible: boolean;
