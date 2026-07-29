@@ -6,7 +6,7 @@ import { openSupportEmail } from '@/lib/support';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 
-const UNDER_18_IMAGE = require('@/assets/images/wealth/under-18-puppy.png');
+const UNDER_18_IMAGE = require('@/assets/images/wealth/puppy.png');
 
 export interface Under18PopupProps {
   visible: boolean;

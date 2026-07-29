@@ -4,9 +4,7 @@ import {
   SbiTrustLogo,
 } from '@/components/app/_shared';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { Image, Text, View } from 'react-native';
-
-const GOAL_FREEDOM_PILL = require('@/assets/images/wealth/goal-freedom-pill.png');
+import { Text, View } from 'react-native';
 
 const labelClass = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
@@ -68,16 +66,6 @@ export function InvestmentSummaryCard({
         <SummaryDivider />
         <SummaryRow label="Frequency" value={frequency} />
         <SummaryDivider />
-        <View className="w-full flex-row items-center justify-between">
-          <Text className={labelClass}>Goal</Text>
-          <Image
-            accessibilityIgnoresInvertColors
-            accessibilityLabel="Freedom goal"
-            resizeMode="contain"
-            source={GOAL_FREEDOM_PILL}
-            style={{ height: 22, width: 81 }}
-          />
-        </View>
         <SummaryDivider />
         <View className="w-full flex-row items-center justify-between">
           <Text className={labelClass}>Growing in</Text>

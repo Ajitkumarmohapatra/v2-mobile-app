@@ -1,11 +1,9 @@
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import InvestmentSuccessBadge from '@/assets/images/wealth/investment-success-badge.svg';
 
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
-
-const GOAL_FREEDOM_PILL = require('@/assets/images/wealth/goal-freedom-pill.png');
 
 const bodySecondary = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
@@ -69,13 +67,6 @@ export function CongratulationsCard({
                 >
                   Investments started for
                 </Text>
-                <Image
-                  accessibilityIgnoresInvertColors
-                  accessibilityLabel="Freedom goal"
-                  resizeMode="contain"
-                  source={GOAL_FREEDOM_PILL}
-                  style={{ height: 22, width: 81 }}
-                />
               </View>
             </View>
           </View>
