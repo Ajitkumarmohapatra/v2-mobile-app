@@ -29,7 +29,7 @@ export function AvailableToWithdrawCard({
 
       <View className="w-full">
         <Text
-          className="font-mulish-extrabold uppercase text-bg-card"
+          className="font-helvetica-heavy uppercase text-bg-card"
           style={{ fontSize: 8, letterSpacing: 2.5, lineHeight: 12 }}
         >
           Available to withdraw
@@ -45,7 +45,7 @@ export function AvailableToWithdrawCard({
 
       <View className="w-full flex-row items-center gap-space-8">
         <NativeWindLucideIcon className="text-bg-card" icon={Info} size={16} />
-        <Text className="flex-1 font-mulish-bold text-[10px] leading-[15px] text-bg-card">
+        <Text className="flex-1 font-helvetica-bold text-[10px] leading-[15px] text-bg-card">
           {infoMessage}
         </Text>
       </View>

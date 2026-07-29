@@ -41,7 +41,7 @@ export function HomeActionButtons() {
           icon={Gift}
           size={18}
         />
-        <Text className="font-mulish-bold text-[16px] text-text-primary">
+        <Text className="font-helvetica-bold text-[16px] text-text-primary">
           Refer
         </Text>
       </Pressable>

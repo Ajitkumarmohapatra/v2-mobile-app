@@ -100,12 +100,12 @@ function CreditLineCard() {
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
             <Text className="text-[12px] text-text-secondary">
-              <Text className="font-mulish-bold text-[16px] text-text-primary">
+              <Text className="font-helvetica-bold text-[16px] text-text-primary">
                 {rupees(progress.holdingsValue)}
               </Text>
               <Text> of {rupees(progress.threshold)}</Text>
             </Text>
-            <Text className="font-mulish-bold text-[12px] text-text-link">
+            <Text className="font-helvetica-bold text-[12px] text-text-link">
               {progress.percent}%
             </Text>
           </View>
@@ -149,24 +149,24 @@ function CreditLineCard() {
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
         <Text className="text-[10px] text-text-secondary">
           {!known ? (
-            <Text className="font-mulish-bold text-neutrals-white">
+            <Text className="font-helvetica-bold text-neutrals-white">
               Invest {rupees(progress.threshold)} in funds to unlock your credit
               line
             </Text>
           ) : progress.unlocked ? (
-            <Text className="font-mulish-bold text-neutrals-white">
+            <Text className="font-helvetica-bold text-neutrals-white">
               Your credit line is unlocked — borrow against your funds without
               selling them
             </Text>
           ) : (
             <>
-              <Text className="font-mulish-bold text-neutrals-white">
+              <Text className="font-helvetica-bold text-neutrals-white">
                 Invest{' '}
               </Text>
-              <Text className="font-mulish-bold text-brand-accent">
+              <Text className="font-helvetica-bold text-brand-accent">
                 {rupees(progress.remaining)}{' '}
               </Text>
-              <Text className="font-mulish-bold text-neutrals-white">
+              <Text className="font-helvetica-bold text-neutrals-white">
                 more to unlock your credit line
               </Text>
             </>
@@ -192,7 +192,7 @@ function DailyAutoInvestCard() {
       style={{ flexGrow: 1 }}
     >
       <Text
-        className="font-mulish-bold uppercase text-text-secondary"
+        className="font-helvetica-bold uppercase text-text-secondary"
         style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
       >
         Daily auto invest
@@ -203,7 +203,7 @@ function DailyAutoInvestCard() {
           <Text
             className="text-text-highlighted-text"
             style={{
-              fontFamily: fontFamilies.denton.bold,
+              fontFamily: fontFamilies.helvetica.bold,
               fontSize: 39,
               lineHeight: 46.8,
             }}
@@ -221,11 +221,11 @@ function DailyAutoInvestCard() {
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-mulish-bold text-[16px] text-brand-accent">
+            <Text className="font-helvetica-bold text-[16px] text-brand-accent">
               {activeCount}
             </Text>
             <Text
-              className="font-mulish-bold uppercase text-brand-accent"
+              className="font-helvetica-bold uppercase text-brand-accent"
               style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
             >
               ACTIVE
@@ -271,7 +271,7 @@ function AllocationCard() {
     >
       <View className="gap-1">
         <Text
-          className="font-mulish-bold uppercase text-text-secondary"
+          className="font-helvetica-bold uppercase text-text-secondary"
           style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
         >
           ALLOCATION
@@ -296,7 +296,7 @@ function AllocationCard() {
             >
               {typesCount}
             </Text>
-            <Text className="font-mulish-bold text-[10px] text-text-secondary">
+            <Text className="font-helvetica-bold text-[10px] text-text-secondary">
               TYPES
             </Text>
           </View>
@@ -323,7 +323,7 @@ function AllocationCard() {
               </View>
               <Text
                 className={cn(
-                  'font-mulish-bold',
+                  'font-helvetica-bold',
                   textStyleClassName(mobileTextStyles.body, {
                     colorClass: 'text-text-primary',
                   }),

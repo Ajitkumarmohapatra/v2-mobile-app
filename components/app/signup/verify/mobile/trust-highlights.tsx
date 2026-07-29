@@ -8,7 +8,7 @@ const socialClass = textStyleClassName(mobileTextStyles.secondary, {
 });
 const socialAccentClass = cn(
   textStyleClassName(mobileTextStyles.secondary),
-  'font-mulish-bold text-brand-secondary',
+  'font-helvetica-bold text-brand-secondary',
 );
 
 const AVATARS: { initial: string; bg: string }[] = [
@@ -22,7 +22,7 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
       className="h-[20px] w-[20px] items-center justify-center rounded-full border-[0.8px] border-text-secondary"
       style={{ backgroundColor: bg }}
     >
-      <Text className="font-mulish text-xs leading-[100%] text-neutrals-white">
+      <Text className="font-helvetica text-xs leading-[100%] text-neutrals-white">
         {initial}
       </Text>
     </View>

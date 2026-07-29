@@ -10,7 +10,7 @@ import { Pressable, Text, View } from 'react-native';
 import ProjectionCalculator from '@/assets/images/wealth/projection-calculator.svg';
 
 const titleClass = cn(
-  'min-w-0 flex-1 font-mulish-bold',
+  'min-w-0 flex-1 font-helvetica-bold',
   textStyleClassName(mobileTextStyles.body, {
     colorClass: 'text-text-primary',
   }),
@@ -75,7 +75,7 @@ export function ProjectionCard({
           {futureValueLabel}
         </Text>
         <Text
-          className="font-mulish-extrabold"
+          className="font-helvetica-heavy"
           style={{
             ...textStyleProps(mobileTextStyles.tertiary),
             color: colors.text.secondary,

@@ -100,10 +100,10 @@ function StatColumn({
             : 'items-start'
       }`}
     >
-      <Text className="font-mulish-bold text-[8px] uppercase text-text-secondary">
+      <Text className="font-helvetica-bold text-[8px] uppercase text-text-secondary">
         {label}
       </Text>
-      <Text className="font-mulish-bold text-[14px] text-text-primary">
+      <Text className="font-helvetica-bold text-[14px] text-text-primary">
         {value}
       </Text>
     </View>
@@ -137,7 +137,7 @@ function ActionRow({
               size={16}
             />
           </View>
-          <Text className="font-mulish-bold text-[14px] text-text-primary">
+          <Text className="font-helvetica-bold text-[14px] text-text-primary">
             {label}
           </Text>
         </View>
@@ -310,7 +310,7 @@ function FundDetailFlow() {
             </View>
             <View className="items-end gap-space-8">
               <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-                <Text className="font-mulish-bold text-[12px] text-text-link">
+                <Text className="font-helvetica-bold text-[12px] text-text-link">
                   {frequency.toUpperCase()}
                 </Text>
               </View>
@@ -332,19 +332,19 @@ function FundDetailFlow() {
             {currentValue == null ? (
               // No holding yet — a SIP that has not been debited has no value.
               // An invented figure here would read as the user's real money.
-              <Text className="font-mulish-bold text-[20px] text-text-secondary">
+              <Text className="font-helvetica-bold text-[20px] text-text-secondary">
                 Awaiting first instalment
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
-                <Text className="font-mulish-bold text-[32px] text-text-primary">
+                <Text className="font-helvetica-bold text-[32px] text-text-primary">
                   {money(currentValue)}
                 </Text>
                 {gain != null && gainPercentage != null ? (
                   <View className="flex-row items-center gap-1">
                     <Text
                       className={cn(
-                        'font-mulish-bold text-[12px]',
+                        'font-helvetica-bold text-[12px]',
                         gain >= 0
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -417,7 +417,7 @@ function FundDetailFlow() {
             <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
               <View className="h-full w-[92%] rounded-pill bg-brand-accent" />
             </View>
-            <Text className="w-9 font-mulish-bold text-[12px] text-text-link">
+            <Text className="w-9 font-helvetica-bold text-[12px] text-text-link">
               39.1%
             </Text>
           </View>
@@ -516,7 +516,7 @@ function FundDetailFlow() {
                     size={16}
                   />
                 </View>
-                <Text className="font-mulish-bold text-[16px] text-text-primary">
+                <Text className="font-helvetica-bold text-[16px] text-text-primary">
                   {action.label}
                 </Text>
               </View>

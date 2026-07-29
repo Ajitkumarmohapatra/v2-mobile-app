@@ -229,7 +229,7 @@ export function InAppWebView({
         <View className="flex-1">
           <WebViewHeader title={title} onDismiss={onDismiss} />
           <View className="flex-1 items-center justify-center gap-4 px-6">
-            <Text className="text-center font-mulish text-base text-text-primary">
+            <Text className="text-center font-helvetica text-base text-text-primary">
               {errorCopy}
             </Text>
             <View className="w-full gap-3">
@@ -238,7 +238,7 @@ export function InAppWebView({
                 className="w-full items-center rounded-xl bg-brand-accent px-6 py-3"
                 onPress={handleRetry}
               >
-                <Text className="font-mulish-bold text-text-on-accent">
+                <Text className="font-helvetica-bold text-text-on-accent">
                   Try again
                 </Text>
               </Pressable>
@@ -248,7 +248,7 @@ export function InAppWebView({
                   className="w-full items-center rounded-xl border border-border-subtle bg-bg-card px-6 py-3"
                   onPress={() => void onContinueInBrowser()}
                 >
-                  <Text className="font-mulish-bold text-text-primary">
+                  <Text className="font-helvetica-bold text-text-primary">
                     Continue in browser
                   </Text>
                 </Pressable>
@@ -258,7 +258,7 @@ export function InAppWebView({
                 className="w-full items-center px-6 py-2"
                 onPress={onDismiss}
               >
-                <Text className="font-mulish text-sm text-text-secondary">
+                <Text className="font-helvetica text-sm text-text-secondary">
                   Go back
                 </Text>
               </Pressable>
@@ -311,10 +311,10 @@ export function InAppWebView({
       >
         <View className="gap-space-16">
           <View className="gap-space-8">
-            <Text className="font-mulish-bold text-xl text-text-primary">
+            <Text className="font-helvetica-bold text-xl text-text-primary">
               No app opened
             </Text>
-            <Text className="font-mulish text-sm text-text-secondary">
+            <Text className="font-helvetica text-sm text-text-secondary">
               No app opened from this link. You can continue in your browser
               instead.
             </Text>
@@ -325,7 +325,7 @@ export function InAppWebView({
               className="flex-1 items-center justify-center rounded-xl border border-border-subtle bg-bg-card px-4 py-4"
               onPress={() => setNoExternalAppVisible(false)}
             >
-              <Text className="font-mulish-bold text-text-primary">
+              <Text className="font-helvetica-bold text-text-primary">
                 Stay in app
               </Text>
             </Pressable>
@@ -338,7 +338,7 @@ export function InAppWebView({
                   void onContinueInBrowser();
                 }}
               >
-                <Text className="font-mulish-bold text-text-on-accent">
+                <Text className="font-helvetica-bold text-text-on-accent">
                   Continue in browser
                 </Text>
               </Pressable>
@@ -374,14 +374,14 @@ function WebViewHeader({ title, host, onDismiss }: WebViewHeaderProps) {
       </Pressable>
       <View className="max-w-[70%] items-center">
         <Text
-          className="font-mulish-bold text-base text-text-primary"
+          className="font-helvetica-bold text-base text-text-primary"
           numberOfLines={1}
         >
           {title}
         </Text>
         {host ? (
           <Text
-            className="font-mulish text-xs text-text-tertiary"
+            className="font-helvetica text-xs text-text-tertiary"
             numberOfLines={1}
           >
             {host}

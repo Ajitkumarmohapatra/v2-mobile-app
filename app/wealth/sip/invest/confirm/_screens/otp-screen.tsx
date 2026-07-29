@@ -29,7 +29,7 @@ const resendClass = textStyleClassName(mobileTextStyles.body, {
 
 const resendLinkClass = cn(
   textStyleClassName(mobileTextStyles.body),
-  'font-mulish-bold text-brand-secondary underline',
+  'font-helvetica-bold text-brand-secondary underline',
 );
 
 export interface InvestmentOtpScreenProps {

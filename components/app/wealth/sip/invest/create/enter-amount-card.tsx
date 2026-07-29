@@ -257,7 +257,7 @@ export function EnterAmountCard({
           <Text>
             <Text
               className={cn(
-                'font-mulish-bold',
+                'font-helvetica-bold',
                 textStyleClassName(mobileTextStyles.h3, {
                   colorClass: 'text-text-highlighted-text',
                 }),
@@ -274,7 +274,7 @@ export function EnterAmountCard({
             </Text>
             <Text
               className={cn(
-                'font-mulish-bold',
+                'font-helvetica-bold',
                 textStyleClassName(mobileTextStyles.h3, {
                   colorClass: 'text-text-highlighted-text',
                 }),

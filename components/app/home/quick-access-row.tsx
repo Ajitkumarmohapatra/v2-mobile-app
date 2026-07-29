@@ -71,7 +71,7 @@ export function QuickAccessRow() {
                 size={25}
               />
             </View>
-            <Text className="font-mulish-bold text-[10px] text-text-primary">
+            <Text className="font-helvetica-bold text-[10px] text-text-primary">
               {label}
             </Text>
           </Pressable>

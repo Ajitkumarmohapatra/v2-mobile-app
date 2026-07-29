@@ -99,7 +99,7 @@ const sizeClass: Record<
 const textClass = {
   label: cn(
     textStyleClassName(mobileTextStyles.secondary),
-    'font-mulish-bold text-text-primary',
+    'font-helvetica-bold text-text-primary',
   ),
   description: cn(
     textStyleClassName(mobileTextStyles.tertiary),
@@ -111,11 +111,11 @@ const textClass = {
   ),
   error: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
   required: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',
 };

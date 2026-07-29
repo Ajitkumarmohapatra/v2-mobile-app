@@ -58,7 +58,7 @@ export function TotalValueCard({
         <View className="w-full flex-row items-start justify-between">
           <View className="min-w-0 flex-1">
             <Text
-              className="font-mulish-extrabold uppercase text-bg-card"
+              className="font-helvetica-heavy uppercase text-bg-card"
               style={{ fontSize: 8, letterSpacing: 2.5, lineHeight: 12 }}
             >
               TOTAL VALUE
@@ -78,7 +78,7 @@ export function TotalValueCard({
               icon={Flame}
               size={10}
             />
-            <Text className="font-mulish-bold text-[10px] text-brand-secondary">
+            <Text className="font-helvetica-bold text-[10px] text-brand-secondary">
               28 days
             </Text>
           </View>
@@ -101,8 +101,8 @@ export function TotalValueCard({
           <Text
             className={
               hasReturns && !isPositive
-                ? 'font-mulish-bold text-[8px] leading-none text-semantic-error'
-                : 'font-mulish-bold text-[8px] leading-none text-brand-decorative'
+                ? 'font-helvetica-bold text-[8px] leading-none text-semantic-error'
+                : 'font-helvetica-bold text-[8px] leading-none text-brand-decorative'
             }
           >
             {hasReturns
@@ -128,12 +128,12 @@ export function TotalValueCard({
             icon={Clock3}
             size={10}
           />
-          <Text className="font-mulish-bold text-[10px] text-brand-secondary">
+          <Text className="font-helvetica-bold text-[10px] text-brand-secondary">
             Recent upcoming payments
           </Text>
         </View>
         <View className="flex-row items-center gap-space-8">
-          <Text className="font-mulish-bold text-[10px] text-brand-secondary">
+          <Text className="font-helvetica-bold text-[10px] text-brand-secondary">
             {rupees(pendingAmount)}
           </Text>
           <NativeWindLucideIcon

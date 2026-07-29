@@ -18,11 +18,14 @@ function DetailRow({
   return (
     <>
       <View className="w-full flex-row items-center justify-between">
-        <Text className="font-mulish text-[14px] text-text-secondary">
+        <Text className="font-helvetica text-[14px] text-text-secondary">
           {label}
         </Text>
         <Text
-          className={cn('font-mulish-bold text-text-primary', valueClassName)}
+          className={cn(
+            'font-helvetica-bold text-text-primary',
+            valueClassName,
+          )}
           style={{ fontSize: valueSize, lineHeight: valueSize * 1.5 }}
         >
           {value}
@@ -51,10 +54,10 @@ export function WithdrawDetailsCard() {
         <DetailRow label="Fund" value={details.fund} />
 
         <View className="w-full flex-row items-center justify-between">
-          <Text className="font-mulish text-[14px] text-text-secondary">
+          <Text className="font-helvetica text-[14px] text-text-secondary">
             Status
           </Text>
-          <Text className="font-mulish-bold text-[12px] text-semantic-warning">
+          <Text className="font-helvetica-bold text-[12px] text-semantic-warning">
             {details.status}
           </Text>
         </View>
@@ -64,14 +67,14 @@ export function WithdrawDetailsCard() {
         <DetailRow label="Transaction ID" value={details.transactionId} />
 
         <View className="w-full flex-row items-center justify-between">
-          <Text className="font-mulish text-[14px] text-text-secondary">
+          <Text className="font-helvetica text-[14px] text-text-secondary">
             Initiated
           </Text>
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-mulish-bold text-[14px] text-text-primary">
+            <Text className="font-helvetica-bold text-[14px] text-text-primary">
               {details.initiatedDate}
             </Text>
-            <Text className="font-mulish-bold text-[14px] text-text-primary">
+            <Text className="font-helvetica-bold text-[14px] text-text-primary">
               {details.initiatedTime}
             </Text>
           </View>

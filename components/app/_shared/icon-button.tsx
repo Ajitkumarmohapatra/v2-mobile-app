@@ -61,7 +61,7 @@ export function IconButton({
       )}
       <Text
         className={cn(
-          'font-mulish-bold',
+          'font-helvetica-bold',
           textStyleClassName(mobileTextStyles.body, {
             colorClass: 'text-text-primary',
           }),

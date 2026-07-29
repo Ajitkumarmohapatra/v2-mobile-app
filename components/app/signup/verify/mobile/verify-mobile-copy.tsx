@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const headingClass = cn(
   textStyleClassName(mobileTextStyles.h1),
-  'font-mulish-bold text-text-primary',
+  'font-helvetica-bold text-text-primary',
 );
 
 const accentHeadingClass = cn(headingClass, 'text-brand-secondary');

@@ -87,7 +87,7 @@ export function SipBasketCard({
           <View className="w-full flex-row items-center justify-between gap-space-8">
             <Text
               className={cn(
-                'min-w-0 flex-1 font-mulish-bold',
+                'min-w-0 flex-1 font-helvetica-bold',
                 textStyleClassName(mobileTextStyles.body, {
                   colorClass: 'text-text-primary',
                 }),
@@ -99,7 +99,7 @@ export function SipBasketCard({
             {item.value ? (
               <Text
                 className={cn(
-                  'font-mulish-bold',
+                  'font-helvetica-bold',
                   textStyleClassName(mobileTextStyles.body, {
                     colorClass: 'text-text-primary',
                   }),
@@ -188,7 +188,7 @@ function SipSetupSection({ setup }: { setup: HomeSipSetup }) {
           )}
         >
           <Text
-            className={cn('font-mulish-bold text-[10px]', chip.text)}
+            className={cn('font-helvetica-bold text-[10px]', chip.text)}
             numberOfLines={2}
           >
             {setup.label}

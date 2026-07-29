@@ -22,14 +22,14 @@ export function InviteCard({ referredByName }: InviteCardProps) {
       contentClassName="gap-space-12 flex flex-row items-center justify-start p-space-12"
     >
       <NativeWindLucideIcon
-        className="text-brand-secondary"
+        className="shrink-0 text-brand-secondary"
         icon={Sparkles}
-        size={20}
-        strokeWidth={1.8}
+        size={18}
+        strokeWidth={1.6}
       />
-      <Text className={cn('w-full text-text-primary')}>
+      <Text className={cn('min-w-0 flex-1 text-text-primary')}>
         Referred by{' '}
-        <Text className={'font-mulish-bold text-brand-secondary'}>
+        <Text className={'font-helvetica-bold text-brand-secondary'}>
           {referredByName}
         </Text>{' '}
         — referral applied to your signup

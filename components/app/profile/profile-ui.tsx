@@ -18,7 +18,7 @@ export function ProfileAvatar({ initials }: { initials: string }) {
       {initials ? (
         <Text
           accessibilityLabel={`Profile initials ${initials}`}
-          className="font-mulish-bold text-[26px] leading-none text-brand-secondary"
+          className="font-helvetica-bold text-[26px] leading-none text-brand-secondary"
         >
           {initials}
         </Text>
@@ -48,7 +48,7 @@ export function ProfileSection({
           textStyleClassName(mobileTextStyles.h3, {
             colorClass: 'text-text-primary',
           }),
-          'font-mulish-bold',
+          'font-helvetica-bold',
         )}
       >
         {title}
@@ -114,7 +114,7 @@ export function ProfileRow({
       </View>
       <Text
         className={cn(
-          'font-mulish-medium min-w-0 flex-1',
+          'min-w-0 flex-1 font-helvetica-medium',
           textStyleClassName(mobileTextStyles.body, {
             colorClass: 'text-text-primary',
           }),
@@ -188,7 +188,7 @@ export function DetailCard({
         </Text>
         <Text
           className={cn(
-            'font-mulish-medium mt-0.5',
+            'mt-0.5 font-helvetica-medium',
             textStyleClassName(mobileTextStyles.body, {
               colorClass: 'text-text-primary',
             }),
@@ -205,14 +205,14 @@ export function DetailCard({
 export function RegulatoryFooter() {
   return (
     <View className="w-full items-center gap-space-8 py-space-8">
-      <Text className="text-center font-mulish-bold text-text-primary">
+      <Text className="text-center font-helvetica-bold text-text-primary">
         Designed to help your savings grow regularly
       </Text>
       <View className="items-center gap-space-4">
-        <Text className="text-center font-mulish text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-sm text-text-secondary">
           AMFI registered Mutual Fund Distributor
         </Text>
-        <Text className="text-center font-mulish text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-sm text-text-secondary">
           Capline ventures private limited ARN: 330047
         </Text>
       </View>
@@ -222,12 +222,12 @@ export function RegulatoryFooter() {
           icon={Globe}
           size={16}
         />
-        <Text className="text-center font-mulish text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-sm text-text-secondary">
           Certified to ISO/IEC 27001:2022
         </Text>
       </View>
       <View className="flex-row items-center gap-space-4">
-        <Text className="font-mulish-medium text-sm text-text-primary">
+        <Text className="font-helvetica-medium text-sm text-text-primary">
           Made in India ❤️
         </Text>
       </View>

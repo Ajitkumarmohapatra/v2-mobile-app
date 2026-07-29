@@ -29,7 +29,7 @@ export function McqFieldGroup<T extends string>({
       >
         {label}
         {required ? (
-          <Text className="font-mulish-bold text-semantic-error"> *</Text>
+          <Text className="font-helvetica-bold text-semantic-error"> *</Text>
         ) : null}
       </Text>
       <View className="w-full flex-row flex-wrap gap-space-8 py-1">

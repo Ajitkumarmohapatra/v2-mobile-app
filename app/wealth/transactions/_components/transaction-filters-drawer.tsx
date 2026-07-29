@@ -46,7 +46,7 @@ function FilterSection({
 }) {
   return (
     <View className="gap-space-8 rounded-small-card border border-border-subtle bg-bg-page p-space-12">
-      <Text className="font-mulish-bold text-[10px] uppercase tracking-widest text-text-secondary">
+      <Text className="font-helvetica-bold text-[10px] uppercase tracking-widest text-text-secondary">
         {title}
       </Text>
       {children}
@@ -93,10 +93,10 @@ export function TransactionFiltersDrawer({
     <Drawer open={open} scrollable onClose={onClose}>
       <View className="gap-space-16 pb-space-8">
         <View className="gap-1">
-          <Text className="font-mulish-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-xl text-text-primary">
             Filter transactions
           </Text>
-          <Text className="font-mulish text-sm text-text-secondary">
+          <Text className="font-helvetica text-sm text-text-secondary">
             Filter by movement type, fund scheme, or investment order.
           </Text>
         </View>

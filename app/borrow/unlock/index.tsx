@@ -43,7 +43,7 @@ function BorrowUnlockScreenBody() {
           />
         ) : (
           <>
-            <Text className="text-center font-mulish-bold text-lg text-text-primary">
+            <Text className="font-helvetica-bold text-center text-lg text-text-primary">
               Unlock your credit line
             </Text>
             <Text className="text-center text-base text-text-secondary">

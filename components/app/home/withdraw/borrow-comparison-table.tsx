@@ -22,8 +22,8 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   const tone = cell.tone ?? 'primary';
   const fontClass =
     cell.emphasis === 'extrabold'
-      ? 'font-mulish-extrabold'
-      : 'font-mulish-semibold';
+      ? 'font-helvetica-heavy'
+      : 'font-helvetica-medium';
 
   return (
     <View className="w-[110px] items-end">
@@ -68,13 +68,13 @@ export function BorrowComparisonTable() {
         }}
       >
         <View className="w-full flex-row items-center border-b-[0.5px] border-text-tertiary bg-bg-chip p-space-16">
-          <Text className="flex-1 font-mulish-bold text-[10px] uppercase text-text-primary">
+          <Text className="flex-1 font-helvetica-bold text-[10px] uppercase text-text-primary">
             Feature
           </Text>
-          <Text className="w-[110px] text-right font-mulish-bold text-[10px] uppercase text-text-primary">
+          <Text className="w-[110px] text-right font-helvetica-bold text-[10px] uppercase text-text-primary">
             Withdraw
           </Text>
-          <Text className="w-[110px] text-right font-mulish-extrabold text-[10px] uppercase text-brand-secondary">
+          <Text className="w-[110px] text-right font-helvetica-heavy text-[10px] uppercase text-brand-secondary">
             Borrow
           </Text>
         </View>
@@ -85,7 +85,7 @@ export function BorrowComparisonTable() {
               <View className="w-full flex-row items-center px-space-8 py-[14px]">
                 <Text
                   className={cn(
-                    'font-mulish-semibold flex-1 text-[12px]',
+                    'flex-1 font-helvetica-medium text-[12px]',
                     row.featureTone === 'primary'
                       ? 'text-text-primary'
                       : 'text-text-secondary',

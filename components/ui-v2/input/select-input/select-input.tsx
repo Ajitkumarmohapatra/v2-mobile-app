@@ -46,11 +46,11 @@ export interface SelectInputProps {
 const textClass = {
   label: cn(
     textStyleClassName(mobileTextStyles.secondary),
-    'font-mulish-bold text-text-primary',
+    'font-helvetica-bold text-text-primary',
   ),
   value: cn(
     textStyleClassName(mobileTextStyles.body),
-    'font-mulish text-text-primary',
+    'font-helvetica text-text-primary',
   ),
   placeholder: cn(
     textStyleClassName(mobileTextStyles.body),
@@ -66,11 +66,11 @@ const textClass = {
   ),
   error: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
   required: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',
 };

@@ -143,7 +143,7 @@ const badgeRootVariants = cva(
   },
 );
 
-const badgeTextVariants = cva('font-mulish-bold', {
+const badgeTextVariants = cva('font-helvetica-bold', {
   variants: {
     variant: {
       default: 'text-text-on-accent',

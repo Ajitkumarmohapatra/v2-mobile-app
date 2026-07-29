@@ -107,7 +107,7 @@ const triggerVariants = cva(
 );
 
 const triggerTextClass: Record<AccordionSize, string> = {
-  sm: cn(textStyleClassName(mobileTextStyles.body), 'font-mulish-bold'),
+  sm: cn(textStyleClassName(mobileTextStyles.body), 'font-helvetica-bold'),
   md: textStyleClassName(mobileTextStyles.h3),
   lg: textStyleClassName(mobileTextStyles.h2),
   custom: '',

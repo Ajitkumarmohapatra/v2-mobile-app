@@ -80,7 +80,7 @@ const trackWidthClass: Record<SliderInputWidthStyle, string> = {
 
 const labelTextClass = cn(
   textStyleClassName(mobileTextStyles.secondary),
-  'font-mulish-bold text-text-primary',
+  'font-helvetica-bold text-text-primary',
 );
 
 const helperTextClass = cn(

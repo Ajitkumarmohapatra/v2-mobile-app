@@ -30,8 +30,8 @@ const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
   confirm: 'Quick check before we move ahead.',
 };
 
-const fieldLabelClass = `${textStyleClassName(mobileTextStyles.secondary)} font-mulish-bold text-text-primary`;
-const requiredMarkClass = `${textStyleClassName(mobileTextStyles.tertiary)} font-mulish-bold text-semantic-error`;
+const fieldLabelClass = `${textStyleClassName(mobileTextStyles.secondary)} font-helvetica-bold text-text-primary`;
+const requiredMarkClass = `${textStyleClassName(mobileTextStyles.tertiary)} font-helvetica-bold text-semantic-error`;
 
 /**
  * PAN identity — one route, state-driven. All logic in usePanDetails; this

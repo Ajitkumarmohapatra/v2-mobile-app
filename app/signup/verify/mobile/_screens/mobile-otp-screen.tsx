@@ -31,7 +31,7 @@ export interface MobileOtpScreenProps {
 
 const linkClass = cn(
   textStyleClassName(mobileTextStyles.body),
-  'font-mulish-bold text-brand-secondary underline',
+  'font-helvetica-bold text-brand-secondary underline',
 );
 
 const resendClass = textStyleClassName(mobileTextStyles.body, {

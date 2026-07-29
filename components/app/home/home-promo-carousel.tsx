@@ -72,7 +72,7 @@ function ReturnsSlide({
     <>
       <Text
         style={{
-          fontFamily: fontFamilies.denton.medium,
+          fontFamily: fontFamilies.helvetica.medium,
           fontSize: 16,
           lineHeight: 19.2,
           color: '#FFFFFF',
@@ -82,7 +82,7 @@ function ReturnsSlide({
         {slide.title}
         <Text
           style={{
-            fontFamily: fontFamilies.denton.medium,
+            fontFamily: fontFamilies.helvetica.medium,
             fontStyle: 'italic',
             color: '#9FE470',
           }}
@@ -96,7 +96,7 @@ function ReturnsSlide({
           <Text
             className="text-brand-accent"
             style={{
-              fontFamily: fontFamilies.denton.medium,
+              fontFamily: fontFamilies.helvetica.medium,
               fontSize: 33,
               lineHeight: 33,
             }}
@@ -106,7 +106,7 @@ function ReturnsSlide({
           <Text
             className="text-brand-accent"
             style={{
-              fontFamily: fontFamilies.denton.bold,
+              fontFamily: fontFamilies.helvetica.bold,
               fontSize: 60,
               lineHeight: 60,
             }}
@@ -143,7 +143,7 @@ function BorrowSlide({
       <View className="max-w-[151px] gap-space-8">
         <Text
           style={{
-            fontFamily: fontFamilies.denton.medium,
+            fontFamily: fontFamilies.helvetica.medium,
             fontSize: 16,
             lineHeight: 19.2,
             color: '#FFFFFF',
@@ -152,7 +152,7 @@ function BorrowSlide({
           {slide.title}
           <Text
             style={{
-              fontFamily: fontFamilies.denton.medium,
+              fontFamily: fontFamilies.helvetica.medium,
               fontStyle: 'italic',
               color: '#296700',
             }}
@@ -161,7 +161,7 @@ function BorrowSlide({
           </Text>
         </Text>
         <View className="self-start rounded-pill bg-brand-accent/10 px-1 py-0.5">
-          <Text className="font-mulish-bold text-[6px] text-brand-accent">
+          <Text className="font-helvetica-bold text-[6px] text-brand-accent">
             SIP STILL EARNS ~15% p.a.*
           </Text>
         </View>
@@ -177,7 +177,7 @@ function BorrowSlide({
           <Text
             className="text-brand-accent"
             style={{
-              fontFamily: fontFamilies.denton.bold,
+              fontFamily: fontFamilies.helvetica.bold,
               fontSize: 42,
               lineHeight: 42,
             }}
@@ -214,7 +214,7 @@ function FundsSlide({
       <FundPartnerLogos size={35} />
       <Text
         style={{
-          fontFamily: fontFamilies.denton.medium,
+          fontFamily: fontFamilies.helvetica.medium,
           fontSize: 18,
           lineHeight: 21.6,
           color: '#FFFFFF',
@@ -224,7 +224,7 @@ function FundsSlide({
         {slide.title}
         <Text
           style={{
-            fontFamily: fontFamilies.denton.medium,
+            fontFamily: fontFamilies.helvetica.medium,
             fontStyle: 'italic',
             color: '#9FE870',
           }}

@@ -18,7 +18,7 @@ export function SelectedFundCard({
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <Text
             className={cn(
-              'min-w-0 flex-1 font-mulish-bold',
+              'min-w-0 flex-1 font-helvetica-bold',
               textStyleClassName(mobileTextStyles.body, {
                 colorClass: 'text-text-primary',
               }),
@@ -29,7 +29,7 @@ export function SelectedFundCard({
           </Text>
           <Text
             className={cn(
-              'font-mulish-bold',
+              'font-helvetica-bold',
               textStyleClassName(mobileTextStyles.body, {
                 colorClass: 'text-text-primary',
               }),
@@ -41,12 +41,12 @@ export function SelectedFundCard({
 
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
-            <Text className="font-mulish text-[10px] text-text-primary">
+            <Text className="font-helvetica text-[10px] text-text-primary">
               {folio.fundName}
             </Text>
           </View>
           <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
-            <Text className="font-mulish text-[10px] text-semantic-error">
+            <Text className="font-helvetica text-[10px] text-semantic-error">
               - {formatRupees(deduction)}
             </Text>
           </View>

@@ -38,7 +38,7 @@ const MOBILE_DISPLAY = '+91 93528 12654';
 
 const linkClass = cn(
   textStyleClassName(mobileTextStyles.body),
-  'font-mulish-bold text-brand-secondary underline',
+  'font-helvetica-bold text-brand-secondary underline',
 );
 
 export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
@@ -161,7 +161,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
     return (
       <Page>
         <View className="flex-1 justify-center gap-space-16">
-          <Text className="font-mulish-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-xl text-text-primary">
             Withdrawal session expired
           </Text>
           <Text className="text-text-secondary">

@@ -182,7 +182,7 @@ function UserDetailsFlow() {
       <View className="w-full items-center">
         <ProfileAvatar initials={userDisplayInitials(user)} />
         <Text
-          className={`mt-space-24 text-center font-mulish-bold ${textStyleClassName(
+          className={`mt-space-24 text-center font-helvetica-bold ${textStyleClassName(
             mobileTextStyles.h2,
             { colorClass: 'text-text-primary' },
           )}`}
@@ -192,7 +192,7 @@ function UserDetailsFlow() {
       </View>
 
       <View className="w-full gap-space-12">
-        <Text className="font-mulish-bold text-lg text-text-primary">
+        <Text className="font-helvetica-bold text-lg text-text-primary">
           Basic info
         </Text>
         <View className="gap-space-8">

@@ -91,7 +91,7 @@ export function Toast({
           {highlight ? (
             <>
               {title}
-              <Text className="font-mulish-bold">{highlight}</Text>
+              <Text className="font-helvetica-bold">{highlight}</Text>
             </>
           ) : (
             title
@@ -126,7 +126,7 @@ export function Toast({
             textStyleClassName(mobileTextStyles.secondary, {
               colorClass: textVariants[variant],
             }),
-            'font-mulish-bold',
+            'font-helvetica-bold',
           )}
         >
           {title}

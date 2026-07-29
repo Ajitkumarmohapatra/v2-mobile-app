@@ -111,7 +111,7 @@ export function MobileInputScreen({
             error={error}
             disabled={loading}
             className="w-full"
-            inputClassName="text-left text-base "
+            inputClassName="text-left text-lg font-semibold"
             inputMode="numeric"
             keyboardType="phone-pad"
             maxLength={10}
@@ -119,13 +119,13 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <Text className="text-center text-base leading-[100%] text-text-primary">
+              <Text className="text-center text-lg leading-[100%] text-text-primary">
                 🇮🇳 +91
               </Text>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="text-center text-base leading-[100%] text-text-secondary">
+              <Text className="text-center text-lg leading-[100%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
@@ -143,7 +143,7 @@ export function MobileInputScreen({
               disabled={loading}
               onPress={onReferralToggle}
             >
-              <Text className="text-brand-secondary">
+              <Text className="text-brand-secondary underline underline-offset-2">
                 Have a referral code?
               </Text>
             </Pressable>
@@ -157,7 +157,7 @@ export function MobileInputScreen({
                     : undefined
                 }
                 helperText={referralResolving ? 'Checking code…' : undefined}
-                inputClassName="text-lg"
+                inputClassName="text-base"
                 maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}
                 placeholder="Enter referral code"
@@ -168,7 +168,7 @@ export function MobileInputScreen({
               <Text className="text-sm text-text-secondary">
                 Couldn&apos;t check this code.{' '}
                 <Text
-                  className="font-mulish-bold text-brand-secondary underline"
+                  className="font-helvetica-bold text-brand-secondary underline"
                   onPress={onReferralRetry}
                 >
                   Retry

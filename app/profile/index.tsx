@@ -292,7 +292,7 @@ function ProfileFlow() {
         <ProfileAvatar initials={userDisplayInitials(displayedUser)} />
         <Text
           className={cn(
-            'mt-space-24 text-center font-mulish-bold',
+            'mt-space-24 text-center font-helvetica-bold',
             textStyleClassName(mobileTextStyles.h2, {
               colorClass: 'text-text-primary',
             }),
@@ -350,7 +350,7 @@ function ProfileFlow() {
           }}
         />
         {settingsError ? (
-          <Text className="font-mulish text-sm text-semantic-error">
+          <Text className="font-helvetica text-sm text-semantic-error">
             {settingsError}
           </Text>
         ) : null}
@@ -395,7 +395,7 @@ function ProfileFlow() {
 
       <Drawer open={themeOpen} onClose={() => setThemeOpen(false)}>
         <View className="gap-space-16 pb-space-8">
-          <Text className="font-mulish-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-xl text-text-primary">
             Theme
           </Text>
           <View accessibilityRole="radiogroup" className="gap-space-8">
@@ -426,10 +426,10 @@ function ProfileFlow() {
                     />
                   </View>
                   <View className="min-w-0 flex-1">
-                    <Text className="font-mulish-bold text-text-primary">
+                    <Text className="font-helvetica-bold text-text-primary">
                       {option.label}
                     </Text>
-                    <Text className="font-mulish text-sm text-text-secondary">
+                    <Text className="font-helvetica text-sm text-text-secondary">
                       {option.description}
                     </Text>
                   </View>
@@ -455,15 +455,15 @@ function ProfileFlow() {
         }}
       >
         <View className="gap-space-16">
-          <Text className="font-mulish-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-xl text-text-primary">
             Log out now?
           </Text>
-          <Text className="font-mulish text-sm text-text-secondary">
+          <Text className="font-helvetica text-sm text-text-secondary">
             This ends your active BlinkMoney session on this device. You can
             sign back in again whenever you need.
           </Text>
           {logoutError ? (
-            <Text className="font-mulish text-sm text-semantic-error">
+            <Text className="font-helvetica text-sm text-semantic-error">
               {logoutError}
             </Text>
           ) : null}

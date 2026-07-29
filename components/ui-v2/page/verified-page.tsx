@@ -11,7 +11,7 @@ import { Page } from './page';
 
 const headingClass = cn(
   textStyleClassName(mobileTextStyles.h1),
-  'font-mulish-bold text-text-primary',
+  'font-helvetica-bold text-text-primary',
 );
 const accentClass = cn(headingClass, 'text-brand-secondary');
 const descriptionClass = textStyleClassName(mobileTextStyles.body, {

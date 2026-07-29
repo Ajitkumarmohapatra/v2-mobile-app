@@ -115,7 +115,7 @@ function PersonalDetailsFlow() {
           })}
         >
           Required fields are marked with an asterisk{' '}
-          <Text className="font-mulish-bold text-semantic-error">*</Text>
+          <Text className="font-helvetica-bold text-semantic-error">*</Text>
         </Text>
       </View>
 

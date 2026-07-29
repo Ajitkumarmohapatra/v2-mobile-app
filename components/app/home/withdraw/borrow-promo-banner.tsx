@@ -19,12 +19,12 @@ export function BorrowPromoBanner() {
         size={24}
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-mulish-bold text-[14px] leading-[21px] text-bg-card">
+        <Text className="font-helvetica-bold text-[14px] leading-[21px] text-bg-card">
           Withdraw in 10mins
         </Text>
-        <Text className="font-mulish text-[10px] leading-[15px] text-brand-accent">
-          Your <Text className="font-mulish-bold">₹26,000</Text> stays invested
-          and keeps growing. No units sold, no taxes paid.
+        <Text className="font-helvetica text-[10px] leading-[15px] text-brand-accent">
+          Your <Text className="font-helvetica-bold">₹26,000</Text> stays
+          invested and keeps growing. No units sold, no taxes paid.
         </Text>
       </View>
       <NativeWindLucideIcon

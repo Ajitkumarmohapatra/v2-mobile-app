@@ -81,7 +81,7 @@ export function CancelPlanDrawer({
 
             <View className="mt-space-8 w-full gap-space-16">
               <Text
-                className="text-center font-mulish-bold text-[32px] text-text-primary"
+                className="text-center font-helvetica-bold text-[32px] text-text-primary"
                 style={{ lineHeight: 38 }}
               >
                 Cancel this{' '}
@@ -94,12 +94,12 @@ export function CancelPlanDrawer({
               </Text>
 
               <View className="w-full gap-space-8">
-                <Text className="font-mulish-bold text-[14px] text-text-primary">
+                <Text className="font-helvetica-bold text-[14px] text-text-primary">
                   What gets cancelled
                 </Text>
                 <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
                   <Row label="Daily amount">
-                    <Text className="font-mulish-bold text-[14px] text-text-primary">
+                    <Text className="font-helvetica-bold text-[14px] text-text-primary">
                       {dailyAmount}
                     </Text>
                   </Row>
@@ -124,7 +124,7 @@ export function CancelPlanDrawer({
                         icon={Frown}
                         size={14}
                       />
-                      <Text className="font-mulish-bold text-semantic-error">
+                      <Text className="font-helvetica-bold text-semantic-error">
                         Zero
                       </Text>
                     </View>

@@ -22,7 +22,7 @@ export function FundsRemainingCard({ amount }: { amount: string }) {
       </View>
       <View className="w-full">
         <Text
-          className="font-mulish-extrabold uppercase text-bg-card"
+          className="font-helvetica-heavy uppercase text-bg-card"
           style={{ fontSize: 8, letterSpacing: 2.5, lineHeight: 12 }}
         >
           Funds remaining

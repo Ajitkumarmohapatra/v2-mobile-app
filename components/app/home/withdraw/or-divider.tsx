@@ -5,7 +5,7 @@ export function OrDivider() {
   return (
     <View className="w-full flex-row items-center gap-space-16 px-space-16">
       <View className="h-px flex-1 bg-border-strong" />
-      <Text className="font-mulish text-[12px] text-text-primary">Or</Text>
+      <Text className="font-helvetica text-[12px] text-text-primary">Or</Text>
       <View className="h-px flex-1 bg-border-strong" />
     </View>
   );

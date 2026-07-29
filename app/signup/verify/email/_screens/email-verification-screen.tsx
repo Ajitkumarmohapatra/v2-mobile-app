@@ -182,7 +182,7 @@ export function EmailVerificationView({
                       ? 'text-brand-secondary'
                       : 'text-text-tertiary',
                   }),
-                  'font-mulish-bold underline',
+                  'font-helvetica-bold underline',
                 )}
                 onPress={canResend ? onResend : undefined}
               >

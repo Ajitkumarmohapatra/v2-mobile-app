@@ -46,7 +46,7 @@ export function TrustFooter() {
         'relative flex w-full flex-row items-center justify-start gap-2',
       )}
     >
-      <View className="relative flex w-fit flex-row items-center justify-center -space-x-1">
+      <View className="relative flex shrink-0 flex-row items-center justify-center -space-x-1">
         <View className="z-[3]">
           <BankLogo source={ICICI} />
         </View>
@@ -57,7 +57,7 @@ export function TrustFooter() {
           <BankLogo source={AXIS} />
         </View>
       </View>
-      <View className="flex w-fit flex-row flex-wrap items-center justify-start gap-1">
+      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-1">
         <ComplianceTag>✦ SEBI compliant</ComplianceTag>
         <ComplianceTag>✦ RBI compliant</ComplianceTag>
         <ComplianceTag>✦ 100% secure</ComplianceTag>

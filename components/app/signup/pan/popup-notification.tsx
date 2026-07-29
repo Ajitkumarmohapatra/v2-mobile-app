@@ -25,7 +25,7 @@ const titleClass = cn(
   textStyleClassName(mobileTextStyles.body, {
     colorClass: 'text-text-primary',
   }),
-  'font-mulish-bold',
+  'font-helvetica-bold',
 );
 const descriptionClass = textStyleClassName(mobileTextStyles.secondary, {
   colorClass: 'text-text-secondary',

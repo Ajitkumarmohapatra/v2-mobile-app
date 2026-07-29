@@ -130,7 +130,7 @@ export function ComparisonChart({
 
   const axisLabelClass = (highlighted?: boolean) =>
     cn(
-      'text-center font-mulish-bold',
+      'text-center font-helvetica-bold',
       highlighted && 'capitalize',
       textStyleClassName(mobileTextStyles.secondary, {
         colorClass: highlighted ? 'text-semantic-warning' : 'text-text-primary',

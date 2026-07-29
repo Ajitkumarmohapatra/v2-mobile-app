@@ -79,11 +79,16 @@ type BlurEvent = Parameters<NonNullable<RNTextInputProps['onBlur']>>[0];
 const textClass = {
   label: cn(
     textStyleClassName(mobileTextStyles.secondary),
-    'font-mulish-bold text-text-primary',
+    'font-helvetica-bold text-text-primary',
   ),
   input: cn(
     textStyleClassName(mobileTextStyles.body),
-    'font-mulish text-text-primary',
+    'font-mono text-text-primary',
+  ),
+  /** Prefix / suffix adornments read as part of the value, so they match it. */
+  addon: cn(
+    textStyleClassName(mobileTextStyles.body),
+    'font-mono text-text-secondary',
   ),
   helper: cn(
     textStyleClassName(mobileTextStyles.tertiary),
@@ -91,11 +96,11 @@ const textClass = {
   ),
   error: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
   required: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
 };
 
@@ -140,7 +145,7 @@ function InputAddon({
       )}
       pointerEvents="box-none"
     >
-      {children}
+      {renderText(children, textClass.addon)}
     </View>
   );
 }

@@ -50,16 +50,16 @@ export interface OTPInputProps {
 const textClass = {
   label: cn(
     textStyleClassName(mobileTextStyles.secondary),
-    'font-mulish-bold text-text-primary',
+    'font-helvetica-bold text-text-primary',
   ),
-  digit: cn('font-mulish text-text-primary text-lg'),
+  digit: cn('font-mono-medium text-text-primary text-lg'),
   helper: cn(
     textStyleClassName(mobileTextStyles.tertiary),
     'text-text-secondary',
   ),
   error: cn(
     textStyleClassName(mobileTextStyles.tertiary),
-    'font-mulish-bold text-semantic-error',
+    'font-helvetica-bold text-semantic-error',
   ),
 };
 

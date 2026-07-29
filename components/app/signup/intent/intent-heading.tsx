@@ -9,11 +9,11 @@ export function IntentHeading({ className }: { className?: string }) {
       <Text
         className={cn(
           textStyleClassName(mobileTextStyles.h1),
-          'font-mulish-bold text-text-primary',
+          'font-helvetica-bold text-text-primary',
         )}
       >
         Pick your{' '}
-        <Text className="font-mulish-bold italic text-brand-secondary">
+        <Text className="font-helvetica-bold italic text-brand-secondary">
           starting point
         </Text>
       </Text>

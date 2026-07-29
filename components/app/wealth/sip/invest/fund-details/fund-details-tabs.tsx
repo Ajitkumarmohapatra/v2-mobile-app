@@ -43,8 +43,8 @@ export function FundDetailsTabs({
               className={cn(
                 'w-full text-center text-mobile-heading-3',
                 selected
-                  ? 'font-mulish-bold text-text-primary'
-                  : 'font-mulish text-text-secondary',
+                  ? 'font-helvetica-bold text-text-primary'
+                  : 'font-helvetica text-text-secondary',
               )}
             >
               {tab.label}

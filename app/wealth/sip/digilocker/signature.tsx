@@ -38,7 +38,7 @@ function SignatureFrame() {
     >
       <View className="gap-space-24 rounded-small-card border border-white/60 bg-black/10 px-space-16 py-space-24">
         <View className="h-px w-full bg-white/60" />
-        <Text className="text-center font-mulish-bold text-xs text-white">
+        <Text className="text-center font-helvetica-bold text-xs text-white">
           Sign on a clean white sheet
         </Text>
         <View className="h-px w-full bg-white/60" />

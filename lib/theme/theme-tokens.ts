@@ -225,58 +225,53 @@ export const radius = {
 } as const;
 
 /**
- * Font families from BM Design (Figma library: BM Design).
- * PostScript names must match bundled `.ttf` / `.otf` files loaded via expo-font.
+ * The app ships exactly two families: Helvetica Neue LT W1G for everything, and
+ * JetBrains Mono for numerals, inputs and any tabular / code surface.
  *
- * First three tokens map to NativeWind utilities: `font-sans`, `font-serif`, `font-mono`.
+ * Every name here is the key registered with `expo-font` in `useAppFonts` and
+ * must stay in sync with the files under `assets/fonts`.
  */
+export const helveticaWeights = {
+  ultralight: 'HelveticaNeue-UltraLight',
+  thin: 'HelveticaNeue-Thin',
+  light: 'HelveticaNeue-Light',
+  regular: 'HelveticaNeue-Regular',
+  medium: 'HelveticaNeue-Medium',
+  bold: 'HelveticaNeue-Bold',
+  heavy: 'HelveticaNeue-Heavy',
+  black: 'HelveticaNeue-Black',
+} as const;
+
+export type HelveticaWeight = keyof typeof helveticaWeights;
+
+/** Helvetica widths. `extrablack` exists in the condensed cut only. */
+export const helveticaWidths = ['', 'Condensed', 'Extended'] as const;
+
+export const monoWeights = {
+  thin: 'JetBrainsMono-Thin',
+  extralight: 'JetBrainsMono-ExtraLight',
+  light: 'JetBrainsMono-Light',
+  regular: 'JetBrainsMono-Regular',
+  medium: 'JetBrainsMono-Medium',
+  semibold: 'JetBrainsMono-SemiBold',
+  bold: 'JetBrainsMono-Bold',
+  extrabold: 'JetBrainsMono-ExtraBold',
+} as const;
+
+export type MonoWeight = keyof typeof monoWeights;
+
 export const fontFamilies = {
-  sans: 'Mulish-Regular',
-  serif: 'DentonTest-Medium',
-  mono: 'ui-monospace',
-  mulish: {
-    regular: 'Mulish-Regular',
-    bold: 'Mulish-Bold',
-    extrabold: 'Mulish-ExtraBold',
-  },
-  denton: {
-    medium: 'DentonTest-Medium',
-    bold: 'DentonTest-Bold',
-  },
+  sans: helveticaWeights.regular,
+  mono: monoWeights.regular,
+  helvetica: helveticaWeights,
+  jetbrains: monoWeights,
 } as const;
 
 /** Stack-level font tokens — prefer these class names for family selection. */
 export const fontTokens = {
   sans: { fontFamily: fontFamilies.sans, className: 'font-sans' },
-  serif: { fontFamily: fontFamilies.serif, className: 'font-serif' },
   mono: { fontFamily: fontFamilies.mono, className: 'font-mono' },
 } as const;
-
-/** Maps Figma `family + style` to RN font family + NativeWind class. */
-export const figmaFontMap = {
-  'Mulish::Regular': {
-    fontFamily: fontFamilies.mulish.regular,
-    className: 'font-mulish',
-  },
-  'Mulish::Bold': {
-    fontFamily: fontFamilies.mulish.bold,
-    className: 'font-mulish-bold',
-  },
-  'Mulish::ExtraBold': {
-    fontFamily: fontFamilies.mulish.extrabold,
-    className: 'font-mulish-extrabold',
-  },
-  'Denton Test::Medium': {
-    fontFamily: fontFamilies.denton.medium,
-    className: 'font-denton-medium',
-  },
-  'Denton Test::Bold': {
-    fontFamily: fontFamilies.denton.bold,
-    className: 'font-denton-bold',
-  },
-} as const;
-
-export type FigmaFontKey = keyof typeof figmaFontMap;
 
 /**
  * Text styles extracted from BM Design Figma (`cF1zkB0kTAx6AjdnQooq0e`).
@@ -300,195 +295,195 @@ export interface TextStyleToken {
 export const textStyles = {
   'desktop-body-text': {
     figmaName: 'Desktop/Body text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 16,
     lineHeight: 24,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-body-text',
   },
   'desktop-button-text': {
     figmaName: 'Desktop/Button text',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 18,
     lineHeight: 27,
     letterSpacing: 0,
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-button-text',
   },
   'desktop-eyebrow-text': {
     figmaName: 'Desktop/Eyebrow text',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
     lineHeight: 24,
     letterSpacing: 1.28,
     textTransform: 'uppercase',
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-eyebrow-text',
   },
   'desktop-heading-1': {
     figmaName: 'Desktop/Heading 1',
-    fontFamily: fontFamilies.denton.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 48,
     lineHeight: 57.6,
     letterSpacing: 0,
-    fontClassName: 'font-denton-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-heading-1',
   },
   'desktop-heading-2': {
     figmaName: 'Desktop/Heading 2',
-    fontFamily: fontFamilies.denton.medium,
+    fontFamily: fontFamilies.helvetica.medium,
     fontSize: 40,
     lineHeight: 48,
     letterSpacing: 0,
-    fontClassName: 'font-denton-medium',
+    fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-desktop-heading-2',
   },
   'desktop-heading-3': {
     figmaName: 'Desktop/Heading 3',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: 0,
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-heading-3',
   },
   'desktop-hyperlinks': {
     figmaName: 'Desktop/Hyperlinks',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
     lineHeight: 24,
     letterSpacing: 0,
     textDecorationLine: 'underline',
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-hyperlinks',
   },
   'desktop-secondary-text': {
     figmaName: 'Desktop/Secondary text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 14,
     lineHeight: 21,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-secondary-text',
   },
   'desktop-tertiary-text': {
     figmaName: 'Desktop/Tertiary text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 12,
     lineHeight: 18,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-tertiary-text',
   },
   'mobile-body-text': {
     figmaName: 'Mobile/Body Text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 14,
     lineHeight: 21,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-body-text',
   },
   'mobile-button-text': {
     figmaName: 'Mobile/Button Text',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 12,
     lineHeight: 18,
     letterSpacing: 0,
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-button-text',
   },
   'mobile-chip-text': {
     figmaName: 'Mobile/Chip Text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 8,
     lineHeight: 10,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-chip-text',
   },
   'mobile-eyebrow-text': {
     figmaName: 'Mobile/Eyebrow text',
-    fontFamily: fontFamilies.mulish.extrabold,
+    fontFamily: fontFamilies.helvetica.heavy,
     fontSize: 10,
     lineHeight: 15,
     letterSpacing: 2.5,
     textTransform: 'uppercase',
-    fontClassName: 'font-mulish-extrabold',
+    fontClassName: 'font-helvetica-heavy',
     sizeClassName: 'text-mobile-eyebrow-text',
   },
   'mobile-h1-nos-only': {
     figmaName: 'Mobile/H1 No.s only',
-    fontFamily: fontFamilies.denton.bold,
+    fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 32,
     lineHeight: 38.4,
     letterSpacing: 0,
-    fontClassName: 'font-denton-bold',
+    fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-h1-nos-only',
   },
   'mobile-heading-1': {
     figmaName: 'Mobile/Heading 1',
-    fontFamily: fontFamilies.denton.medium,
+    fontFamily: fontFamilies.helvetica.medium,
     fontSize: 32,
     lineHeight: 38.4,
     letterSpacing: 0,
-    fontClassName: 'font-denton-medium',
+    fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-1',
   },
   'mobile-heading-2': {
     figmaName: 'Mobile/Heading 2',
-    fontFamily: fontFamilies.denton.medium,
+    fontFamily: fontFamilies.helvetica.medium,
     fontSize: 24,
     lineHeight: 31.2,
     letterSpacing: 0,
-    fontClassName: 'font-denton-medium',
+    fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-2',
   },
   'mobile-heading-3': {
     figmaName: 'Mobile/Heading 3',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
     lineHeight: 24,
     letterSpacing: 0,
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-heading-3',
   },
   'mobile-hyperlinks': {
     figmaName: 'Mobile/Hyperlinks',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.helvetica.bold,
     fontSize: 14,
     lineHeight: 21,
     letterSpacing: 0,
     textDecorationLine: 'underline',
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-hyperlinks',
   },
   'mobile-large-nos': {
     figmaName: 'Mobile/Large No.s',
-    fontFamily: fontFamilies.mulish.bold,
+    fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 30,
     lineHeight: 45,
     letterSpacing: 0,
-    fontClassName: 'font-mulish-bold',
+    fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-large-nos',
   },
   'mobile-secondary-text': {
     figmaName: 'Mobile/Secondary text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 12,
     lineHeight: 18,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-secondary-text',
   },
   'mobile-tertiary-text': {
     figmaName: 'Mobile/Tertiary text',
-    fontFamily: fontFamilies.mulish.regular,
+    fontFamily: fontFamilies.helvetica.regular,
     fontSize: 10,
     lineHeight: 15,
     letterSpacing: 0,
-    fontClassName: 'font-mulish',
+    fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-tertiary-text',
   },
 } as const satisfies Record<string, TextStyleToken>;
@@ -653,17 +648,50 @@ export const fontScale = Object.fromEntries(
  * Tailwind `fontFamily` map. Primary families come from {@link fontFamilies};
  * the trailing entries are platform fallbacks for web/SSR rendering.
  */
-export const tailwindFontFamily: Record<string, string[]> = {
-  sans: [fontFamilies.sans, 'system-ui', 'sans-serif'],
-  serif: [fontFamilies.serif, 'Georgia', 'serif'],
-  mono: [fontFamilies.mono, 'SFMono-Regular', 'Menlo', 'monospace'],
-  mulish: [fontFamilies.mulish.regular, 'system-ui'],
-  'mulish-bold': [fontFamilies.mulish.bold, 'system-ui'],
-  'mulish-extrabold': [fontFamilies.mulish.extrabold, 'system-ui'],
-  'denton-medium': [fontFamilies.denton.medium, 'serif'],
-  'denton-bold': [fontFamilies.denton.bold, 'serif'],
-  rounded: ['ui-rounded', 'system-ui'],
-};
+const HELVETICA_FALLBACK = ['Helvetica Neue', 'Helvetica', 'sans-serif'];
+const MONO_FALLBACK = ['SFMono-Regular', 'Menlo', 'monospace'];
+
+function buildFontFamilyMap(): Record<string, string[]> {
+  const map: Record<string, string[]> = {
+    sans: [fontFamilies.sans, ...HELVETICA_FALLBACK],
+    mono: [fontFamilies.mono, ...MONO_FALLBACK],
+    helvetica: [fontFamilies.sans, ...HELVETICA_FALLBACK],
+  };
+
+  // `font-helvetica-<weight>[-condensed|-extended][-italic]`
+  for (const [weight, family] of Object.entries(helveticaWeights)) {
+    for (const width of helveticaWidths) {
+      for (const italic of [false, true]) {
+        const suffix = `${width ? `-${width.toLowerCase()}` : ''}${italic ? '-italic' : ''}`;
+        map[`helvetica-${weight}${suffix}`] = [
+          `${family}${width}${italic ? 'Italic' : ''}`,
+          ...HELVETICA_FALLBACK,
+        ];
+      }
+    }
+  }
+
+  // Extra Black ships in the condensed cut only.
+  map['helvetica-extrablack-condensed'] = [
+    'HelveticaNeue-ExtraBlackCondensed',
+    ...HELVETICA_FALLBACK,
+  ];
+  map['helvetica-extrablack-condensed-italic'] = [
+    'HelveticaNeue-ExtraBlackCondensedItalic',
+    ...HELVETICA_FALLBACK,
+  ];
+
+  // `font-mono-<weight>[-italic]`
+  for (const [weight, family] of Object.entries(monoWeights)) {
+    map[`mono-${weight}`] = [family, ...MONO_FALLBACK];
+    map[`mono-${weight}-italic`] = [`${family}Italic`, ...MONO_FALLBACK];
+  }
+
+  return map;
+}
+
+export const tailwindFontFamily: Record<string, string[]> =
+  buildFontFamilyMap();
 
 /** Elevation tokens for tailwind `boxShadow`. */
 export const shadows = {
