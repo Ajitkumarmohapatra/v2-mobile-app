@@ -21,7 +21,6 @@ import {
   GoalsPicker,
   type GoalOption,
 } from '@/components/app/wealth/sip/invest/create/goals-picker';
-import { PromoBannerCarousel } from '@/components/app/wealth/sip/invest/create/promo-banner-carousel';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -171,13 +170,12 @@ function CreateSipScreenBody() {
       <Page contentClassName="gap-6">
         <PageHeader
           leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
+            <IconButton variant="back" onPress={() => router.replace('/')} />
           }
           rightContent={<IconButton variant="help" onPress={openHelp} />}
         />
 
         <Stepper currentStep={1} totalSteps={7} />
-        <PromoBannerCarousel />
 
         <View className="gap-space-8">
           <TopSelection
@@ -282,9 +280,7 @@ function CreateSipScreenBody() {
           bars={comparisonBars}
           inflationValue={inflationValue}
         />
-        <Text className="h-fit w-full text-left text-sm leading-[100%]">
-          *T&amp;C apply
-        </Text>
+        <Text className="h-fit w-full text-left text-sm">*T&amp;C apply</Text>
         <PageFooter>
           <Button
             icon={ArrowRight}

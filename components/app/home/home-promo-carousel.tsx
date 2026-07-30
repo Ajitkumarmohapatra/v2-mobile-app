@@ -74,7 +74,7 @@ function ReturnsSlide({
         style={{
           fontFamily: fontFamilies.helvetica.medium,
           fontSize: 16,
-          lineHeight: 19.2,
+          lineHeight: 16,
           color: '#FFFFFF',
           maxWidth: 194,
         }}
@@ -116,13 +116,13 @@ function ReturnsSlide({
           <View className="ml-1 pb-1">
             <Text
               className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 18 }}
+              style={{ fontSize: 12, lineHeight: 12 }}
             >
               % p.a.*
             </Text>
             <Text
               className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 18 }}
+              style={{ fontSize: 12, lineHeight: 12 }}
             >
               Returns
             </Text>
@@ -145,7 +145,7 @@ function BorrowSlide({
           style={{
             fontFamily: fontFamilies.helvetica.medium,
             fontSize: 16,
-            lineHeight: 19.2,
+            lineHeight: 16,
             color: '#FFFFFF',
           }}
         >
@@ -161,7 +161,7 @@ function BorrowSlide({
           </Text>
         </Text>
         <View className="self-start rounded-pill bg-brand-accent/10 px-1 py-0.5">
-          <Text className="font-helvetica-bold text-[6px] text-brand-accent">
+          <Text className="font-helvetica-bold text-[6px] leading-[100%] text-brand-accent">
             SIP STILL EARNS ~15% p.a.*
           </Text>
         </View>
@@ -187,13 +187,13 @@ function BorrowSlide({
           <View className="ml-1 pb-1">
             <Text
               className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 18 }}
+              style={{ fontSize: 12, lineHeight: 12 }}
             >
               % p.a.*
             </Text>
             <Text
               className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 18 }}
+              style={{ fontSize: 12, lineHeight: 12 }}
             >
               Interest
             </Text>
@@ -216,7 +216,7 @@ function FundsSlide({
         style={{
           fontFamily: fontFamilies.helvetica.medium,
           fontSize: 18,
-          lineHeight: 21.6,
+          lineHeight: 18,
           color: '#FFFFFF',
           maxWidth: 198,
         }}
@@ -257,7 +257,7 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
         <Text
           className="absolute bottom-1 left-4 right-4"
           numberOfLines={1}
-          style={{ fontSize: 4, color: '#808080' }}
+          style={{ fontSize: 4, lineHeight: 4, color: '#808080' }}
         >
           {slide.footnote}
         </Text>

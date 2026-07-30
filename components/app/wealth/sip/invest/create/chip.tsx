@@ -41,7 +41,7 @@ export function Chip({
       ) : null}
       <Text
         className={cn(
-          'text-sm leading-[100%]',
+          'text-sm',
           placeholder ? 'text-text-placeholder' : 'text-text-primary',
         )}
       >

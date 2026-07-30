@@ -191,14 +191,14 @@ function WithdrawAmountFlow() {
         <View className="w-full overflow-hidden rounded-small-card bg-bg-card px-space-12 py-space-16">
           <View className="w-full gap-space-8">
             <View className="w-full flex-row items-center justify-between">
-              <Text className="font-helvetica-bold text-[12px] text-text-primary">
+              <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-primary">
                 Enter withdrawal amt.
               </Text>
               <View className="flex-row items-center gap-0.5">
-                <Text className="font-helvetica text-[12px] text-text-secondary">
+                <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
                   Selected amount:
                 </Text>
-                <Text className="font-helvetica-bold text-[12px] text-text-highlighted-text">
+                <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-highlighted-text">
                   {formatRupees(maxAmount)}
                 </Text>
               </View>
@@ -209,7 +209,7 @@ function WithdrawAmountFlow() {
               keyboardType="number-pad"
               placeholder="0"
               prefix={
-                <Text className="font-helvetica text-[16px] text-text-primary">
+                <Text className="font-helvetica text-[16px] leading-[100%] text-text-primary">
                   ₹
                 </Text>
               }
@@ -222,16 +222,16 @@ function WithdrawAmountFlow() {
           <View className="my-space-16 h-px w-full bg-border-subtle" />
           <View className="w-full gap-space-16">
             <View className="w-full flex-row items-center justify-between">
-              <Text className="font-helvetica text-[14px] text-text-secondary">
+              <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
                 Withdrawal amount
               </Text>
-              <Text className="font-helvetica-bold text-[14px] text-text-primary">
+              <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
                 {formatRupees(amount)}
               </Text>
             </View>
             <View className="w-full flex-row items-center justify-between">
               <View className="flex-row items-center gap-space-8">
-                <Text className="font-helvetica text-[14px] text-text-secondary">
+                <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
                   Exit load
                 </Text>
                 <NativeWindLucideIcon
@@ -240,7 +240,7 @@ function WithdrawAmountFlow() {
                   size={16}
                 />
               </View>
-              <Text className="font-helvetica-bold text-[14px] text-text-primary">
+              <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
                 ₹0
               </Text>
             </View>

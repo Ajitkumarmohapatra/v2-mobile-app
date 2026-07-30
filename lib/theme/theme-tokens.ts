@@ -282,6 +282,7 @@ export interface TextStyleToken {
   figmaName: string;
   fontFamily: string;
   fontSize: number;
+  /** Always equals {@link TextStyleToken.fontSize} — line height is 100% app-wide. */
   lineHeight: number;
   letterSpacing: number;
   textTransform?: 'uppercase';
@@ -292,12 +293,29 @@ export interface TextStyleToken {
   sizeClassName: string;
 }
 
-export const textStyles = {
+/** A text style as authored — line height is derived, never hand-set. */
+type TextStyleDef = Omit<TextStyleToken, 'lineHeight'>;
+
+/**
+ * Locks `lineHeight` to `fontSize` (100% leading) for every text style, so no
+ * token can drift back to a taller line box.
+ */
+function withLineHeight<T extends Record<string, TextStyleDef>>(
+  defs: T,
+): { [K in keyof T]: T[K] & { lineHeight: T[K]['fontSize'] } } {
+  return Object.fromEntries(
+    Object.entries(defs).map(([name, def]) => [
+      name,
+      { ...def, lineHeight: def.fontSize },
+    ]),
+  ) as { [K in keyof T]: T[K] & { lineHeight: T[K]['fontSize'] } };
+}
+
+export const textStyles = withLineHeight({
   'desktop-body-text': {
     figmaName: 'Desktop/Body text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 16,
-    lineHeight: 24,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-body-text',
@@ -306,7 +324,6 @@ export const textStyles = {
     figmaName: 'Desktop/Button text',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 18,
-    lineHeight: 27,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-button-text',
@@ -315,7 +332,6 @@ export const textStyles = {
     figmaName: 'Desktop/Eyebrow text',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
-    lineHeight: 24,
     letterSpacing: 1.28,
     textTransform: 'uppercase',
     fontClassName: 'font-helvetica-bold',
@@ -325,7 +341,6 @@ export const textStyles = {
     figmaName: 'Desktop/Heading 1',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 48,
-    lineHeight: 57.6,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-heading-1',
@@ -334,7 +349,6 @@ export const textStyles = {
     figmaName: 'Desktop/Heading 2',
     fontFamily: fontFamilies.helvetica.medium,
     fontSize: 40,
-    lineHeight: 48,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-desktop-heading-2',
@@ -343,7 +357,6 @@ export const textStyles = {
     figmaName: 'Desktop/Heading 3',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 20,
-    lineHeight: 26,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-desktop-heading-3',
@@ -352,7 +365,6 @@ export const textStyles = {
     figmaName: 'Desktop/Hyperlinks',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
-    lineHeight: 24,
     letterSpacing: 0,
     textDecorationLine: 'underline',
     fontClassName: 'font-helvetica-bold',
@@ -362,7 +374,6 @@ export const textStyles = {
     figmaName: 'Desktop/Secondary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 14,
-    lineHeight: 21,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-secondary-text',
@@ -371,7 +382,6 @@ export const textStyles = {
     figmaName: 'Desktop/Tertiary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 12,
-    lineHeight: 18,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-desktop-tertiary-text',
@@ -380,7 +390,6 @@ export const textStyles = {
     figmaName: 'Mobile/Body Text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 14,
-    lineHeight: 21,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-body-text',
@@ -389,7 +398,6 @@ export const textStyles = {
     figmaName: 'Mobile/Button Text',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 12,
-    lineHeight: 18,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-button-text',
@@ -398,7 +406,6 @@ export const textStyles = {
     figmaName: 'Mobile/Chip Text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 8,
-    lineHeight: 10,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-chip-text',
@@ -407,7 +414,6 @@ export const textStyles = {
     figmaName: 'Mobile/Eyebrow text',
     fontFamily: fontFamilies.helvetica.heavy,
     fontSize: 10,
-    lineHeight: 15,
     letterSpacing: 2.5,
     textTransform: 'uppercase',
     fontClassName: 'font-helvetica-heavy',
@@ -417,7 +423,6 @@ export const textStyles = {
     figmaName: 'Mobile/H1 No.s only',
     fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 32,
-    lineHeight: 38.4,
     letterSpacing: 0,
     fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-h1-nos-only',
@@ -426,7 +431,6 @@ export const textStyles = {
     figmaName: 'Mobile/Heading 1',
     fontFamily: fontFamilies.helvetica.medium,
     fontSize: 32,
-    lineHeight: 38.4,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-1',
@@ -435,7 +439,6 @@ export const textStyles = {
     figmaName: 'Mobile/Heading 2',
     fontFamily: fontFamilies.helvetica.medium,
     fontSize: 24,
-    lineHeight: 31.2,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-2',
@@ -444,7 +447,6 @@ export const textStyles = {
     figmaName: 'Mobile/Heading 3',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
-    lineHeight: 24,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-heading-3',
@@ -453,7 +455,6 @@ export const textStyles = {
     figmaName: 'Mobile/Hyperlinks',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 14,
-    lineHeight: 21,
     letterSpacing: 0,
     textDecorationLine: 'underline',
     fontClassName: 'font-helvetica-bold',
@@ -463,7 +464,6 @@ export const textStyles = {
     figmaName: 'Mobile/Large No.s',
     fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 30,
-    lineHeight: 45,
     letterSpacing: 0,
     fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-large-nos',
@@ -472,7 +472,6 @@ export const textStyles = {
     figmaName: 'Mobile/Secondary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 12,
-    lineHeight: 18,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-secondary-text',
@@ -481,12 +480,11 @@ export const textStyles = {
     figmaName: 'Mobile/Tertiary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 10,
-    lineHeight: 15,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-tertiary-text',
   },
-} as const satisfies Record<string, TextStyleToken>;
+} as const satisfies Record<string, TextStyleDef>);
 
 /** Shorthand: mobile text styles used in the native app. */
 export const mobileTextStyles = {

@@ -46,7 +46,7 @@ function FilterSection({
 }) {
   return (
     <View className="gap-space-8 rounded-small-card border border-border-subtle bg-bg-page p-space-12">
-      <Text className="font-helvetica-bold text-[10px] uppercase tracking-widest text-text-secondary">
+      <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] tracking-widest text-text-secondary">
         {title}
       </Text>
       {children}

@@ -115,10 +115,10 @@ function StatColumn({
             : 'items-start'
       }`}
     >
-      <Text className="font-helvetica-bold text-[8px] uppercase text-text-secondary">
+      <Text className="font-helvetica-bold text-[8px] uppercase leading-[8px] text-text-secondary">
         {label}
       </Text>
-      <Text className="font-helvetica-bold text-[14px] text-text-primary">
+      <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
         {value}
       </Text>
     </View>
@@ -152,7 +152,7 @@ function ActionRow({
               size={16}
             />
           </View>
-          <Text className="font-helvetica-bold text-[14px] text-text-primary">
+          <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
             {label}
           </Text>
         </View>
@@ -353,11 +353,11 @@ function FundDetailFlow() {
       {setupStage ? (
         <View className="w-full gap-space-12 rounded-small-card border-[0.5px] border-brand-secondary bg-bg-card p-space-16">
           <View className="flex-row items-center justify-between">
-            <Text className="font-helvetica-bold text-[10px] uppercase text-text-secondary">
+            <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] text-text-secondary">
               Step {setupStage.step} of {SIP_SETUP_STEPS}
             </Text>
             {mandateStatusQuery.isLoading ? (
-              <Text className="text-[10px] text-text-secondary">
+              <Text className="text-[10px] leading-[100%] text-text-secondary">
                 Checking mandate…
               </Text>
             ) : null}
@@ -369,7 +369,7 @@ function FundDetailFlow() {
           >
             {setupStage.label}
           </Text>
-          <Text className="text-[12px] text-text-secondary">
+          <Text className="text-[12px] leading-[100%] text-text-secondary">
             {setupStage.subtext}
           </Text>
           {setupStage.ctaLabel && setupStage.route ? (
@@ -395,19 +395,23 @@ function FundDetailFlow() {
                   {fundName}
                 </Text>
                 <View className="flex-row items-center gap-space-8">
-                  <Text className="text-[12px] text-text-secondary">
+                  <Text className="text-[12px] leading-[100%] text-text-secondary">
                     Stocks
                   </Text>
                   <MetaDot />
-                  <Text className="text-[12px] text-text-secondary">FD</Text>
+                  <Text className="text-[12px] leading-[100%] text-text-secondary">
+                    FD
+                  </Text>
                   <MetaDot />
-                  <Text className="text-[12px] text-text-secondary">Gold</Text>
+                  <Text className="text-[12px] leading-[100%] text-text-secondary">
+                    Gold
+                  </Text>
                 </View>
               </View>
             </View>
             <View className="items-end gap-space-8">
               <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-                <Text className="font-helvetica-bold text-[12px] text-text-link">
+                <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-link">
                   {frequency.toUpperCase()}
                 </Text>
               </View>
@@ -417,31 +421,33 @@ function FundDetailFlow() {
                   icon={Car}
                   size={12}
                 />
-                <Text className="text-[12px] text-text-primary">Car</Text>
+                <Text className="text-[12px] leading-[100%] text-text-primary">
+                  Car
+                </Text>
               </View>
             </View>
           </View>
 
           <View className="w-full gap-0.5 px-space-16">
-            <Text className="text-[10px] text-text-secondary">
+            <Text className="text-[10px] leading-[100%] text-text-secondary">
               CURRENT VALUE
             </Text>
             {currentValue == null ? (
               // No holding yet — a SIP that has not been debited has no value.
               // An invented figure here would read as the user's real money.
-              <Text className="font-helvetica-bold text-[20px] text-text-secondary">
+              <Text className="font-helvetica-bold text-[20px] leading-[100%] text-text-secondary">
                 Awaiting first instalment
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
-                <Text className="font-helvetica-bold text-[32px] text-text-primary">
+                <Text className="font-helvetica-bold text-2xl leading-[100%] text-text-primary">
                   {money(currentValue)}
                 </Text>
                 {gain != null && gainPercentage != null ? (
                   <View className="flex-row items-center gap-1">
                     <Text
                       className={cn(
-                        'font-helvetica-bold text-[12px]',
+                        'font-helvetica-bold text-[12px] leading-[100%]',
                         gain >= 0
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -461,7 +467,7 @@ function FundDetailFlow() {
                     />
                     <Text
                       className={cn(
-                        'text-[12px]',
+                        'text-[12px] leading-[100%]',
                         gain >= 0
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -491,7 +497,7 @@ function FundDetailFlow() {
           </View>
         </View>
         <View className="mt-space-16 w-full items-center bg-brand-decorative px-space-24 py-space-8">
-          <Text className="text-[12px] text-text-primary">
+          <Text className="text-[12px] leading-[100%] text-text-primary">
             Auto-investing {money(amount)} every{' '}
             {frequency.toLowerCase() === 'daily' ? 'day' : 'month'}
           </Text>
@@ -508,29 +514,29 @@ function FundDetailFlow() {
         </Text>
         <View className="w-full gap-space-8">
           <View className="w-full flex-row items-center gap-space-16">
-            <Text className="flex-1 text-[12px] text-text-primary">
+            <Text className="flex-1 text-[12px] leading-[100%] text-text-primary">
               This fund
             </Text>
             <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
               <View className="h-full w-[92%] rounded-pill bg-brand-accent" />
             </View>
-            <Text className="w-9 font-helvetica-bold text-[12px] text-text-link">
+            <Text className="w-9 font-helvetica-bold text-[12px] leading-[100%] text-text-link">
               39.1%
             </Text>
           </View>
           <View className="w-full flex-row items-center gap-space-16">
-            <Text className="flex-1 text-[12px] text-text-secondary">
+            <Text className="flex-1 text-[12px] leading-[100%] text-text-secondary">
               Fixed deposit
             </Text>
             <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
               <View className="h-full w-[16%] bg-buttons-disabled" />
             </View>
-            <Text className="w-9 text-right text-[12px] text-text-secondary">
+            <Text className="w-9 text-right text-[12px] leading-[100%] text-text-secondary">
               7%
             </Text>
           </View>
         </View>
-        <Text className="text-[10px] text-text-secondary">
+        <Text className="text-[10px] leading-[100%] text-text-secondary">
           Returns shown are annualized & indicative. FD rate is for comparison
           only. Past returns doesn&apos;t guarantee future returns.
         </Text>
@@ -559,13 +565,13 @@ function FundDetailFlow() {
                     icon={allocationIcon(slice.type)}
                     size={24}
                   />
-                  <Text className="text-center text-[14px] text-text-primary">
+                  <Text className="text-center text-[14px] leading-[100%] text-text-primary">
                     {allocationLabel(slice.type)} · {slice.percentage}%
                   </Text>
                 </View>
               ))}
             </View>
-            <Text className="text-[12px] text-text-secondary">
+            <Text className="text-[12px] leading-[100%] text-text-secondary">
               Asset allocation is indicative & may include other asset classes
               too
             </Text>
@@ -615,7 +621,7 @@ function FundDetailFlow() {
                     size={16}
                   />
                 </View>
-                <Text className="font-helvetica-bold text-[16px] text-text-primary">
+                <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
                   {action.label}
                 </Text>
               </View>

@@ -19,10 +19,10 @@ export function BorrowFundsBanner() {
         size={24}
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-helvetica-bold text-[14px] leading-[21px] text-bg-card">
+        <Text className="font-helvetica-bold text-[14px] leading-[100%] text-bg-card">
           Borrow against your funds
         </Text>
-        <Text className="font-helvetica text-[10px] leading-[15px] text-brand-accent">
+        <Text className="font-helvetica text-[10px] leading-[100%] text-brand-accent">
           Get a loan against your mutual funds at{' '}
           <Text className="font-helvetica-bold">9.99% p.a.</Text> without
           selling your investments or paying exit load.

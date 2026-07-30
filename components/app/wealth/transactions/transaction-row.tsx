@@ -106,7 +106,7 @@ function StatusChip({ status }: { status: string }) {
     >
       <Text
         className={cn(
-          'font-helvetica-bold text-[8px]',
+          'font-helvetica-bold text-[8px] leading-[100%]',
           STATUS_TEXT_CLASS[tone],
         )}
       >

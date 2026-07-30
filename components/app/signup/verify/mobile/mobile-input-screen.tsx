@@ -119,13 +119,13 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <Text className="text-center text-lg leading-[100%] text-text-primary">
+              <Text className="text-center font-mono text-lg text-text-primary">
                 🇮🇳 +91
               </Text>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="text-center text-lg leading-[100%] text-text-secondary">
+              <Text className="text-center font-mono text-lg text-text-secondary">
                 {digitCount}/10
               </Text>
             }

@@ -9,7 +9,7 @@ function TrustLogo({ code, size }: { code: BankLogoCode; size: number }) {
   return (
     <Image
       accessibilityIgnoresInvertColors
-      className="rounded-full border border-border bg-neutrals-white"
+      className="rounded-full border border-text-highlighted-text"
       contentFit="contain"
       source={bankLogoSource(code)}
       style={{ width: size, height: size }}

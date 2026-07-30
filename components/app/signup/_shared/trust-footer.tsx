@@ -46,7 +46,7 @@ export function TrustFooter() {
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-center justify-start gap-2',
+        'relative flex w-full flex-row items-start justify-start gap-3',
       )}
     >
       <View className="relative flex shrink-0 flex-row items-center justify-center -space-x-1">
@@ -60,7 +60,7 @@ export function TrustFooter() {
           <AmcLogoMark source={AXIS} />
         </View>
       </View>
-      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-0">
+      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-2">
         <ComplianceTag>✦ SEBI compliant</ComplianceTag>
         <ComplianceTag>✦ RBI compliant</ComplianceTag>
         <ComplianceTag>✦ 100% secure</ComplianceTag>

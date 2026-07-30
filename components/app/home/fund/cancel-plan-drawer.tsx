@@ -15,7 +15,9 @@ function Divider() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className="text-[14px] text-text-secondary">{label}</Text>
+      <Text className="text-[14px] leading-[100%] text-text-secondary">
+        {label}
+      </Text>
       {children}
     </View>
   );
@@ -81,8 +83,8 @@ export function CancelPlanDrawer({
 
             <View className="mt-space-8 w-full gap-space-16">
               <Text
-                className="text-center font-helvetica-bold text-[32px] text-text-primary"
-                style={{ lineHeight: 38 }}
+                className="text-center font-helvetica-bold text-2xl leading-[100%] text-text-primary"
+                style={{ lineHeight: 32 }}
               >
                 Cancel this{' '}
                 <Text className="font-helvetica-regular-italic text-semantic-error">
@@ -90,18 +92,18 @@ export function CancelPlanDrawer({
                 </Text>
               </Text>
 
-              <Text className="text-center text-[14px] text-text-secondary">
+              <Text className="text-center text-[14px] leading-[100%] text-text-secondary">
                 Your daily {dailyAmount} auto-payment stops permanently. Units
                 you already own stay safe.
               </Text>
 
               <View className="w-full gap-space-8">
-                <Text className="font-helvetica-bold text-[14px] text-text-primary">
+                <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
                   What gets cancelled
                 </Text>
                 <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
                   <Row label="Daily amount">
-                    <Text className="font-helvetica-bold text-[14px] text-text-primary">
+                    <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
                       {dailyAmount}
                     </Text>
                   </Row>
@@ -113,7 +115,7 @@ export function CancelPlanDrawer({
                         icon={Car}
                         size={12}
                       />
-                      <Text className="text-[12px] text-text-primary">
+                      <Text className="text-[12px] leading-[100%] text-text-primary">
                         {goal}
                       </Text>
                     </View>
@@ -134,7 +136,7 @@ export function CancelPlanDrawer({
                   <Divider />
                   <Row label={`Units you own (${unitsValue})`}>
                     <View className="rounded-pill bg-semantic-succ-bg px-space-8 py-0.5">
-                      <Text className="text-[10px] text-semantic-success">
+                      <Text className="text-[10px] leading-[100%] text-semantic-success">
                         Safe &amp; intact
                       </Text>
                     </View>
@@ -142,7 +144,7 @@ export function CancelPlanDrawer({
                 </View>
               </View>
 
-              <Text className="text-center text-[14px] text-text-secondary">
+              <Text className="text-center text-[14px] leading-[100%] text-text-secondary">
                 One final payment will still be deducted on {nextDate}
               </Text>
 

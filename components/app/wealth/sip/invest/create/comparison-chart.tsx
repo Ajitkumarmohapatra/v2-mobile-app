@@ -42,6 +42,42 @@ function ComparisonStarIcon({ fill }: { fill: string }) {
   );
 }
 
+function LegendItem({
+  label,
+  swatchColor,
+  star,
+}: {
+  label: string;
+  swatchColor?: string;
+  star?: string;
+}) {
+  return (
+    <View className="flex-row items-center gap-space-4">
+      {star ? (
+        <NativeWindLucideIcon
+          color={star}
+          fill={star}
+          icon={Sparkle}
+          size={12}
+          strokeWidth={0}
+        />
+      ) : (
+        <View
+          className="rounded-full"
+          style={{ backgroundColor: swatchColor, height: 8, width: 8 }}
+        />
+      )}
+      <Text
+        className={textStyleClassName(mobileTextStyles.secondary, {
+          colorClass: 'text-text-secondary',
+        })}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 /** Live three-year comparison chart (`5170:24091`). */
 export function ComparisonChart({
   bars,
@@ -185,7 +221,7 @@ export function ComparisonChart({
                   backgroundColor: colors.semantic.errorBg,
                   color: colors.semantic.error,
                   fontSize: 8,
-                  lineHeight: 10,
+                  lineHeight: 8,
                   padding: 4,
                 },
                 thickness: 1,
@@ -224,6 +260,14 @@ export function ComparisonChart({
               </Text>
             </View>
           ))}
+        </View>
+        <View className="flex-row flex-wrap items-center justify-center gap-space-12">
+          <LegendItem
+            label="Amount invested"
+            swatchColor={colors.bg.elevated}
+          />
+          <LegendItem label="Gains" swatchColor={colors.brand.decorative} />
+          <LegendItem label="BlinkMoney" star={colors.semantic.warning} />
         </View>
       </View>
     </View>

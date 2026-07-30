@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
@@ -44,12 +43,7 @@ export function McqButton({
       {...pressableProps}
     >
       <Text
-        className={textStyleClassName(
-          isCompact ? mobileTextStyles.h3 : mobileTextStyles.body,
-          {
-            colorClass: selected ? 'text-text-on-accent' : 'text-text-primary',
-          },
-        )}
+        className={`text-sm ${selected ? 'text-text-on-accent' : 'text-text-primary'}`}
       >
         {children}
       </Text>

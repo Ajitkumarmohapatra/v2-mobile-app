@@ -61,7 +61,7 @@ export function FolioSelectRow({
 
           <View className="w-full flex-row items-center justify-between gap-space-8">
             <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
-              <Text className="font-helvetica text-[10px] text-text-primary">
+              <Text className="font-helvetica text-[10px] leading-[100%] text-text-primary">
                 {folio.fundName}
               </Text>
             </View>
@@ -71,7 +71,7 @@ export function FolioSelectRow({
                 icon={TrendingUp}
                 size={10}
               />
-              <Text className="font-helvetica text-[10px] text-brand-decorative">
+              <Text className="font-helvetica text-[10px] leading-[100%] text-brand-decorative">
                 {folio.returns}
               </Text>
             </View>

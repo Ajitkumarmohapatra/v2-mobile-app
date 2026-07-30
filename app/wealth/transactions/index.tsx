@@ -192,7 +192,7 @@ function WealthTransactionsFlow() {
               />
               {transactions.activeFilterCount > 0 ? (
                 <View className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-accent px-1 py-0.5">
-                  <Text className="text-center font-helvetica-bold text-[9px] text-brand-secondary">
+                  <Text className="text-center font-helvetica-bold text-[8px] leading-[100%] text-brand-secondary">
                     {transactions.activeFilterCount}
                   </Text>
                 </View>

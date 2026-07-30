@@ -91,22 +91,8 @@ export function TagPopular({
           </Defs>
           <Path d="M3 0H59L62 5H0L3 0Z" fill={`url(#${compactGradId})`} />
         </Svg>
-        <View
-          className="w-14 items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1 shadow-sm"
-          style={{
-            shadowColor: '#000000',
-            shadowOffset: { width: 2, height: 2 },
-            shadowOpacity: 0.2,
-            shadowRadius: 2,
-            elevation: 2,
-          }}
-        >
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-bg-card',
-            })}
-            style={{ fontWeight: '700', fontSize: 7, lineHeight: 11 }}
-          >
+        <View className="w-fit max-w-14 items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1 shadow-sm">
+          <Text className="font-helvetica-medium text-[6px] leading-[100%] text-bg-card">
             {children}
           </Text>
         </View>
@@ -239,7 +225,6 @@ export function TagPopular({
             className={textStyleClassName(mobileTextStyles.tertiary, {
               colorClass: 'text-text-on-accent',
             })}
-            style={{ fontWeight: '700', fontSize: 10, lineHeight: 15 }}
           >
             {children}
           </Text>

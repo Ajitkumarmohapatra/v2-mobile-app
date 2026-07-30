@@ -165,7 +165,7 @@ export function EnterAmountCard({
                 className={textStyleClassName(mobileTextStyles.h1Numbers, {
                   colorClass: 'text-text-primary',
                 })}
-                style={{ fontSize: 40, lineHeight: 48 }}
+                style={{ fontSize: 40, lineHeight: 40 }}
               >
                 ₹
               </Text>
@@ -180,7 +180,7 @@ export function EnterAmountCard({
                 selectTextOnFocus
                 style={{
                   fontSize: 40,
-                  lineHeight: 48,
+                  lineHeight: 40,
                   padding: 0,
                   minWidth: DIGIT_WIDTH,
                   width: Math.max(1, displayText.length) * DIGIT_WIDTH,
@@ -323,7 +323,7 @@ export function EnterAmountCard({
                       className={textStyleClassName(mobileTextStyles.tertiary, {
                         colorClass: 'text-text-primary',
                       })}
-                      style={{ fontSize: 8, lineHeight: 12 }}
+                      style={{ fontSize: 8, lineHeight: 8 }}
                     >
                       {horizon.label}
                     </Text>

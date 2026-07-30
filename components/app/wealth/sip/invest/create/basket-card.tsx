@@ -231,7 +231,7 @@ export function BasketCard({
                 className={textStyleClassName(mobileTextStyles.tertiary, {
                   colorClass: 'text-text-heading',
                 })}
-                style={{ fontSize: 10, lineHeight: 15 }}
+                style={{ fontSize: 10, lineHeight: 10 }}
               >
                 {subtitle}
               </Text>

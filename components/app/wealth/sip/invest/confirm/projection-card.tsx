@@ -59,7 +59,7 @@ export function ProjectionCard({
             className={textStyleClassName(mobileTextStyles.body, {
               colorClass: 'text-text-primary',
             })}
-            style={{ fontSize: 16, lineHeight: 24 }}
+            style={{ fontSize: 16, lineHeight: 16 }}
           >
             Calculator
           </Text>
@@ -79,7 +79,6 @@ export function ProjectionCard({
           style={{
             ...textStyleProps(mobileTextStyles.tertiary),
             color: colors.text.secondary,
-            lineHeight: 26,
           }}
         >
           in {years} years

@@ -38,13 +38,15 @@ function ConsequenceItem({
     <View className="w-full gap-0">
       <Text
         className={cn(
-          'text-[14px]',
+          'text-[14px] leading-[100%]',
           tone === 'success' ? 'text-semantic-success' : 'text-semantic-error',
         )}
       >
         {title}
       </Text>
-      <Text className="text-[12px] text-text-secondary">{subtitle}</Text>
+      <Text className="text-[12px] leading-[100%] text-text-secondary">
+        {subtitle}
+      </Text>
     </View>
   );
 }
@@ -227,7 +229,7 @@ function CancelPlanFlow() {
               </Text>
             </Pressable>
             {submitError ? (
-              <Text className="text-center text-[12px] text-semantic-error">
+              <Text className="text-center text-[12px] leading-[100%] text-semantic-error">
                 {submitError}
               </Text>
             ) : null}

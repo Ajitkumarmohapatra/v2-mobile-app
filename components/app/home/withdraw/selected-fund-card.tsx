@@ -41,12 +41,12 @@ export function SelectedFundCard({
 
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
-            <Text className="font-helvetica text-[10px] text-text-primary">
+            <Text className="font-helvetica text-[10px] leading-[100%] text-text-primary">
               {folio.fundName}
             </Text>
           </View>
           <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
-            <Text className="font-helvetica text-[10px] text-semantic-error">
+            <Text className="font-helvetica text-[10px] leading-[100%] text-semantic-error">
               - {formatRupees(deduction)}
             </Text>
           </View>

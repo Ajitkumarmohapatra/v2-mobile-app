@@ -4,7 +4,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui-v2/accordion';
-import { openSupportEmail } from '@/lib/support';
+import { Button } from '@/components/ui-v2/button';
+import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
 import {
   mobileTextStyles,
   textStyleClassName,
@@ -133,38 +134,11 @@ export interface HelpDrawerProps {
   title?: string;
   subtitle?: string;
   items: HelpDrawerItem[];
-  /** Tags the support-email escalation in logs. */
+  /** Tags the support escalation in logs. */
   supportContext?: { flow: string; screen: string };
-  primaryActionLabel?: string;
-  onPrimaryAction?: () => void;
-  /** Optional extra action; without it only "Contact support" is shown. */
-  secondaryActionLabel?: string;
-  onSecondaryAction?: () => void;
 }
 
-function HelpDrawerActionButton({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress?: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      className="h-12 min-w-0 flex-1 items-center justify-center rounded-button border border-text-secondary bg-buttons-secondary px-space-24 py-[14px]"
-      onPress={onPress}
-    >
-      <Text
-        className={textStyleClassName(mobileTextStyles.button, {
-          colorClass: 'text-text-primary',
-        })}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+const DEFAULT_SUPPORT_CONTEXT = { flow: 'app', screen: 'help' };
 
 /** BM Design `Help drawyer` — FAQ cards inside `DrawerSheet`. */
 export function HelpDrawer({
@@ -174,16 +148,9 @@ export function HelpDrawer({
   subtitle = 'Everything about your SIP, in plain words',
   items,
   supportContext,
-  primaryActionLabel = 'Contact support',
-  onPrimaryAction,
-  secondaryActionLabel,
-  onSecondaryAction,
 }: HelpDrawerProps) {
-  // Email is the escalation path out of the sheet, not the entry point to help,
-  // so it lives on this button rather than on a screen's help icon.
-  const contactSupport =
-    onPrimaryAction ??
-    (() => openSupportEmail(supportContext ?? { flow: 'app', screen: 'help' }));
+  const colors = useThemeColors();
+  const context = supportContext ?? DEFAULT_SUPPORT_CONTEXT;
 
   return (
     <DrawerSheet
@@ -217,16 +184,40 @@ export function HelpDrawer({
         </Accordion>
 
         <View className="flex-row gap-space-8">
-          <HelpDrawerActionButton
-            label={primaryActionLabel}
-            onPress={contactSupport}
-          />
-          {secondaryActionLabel ? (
-            <HelpDrawerActionButton
-              label={secondaryActionLabel}
-              onPress={onSecondaryAction}
+          <Button
+            accessibilityLabel="Email support"
+            className="min-w-0 flex-1 border border-border-input bg-neutrals-white"
+            variant="custom"
+            onPress={() => openSupportEmail(context)}
+          >
+            <Ionicons color={colors.semantic.error} name="mail" size={18} />
+            <Text
+              className={textStyleClassName(mobileTextStyles.button, {
+                colorClass: 'text-neutrals-black',
+              })}
+            >
+              Email
+            </Text>
+          </Button>
+          <Button
+            accessibilityLabel="WhatsApp support"
+            className="min-w-0 flex-1 bg-semantic-success"
+            variant="custom"
+            onPress={() => openSupportWhatsApp(context)}
+          >
+            <Ionicons
+              color={colors.neutrals.white}
+              name="logo-whatsapp"
+              size={18}
             />
-          ) : null}
+            <Text
+              className={textStyleClassName(mobileTextStyles.button, {
+                colorClass: 'text-neutrals-white',
+              })}
+            >
+              WhatsApp
+            </Text>
+          </Button>
         </View>
       </View>
     </DrawerSheet>

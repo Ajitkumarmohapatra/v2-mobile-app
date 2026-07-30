@@ -18,7 +18,7 @@ export function ProfileAvatar({ initials }: { initials: string }) {
       {initials ? (
         <Text
           accessibilityLabel={`Profile initials ${initials}`}
-          className="font-helvetica-bold text-[26px] leading-none text-brand-secondary"
+          className="font-helvetica-bold text-[24px] leading-[100%] text-brand-secondary"
         >
           {initials}
         </Text>

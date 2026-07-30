@@ -89,7 +89,7 @@ function CreditLineCard() {
             icon={progress.unlocked ? LockKeyholeOpen : LockKeyhole}
             size={10}
           />
-          <Text className="text-[10px] text-text-primary">
+          <Text className="text-[10px] leading-[100%] text-text-primary">
             {progress.unlocked ? 'Unlocked' : 'Locked'}
           </Text>
         </View>
@@ -99,13 +99,13 @@ function CreditLineCard() {
         <View className="w-full gap-space-8">
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
-            <Text className="text-[12px] text-text-secondary">
-              <Text className="font-helvetica-bold text-[16px] text-text-primary">
+            <Text className="text-[12px] leading-[100%] text-text-secondary">
+              <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
                 {rupees(progress.holdingsValue)}
               </Text>
               <Text> of {rupees(progress.threshold)}</Text>
             </Text>
-            <Text className="font-helvetica-bold text-[12px] text-text-link">
+            <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-link">
               {progress.percent}%
             </Text>
           </View>
@@ -138,7 +138,7 @@ function CreditLineCard() {
       ) : (
         <View className="w-full gap-space-8">
           <View className="h-2 w-full rounded-pill bg-bg-icon-bg" />
-          <Text className="text-[12px] text-text-secondary">
+          <Text className="text-[12px] leading-[100%] text-text-secondary">
             {summaryQuery.isError
               ? "We couldn't load your progress."
               : 'Loading your progress…'}
@@ -147,7 +147,7 @@ function CreditLineCard() {
       )}
 
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
-        <Text className="text-[10px] text-text-secondary">
+        <Text className="text-[10px] leading-[100%] text-text-secondary">
           {!known ? (
             <Text className="font-helvetica-bold text-neutrals-white">
               Invest {rupees(progress.threshold)} in funds to unlock your credit
@@ -193,7 +193,7 @@ function DailyAutoInvestCard() {
     >
       <Text
         className="font-helvetica-bold uppercase text-text-secondary"
-        style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+        style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
       >
         Daily auto invest
       </Text>
@@ -205,7 +205,7 @@ function DailyAutoInvestCard() {
             style={{
               fontFamily: fontFamilies.helvetica.bold,
               fontSize: 39,
-              lineHeight: 46.8,
+              lineHeight: 39,
             }}
           >
             ₹{dailyTotal.toLocaleString('en-IN')}
@@ -221,12 +221,12 @@ function DailyAutoInvestCard() {
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-helvetica-bold text-[16px] text-brand-accent">
+            <Text className="font-helvetica-bold text-[16px] leading-[100%] text-brand-accent">
               {activeCount}
             </Text>
             <Text
               className="font-helvetica-bold uppercase text-brand-accent"
-              style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+              style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
             >
               ACTIVE
             </Text>
@@ -243,7 +243,7 @@ function DailyAutoInvestCard() {
 
       <Text
         className="font-helvetica-regular-italic text-text-secondary"
-        style={{ fontSize: 12, lineHeight: 18 }}
+        style={{ fontSize: 12, lineHeight: 12 }}
       >
         This is what you invest daily & doesn&apos;t include monthly & one-time
         investments.
@@ -272,7 +272,7 @@ function AllocationCard() {
       <View className="gap-1">
         <Text
           className="font-helvetica-bold uppercase text-text-secondary"
-          style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 15 }}
+          style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
         >
           ALLOCATION
         </Text>
@@ -296,7 +296,7 @@ function AllocationCard() {
             >
               {typesCount}
             </Text>
-            <Text className="font-helvetica-bold text-[10px] text-text-secondary">
+            <Text className="font-helvetica-bold text-[10px] leading-[100%] text-text-secondary">
               TYPES
             </Text>
           </View>

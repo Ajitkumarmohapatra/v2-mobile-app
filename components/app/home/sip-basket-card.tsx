@@ -133,7 +133,9 @@ export function SipBasketCard({
                   <View
                     className={cn('rounded-small-card px-space-8', chip.box)}
                   >
-                    <Text className={cn('text-[8px]', chip.text)}>
+                    <Text
+                      className={cn('text-[8px] leading-[100%]', chip.text)}
+                    >
                       {item.status.label}
                     </Text>
                   </View>
@@ -148,7 +150,7 @@ export function SipBasketCard({
                   icon={TrendingUp}
                   size={10}
                 />
-                <Text className="text-[10px] text-brand-decorative">
+                <Text className="text-[10px] leading-[100%] text-brand-decorative">
                   {item.returns}
                 </Text>
               </View>
@@ -188,7 +190,10 @@ function SipSetupSection({ setup }: { setup: HomeSipSetup }) {
           )}
         >
           <Text
-            className={cn('font-helvetica-bold text-[10px]', chip.text)}
+            className={cn(
+              'font-helvetica-bold text-[10px] leading-[100%]',
+              chip.text,
+            )}
             numberOfLines={2}
           >
             {setup.label}

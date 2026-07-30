@@ -225,10 +225,12 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             }}
           />
           {error ? (
-            <Text className="text-[12px] text-semantic-error">{error}</Text>
+            <Text className="text-sm leading-[100%] text-semantic-error">
+              {error}
+            </Text>
           ) : null}
           {attemptLimit.isLocked ? (
-            <Text className="text-[12px] text-semantic-error">
+            <Text className="text-sm leading-[100%] text-semantic-error">
               Too many wrong tries. Request a new code.
             </Text>
           ) : null}

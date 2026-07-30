@@ -12,7 +12,7 @@ const BANNER_HEIGHT = 122;
 function ComplianceTag({ label }: { label: string }) {
   return (
     <View className="rounded-pill bg-brand-secondary px-1 py-0.5">
-      <Text className="font-helvetica-heavy text-[8px] leading-[12px] text-neutrals-white">
+      <Text className="font-helvetica-heavy text-[8px] leading-[100%] text-neutrals-white">
         {label}
       </Text>
     </View>
@@ -71,8 +71,8 @@ export function InvestmentLiveBanner() {
 
             <View className="w-full rounded-[8px] bg-brand-secondary px-space-8 py-0.5">
               <Text
-                className="font-helvetica-bold text-[20px] text-neutrals-white"
-                style={{ lineHeight: 26 }}
+                className="font-helvetica-bold text-[20px] leading-[100%] text-neutrals-white"
+                style={{ lineHeight: 20 }}
               >
                 NOW WHAT?
               </Text>
