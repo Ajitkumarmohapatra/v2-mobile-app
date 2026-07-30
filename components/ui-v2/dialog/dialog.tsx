@@ -121,7 +121,7 @@ const DURATIONS: Record<DialogAnimationDuration, number> = {
 const SLIDE_OFFSET = 40;
 
 /** Backdrop blur strength on the 0-100 scale `BackdropBlur` takes. */
-const BACKDROP_BLUR_INTENSITY = 40;
+const BACKDROP_BLUR_INTENSITY = 10;
 
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */

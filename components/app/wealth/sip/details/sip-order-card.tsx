@@ -81,8 +81,8 @@ export function SipOrderCard({
   const gainUp = (gainAmount ?? 0) >= 0;
 
   return (
-    <View className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card">
-      <View className="w-full gap-space-16 pt-space-16">
+    <View className="w-full overflow-hidden rounded-2xl bg-bg-card">
+      <View className="z-[2] w-full gap-4 overflow-hidden rounded-2xl border-2 border-text-highlighted-text bg-bg-card py-4">
         <View className="w-full flex-row items-start justify-between px-space-16">
           <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Your SIP
@@ -197,8 +197,8 @@ export function SipOrderCard({
         </View>
       </View>
 
-      <View className="mt-space-16 w-full items-center bg-brand-decorative px-space-24 py-space-8">
-        <Text className="font-helvetica text-[12px] leading-[100%] text-text-primary">
+      <View className="z-[1] -mt-4 w-full items-center justify-center border border-text-highlighted-text bg-text-highlighted-text px-6 py-2 pt-6">
+        <Text className="font-helvetica text-base leading-[100%] text-bg-card">
           <Numerals>
             {setupStage
               ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`
