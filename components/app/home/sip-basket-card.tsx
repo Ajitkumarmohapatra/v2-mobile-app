@@ -1,8 +1,7 @@
 import { ChevronRight, TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
-import { Button } from '@/components/ui-v2/button';
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -10,20 +9,14 @@ import { cn } from '@/lib/utils';
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 
 /**
- * Setup progress for a SIP that is not live yet. Exactly one status is
- * prominent: completed steps are conveyed by the muted step counter, never as
- * additional chips competing with the current one.
+ * Setup state for a SIP that is not live yet. Only the current stage is shown —
+ * a dot and its label in the card's meta row. Tapping the card opens the order,
+ * which is where the next step is actually taken.
  */
 export type HomeSipSetup = {
   label: string;
-  subtext: string;
   tone: 'action' | 'progress' | 'danger';
-  step: number;
-  totalSteps: number;
-  ctaLabel: string | null;
   onResume?: () => void;
-  resuming?: boolean;
-  resumeError?: string;
 };
 
 export type HomeSipItem = {
@@ -46,11 +39,11 @@ const STATUS_CHIP: Record<HomeSipStatusTone, { box: string; text: string }> = {
   muted: { box: 'bg-bg-chip', text: 'text-text-secondary' },
 };
 
-const SETUP_CHIP: Record<HomeSipSetup['tone'], { box: string; text: string }> =
+const SETUP_TONE: Record<HomeSipSetup['tone'], { dot: string; text: string }> =
   {
-    action: { box: 'bg-semantic-warn-bg', text: 'text-semantic-warning' },
-    progress: { box: 'bg-bg-chip', text: 'text-text-secondary' },
-    danger: { box: 'bg-semantic-error-bg', text: 'text-semantic-error' },
+    action: { dot: 'bg-semantic-warning', text: 'text-semantic-warning' },
+    progress: { dot: 'bg-text-secondary', text: 'text-text-secondary' },
+    danger: { dot: 'bg-semantic-error', text: 'text-semantic-error' },
   };
 
 function MetaDivider() {
@@ -72,6 +65,7 @@ export function SipBasketCard({
   // While a SIP is still being set up, its stage is the status — a second
   // chip alongside it would just compete for attention.
   const chip = !setup && item.status ? STATUS_CHIP[item.status.tone] : null;
+  const setupTone = setup ? SETUP_TONE[setup.tone] : null;
 
   return (
     <View className={cn('w-full bg-bg-card', className)}>
@@ -81,7 +75,7 @@ export function SipBasketCard({
         disabled={!onPress}
         onPress={onPress}
       >
-        <FundPartnerLogos size={16} />
+        <FundLogo fundName={item.name} size={20} />
 
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="w-full flex-row items-center justify-between gap-space-8">
@@ -111,7 +105,7 @@ export function SipBasketCard({
           </View>
 
           <View className="w-full flex-row items-center justify-between">
-            <View className="flex-row items-center gap-space-8">
+            <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
               <Text
                 className={textStyleClassName(mobileTextStyles.tertiary, {
                   colorClass: 'text-text-secondary',
@@ -127,6 +121,27 @@ export function SipBasketCard({
               >
                 {item.cadence}
               </Text>
+              {setup && setupTone ? (
+                <>
+                  <MetaDivider />
+                  <View className="flex-row items-center gap-1">
+                    <View
+                      className={cn('h-1.5 w-1.5 rounded-full', setupTone.dot)}
+                    />
+                    <Text
+                      className={cn(
+                        'font-helvetica-bold',
+                        textStyleClassName(mobileTextStyles.tertiary, {
+                          colorClass: setupTone.text,
+                        }),
+                      )}
+                      numberOfLines={1}
+                    >
+                      {setup.label}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
               {item.status && chip ? (
                 <>
                   <MetaDivider />
@@ -166,71 +181,6 @@ export function SipBasketCard({
           />
         ) : null}
       </Pressable>
-
-      {setup ? <SipSetupSection setup={setup} /> : null}
-    </View>
-  );
-}
-
-/**
- * The setup block for a pending SIP: one prominent stage, a plain-language
- * explanation, the muted progress counter, and the single next action.
- */
-function SipSetupSection({ setup }: { setup: HomeSipSetup }) {
-  const chip = SETUP_CHIP[setup.tone];
-  const showCta = Boolean(setup.ctaLabel && setup.onResume);
-
-  return (
-    <View className="w-full gap-space-8 border-t-[0.5px] border-border px-space-12 pb-space-12 pt-space-8">
-      <View className="w-full flex-row items-center gap-space-8">
-        <View
-          className={cn(
-            'shrink rounded-small-card px-space-8 py-0.5',
-            chip.box,
-          )}
-        >
-          <Text
-            className={cn(
-              'font-helvetica-bold text-[10px] leading-[100%]',
-              chip.text,
-            )}
-            numberOfLines={2}
-          >
-            {setup.label}
-          </Text>
-        </View>
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          Step {setup.step} of {setup.totalSteps}
-        </Text>
-      </View>
-
-      <Text
-        className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: 'text-text-secondary',
-        })}
-      >
-        {setup.subtext}
-      </Text>
-
-      {setup.resumeError ? (
-        <Text className="text-xs text-semantic-error">{setup.resumeError}</Text>
-      ) : null}
-
-      {showCta ? (
-        <Button
-          accessibilityLabel={`${setup.ctaLabel}. ${setup.label}.`}
-          size="sm"
-          status={setup.resuming ? 'loading' : 'default'}
-          widthStyle="fit"
-          onPress={setup.onResume}
-        >
-          {setup.ctaLabel}
-        </Button>
-      ) : null}
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 
 import InvestmentSuccessBadge from '@/assets/images/wealth/investment-success-badge.svg';
 
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 
 const bodySecondary = textStyleClassName(mobileTextStyles.body, {
   colorClass: 'text-text-secondary',
@@ -82,7 +82,7 @@ export function CongratulationsCard({
         <View className="mt-space-12 w-full flex-row items-center justify-between">
           <Text className={bodySecondary}>Invested in</Text>
           <View className="flex-row items-center gap-space-8">
-            <FundPartnerLogos />
+            <FundLogo fundName={fundName} />
             <Text className={`${bodyPrimary} text-right`}>{fundName}</Text>
           </View>
         </View>

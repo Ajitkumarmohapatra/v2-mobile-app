@@ -138,11 +138,12 @@ function WealthDashboardFlow() {
             {dashboard.pending.map((item) => (
               <SipBasketCard
                 key={item.id}
-                className="overflow-hidden rounded-small-card border-[0.5px] border-brand-secondary"
+                className="rounded-small-card border-[0.5px] border-brand-secondary"
                 item={item}
+                showChevron
                 // A SIP still being set up has no holdings, so the fund-detail
-                // screen has nothing real to show. The card's own CTA resumes
-                // the step the order is actually on.
+                // screen has nothing real to show. Tapping resumes the step the
+                // order is actually on.
                 onPress={item.setup?.onResume}
               />
             ))}

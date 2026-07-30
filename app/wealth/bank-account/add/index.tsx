@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
@@ -107,6 +108,29 @@ function AddBankForm() {
           value={flow.ifsc}
           onChangeText={flow.setIfsc}
         />
+        {flow.resolvedBank ? (
+          <View className="flex-row items-center gap-space-8">
+            <BankLogoBadge logo={flow.resolvedBank.logo} size={28} />
+            <View className="min-w-0 flex-1">
+              <Text
+                className={textStyleClassName(mobileTextStyles.body, {
+                  colorClass: 'text-text-primary',
+                })}
+                numberOfLines={1}
+              >
+                {flow.resolvedBank.bankName}
+              </Text>
+              <Text
+                className={textStyleClassName(mobileTextStyles.tertiary, {
+                  colorClass: 'text-text-secondary',
+                })}
+                numberOfLines={1}
+              >
+                {flow.resolvedBank.branchName}
+              </Text>
+            </View>
+          </View>
+        ) : null}
       </View>
       {flow.error ? (
         <Text

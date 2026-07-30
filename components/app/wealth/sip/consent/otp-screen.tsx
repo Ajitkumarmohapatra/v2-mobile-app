@@ -117,8 +117,6 @@ export function InvestmentOtpScreen({
         <View className="w-full gap-space-8">
           <InvestmentOtpInput
             autoFocus
-            // Remount on each new error so a repeat of the same message still
-            // resets the field instead of looking like nothing happened.
             key={`sip-otp-${errorNonce}`}
             disabled={locked}
             value={otp}
@@ -130,11 +128,6 @@ export function InvestmentOtpScreen({
               className={resendLinkClass}
               onPress={canResend ? onResend : undefined}
             >
-              {/*
-              The countdown only runs once a code has actually been sent. If the
-              first send failed there is nothing to wait for, so offering
-              "Resend in 30s" would strand the user on a timer that never ticks.
-            */}
               {canResend ? 'Resend OTP' : `Resend in ${secondsRemaining}s`}
             </Text>
           </Text>
@@ -155,6 +148,7 @@ export function InvestmentOtpScreen({
           <InvestmentSummaryCard
             amount={summary.amountLabel}
             bankLabel={summary.bankLabel}
+            bankLogo={summary.bankLogo}
             firstPaymentDate={summary.firstPaymentDate}
             frequency={summary.frequencyLabel}
             fundName={summary.fundName ?? 'your fund'}

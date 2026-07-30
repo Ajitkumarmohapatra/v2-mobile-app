@@ -1,6 +1,7 @@
 import { useGetUserBankAccountsQuery } from '@/api/queries/user/useUsersQueries';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import { logApiError } from '@/lib/observability';
+import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
 import {
   formatSipAmount,
   formatSipContribution,
@@ -20,6 +21,8 @@ export interface SipOrderSummary {
   fundName: string | null;
   firstPaymentDate: string | null;
   bankLabel: string | null;
+  /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
+  bankLogo: BankLogo;
   projection: { futureValueLabel: string; years: number };
   /** Re-read the order and the funding bank after a failure. */
   retry: () => Promise<void>;
@@ -90,7 +93,8 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     firstPaymentDate: formatSipDate(
       order?.startDate ?? order?.nextInstallmentDate,
     ),
-    bankLabel: bankTail ? `Ending ${bankTail}` : null,
+    bankLabel: bankTail ? `•••• ${bankTail}` : null,
+    bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,
     projection: {
       futureValueLabel: formatSipAmount(projection.futureValue),
       years: projection.years,

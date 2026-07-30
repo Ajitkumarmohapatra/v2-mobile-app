@@ -1,0 +1,35 @@
+import { Image } from 'expo-image';
+import { View } from 'react-native';
+
+import type { BankLogo } from '@/lib/wealth/bank-branding';
+
+const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
+
+/**
+ * A bank's mark on a white disc. Every bank logo in the app renders through
+ * this, so an unresolved bank always falls back to the same neutral mark
+ * instead of another bank's.
+ */
+export function BankLogoBadge({
+  logo,
+  size = 36,
+}: {
+  logo: BankLogo;
+  size?: number;
+}) {
+  const inner = Math.round(size * 0.6);
+
+  return (
+    <View
+      className="shrink-0 items-center justify-center rounded-full border border-border bg-neutrals-white"
+      style={{ width: size, height: size, borderRadius: size / 2 }}
+    >
+      <Image
+        accessibilityIgnoresInvertColors
+        contentFit="contain"
+        source={logo ?? GENERIC_BANK_LOGO}
+        style={{ width: inner, height: inner }}
+      />
+    </View>
+  );
+}

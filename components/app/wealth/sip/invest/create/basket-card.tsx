@@ -1,8 +1,4 @@
-import {
-  AxisTrustLogo,
-  IciciTrustLogo,
-  SbiTrustLogo,
-} from '@/components/app/_shared';
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
@@ -98,22 +94,6 @@ const defaultSipHoldings: BasketHolding[] = [
   },
 ];
 
-function PartnerLogos() {
-  return (
-    <View className="relative h-7 w-[68px]">
-      <View className="absolute left-0 top-0 z-[3]">
-        <IciciTrustLogo size={28} />
-      </View>
-      <View className="absolute left-[20px] top-0 z-[2]">
-        <SbiTrustLogo size={28} />
-      </View>
-      <View className="absolute left-[40px] top-0 z-[1]">
-        <AxisTrustLogo size={28} />
-      </View>
-    </View>
-  );
-}
-
 function HoldingRow({ holding }: { holding: BasketHolding }) {
   return (
     <View className="w-full flex-row items-center justify-between">
@@ -207,7 +187,7 @@ export function BasketCard({
       >
         <View className="w-full flex-row items-center">
           <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-            {leading ?? <PartnerLogos />}
+            {leading ?? <FundLogo fundName={title} size={28} />}
             <View className="min-w-0 flex-1">
               <View className="flex-row items-center gap-1">
                 <Text
@@ -340,7 +320,7 @@ export function BasketCard({
       ) : null}
 
       <View className="flex-row items-center gap-space-16">
-        {leading ?? <PartnerLogos />}
+        {leading ?? <FundLogo fundName={title} size={28} />}
         <View className="min-w-0 flex-1">
           <Text
             className={cn(

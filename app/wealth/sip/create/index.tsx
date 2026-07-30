@@ -30,7 +30,7 @@ import {
   useCreateSip,
 } from '@/hooks/wealth/sip/invest/create';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { fundDetailsRoute } from '@/lib/routes';
+import { AppRoute, fundDetailsRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
   formatCompactSipAmount,
@@ -170,7 +170,10 @@ function CreateSipScreenBody() {
       <Page contentClassName="gap-6">
         <PageHeader
           leftContent={
-            <IconButton variant="back" onPress={() => router.replace('/')} />
+            <IconButton
+              variant="back"
+              onPress={() => router.replace(href(AppRoute.Home))}
+            />
           }
           rightContent={<IconButton variant="help" onPress={openHelp} />}
         />

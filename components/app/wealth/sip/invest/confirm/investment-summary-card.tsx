@@ -1,24 +1,21 @@
-import {
-  AxisTrustLogo,
-  IciciTrustLogo,
-  SbiTrustLogo,
-} from '@/components/app/_shared';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-const labelClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const labelClass = 'text-text-secondary font-helvetica-regular text-sm';
 
-const valueClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
+const valueClass = 'text-text-secondary font-mono-semibold text-sm';
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
+function SummaryRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <View className="w-full flex-row items-center justify-between">
       <Text className={labelClass}>{label}</Text>
-      <Text className={`${valueClass} text-right`}>{value}</Text>
+      {typeof value === 'string' ? (
+        <Text className={`${valueClass} text-right`}>{value}</Text>
+      ) : (
+        value
+      )}
     </View>
   );
 }
@@ -27,27 +24,12 @@ function SummaryDivider() {
   return <View className="h-px w-full bg-border-subtle" />;
 }
 
-function PartnerLogos() {
-  return (
-    <View className="flex-row items-center">
-      <View className="z-[3]">
-        <IciciTrustLogo size={16} />
-      </View>
-      <View className="z-[2]" style={{ marginLeft: -3.594 }}>
-        <SbiTrustLogo size={16} />
-      </View>
-      <View className="z-[1]" style={{ marginLeft: -3.594 }}>
-        <AxisTrustLogo size={16} />
-      </View>
-    </View>
-  );
-}
-
 export interface InvestmentSummaryCardProps {
   amount: string;
   frequency: string;
   fundName: string;
   bankLabel?: string | null;
+  bankLogo?: { uri: string } | null;
   firstPaymentDate?: string | null;
 }
 
@@ -57,6 +39,7 @@ export function InvestmentSummaryCard({
   frequency,
   fundName,
   bankLabel,
+  bankLogo,
   firstPaymentDate,
 }: InvestmentSummaryCardProps) {
   return (
@@ -66,18 +49,36 @@ export function InvestmentSummaryCard({
         <SummaryDivider />
         <SummaryRow label="Frequency" value={frequency} />
         <SummaryDivider />
-        <SummaryDivider />
-        <View className="w-full flex-row items-center justify-between">
-          <Text className={labelClass}>Growing in</Text>
-          <View className="flex-row items-center gap-space-8">
-            <PartnerLogos />
-            <Text className={`${valueClass} text-right`}>{fundName}</Text>
-          </View>
-        </View>
+        <SummaryRow
+          label="Growing in"
+          value={
+            <View className="flex-row items-center gap-1">
+              <FundLogo fundName={fundName} />
+              <Text className={`${valueClass} text-right`}>{fundName}</Text>
+            </View>
+          }
+        />
         {bankLabel ? (
           <>
             <SummaryDivider />
-            <SummaryRow label="Bank details" value={bankLabel} />
+            <SummaryRow
+              label="Bank details"
+              value={
+                <View className="flex-row items-center gap-1">
+                  {bankLogo ? (
+                    <Image
+                      accessibilityIgnoresInvertColors
+                      contentFit="contain"
+                      source={bankLogo}
+                      style={{ width: 16, height: 16, borderRadius: 8 }}
+                    />
+                  ) : null}
+                  <Text className={`${valueClass} text-right`}>
+                    {bankLabel}
+                  </Text>
+                </View>
+              }
+            />
           </>
         ) : null}
         <SummaryDivider />

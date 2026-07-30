@@ -1,3 +1,4 @@
+import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Badge } from '@/components/ui-v2/badge';
 import {
   mobileTextStyles,
@@ -7,7 +8,6 @@ import {
 import { cn } from '@/lib/utils';
 import type { BankLogo } from '@/lib/wealth/bank-branding';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Pressable, Text, View } from 'react-native';
 
 export interface BankAccountItem {
@@ -23,21 +23,6 @@ export interface BankAccountCardProps {
   account: BankAccountItem;
   selected: boolean;
   onPress: () => void;
-}
-
-const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
-
-function BankLogoBadge({ logo }: { logo: BankLogo }) {
-  return (
-    <View className="size-9 shrink-0 items-center justify-center rounded-full border border-border bg-neutrals-white p-[7px]">
-      <Image
-        accessibilityIgnoresInvertColors
-        contentFit="contain"
-        source={logo ?? GENERIC_BANK_LOGO}
-        style={{ width: 22, height: 22 }}
-      />
-    </View>
-  );
 }
 
 function VerifiedTag() {

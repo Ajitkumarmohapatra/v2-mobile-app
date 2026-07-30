@@ -28,7 +28,7 @@ import {
   IconButton,
 } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
-import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -384,7 +384,7 @@ function FundDetailFlow() {
         <View className="w-full gap-space-16 pt-space-16">
           <View className="w-full flex-row items-start justify-between px-space-16">
             <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              <FundPartnerLogos size={28} />
+              <FundLogo fundName={fundName} size={28} />
               <View className="min-w-0 flex-1 gap-0.5">
                 <Text
                   className={textStyleClassName(mobileTextStyles.h3, {

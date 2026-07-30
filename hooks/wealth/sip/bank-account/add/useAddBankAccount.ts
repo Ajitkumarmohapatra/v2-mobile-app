@@ -5,6 +5,7 @@ import { useCreateBankAccountMutation } from '@/api/queries/user/useUsersQueries
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { useUserStore } from '@/store/user';
 
 import { useBankFetch } from './useBankFetch';
@@ -158,6 +159,17 @@ export function useAddBankAccount(onCreated: () => void) {
           .slice(0, 11),
       ),
     ifscLoading: ifscQuery.isFetching,
+    /**
+     * Bank identified by the typed IFSC. Present only once the lookup has
+     * resolved, so the screen never labels an account with a guessed bank.
+     */
+    resolvedBank: ifscQuery.data
+      ? {
+          bankName: ifscQuery.data.bankName,
+          branchName: ifscQuery.data.branchName,
+          logo: getBankLogoSource(ifsc, ifscQuery.data.bankName),
+        }
+      : null,
     ifscError:
       IFSC_REGEX.test(ifsc) && ifscQuery.isError ? 'IFSC not found' : undefined,
     canSubmit,

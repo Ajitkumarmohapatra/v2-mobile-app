@@ -22,7 +22,7 @@ import {
   isPendingSipStatus,
   isSetupIncompleteSipStatus,
 } from '@/lib/wealth/sip-order-status';
-import { getSipStageModel, SIP_SETUP_STEPS } from '@/lib/wealth/sip-stage';
+import { getSipStageModel } from '@/lib/wealth/sip-stage';
 import { useQueryClient } from '@tanstack/react-query';
 
 const FLOW = 'wealth_dashboard';
@@ -151,11 +151,7 @@ export function useWealthDashboard() {
           setup: stage
             ? {
                 label: stage.label,
-                subtext: stage.subtext,
                 tone: stage.tone,
-                step: stage.step,
-                totalSteps: SIP_SETUP_STEPS,
-                ctaLabel: stage.ctaLabel,
                 // Always available: opening the order's own page is valid even
                 // for a stage with no user action, and it is where the next step
                 // is decided.

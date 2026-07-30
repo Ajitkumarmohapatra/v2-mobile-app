@@ -318,22 +318,12 @@ export function EnterAmountCard({
                   <View className="bg-border-default mx-1 h-6 w-px" />
                 ) : null}
                 <View className="min-w-0 flex-1 items-center gap-1">
-                  <View className="rounded-pill bg-bg-page px-space-8">
-                    <Text
-                      className={textStyleClassName(mobileTextStyles.tertiary, {
-                        colorClass: 'text-text-primary',
-                      })}
-                      style={{ fontSize: 8, lineHeight: 8 }}
-                    >
+                  <View className="rounded-pill bg-brand-accent px-space-8">
+                    <Text className="font-helvetica text-[8px] leading-[100%] text-text-primary">
                       {horizon.label}
                     </Text>
                   </View>
-                  <Text
-                    className={textStyleClassName(mobileTextStyles.body, {
-                      colorClass: 'text-text-secondary',
-                    })}
-                    style={{ fontWeight: '700' }}
-                  >
+                  <Text className="font-mono-semibold text-xs text-text-secondary">
                     {horizon.value}
                   </Text>
                 </View>
