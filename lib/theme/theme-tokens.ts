@@ -289,26 +289,48 @@ export interface TextStyleToken {
   textDecorationLine?: 'underline';
   /** NativeWind font-family utility */
   fontClassName: string;
-  /** NativeWind text size utility */
+  /** NativeWind text size utility — size only, never line height. */
   sizeClassName: string;
+  /**
+   * NativeWind leading utility carrying this token's 100% line height.
+   *
+   * Kept separate from {@link TextStyleToken.sizeClassName} on purpose: a
+   * `text-*` utility that also pinned line height would clip the glyphs of any
+   * editable line it was applied to, since a `TextInput` draws its value inside
+   * a single line box. Display text opts into 100% leading through the token;
+   * inputs state their own.
+   */
+  leadingClassName: string;
 }
 
 /** A text style as authored — line height is derived, never hand-set. */
-type TextStyleDef = Omit<TextStyleToken, 'lineHeight'>;
+type TextStyleDef = Omit<TextStyleToken, 'lineHeight' | 'leadingClassName'>;
+
+type WithLineHeight<T extends Record<string, TextStyleDef>> = {
+  [K in keyof T]: T[K] & {
+    lineHeight: T[K]['fontSize'];
+    leadingClassName: string;
+  };
+};
 
 /**
  * Locks `lineHeight` to `fontSize` (100% leading) for every text style, so no
- * token can drift back to a taller line box.
+ * token can drift back to a taller line box, and derives the matching leading
+ * utility from it.
  */
 function withLineHeight<T extends Record<string, TextStyleDef>>(
   defs: T,
-): { [K in keyof T]: T[K] & { lineHeight: T[K]['fontSize'] } } {
+): WithLineHeight<T> {
   return Object.fromEntries(
     Object.entries(defs).map(([name, def]) => [
       name,
-      { ...def, lineHeight: def.fontSize },
+      {
+        ...def,
+        lineHeight: def.fontSize,
+        leadingClassName: `leading-[${def.fontSize}px]`,
+      },
     ]),
-  ) as { [K in keyof T]: T[K] & { lineHeight: T[K]['fontSize'] } };
+  ) as WithLineHeight<T>;
 }
 
 export const textStyles = withLineHeight({
@@ -507,7 +529,11 @@ export function textStyleClassName(
   token: TextStyleToken,
   options?: { colorClass?: string },
 ): string {
-  const parts = [token.fontClassName, token.sizeClassName];
+  const parts = [
+    token.fontClassName,
+    token.sizeClassName,
+    token.leadingClassName,
+  ];
   if (token.textTransform === 'uppercase') parts.push('uppercase');
   if (token.textDecorationLine === 'underline') parts.push('underline');
   if (options?.colorClass) parts.push(options.colorClass);
@@ -617,27 +643,26 @@ export const tailwindColors = {
   },
 } as const;
 
-/** A tailwind `fontSize` entry: `[size, { lineHeight, letterSpacing? }]`. */
-export type FontScaleEntry = [
-  string,
-  { lineHeight: string; letterSpacing?: string },
-];
+/** A tailwind `fontSize` entry: `[size, { letterSpacing? }]`. */
+export type FontScaleEntry = [string, { letterSpacing?: string }];
 
 /**
- * Tailwind `fontSize` scale, derived from {@link textStyles} so pixel sizes,
- * line heights and letter spacing never drift between RN and tailwind.
+ * Tailwind `fontSize` scale, derived from {@link textStyles} so pixel sizes and
+ * letter spacing never drift between RN and tailwind.
+ *
+ * Line height is deliberately absent. A `text-*` utility that also set line
+ * height applied it to whatever it touched, including editable lines — and a
+ * `TextInput` clips its value and placeholder to that line box, which is how
+ * `inputClassName="text-lg"` sliced the tops off the glyphs. Text styles carry
+ * their 100% leading through {@link TextStyleToken.leadingClassName} instead, so
+ * choosing a size and choosing a line box stay separate decisions.
  */
 export const fontScale = Object.fromEntries(
   Object.entries(textStyles).map(([name, token]) => [
     name,
     [
       `${token.fontSize}px`,
-      {
-        lineHeight: `${token.lineHeight}px`,
-        ...(token.letterSpacing
-          ? { letterSpacing: `${token.letterSpacing}px` }
-          : {}),
-      },
+      token.letterSpacing ? { letterSpacing: `${token.letterSpacing}px` } : {},
     ] satisfies FontScaleEntry,
   ]),
 ) as Record<TextStyleTokenName, FontScaleEntry>;

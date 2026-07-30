@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -17,7 +17,7 @@ import {
 } from '@/hooks/wealth/sip/invest/fund-details';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { resolveAmcLogoSource } from '@/lib/assets';
-import { AppRoute } from '@/lib/routes';
+import { AppRoute, sipDetailsRoute } from '@/lib/routes';
 
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
@@ -87,18 +87,26 @@ function fundHouseFrom(stats: FundFact[]): string | null {
 /** App screen — Fund details (`4960:22271`). Thin: data/flow in useFundDetailsFlow. */
 export default function FundDetailsScreen() {
   const { route: sipRoute } = useSipInvestmentOrderRoute();
+  const { sipId } = useLocalSearchParams<{ sipId?: string | string[] }>();
   const [helpVisible, setHelpVisible] = useState(false);
   const { state, refreshing, refetch, activeTab, setActiveTab } =
     useFundDetailsFlow();
 
-  // A cold deep link has no history to pop back to.
+  // A cold deep link has no history to pop back to. `sipId` names the order
+  // this fund was opened from, so back returns to that SIP rather than
+  // dropping the user into a new-SIP flow.
+  const fromOrderId = Array.isArray(sipId) ? sipId[0] : sipId;
   const goBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
       return;
     }
+    if (fromOrderId) {
+      router.replace(sipDetailsRoute(fromOrderId));
+      return;
+    }
     router.replace(sipRoute(AppRoute.SipCreate));
-  }, [sipRoute]);
+  }, [fromOrderId, sipRoute]);
 
   return (
     <>

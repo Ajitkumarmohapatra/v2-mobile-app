@@ -13,11 +13,7 @@ import {
   type TextInputProps as RNTextInputProps,
 } from 'react-native';
 
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import {
@@ -76,32 +72,20 @@ export interface TextInputProps extends Omit<
 type FocusEvent = Parameters<NonNullable<RNTextInputProps['onFocus']>>[0];
 type BlurEvent = Parameters<NonNullable<RNTextInputProps['onBlur']>>[0];
 
+/**
+ * The field's own type scale. Sizes match the design tokens; no entry sets a
+ * line height. The editable line and its addons keep the font's natural leading
+ * so ascenders are never clipped, and the field's height comes from the box
+ * below rather than from a pinned line box.
+ */
 const textClass = {
-  label: cn(
-    textStyleClassName(mobileTextStyles.secondary),
-    'font-helvetica-bold text-text-primary',
-  ),
-  input: cn(
-    textStyleClassName(mobileTextStyles.body),
-    'font-mono text-text-primary',
-  ),
+  label: 'font-helvetica-bold text-[12px] text-text-primary',
+  input: 'font-mono text-[14px] text-text-primary',
   /** Prefix / suffix adornments read as part of the value, so they match it. */
-  addon: cn(
-    textStyleClassName(mobileTextStyles.body),
-    'font-mono text-text-secondary',
-  ),
-  helper: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
-    'text-text-secondary',
-  ),
-  error: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
-    'font-helvetica-bold text-semantic-error',
-  ),
-  required: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
-    'font-helvetica-bold text-semantic-error',
-  ),
+  addon: 'font-mono text-[14px] text-text-secondary',
+  helper: 'font-helvetica text-[10px] text-text-secondary',
+  error: 'font-helvetica-bold text-[10px] text-semantic-error',
+  required: 'font-helvetica-bold text-[10px] text-semantic-error',
 };
 
 function isTextLike(node: ReactNode) {
@@ -256,7 +240,10 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           <View
             className={cn(
-              'min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-4',
+              // The box owns the height (48px, matching the outside addons) and
+              // centres whatever line the font produces, so a larger
+              // `inputClassName` size grows the text without cropping it.
+              'min-h-space-48 min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-space-8',
               isFocused ? 'border-border-focus' : 'border-border-input',
               isInvalid && 'border-semantic-error bg-semantic-error-bg',
               disabled && 'opacity-50',

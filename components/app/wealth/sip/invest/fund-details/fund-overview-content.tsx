@@ -88,7 +88,7 @@ export function FundOverviewContent({
   stats = [],
 }: FundOverviewContentProps) {
   return (
-    <View className="w-full gap-space-16 px-space-16">
+    <View className="w-full gap-space-16">
       <InfoCard>
         <Text
           className={textStyleClassName(mobileTextStyles.h3, {

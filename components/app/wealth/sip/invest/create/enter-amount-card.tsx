@@ -165,22 +165,22 @@ export function EnterAmountCard({
                 className={textStyleClassName(mobileTextStyles.h1Numbers, {
                   colorClass: 'text-text-primary',
                 })}
-                style={{ fontSize: 40, lineHeight: 40 }}
+                style={{ fontSize: 40 }}
               >
                 ₹
               </Text>
               <TextInput
                 accessibilityLabel="Investment amount"
-                className={textStyleClassName(mobileTextStyles.h1Numbers, {
-                  colorClass: 'text-text-primary',
-                })}
+                // The display token's 100% leading belongs to `<Text>`; on an
+                // editable line it would crop the digits, so the field takes the
+                // font and colour only and leaves leading to the platform.
+                className="font-mono-bold text-text-primary"
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={MAX_AMOUNT_DIGITS}
                 selectTextOnFocus
                 style={{
                   fontSize: 40,
-                  lineHeight: 40,
                   padding: 0,
                   minWidth: DIGIT_WIDTH,
                   width: Math.max(1, displayText.length) * DIGIT_WIDTH,

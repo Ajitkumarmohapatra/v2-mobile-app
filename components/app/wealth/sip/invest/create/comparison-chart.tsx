@@ -27,6 +27,12 @@ export interface ComparisonChartProps {
 
 const CHART_HEIGHT = 187.5;
 const BAR_WIDTH = 70;
+const BAR_GAP = 24;
+/** Local-only gold accent for the BlinkMoney bar (no design token). */
+const GOLD = '#C08A2E';
+/** Gridline count and easing: <1 exponent packs lines closer near the top. */
+const GRID_SECTIONS = 6;
+const GRID_EASING = 0.72;
 
 function ComparisonStarIcon({ fill }: { fill: string }) {
   return (
@@ -118,7 +124,7 @@ export function ComparisonChart({
               borderTopLeftRadius: 4,
               borderTopRightRadius: 4,
               innerBarComponent: bar.highlighted
-                ? () => <ComparisonStarIcon fill={colors.semantic.warning} />
+                ? () => <ComparisonStarIcon fill={GOLD} />
                 : undefined,
             },
           ],
@@ -142,12 +148,7 @@ export function ComparisonChart({
           ),
         };
       }),
-    [
-      colors.bg.elevated,
-      colors.brand.decorative,
-      colors.semantic.warning,
-      safeBars,
-    ],
+    [colors.bg.elevated, colors.brand.decorative, safeBars],
   );
 
   const safeInflationValue = Math.max(
@@ -169,9 +170,23 @@ export function ComparisonChart({
       'text-center font-helvetica-bold',
       highlighted && 'capitalize',
       textStyleClassName(mobileTextStyles.secondary, {
-        colorClass: highlighted ? 'text-semantic-warning' : 'text-text-primary',
+        colorClass: highlighted ? undefined : 'text-text-primary',
       }),
     );
+
+  /** Centre the bar group: equal padding either side, fixed gaps between. */
+  const barsWidth =
+    safeBars.length * BAR_WIDTH + Math.max(0, safeBars.length - 1) * BAR_GAP;
+  const sidePadding = Math.max(0, (chartWidth - barsWidth) / 2);
+
+  /**
+   * Gridlines at eased fractions of the height so the spacing tightens
+   * towards the top of the chart instead of being uniform.
+   */
+  const gridFractions = Array.from(
+    { length: GRID_SECTIONS },
+    (_, index) => ((index + 1) / GRID_SECTIONS) ** GRID_EASING,
+  );
 
   return (
     <View
@@ -194,24 +209,40 @@ export function ComparisonChart({
           style={{ height: CHART_HEIGHT }}
           onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
         >
+          {chartWidth > 0
+            ? gridFractions.map((fraction) => (
+                <View
+                  key={fraction}
+                  pointerEvents="none"
+                  style={{
+                    borderColor: colors.border.default,
+                    borderStyle: 'dashed',
+                    borderTopWidth: 1,
+                    bottom: fraction * CHART_HEIGHT,
+                    left: 0,
+                    position: 'absolute',
+                    width: chartWidth,
+                  }}
+                />
+              ))
+            : null}
           {chartWidth > 0 ? (
             <BarChart
               key={chartKey}
-              adjustToWidth
               animationDuration={450}
               barWidth={BAR_WIDTH}
-              dashGap={4}
-              dashWidth={4}
               disablePress
               disableScroll
-              endSpacing={0}
+              endSpacing={sidePadding}
               height={CHART_HEIGHT}
+              hideRules
               hideYAxisText
-              initialSpacing={0}
+              initialSpacing={sidePadding}
               isAnimated
               maxValue={chartMaxValue}
-              noOfSections={6}
+              noOfSections={GRID_SECTIONS}
               parentWidth={chartWidth}
+              spacing={BAR_GAP}
               referenceLine1Config={{
                 color: colors.semantic.error,
                 dashGap: 4,
@@ -230,10 +261,6 @@ export function ComparisonChart({
                 zIndex: 10,
               }}
               referenceLine1Position={safeInflationValue}
-              rulesColor={colors.border.default}
-              rulesLength={chartWidth}
-              rulesThickness={1}
-              rulesType="dashed"
               showReferenceLine1
               stackData={stackData}
               width={chartWidth}
@@ -246,20 +273,34 @@ export function ComparisonChart({
           ) : null}
         </View>
 
-        <View className="flex-row items-start justify-between">
-          {safeBars.map((bar) => (
-            <View
-              key={bar.labelLines.join('-')}
-              className="flex-1 items-center"
-            >
-              <Text className={axisLabelClass(bar.highlighted)}>
-                {bar.labelLines[0]}
-              </Text>
-              <Text className={axisLabelClass(bar.highlighted)}>
-                {bar.labelLines[1]}
-              </Text>
-            </View>
-          ))}
+        <View
+          className="flex-row items-start"
+          style={{ gap: BAR_GAP, paddingHorizontal: sidePadding }}
+        >
+          {safeBars.map((bar) => {
+            const labelStyle = bar.highlighted ? { color: GOLD } : undefined;
+
+            return (
+              <View
+                key={bar.labelLines.join('-')}
+                className="items-center"
+                style={{ width: BAR_WIDTH }}
+              >
+                <Text
+                  className={axisLabelClass(bar.highlighted)}
+                  style={labelStyle}
+                >
+                  {bar.labelLines[0]}
+                </Text>
+                <Text
+                  className={axisLabelClass(bar.highlighted)}
+                  style={labelStyle}
+                >
+                  {bar.labelLines[1]}
+                </Text>
+              </View>
+            );
+          })}
         </View>
         <View className="flex-row flex-wrap items-center justify-center gap-space-12">
           <LegendItem
@@ -267,7 +308,7 @@ export function ComparisonChart({
             swatchColor={colors.bg.elevated}
           />
           <LegendItem label="Gains" swatchColor={colors.brand.decorative} />
-          <LegendItem label="BlinkMoney" star={colors.semantic.warning} />
+          <LegendItem label="BlinkMoney" star={GOLD} />
         </View>
       </View>
     </View>

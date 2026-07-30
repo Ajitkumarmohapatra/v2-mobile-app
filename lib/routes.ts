@@ -125,8 +125,22 @@ export const verifyEmailRoute = (params: { redirect: Href }): Href =>
  * Fund details for a given ISIN. The backend looks ISINs up exactly, so the
  * canonical uppercase form is what travels in the path.
  */
-export const fundDetailsRoute = (isin: string): Href =>
-  withParam(AppRoute.WealthFundDetails, 'isin', isin.trim().toUpperCase());
+export const fundDetailsRoute = (
+  isin: string,
+  params?: {
+    /** Order this fund was opened from, so the screen's back lands there. */
+    sipId?: string | null;
+  },
+): Href => {
+  const base = withParam(
+    AppRoute.WealthFundDetails,
+    'isin',
+    isin.trim().toUpperCase(),
+  );
+  return params?.sipId
+    ? routeWithSearchParams(base, { sipId: params.sipId })
+    : base;
+};
 
 /** Details for an existing SIP investment order. */
 export const sipDetailsRoute = (sipId: string): Href =>

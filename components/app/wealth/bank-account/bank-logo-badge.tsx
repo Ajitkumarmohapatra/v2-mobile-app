@@ -17,7 +17,7 @@ export function BankLogoBadge({
   logo: BankLogo;
   size?: number;
 }) {
-  const inner = Math.round(size * 0.6);
+  const inner = Math.round(size * 0.9);
 
   return (
     <View

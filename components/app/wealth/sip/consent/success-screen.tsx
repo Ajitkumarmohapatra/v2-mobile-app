@@ -110,7 +110,9 @@ export function InvestmentSuccessScreen({
         <InvestmentLiveBanner />
         <ImportantNotesCard />
         <ProjectionCard
+          assumedReturnPercent={summary.projection.annualReturnPercent}
           contributionLabel={summary.contributionLabel}
+          disclosure={summary.projection.disclosure}
           futureValueLabel={summary.projection.futureValueLabel}
           years={summary.projection.years}
         />

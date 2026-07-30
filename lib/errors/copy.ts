@@ -32,6 +32,25 @@ export function isInfraError(error: unknown): boolean {
   return error instanceof NetworkError || error instanceof TimeoutError;
 }
 
+/** HTTP status of an API failure, or null for transport/unknown errors. */
+export function getErrorStatus(error: unknown): number | null {
+  return error instanceof ApiError && typeof error.status === 'number'
+    ? error.status
+    : null;
+}
+
+/**
+ * True when the backend's own message contains `needle`.
+ *
+ * Only for branching on a documented core-server error (e.g. the 409
+ * "Mandate already approved"). The message itself is never shown — copy is
+ * still resolved through {@link errorCopy}.
+ */
+export function errorMessageIncludes(error: unknown, needle: string): boolean {
+  if (!(error instanceof Error) || !error.message) return false;
+  return error.message.toLowerCase().includes(needle.toLowerCase());
+}
+
 export function errorCopy(
   error: unknown,
   options: ErrorCopyOptions = {},

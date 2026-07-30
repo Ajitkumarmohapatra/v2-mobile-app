@@ -9,17 +9,27 @@ import {
   initiateBankFetchApi,
   populateUserDetailsApi,
   submitBasicDetailsApi,
+  updateBankAccountApi,
   updateUserApi,
   verifyPanApi,
 } from '@/api/services/users.service';
 import type {
+  BankVerificationStatus,
   BankVerificationStatusResponseDto,
   BasicDetailsDto,
   CreateBankAccountDto,
+  UpdateBankAccountDto,
   UpdateUserDto,
 } from '@/api/types/user.types';
+import { isTerminalBankVerification } from '@/lib/wealth/bank-verification-status';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 export const USERS_QUERY_KEYS = {
   all: ['users'] as const,
@@ -97,6 +107,75 @@ export function useGetBankAccountVerificationStatusQuery(
     retry: options?.retry ?? false,
     staleTime: options?.staleTime ?? 0,
   });
+}
+
+export interface BankVerificationStatusEntry {
+  status: BankVerificationStatus | null;
+  remarks: string | null;
+  /** True once a read failed and no status was ever obtained for this account. */
+  unreadable: boolean;
+}
+
+/**
+ * Verification status for several accounts at once, keyed exactly like the
+ * single query so both share one cache entry per account.
+ *
+ * The list screen needs a verdict for *every* account, not only the selected
+ * one: a card that cannot say whether an account is verified, still being
+ * checked, or rejected is how a failed account ends up silently pre-selected.
+ */
+export function useBankVerificationStatuses(
+  bankAccountIds: readonly string[],
+  options?: { refetchInterval?: number | false },
+): Record<string, BankVerificationStatusEntry> {
+  const ids = useMemo(
+    () => Array.from(new Set(bankAccountIds.filter(Boolean))).sort(),
+    [bankAccountIds],
+  );
+
+  const interval = options?.refetchInterval ?? false;
+
+  const results = useQueries({
+    queries: ids.map((bankAccountId) => ({
+      queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
+      queryFn: () => getBankAccountVerificationStatusApi(bankAccountId),
+      // Stop the moment an account reaches a verdict. Polling every unverified
+      // account is only affordable because the settled ones drop out — a list
+      // with a couple of rejected accounts would otherwise re-ask about them
+      // every 2.5s for as long as the screen is open.
+      refetchInterval: (query: {
+        state: { data?: BankVerificationStatusResponseDto };
+      }) =>
+        isTerminalBankVerification(query.state.data?.status) ? false : interval,
+      retry: false,
+      staleTime: 0,
+    })),
+  });
+
+  // A joined string, not the results array: `useQueries` returns a new array
+  // every render, and a spread dep list would change size as accounts load.
+  const snapshot = results
+    .map(
+      (result) =>
+        `${result.data?.status ?? ''}~${result.data?.remarks ?? ''}~${
+          result.isError && !result.data ? '1' : ''
+        }`,
+    )
+    .join('|');
+
+  return useMemo(() => {
+    const entries = snapshot.split('|');
+    const map: Record<string, BankVerificationStatusEntry> = {};
+    ids.forEach((id, index) => {
+      const [status, remarks, unreadable] = (entries[index] ?? '').split('~');
+      map[id] = {
+        status: (status || null) as BankVerificationStatus | null,
+        remarks: remarks || null,
+        unreadable: unreadable === '1',
+      };
+    });
+    return map;
+  }, [ids, snapshot]);
 }
 
 // --- MUTATIONS ---
@@ -183,6 +262,35 @@ export function useVerifyPanMutation(userId?: string) {
       if (userId) {
         queryClient.invalidateQueries({
           queryKey: USERS_QUERY_KEYS.detail(userId),
+        });
+      }
+    },
+  });
+}
+
+export function useUpdateBankAccountMutation(userId?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      bankAccountId,
+      data,
+    }: {
+      bankAccountId: string;
+      data: UpdateBankAccountDto;
+    }) => updateBankAccountApi(bankAccountId, data),
+    onSuccess: (_data, { bankAccountId }) => {
+      logAnalyticsEvent('USER_BANK_ACCOUNT_UPDATED', {
+        bank_account_id_present: Boolean(bankAccountId),
+      });
+      // An edit resets `isVerified` server-side and re-runs verification, so
+      // both the list and this account's status are stale the moment it lands.
+      queryClient.invalidateQueries({
+        queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
+      });
+      if (userId) {
+        queryClient.invalidateQueries({
+          queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
         });
       }
     },

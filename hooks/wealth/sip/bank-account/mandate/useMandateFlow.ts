@@ -9,36 +9,44 @@ import {
   useWealthKycEvaluationQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
+import { errorCopy, errorMessageIncludes, getErrorStatus } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
+import {
+  isMandateApproved,
+  isMandateFailed,
+  isMandateTerminal,
+  MANDATE_APPROVED,
+  normalizeMandateStatus,
+  sanitizeMandateFailureReason,
+} from '@/lib/wealth/mandate-status';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import {
+  sipInvestmentOrderRoute,
+  startNewSip,
+} from '@/lib/wealth/sip-navigation';
 import {
   isMandateWaitExhausted,
   useWealthMandateSessionStore,
 } from '@/store/wealth';
 
 const FLOW = 'wealth_mandate';
-const APPROVED = 'APPROVED';
-const FAILED = new Set(['REJECTED', 'CANCELLED']);
 
 /** Give up reading the mandate status after this many consecutive failures. */
 const MAX_POLL_FAILURES = 5;
-/** Longest backend `failureReason` we will surface verbatim. */
-const MAX_REASON_LENGTH = 200;
 
 const START_FAILED_COPY = "We couldn't start AutoPay. Please try again.";
 const STALLED_COPY =
   "We couldn't confirm your AutoPay with the bank. If you approved it, it may still complete — otherwise tap retry.";
-
-function normalizeStatus(value: string | null | undefined): string | null {
-  return value ? value.toUpperCase() : null;
-}
-
-function isTerminal(status: string | null): boolean {
-  return status === APPROVED || (status != null && FAILED.has(status));
-}
+/**
+ * Copy for an order core-server has already closed.
+ *
+ * A rejected or cancelled mandate takes its investment order with it
+ * (`expired_by_mandate_failure`), so there is nothing left to retry against —
+ * the only way forward is a fresh SIP.
+ */
+const ORDER_GONE_COPY =
+  'AutoPay was not approved, so this SIP was cancelled. Start a new SIP to try again.';
 
 export function useMandateFlow(investmentOrderId: string) {
   const session = useWealthMandateSessionStore((s) => s.session);
@@ -58,30 +66,55 @@ export function useMandateFlow(investmentOrderId: string) {
     session.investmentOrderId === investmentOrderId &&
     session.status != null;
 
-  const status = normalizeStatus(session.status);
-  const terminal = isTerminal(status);
+  // Scoped to the session's own order: a persisted session outlives the order
+  // it was written for, and an unscoped read let one order's outcome — an
+  // approval, or a rejection — be shown on the screen of a different one.
+  const status = sessionMatchesOrder
+    ? normalizeMandateStatus(session.status)
+    : null;
+  const terminal = isMandateTerminal(status);
 
   // The bank can leave a mandate unresolved indefinitely, and the status
   // endpoint can start failing. Either way the screen must stop waiting and
   // give the user something to do — see `stalled` below.
   const [pollExhausted, setPollExhausted] = useState(false);
-  const [waitExhausted, setWaitExhausted] = useState(() =>
-    isMandateWaitExhausted(session),
+  const [waitExhausted, setWaitExhausted] = useState(
+    () =>
+      session.investmentOrderId === investmentOrderId &&
+      isMandateWaitExhausted(session),
   );
   const pollFailures = useRef(0);
+  /**
+   * Core-server answered "no mandate for this order" (404).
+   *
+   * That is a legitimate state, not a failure: it is what every order looks
+   * like before its first mandate. Stop asking until we create one.
+   */
+  const [mandateMissing, setMandateMissing] = useState(false);
+  /** The investment order itself is gone — see {@link ORDER_GONE_COPY}. */
+  const [orderGone, setOrderGone] = useState(false);
 
   const stalled = !terminal && (pollExhausted || waitExhausted);
 
-  // Poll only while an in-flight mandate exists and hasn't settled — otherwise
-  // the status endpoint 404s (no mandate) or is re-hit forever after it settles.
-  const shouldPoll = sessionMatchesOrder && !terminal && !stalled;
+  // Read the server *before* trusting the session. A session is per-install:
+  // after a reinstall or a device switch an already-approved order looked
+  // brand new, and the only CTA on offer (create a mandate) could then do
+  // nothing but 409. The status endpoint is the one thing that knows.
+  const shouldPoll =
+    Boolean(investmentOrderId) &&
+    !terminal &&
+    !stalled &&
+    !mandateMissing &&
+    !orderGone;
 
   const statusQuery = useMandateStatusQuery(investmentOrderId ?? '', {
     enabled: shouldPoll,
-    refetchInterval: shouldPoll ? 2500 : false,
+    // Only keep re-asking for a mandate we know exists; the bootstrap read
+    // above is a single call.
+    refetchInterval: shouldPoll && sessionMatchesOrder ? 2500 : false,
   });
 
-  const approved = status === APPROVED;
+  const approved = isMandateApproved(status);
 
   // Next-step resolution runs once the mandate is approved.
   const detailsQuery = useAdditionalDetailsEvaluationQuery({
@@ -91,8 +124,9 @@ export function useMandateFlow(investmentOrderId: string) {
 
   // Fold each poll result into the persisted session (single source of truth).
   useEffect(() => {
-    const polled = normalizeStatus(statusQuery.data?.status);
+    const polled = normalizeMandateStatus(statusQuery.data?.status);
     if (polled) {
+      setMandateMissing(false);
       setSession({
         investmentOrderId: investmentOrderId ?? null,
         status: polled,
@@ -106,6 +140,14 @@ export function useMandateFlow(investmentOrderId: string) {
   useEffect(() => {
     if (!statusQuery.error) {
       if (statusQuery.data) pollFailures.current = 0;
+      return;
+    }
+
+    // 404 is the documented answer for an order that has no mandate yet, so it
+    // must not burn the failure budget or read as "we lost the status".
+    if (getErrorStatus(statusQuery.error) === 404) {
+      pollFailures.current = 0;
+      setMandateMissing(true);
       return;
     }
 
@@ -129,14 +171,16 @@ export function useMandateFlow(investmentOrderId: string) {
   useEffect(() => {
     if (!shouldPoll || waitExhausted) return;
     const timer = setInterval(() => {
+      const live = useWealthMandateSessionStore.getState().session;
       if (
-        isMandateWaitExhausted(useWealthMandateSessionStore.getState().session)
+        live.investmentOrderId === investmentOrderId &&
+        isMandateWaitExhausted(live)
       ) {
         setWaitExhausted(true);
       }
     }, 5000);
     return () => clearInterval(timer);
-  }, [shouldPoll, waitExhausted]);
+  }, [investmentOrderId, shouldPoll, waitExhausted]);
 
   useEffect(() => {
     if (detailsQuery.error) {
@@ -170,6 +214,7 @@ export function useMandateFlow(investmentOrderId: string) {
     // A fresh attempt gets a fresh wait budget and a clean failure count.
     setPollExhausted(false);
     setWaitExhausted(false);
+    setMandateMissing(false);
     pollFailures.current = 0;
     // Fresh attempt: clear any stale (possibly terminal) session for this order.
     resetSession();
@@ -201,6 +246,31 @@ export function useMandateFlow(investmentOrderId: string) {
         action: 'start_mandate',
         safePayload: { investment_order_id: investmentOrderId },
       });
+
+      // Already approved (409): the mandate this screen was about to create
+      // exists and the bank has said yes. Adopt that answer and carry on —
+      // re-asking can only 409 again, one step short of a working SIP.
+      if (
+        getErrorStatus(cause) === 409 ||
+        errorMessageIncludes(cause, 'already approved')
+      ) {
+        setSession({
+          investmentOrderId,
+          status: MANDATE_APPROVED,
+          failureReason: null,
+        });
+        return;
+      }
+
+      // The order is gone. Core-server deletes an order whose mandate was
+      // rejected or cancelled, so every retry against this id is a 404 loop.
+      if (getErrorStatus(cause) === 404) {
+        resetSession();
+        setOrderGone(true);
+        setError(ORDER_GONE_COPY);
+        return;
+      }
+
       resetSession();
       // Not opted into backend text, so offline and timeout read correctly and
       // everything else stays generic.
@@ -313,17 +383,32 @@ export function useMandateFlow(investmentOrderId: string) {
    * goes past the whole SIP flow onto whatever happens to be beneath it.
    */
   const leave = useCallback(() => {
+    // A dead order has no details page left to return to.
+    if (orderGone) {
+      router.replace(sipLockedBackHref(null));
+      return;
+    }
     router.replace(sipLockedBackHref(investmentOrderId));
-  }, [investmentOrderId]);
+  }, [investmentOrderId, orderGone]);
 
-  // A bank's rejection reason is a genuine domain error and the most useful
-  // thing we can show — but it is still untrusted text, so only a short,
-  // single-line reason is passed through.
-  const rawReason = session.failureReason?.trim();
-  const failureReason =
-    rawReason && rawReason.length > 0 && rawReason.length <= MAX_REASON_LENGTH
-      ? rawReason.replace(/\s+/g, ' ')
-      : undefined;
+  const failed = isMandateFailed(status);
+
+  /**
+   * Begin a brand-new SIP.
+   *
+   * The only real way forward once the mandate was declined: core-server has
+   * already closed this investment order, so nothing on it can be retried.
+   * `startNewSip` clears every order-scoped store first, so the amount screen
+   * can only create — never silently edit the order that just died.
+   */
+  const startAgain = useCallback(() => {
+    resetSession();
+    startNewSip();
+  }, [resetSession]);
+
+  const failureReason = sessionMatchesOrder
+    ? sanitizeMandateFailureReason(session.failureReason)
+    : undefined;
 
   return {
     start,
@@ -333,9 +418,16 @@ export function useMandateFlow(investmentOrderId: string) {
     canReopen,
     /** Step back to the bank-account list — always a real screen. */
     leave,
+    /** Start a fresh SIP after a declined mandate closed this order. */
+    startAgain,
+    /**
+     * This order can no longer be worked on: its mandate was declined, so
+     * core-server cancelled it. Only {@link startAgain} moves forward.
+     */
+    orderClosed: failed || orderGone,
     status,
     approved,
-    failed: status ? FAILED.has(status) : false,
+    failed,
     failureReason,
     /** Waiting was abandoned — the bank never answered, or we lost the status. */
     stalled,
@@ -351,9 +443,11 @@ export function useMandateFlow(investmentOrderId: string) {
       error ??
       (nextStepFailed
         ? "AutoPay succeeded, but we couldn't resolve the next step. Tap retry."
-        : stalled
-          ? STALLED_COPY
-          : undefined),
+        : failed
+          ? (failureReason ?? ORDER_GONE_COPY)
+          : stalled
+            ? STALLED_COPY
+            : undefined),
     nextRoute,
   };
 }

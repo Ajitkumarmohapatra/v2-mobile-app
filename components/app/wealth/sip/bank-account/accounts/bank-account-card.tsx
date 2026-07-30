@@ -1,22 +1,25 @@
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Badge } from '@/components/ui-v2/badge';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { BankLogo } from '@/lib/wealth/bank-branding';
+import type { BankVerificationUiState } from '@/lib/wealth/bank-verification-status';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
 export interface BankAccountItem {
   id: string;
   holderName: string;
-  bankLabel: string;
-  /** Resolved from the account's IFSC — see lib/wealth/bank-branding. */
+  bankName: string;
+  bankAcc: string;
   logo: BankLogo;
   verified: boolean;
+  /**
+   * Verification state from core-server. Optional so existing callers keep the
+   * plain verified / not-verified reading; when present the tag distinguishes
+   * "still being checked" from "we could not verify this".
+   */
+  verificationState?: BankVerificationUiState;
 }
 
 export interface BankAccountCardProps {
@@ -40,6 +43,7 @@ function VerifiedTag() {
       shape="pill"
       size="xs"
       variant="success"
+      className="m-0 items-center justify-center py-[2px]"
     >
       Verified
     </Badge>
@@ -65,6 +69,57 @@ function UnverifiedTag() {
       Not verified
     </Badge>
   );
+}
+
+function VerifyingTag() {
+  const colors = useThemeColors();
+
+  return (
+    <Badge
+      icon={<Ionicons color={colors.semantic.info} name="time" size={12} />}
+      shape="pill"
+      size="xs"
+      variant="info"
+    >
+      Verifying
+    </Badge>
+  );
+}
+
+function VerificationFailedTag() {
+  const colors = useThemeColors();
+
+  return (
+    <Badge
+      icon={
+        <Ionicons color={colors.semantic.error} name="close-circle" size={12} />
+      }
+      shape="pill"
+      size="xs"
+      variant="destructive"
+    >
+      Not verified
+    </Badge>
+  );
+}
+
+/**
+ * One tag per verification state.
+ *
+ * `not_started` deliberately reads the same as `verifying`: to the user nothing
+ * has happened yet either way, and the screen requests the missing run itself.
+ */
+function VerificationTag({ account }: { account: BankAccountItem }) {
+  if (account.verified) return <VerifiedTag />;
+  switch (account.verificationState) {
+    case 'failed':
+      return <VerificationFailedTag />;
+    case 'verifying':
+    case 'not_started':
+      return <VerifyingTag />;
+    default:
+      return <UnverifiedTag />;
+  }
 }
 
 function SelectionIndicator({ selected }: { selected: boolean }) {
@@ -97,35 +152,32 @@ export function BankAccountCard({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       className={cn(
-        'w-full rounded-small-card bg-bg-card p-space-16',
+        'w-full items-start rounded-small-card bg-bg-card p-space-16',
         selected && 'border border-border-accent',
       )}
       onPress={onPress}
     >
-      <View className="w-full flex-row items-center gap-space-8">
-        <BankLogoBadge logo={account.logo} />
-        <View className="min-w-0 flex-1 flex-col gap-space-4">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-            ellipsizeMode="tail"
-            numberOfLines={1}
-          >
-            {account.holderName}
-          </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-            ellipsizeMode="tail"
-            numberOfLines={1}
-          >
-            {account.bankLabel}
-          </Text>
-          <View className="flex-row">
-            {account.verified ? <VerifiedTag /> : <UnverifiedTag />}
+      <View className="w-full flex-row items-center gap-3">
+        <BankLogoBadge logo={account.logo} size={32} />
+        <View className="min-w-0 flex-1 flex-col gap-1">
+          <View className="w-full flex-row items-center justify-start gap-2">
+            <Text
+              className="font-helvetica-bold text-base"
+              ellipsizeMode="tail"
+              numberOfLines={1}
+            >
+              {account.holderName}
+            </Text>
+            <VerificationTag account={account} />
           </View>
+          <Text
+            className="font-mono text-sm"
+            ellipsizeMode="tail"
+            numberOfLines={1}
+          >
+            {account.bankName}
+          </Text>
+          <Text className="font-mono text-sm">{account.bankAcc}</Text>
         </View>
         <SelectionIndicator selected={selected} />
       </View>

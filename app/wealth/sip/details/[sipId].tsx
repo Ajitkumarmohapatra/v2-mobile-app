@@ -5,7 +5,6 @@ import {
   ChevronRight,
   CirclePlus,
   Coins,
-  Download,
   Gem,
   Landmark,
   List,
@@ -20,7 +19,10 @@ import { Pressable, Text, View } from 'react-native';
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
-import { getSipCapabilities } from '@/api/services/wealth/sip-status-policy';
+import {
+  getSipCapabilities,
+  getSipLifecyclePhase,
+} from '@/api/services/wealth/sip-status-policy';
 import FundChart from '@/assets/images/home/fund/chart.svg';
 import {
   FeedbackState,
@@ -40,6 +42,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
+  fundDetailsRoute,
   href,
   sipCancellationRoute,
   wealthTransactionsRoute,
@@ -306,6 +309,18 @@ function FundDetailFlow() {
     details.status,
   ).canEditAmount;
 
+  // Only a live SIP has anything to act on: an order still in setup has no
+  // instalments to increase, no plan to cancel and no transactions to list.
+  // Those surfaces are replaced by the setup card above and the fund overview.
+  const isActive = getSipLifecyclePhase(details.status) === 'active';
+
+  const openFundDetails = (): void => {
+    if (!data.isin) return;
+    // The order travels in the query string so the fund screen's back button
+    // returns here even when it was opened without history.
+    router.push(fundDetailsRoute(data.isin, { sipId: orderId }));
+  };
+
   const increaseAmount = (): void => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_INCREASE_AMOUNT, {
       has_backend_order: Boolean(details.investmentOrderId),
@@ -380,7 +395,13 @@ function FundDetailFlow() {
         </View>
       ) : null}
 
-      <View className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card">
+      <Pressable
+        accessibilityHint="Opens this fund's details"
+        accessibilityRole="button"
+        className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card"
+        disabled={!data.isin}
+        onPress={openFundDetails}
+      >
         <View className="w-full gap-space-16 pt-space-16">
           <View className="w-full flex-row items-start justify-between px-space-16">
             <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
@@ -502,7 +523,7 @@ function FundDetailFlow() {
             {frequency.toLowerCase() === 'daily' ? 'day' : 'month'}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-space-24">
         <Text
@@ -579,71 +600,75 @@ function FundDetailFlow() {
         </View>
       ) : null}
 
-      <View className="w-full gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          Quick actions
-        </Text>
-        <View className="w-full flex-row gap-space-8">
-          {[
-            {
-              label: canEditThisOrdersAmount
-                ? 'Increase\namount'
-                : 'Invest\nmore',
-              Icon: CirclePlus,
-              onPress: increaseAmount,
-            },
-            {
-              label: 'Cancel plan',
-              Icon: Ban,
-              onPress: () => {
-                logEvent(
-                  ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
-                );
-                setCancelOpen(true);
+      {isActive ? (
+        <View className="w-full gap-space-8">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            Quick actions
+          </Text>
+          <View className="w-full flex-row gap-space-8">
+            {[
+              {
+                label: canEditThisOrdersAmount
+                  ? 'Increase\namount'
+                  : 'Invest\nmore',
+                Icon: CirclePlus,
+                onPress: increaseAmount,
               },
-            },
-          ].map((action) => (
-            <Pressable
-              key={action.label}
-              accessibilityRole="button"
-              className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
-              onPress={action.onPress}
-            >
-              <View className="flex-row items-center gap-space-8">
-                <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-                  <NativeWindLucideIcon
-                    className="text-brand-secondary"
-                    icon={action.Icon}
-                    size={16}
-                  />
+              {
+                label: 'Cancel plan',
+                Icon: Ban,
+                onPress: () => {
+                  logEvent(
+                    ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
+                  );
+                  setCancelOpen(true);
+                },
+              },
+            ].map((action) => (
+              <Pressable
+                key={action.label}
+                accessibilityRole="button"
+                className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
+                onPress={action.onPress}
+              >
+                <View className="flex-row items-center gap-space-8">
+                  <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+                    <NativeWindLucideIcon
+                      className="text-brand-secondary"
+                      icon={action.Icon}
+                      size={16}
+                    />
+                  </View>
+                  <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
+                    {action.label}
+                  </Text>
                 </View>
-                <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
-                  {action.label}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </View>
+      ) : null}
 
-      <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-space-16">
-        <ActionRow
-          Icon={List}
-          label="View all transactions"
-          showDivider
-          onPress={() => {
-            logEvent(
-              ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
-            );
-            router.push(wealthTransactionsRoute({ fund: fundName, orderId }));
-          }}
-        />
-        <ActionRow Icon={Download} label="Download investment certificate" />
-      </View>
+      {isActive ? (
+        <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-space-16">
+          <ActionRow
+            Icon={List}
+            label="View all transactions"
+            showDivider
+            onPress={() => {
+              logEvent(
+                ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
+              );
+              router.push(wealthTransactionsRoute({ fund: fundName, orderId }));
+            }}
+          />
+          {/* <ActionRow Icon={Download} label="Download investment certificate" /> */}
+        </View>
+      ) : null}
 
       <CancelPlanDrawer
         dailyAmount={money(amount)}

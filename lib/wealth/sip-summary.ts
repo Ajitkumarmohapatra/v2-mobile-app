@@ -72,8 +72,6 @@ export function formatSipContribution(
 
 // --- Illustrative projection (NOT advice, NOT a guarantee) --------------------
 
-/** Assumed annualised return used purely to illustrate compounding. */
-const ASSUMED_ANNUAL_RETURN = 0.14;
 /** Illustration horizon. */
 const PROJECTION_YEARS = 10;
 
@@ -144,18 +142,23 @@ export function projectRecurringInvestment({
 
 /**
  * Future value of a recurring SIP contribution, for the "could grow to" figure.
- * Illustrative only — uses a fixed assumed return over a fixed horizon.
+ *
+ * Illustrative only. The rate is passed in rather than fixed here: it belongs
+ * to the fund the user actually picked (see `lib/wealth/fund-returns`), and
+ * baking one in is how the amount screen ended up projecting at 14% while the
+ * confirmation screen labelled the same number 12%.
  */
 export function projectSipGrowth(
   amount: number | null | undefined,
   frequency: string | null | undefined,
+  annualReturn: number,
   years = PROJECTION_YEARS,
 ): { futureValue: number; years: number } {
   const projection = projectRecurringInvestment({
     amount,
     frequency,
     years,
-    annualReturn: ASSUMED_ANNUAL_RETURN,
+    annualReturn,
   });
   return { futureValue: projection.futureValue, years: projection.years };
 }

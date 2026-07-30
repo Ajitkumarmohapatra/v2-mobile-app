@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, CircleHelp, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -59,16 +58,7 @@ export function IconButton({
           size={glyph.size}
         />
       )}
-      <Text
-        className={cn(
-          'font-helvetica-bold',
-          textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-primary',
-          }),
-        )}
-      >
-        {text}
-      </Text>
+      <Text className="font-helvetica-bold text-base">{text}</Text>
     </Pressable>
   );
 }

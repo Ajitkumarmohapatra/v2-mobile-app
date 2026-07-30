@@ -46,6 +46,7 @@ export interface SipStageModel {
 
 export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
+  | AppRoute.SipBankAccountMandate
   | AppRoute.WealthAdditionalDetailsCompliance
   | AppRoute.SipCreate;
 
@@ -132,6 +133,10 @@ export function getSipStageModel(
           route: AppRoute.WealthAdditionalDetailsCompliance,
         };
       }
+      // A mandate already exists for this order, and core-server refuses to
+      // move its bank while one does. Resuming on the account list therefore
+      // offered a change that could only 400 — the mandate screen is the one
+      // step that can still act on this order.
       return {
         stage: 'mandate',
         state: 'in_progress',
@@ -141,7 +146,7 @@ export function getSipStageModel(
           'Your bank is approving the auto-debit mandate. This can take a little time.',
         step: 2,
         ctaLabel: 'Check mandate',
-        route: AppRoute.SipBankAccountSelect,
+        route: AppRoute.SipBankAccountMandate,
       };
 
     case 'consent_pending':

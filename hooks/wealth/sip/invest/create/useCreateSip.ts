@@ -4,17 +4,33 @@ import { router } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
 import {
   useFundsQuery,
   useInvestmentOrderQuery,
   useUpsertInvestmentOrderMutation,
+  useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { FundDetailsResponse } from '@/api/types/wealth';
+import type {
+  FundDetailsResponse,
+  FundInDepthDetails,
+} from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
+import {
+  formatStartDate,
+  getDefaultSipDay,
+  getFirstInstallmentDate,
+  resolveAllowedSipDay,
+} from '@/lib/wealth/first-installment-date';
+import {
+  annualReturnDisclosure,
+  resolveFundAnnualReturn,
+  type FundAnnualReturn,
+} from '@/lib/wealth/fund-returns';
 import {
   isSipOrderLockedForAmountEdit,
   sipLockedBackHref,
@@ -26,6 +42,7 @@ import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import {
   buildAmountPresets,
   buildInvestmentOrderPayload,
+  findFundByIdOrIsin,
   getAmountError,
   getAmountLimits,
   resolveMonthlyStartDate,
@@ -63,6 +80,10 @@ export interface UseCreateSip {
     fund: FundDetailsResponse;
     minimum: number;
     supported: boolean;
+    /** Fact sheet for this fund, absent when it publishes none. */
+    details: FundInDepthDetails | undefined;
+    /** Category · risk · return, from the fact sheet. Empty when unavailable. */
+    facts: string[];
   }[];
   selectedFund: FundDetailsResponse | undefined;
   selectedFundId: string | null;
@@ -76,6 +97,24 @@ export interface UseCreateSip {
   amountMax: number;
   frequency: SipFrequency;
   setFrequency: (value: SipFrequency) => void;
+  /** Fact sheet for the selected fund. Undefined when it publishes none. */
+  selectedFundDetails: FundInDepthDetails | undefined;
+  /**
+   * Rate every figure on this screen is illustrated at — the selected fund's
+   * own published return, or the house assumption when it has none.
+   */
+  annualReturn: FundAnnualReturn;
+  /** One line naming the rate and its basis. Shown wherever a figure is. */
+  returnDisclosure: string;
+  /** Day of month a monthly SIP debits on. */
+  sipDay: number;
+  setSipDay: (day: number) => void;
+  /** Days this fund allows. Empty means any day. */
+  allowedSipDates: number[];
+  /** When the first monthly instalment would land, given `sipDay`. */
+  firstInstallmentDate: Date;
+  /** The routed order's fund is not in the current list — editing is blocked. */
+  resumeFundUnavailable: boolean;
   amount: number;
   setAmount: (value: number) => void;
   amountExpanded: boolean;
@@ -88,6 +127,10 @@ export interface UseCreateSip {
   submitting: boolean;
   submitError: string | undefined;
   submit: () => Promise<void>;
+  /** A SIP was already created today; confirm before creating another. */
+  duplicateWarningOpen: boolean;
+  dismissDuplicateWarning: () => void;
+  confirmDuplicate: () => Promise<void>;
 }
 
 /**
@@ -97,6 +140,8 @@ export interface UseCreateSip {
  */
 export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const fundsQuery = useFundsQuery();
+  // Only read on submit, to answer "did this user already start a SIP today?".
+  const ordersQuery = useWealthOrdersQuery({ enabled: false });
   const upsertOrder = useUpsertInvestmentOrderMutation();
   const gate = useOnboardingGate();
   const userHydrated = useUserStore((state) => state._hasHydrated);
@@ -112,8 +157,17 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const [goal, setGoal] = useState('freedom');
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [retrying, setRetrying] = useState(false);
+  const [sipDay, setSipDayState] = useState(() => getDefaultSipDay());
+  const [duplicateWarningOpen, setDuplicateWarningOpen] = useState(false);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
   const amountTouched = useRef(false);
   const navigated = useRef(false);
+
+  // Fact sheets for every listed fund. These carry the per-fund figures the
+  // screen illustrates with — a fund's own return, category and risk — none of
+  // which are in the funds list itself.
+  const fundIsins = useMemo(() => funds.map((fund) => fund.isin), [funds]);
+  const fundDetailsByIsin = useFundInDepthList(fundIsins);
 
   // The order this screen may edit comes from the route and nowhere else.
   //
@@ -158,6 +212,13 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     );
     setAmount(editingOrder.amount);
     amountTouched.current = editingOrder.amount > 0;
+    // Resume on the day the order already debits on, not on a fresh default.
+    const startDate = editingOrder.startDate
+      ? new Date(editingOrder.startDate)
+      : null;
+    if (startDate && !Number.isNaN(startDate.getTime())) {
+      setSipDayState(startDate.getDate());
+    }
   }, [editingOrder]);
 
   useEffect(() => {
@@ -196,13 +257,60 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     () =>
       funds.map((fund) => {
         const fundLimits = getAmountLimits(fund, frequency);
+        const details = fundDetailsByIsin[fund.isin.toUpperCase()];
+        // What the fund actually competes on. Every value is the backend's own
+        // display string — nothing is reformatted, and a fund with no fact
+        // sheet simply shows fewer facts rather than invented ones.
+        const facts = details
+          ? [
+              details.summary.category,
+              details.summary.riskProfile
+                ? `${details.summary.riskProfile} risk`
+                : '',
+              details.summary.returns
+                ? `${details.summary.returns}${
+                    details.summary.returnsSuffix
+                      ? ` ${details.summary.returnsSuffix}`
+                      : ''
+                  }`
+                : '',
+            ].filter(Boolean)
+          : [];
         return {
           fund,
           minimum: fundLimits.min,
           supported: fundLimits.supported,
+          details,
+          facts,
         };
       }),
-    [frequency, funds],
+    [frequency, fundDetailsByIsin, funds],
+  );
+
+  const selectedFundDetails = selectedFund
+    ? fundDetailsByIsin[selectedFund.isin.toUpperCase()]
+    : undefined;
+
+  // One rate for every figure on this screen — the horizons, the "could grow
+  // to" line and the comparison bar — so a fund switch moves all of them
+  // together and none of them can contradict another.
+  const annualReturn = useMemo(
+    () => resolveFundAnnualReturn(selectedFundDetails),
+    [selectedFundDetails],
+  );
+
+  /**
+   * The routed order's fund is not in the current list.
+   *
+   * Submitting would upsert that order against whichever fund the screen fell
+   * back to — silently moving a live order to a different scheme. Blocked, and
+   * surfaced to the user, exactly as V1 did.
+   */
+  const resumeFundUnavailable = Boolean(
+    editingOrderId &&
+    editingOrderResolved &&
+    funds.length > 0 &&
+    !findFundByIdOrIsin(funds, editingOrder?.fundId, editingOrder?.isin),
   );
 
   useEffect(() => {
@@ -244,6 +352,31 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     }
   }, [fundsQuery.error, fundsQuery.isError]);
 
+  // A fund that only debits on certain days must not be left holding a day it
+  // rejects — the order would be created with a date it can never debit on.
+  useEffect(() => {
+    if (frequency !== 'monthly' || !limits.supported) return;
+    if (!limits.allowedDates.length) return;
+    if (limits.allowedDates.includes(sipDay)) return;
+    setSipDayState(limits.allowedDates[0]);
+  }, [frequency, limits.allowedDates, limits.supported, sipDay]);
+
+  const setSipDay = useCallback(
+    (day: number) => {
+      setSubmitError(undefined);
+      setSipDayState(resolveAllowedSipDay(day, limits.allowedDates));
+    },
+    [limits.allowedDates],
+  );
+
+  const firstInstallmentDate = useMemo(
+    () =>
+      getFirstInstallmentDate(
+        resolveAllowedSipDay(sipDay, limits.allowedDates),
+      ),
+    [limits.allowedDates, sipDay],
+  );
+
   const setAmountTouched = useCallback((value: number) => {
     amountTouched.current = true;
     setSubmitError(undefined);
@@ -272,9 +405,10 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const ctaLabel = FREQUENCY_CTA[frequency](
     `₹${amount.toLocaleString('en-IN')}`,
   );
-  const submitting = upsertOrder.isPending || retrying;
+  const submitting = upsertOrder.isPending || retrying || checkingDuplicate;
   const canSubmit =
     !draftOrderLocked &&
+    !resumeFundUnavailable &&
     // An edit cannot be submitted until we have read the order back. Submitting
     // against an unloaded order means submitting against an unknown status.
     (!editingOrderId || editingOrderResolved) &&
@@ -293,8 +427,11 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     if (!selectedFund || !canSubmit) return;
 
     setSubmitError(undefined);
+    // The day the user actually picked, pushed out far enough for the mandate
+    // to register. Never today: the previous version scanned from offset 0, so
+    // a monthly SIP could be created to debit the same day it was set up.
     const monthlyStartDate = resolveMonthlyStartDate(
-      new Date(),
+      sipDay,
       limits.allowedDates,
     );
     const payload = buildInvestmentOrderPayload({
@@ -372,12 +509,13 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     limits.allowedDates,
     patchDraft,
     selectedFund,
+    sipDay,
     upsertOrder,
   ]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
 
-  const submit = useCallback(async () => {
+  const runSafeSubmit = useCallback(async () => {
     try {
       await guardedSubmit();
     } catch (error) {
@@ -391,6 +529,53 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       setSubmitError(SAVE_FAILED_COPY);
     }
   }, [guardedSubmit]);
+
+  /**
+   * Creating a second SIP on the same day is legitimate, but far more often it
+   * is someone who did not realise the first one went through. Nothing else in
+   * the app stops it — core-server happily creates another order — so ask.
+   *
+   * Only for a *new* SIP: an edit resumes an order that already exists.
+   */
+  const submit = useCallback(async () => {
+    if (editingOrderId) {
+      await runSafeSubmit();
+      return;
+    }
+
+    setCheckingDuplicate(true);
+    try {
+      const { data } = await ordersQuery.refetch();
+      const today = formatStartDate(new Date());
+      const createdToday = (data?.data ?? []).some(
+        (order) =>
+          order.createdAt &&
+          formatStartDate(new Date(order.createdAt)) === today,
+      );
+      if (createdToday) {
+        setDuplicateWarningOpen(true);
+        return;
+      }
+    } catch (error) {
+      // A failed check must not block a legitimate SIP — the guard is advisory.
+      logApiError(error, {
+        api: 'wealth/investment-order',
+        flow: FLOW,
+        screen: 'create',
+        action: 'check_same_day_sip',
+        safePayload: {},
+      });
+    } finally {
+      setCheckingDuplicate(false);
+    }
+
+    await runSafeSubmit();
+  }, [editingOrderId, ordersQuery, runSafeSubmit]);
+
+  const confirmDuplicate = useCallback(async () => {
+    setDuplicateWarningOpen(false);
+    await runSafeSubmit();
+  }, [runSafeSubmit]);
 
   const runRefetch = useCallback(async () => {
     setSubmitError(undefined);
@@ -473,6 +658,14 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     /** Bounds for the −/+ stepper, so it cannot step outside the range. */
     amountMin: limits.supported ? limits.min : 0,
     amountMax: limits.max,
+    selectedFundDetails,
+    annualReturn,
+    returnDisclosure: annualReturnDisclosure(annualReturn),
+    sipDay,
+    setSipDay,
+    allowedSipDates: limits.allowedDates,
+    firstInstallmentDate,
+    resumeFundUnavailable,
     frequency,
     setFrequency: (value) => {
       setSubmitError(undefined);
@@ -499,5 +692,8 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     submitting,
     submitError,
     submit,
+    duplicateWarningOpen,
+    dismissDuplicateWarning: () => setDuplicateWarningOpen(false),
+    confirmDuplicate,
   };
 }

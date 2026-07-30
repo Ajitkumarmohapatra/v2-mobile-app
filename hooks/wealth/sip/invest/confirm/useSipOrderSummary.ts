@@ -1,7 +1,12 @@
 import { useGetUserBankAccountsQuery } from '@/api/queries/user/useUsersQueries';
+import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
+import {
+  annualReturnDisclosure,
+  resolveFundAnnualReturn,
+} from '@/lib/wealth/fund-returns';
 import {
   formatSipAmount,
   formatSipContribution,
@@ -23,7 +28,14 @@ export interface SipOrderSummary {
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
   bankLogo: BankLogo;
-  projection: { futureValueLabel: string; years: number };
+  projection: {
+    futureValueLabel: string;
+    years: number;
+    /** The rate the figure was computed at — never a different one on screen. */
+    annualReturnPercent: number;
+    /** One line naming that rate and where it came from. */
+    disclosure: string;
+  };
   /** Re-read the order and the funding bank after a failure. */
   retry: () => Promise<void>;
   loading: boolean;
@@ -77,7 +89,12 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     ? bank.accountNumber.replace(/\s+/g, '').slice(-4)
     : null;
 
-  const projection = projectSipGrowth(amount, frequency);
+  // Same rate the amount screen illustrated with, resolved from the same fact
+  // sheet — otherwise the SIP the user confirms projects differently from the
+  // one they just set up. A fund with no sheet falls back to the house rate.
+  const fundDetailsQuery = useFundInDepth(order?.isin);
+  const annualReturn = resolveFundAnnualReturn(fundDetailsQuery.data);
+  const projection = projectSipGrowth(amount, frequency, annualReturn.rate);
 
   const retry = useCallback(async () => {
     await Promise.all([orderQuery.refetch(), accountsQuery.refetch()]);
@@ -98,6 +115,8 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     projection: {
       futureValueLabel: formatSipAmount(projection.futureValue),
       years: projection.years,
+      annualReturnPercent: annualReturn.percent,
+      disclosure: annualReturnDisclosure(annualReturn),
     },
     // Hold the skeleton until the funding bank has loaded too, otherwise the
     // card renders once without it and then jumps.

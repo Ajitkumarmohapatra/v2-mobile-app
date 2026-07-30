@@ -12,6 +12,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import {
+  DrawerSheet,
   FeedbackState,
   HelpDrawer,
   IconButton,
@@ -45,7 +46,9 @@ import {
   type ComparisonBar,
 } from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
+import { FundAllocationRow } from '@/components/app/wealth/sip/invest/create/fund-allocation-row';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
+import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 
@@ -64,7 +67,16 @@ const COMPARISON_YEARS = 3;
 /** Long enough for the push to commit, short enough to feel unblocked. */
 const DETAILS_PUSH_COOLDOWN_MS = 700;
 
-const COMPARISON_OPTIONS = [
+/**
+ * What the fund is compared against.
+ *
+ * These two are house assumptions about the alternatives, not fund data — a
+ * typical savings rate and a typical FD rate. The fund's own bar is not here:
+ * its rate belongs to the selected fund and is resolved from that fund's fact
+ * sheet, because a bar labelled "This fund" that never changes with the fund is
+ * simply wrong once there is more than one.
+ */
+const BENCHMARK_OPTIONS = [
   {
     annualReturn: 0.02,
     labelLines: ['Bank', 'Account'] as [string, string],
@@ -73,12 +85,10 @@ const COMPARISON_OPTIONS = [
     annualReturn: 0.07,
     labelLines: ['Fixed', 'Deposit'] as [string, string],
   },
-  {
-    annualReturn: 0.14,
-    labelLines: ['This fund', 'on Blinkmoney'] as [string, string],
-    highlighted: true,
-  },
 ] as const;
+
+/** Assumed inflation, for the reference line. */
+const INFLATION_RATE = 0.06;
 
 /**
  * App screen — amount + active-fund selection (`5170:23538`).
@@ -120,43 +130,57 @@ function CreateSipScreenBody() {
     [sipRoute],
   );
 
+  // Every figure below is illustrated at the *selected fund's* rate, so picking
+  // a different fund moves all of them together.
+  const returnRate = sip.annualReturn.rate;
+
   const projectionHorizons = PROJECTION_YEARS.map((years) => ({
     label: `${years} Year`,
     value: formatCompactSipAmount(
-      projectSipGrowth(sip.amount, sip.frequency, years).futureValue,
+      projectSipGrowth(sip.amount, sip.frequency, returnRate, years)
+        .futureValue,
     ),
   }));
   const projectionTotal = formatCompactSipAmount(
-    projectSipGrowth(sip.amount, sip.frequency, FEATURED_PROJECTION_YEARS)
-      .futureValue,
+    projectSipGrowth(
+      sip.amount,
+      sip.frequency,
+      returnRate,
+      FEATURED_PROJECTION_YEARS,
+    ).futureValue,
   ).replace(/(Cr|L|K)$/, ' $1');
   const { comparisonBars, inflationValue } = useMemo(() => {
-    const nextBars: ComparisonBar[] = COMPARISON_OPTIONS.map((option) => {
-      const projection = projectRecurringInvestment({
+    const project = (annualReturn: number) =>
+      projectRecurringInvestment({
         amount: sip.amount,
         frequency: sip.frequency,
         years: COMPARISON_YEARS,
-        annualReturn: option.annualReturn,
+        annualReturn,
       });
 
+    const nextBars: ComparisonBar[] = BENCHMARK_OPTIONS.map((option) => {
+      const projection = project(option.annualReturn);
       return {
         value: projection.futureValue,
         investedAmount: projection.investedAmount,
         labelLines: option.labelLines,
-        highlighted: 'highlighted' in option && option.highlighted,
+        highlighted: false,
       };
+    });
+
+    const fundProjection = project(returnRate);
+    nextBars.push({
+      value: fundProjection.futureValue,
+      investedAmount: fundProjection.investedAmount,
+      labelLines: ['This fund', 'on Blinkmoney'],
+      highlighted: true,
     });
 
     return {
       comparisonBars: nextBars,
-      inflationValue: projectRecurringInvestment({
-        amount: sip.amount,
-        frequency: sip.frequency,
-        years: COMPARISON_YEARS,
-        annualReturn: 0.06,
-      }).futureValue,
+      inflationValue: project(INFLATION_RATE).futureValue,
     };
-  }, [sip.amount, sip.frequency]);
+  }, [returnRate, sip.amount, sip.frequency]);
 
   const openHelp = () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_HELP_OPENED);
@@ -179,6 +203,18 @@ function CreateSipScreenBody() {
         />
 
         <Stepper currentStep={1} totalSteps={7} />
+
+        {/*
+          The scheme this order was created with is no longer in the fund list.
+          Saving would upsert the order against whichever fund the screen fell
+          back to — silently moving a live SIP to a different scheme.
+        */}
+        {sip.resumeFundUnavailable ? (
+          <FeedbackState
+            description="We couldn't load the fund this SIP was set up with, so it can't be edited here. Cancel it from the SIP details screen and start a fresh one."
+            title="Original scheme unavailable"
+          />
+        ) : null}
 
         <View className="gap-space-8">
           <TopSelection
@@ -210,6 +246,25 @@ function CreateSipScreenBody() {
               {sip.amountError}
             </Text>
           ) : null}
+          {/* Monthly money leaves the account on a day the user picks, not one
+              the screen chose for them. Gated on the fund supporting monthly
+              (`amountMin > 0`) rather than on the amount being valid, so
+              typing an out-of-range figure does not make the row disappear. */}
+          {sip.frequency === 'monthly' && sip.amountMin > 0 ? (
+            <InvestDayRow
+              allowedDates={sip.allowedSipDates}
+              firstInstallmentDate={sip.firstInstallmentDate}
+              selectedDay={sip.sipDay}
+              onSelectDay={sip.setSipDay}
+            />
+          ) : null}
+          <Text
+            className={textStyleClassName(mobileTextStyles.tertiary, {
+              colorClass: 'text-text-secondary',
+            })}
+          >
+            {sip.returnDisclosure}
+          </Text>
         </View>
 
         <View className="gap-space-8">
@@ -262,9 +317,10 @@ function CreateSipScreenBody() {
             />
           ) : (
             <View accessibilityRole="radiogroup" className="gap-space-8">
-              {sip.fundOptions.map(({ fund, minimum, supported }) => (
+              {sip.fundOptions.map(({ fund, minimum, supported, facts }) => (
                 <FundOptionCard
                   key={fund.fundId}
+                  facts={facts}
                   minimum={minimum}
                   planType={fund.planType}
                   selected={sip.selectedFundId === fund.fundId}
@@ -278,6 +334,11 @@ function CreateSipScreenBody() {
             </View>
           )}
         </View>
+
+        <FundAllocationRow
+          allocation={sip.selectedFund?.allocation}
+          amount={sip.amount}
+        />
 
         <ComparisonChart
           bars={comparisonBars}
@@ -318,6 +379,46 @@ function CreateSipScreenBody() {
         visible={helpVisible}
         onClose={() => setHelpVisible(false)}
       />
+
+      {/*
+        A second SIP on the same day is allowed, but is far more often someone
+        who did not realise the first one went through. Nothing server-side
+        stops it, so this is the only place it can be caught.
+      */}
+      <DrawerSheet
+        subtitle="You already started a SIP today. Creating another one sets up a separate investment with its own AutoPay."
+        title="Start another SIP?"
+        visible={sip.duplicateWarningOpen}
+        onClose={sip.dismissDuplicateWarning}
+        footer={
+          <View className="w-full gap-space-8">
+            <Button
+              size="lg"
+              status={sip.submitting ? 'loading' : 'default'}
+              widthStyle="fill"
+              onPress={() => void sip.confirmDuplicate()}
+            >
+              Yes, create another SIP
+            </Button>
+            <Button
+              size="lg"
+              variant="ghost"
+              widthStyle="fill"
+              onPress={sip.dismissDuplicateWarning}
+            >
+              Cancel
+            </Button>
+          </View>
+        }
+      >
+        <Text
+          className={textStyleClassName(mobileTextStyles.secondary, {
+            colorClass: 'text-text-secondary',
+          })}
+        >
+          Your existing SIP is unaffected either way.
+        </Text>
+      </DrawerSheet>
     </>
   );
 }

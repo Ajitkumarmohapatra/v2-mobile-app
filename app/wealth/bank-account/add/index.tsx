@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { FeedbackState, IconButton } from '@/components/app/_shared';
@@ -17,8 +17,16 @@ const FLOW = 'wealth_bank_setup';
 
 function AddBankForm() {
   const sipOrder = useSipInvestmentOrderRoute();
-  const flow = useAddBankAccount(() =>
-    router.replace(sipOrder.route(AppRoute.SipBankAccountSelect)),
+  // Correcting an account the bank rejected reuses this exact form: same
+  // fields, same validation, and core-server re-runs verification on save.
+  const { bankAccountId } = useLocalSearchParams<{ bankAccountId?: string }>();
+  const flow = useAddBankAccount(
+    () => router.replace(sipOrder.route(AppRoute.SipBankAccountSelect)),
+    {
+      bankAccountId: Array.isArray(bankAccountId)
+        ? bankAccountId[0]
+        : bankAccountId,
+    },
   );
 
   if (flow.fetching) {
@@ -39,7 +47,7 @@ function AddBankForm() {
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
-        pageName="Add bank"
+        pageName={flow.isEditing ? 'Edit bank' : 'Add bank'}
         leftContent={
           <IconButton variant="back" onPress={() => router.back()} />
         }
@@ -51,28 +59,34 @@ function AddBankForm() {
             colorClass: 'text-text-primary',
           })}
         >
-          Add your bank account
+          {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
         <Text
           className={textStyleClassName(mobileTextStyles.body, {
             colorClass: 'text-text-secondary',
           })}
         >
-          Fetch securely with a ₹1 UPI check (auto-refunded), or enter the
-          details manually.
+          {flow.isEditing
+            ? 'Re-enter the account number and check the details. We verify the account again after you save.'
+            : 'Fetch securely with a ₹1 UPI check (auto-refunded), or enter the details manually.'}
         </Text>
       </View>
-      <Button
-        size="lg"
-        widthStyle="fill"
-        status={flow.loading ? 'loading' : 'default'}
-        onPress={() => void flow.fetchBank()}
-      >
-        Fetch bank account securely
-      </Button>
-      <View className="items-center">
-        <Text className="text-text-secondary">or enter manually</Text>
-      </View>
+      {/* The ₹1 fetch creates a new account, so it has no place in an edit. */}
+      {flow.isEditing ? null : (
+        <>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={flow.loading ? 'loading' : 'default'}
+            onPress={() => void flow.fetchBank()}
+          >
+            Fetch bank account securely
+          </Button>
+          <View className="items-center">
+            <Text className="text-text-secondary">or enter manually</Text>
+          </View>
+        </>
+      )}
       <View className="gap-space-16 rounded-small-card bg-bg-card p-space-16">
         <TextInput
           label="Account holder name"
@@ -148,7 +162,13 @@ function AddBankForm() {
           status={!flow.canSubmit || flow.loading ? 'disabled' : 'default'}
           onPress={() => void flow.submit()}
         >
-          {flow.loading ? 'Adding account…' : 'Confirm details'}
+          {flow.loading
+            ? flow.isEditing
+              ? 'Saving details…'
+              : 'Adding account…'
+            : flow.isEditing
+              ? 'Save details'
+              : 'Confirm details'}
         </Button>
       </PageFooter>
     </Page>

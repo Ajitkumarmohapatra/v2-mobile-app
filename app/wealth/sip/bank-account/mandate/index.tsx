@@ -56,7 +56,7 @@ function Mandate() {
 
   const heading = flow.approved
     ? 'AutoPay approved'
-    : flow.failed
+    : flow.orderClosed
       ? 'AutoPay was not approved'
       : flow.stalled
         ? "Couldn't confirm AutoPay"
@@ -64,13 +64,20 @@ function Mandate() {
           ? 'Waiting for bank confirmation'
           : 'Create your SIP AutoPay mandate';
 
-  const body =
-    flow.failureReason ??
-    (flow.pending
-      ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
-      : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.');
+  const body = flow.orderClosed
+    ? // A declined mandate closes the investment order server-side, so this
+      // SIP cannot be retried — only replaced.
+      flow.failureReason
+      ? `${flow.failureReason} This SIP was cancelled, so start a new one to try again.`
+      : 'Your bank did not approve AutoPay, so this SIP was cancelled. Start a new SIP to try again.'
+    : (flow.failureReason ??
+      (flow.pending
+        ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
+        : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
 
-  const showCta = (!flow.approved && !flow.pending) || Boolean(flow.error);
+  const showCta =
+    !flow.orderClosed &&
+    ((!flow.approved && !flow.pending) || Boolean(flow.error));
 
   // After the hooks, never before them: this screen must not create a mandate
   // for an order it cannot name.
@@ -121,6 +128,17 @@ function Mandate() {
       */}
       <PageFooter>
         <View className="w-full gap-space-8">
+          {/*
+            A declined mandate takes its investment order with it server-side,
+            so "Retry" here could only ever 404 against a cancelled order. The
+            honest — and only working — action is a fresh SIP.
+          */}
+          {flow.orderClosed ? (
+            <Button size="lg" widthStyle="fill" onPress={flow.startAgain}>
+              Start a new SIP
+            </Button>
+          ) : null}
+
           {showCta ? (
             <Button
               size="lg"
@@ -128,7 +146,7 @@ function Mandate() {
               widthStyle="fill"
               onPress={() => void flow.retry()}
             >
-              {flow.error || flow.failed ? 'Retry' : 'Continue to bank'}
+              {flow.error ? 'Retry' : 'Continue to bank'}
             </Button>
           ) : null}
 
@@ -153,7 +171,7 @@ function Mandate() {
               widthStyle="fill"
               onPress={flow.leave}
             >
-              Back to this SIP
+              {flow.orderClosed ? 'Back to home' : 'Back to this SIP'}
             </Button>
           ) : null}
         </View>

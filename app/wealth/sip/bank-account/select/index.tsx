@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
+import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
@@ -12,19 +13,39 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute, href } from '@/lib/routes';
-import { getPostBankAction } from '@/lib/signup/intent';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
-  formatBankAccountLabel,
-  getBankLogoSource,
-} from '@/lib/wealth/bank-branding';
+  AppRoute,
+  href,
+  routeWithSearchParams,
+  sipDetailsRoute,
+} from '@/lib/routes';
+import { getPostBankAction } from '@/lib/signup/intent';
+import {
+  mobileTextStyles,
+  textStyleClassName,
+  textStyleProps,
+} from '@/lib/theme';
+import { getBankLogoSource } from '@/lib/wealth/bank-branding';
+import { isBankLockedByMandate } from '@/lib/wealth/mandate-status';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
+const HEADING_STYLE = textStyleProps(mobileTextStyles.h1);
 
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
+
+  /**
+   * Does this order already have a mandate?
+   *
+   * A 404 from this endpoint is the documented "no mandate yet" answer, so an
+   * error is not a failure here — it is the common case on the way in.
+   */
+  const mandateStatusQuery = useMandateStatusQuery(sipOrder.investmentOrderId, {
+    enabled: Boolean(sipOrder.investmentOrderId),
+  });
+  const mandateLocked = isBankLockedByMandate(mandateStatusQuery.data?.status);
+
   const flow = useBankAccounts({
     investmentOrderId: sipOrder.investmentOrderId,
     order: sipOrder.order,
@@ -32,6 +53,7 @@ function SelectLinkedBankAccounts() {
       sipOrder.orderQuery.isLoading || sipOrder.orderQuery.isFetching,
     orderError: sipOrder.orderQuery.isError,
     retryOrder: sipOrder.orderQuery.refetch,
+    mandateLocked,
   });
 
   const leadProductInterest = useLeadStore(
@@ -46,7 +68,13 @@ function SelectLinkedBankAccounts() {
   const proceed = useSubmitGuard(
     useCallback(async () => {
       if (!flow.isVerified) return;
-      if (getPostBankAction(productInterest) === 'unlock-credit') {
+      // The borrow hand-off belongs to bank setup entered *without* an order.
+      // Carrying an investment order here means the user is mid-SIP, and a
+      // stale `lamf` lead must not abandon it one step before the mandate.
+      if (
+        !sipOrder.investmentOrderId &&
+        getPostBankAction(productInterest) === 'unlock-credit'
+      ) {
         router.replace(href(AppRoute.BorrowUnlock));
         return;
       }
@@ -55,17 +83,48 @@ function SelectLinkedBankAccounts() {
     }, [flow, productInterest, sipOrder]),
   );
 
+  const editSelectedAccount = useCallback(() => {
+    if (!flow.selectedId) return;
+    router.push(
+      routeWithSearchParams(sipOrder.route(AppRoute.WealthBankAccountAdd), {
+        bankAccountId: flow.selectedId,
+      }),
+    );
+  }, [flow.selectedId, sipOrder]);
+
+  /** The account could not be verified, so waiting longer changes nothing. */
+  const showRecovery =
+    !flow.loading &&
+    !flow.empty &&
+    !flow.error &&
+    (flow.verificationFailed ||
+      flow.verificationStalled ||
+      flow.verificationUnreadable ||
+      flow.verificationUnavailable);
+
+  const goBackToOrder = useCallback(() => {
+    if (!sipOrder.investmentOrderId) {
+      router.replace(href(AppRoute.Home));
+      return;
+    }
+    router.replace(sipDetailsRoute(sipOrder.investmentOrderId));
+  }, [sipOrder.investmentOrderId]);
+
   const footerMessage = flow.verificationMessage ?? flow.actionError;
 
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
-        pageName="Select bank account"
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
+        pageName=""
+        leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
+      <Text style={HEADING_STYLE}>
+        <Text className="font-helvetica-bold text-text-primary">Select </Text>
+        <Text className="font-helvetica-bold-italic text-brand-secondary">
+          Bank Account
+        </Text>
+      </Text>
       <Text
         className={textStyleClassName(mobileTextStyles.h3, {
           colorClass: 'text-text-primary',
@@ -111,25 +170,47 @@ function SelectLinkedBankAccounts() {
               account={{
                 id: account.id,
                 holderName: account.accountHolderName,
-                bankLabel: formatBankAccountLabel(
-                  account.bankName,
-                  account.accountNumber,
-                ),
+                bankName: account.bankName,
+                bankAcc: account.accountNumber,
                 logo: getBankLogoSource(account.ifscCode, account.bankName),
                 verified: Boolean(account.isVerified),
+                verificationState: flow.stateByAccountId[account.id],
               }}
               selected={flow.selectedId === account.id}
               onPress={() => flow.setSelectedId(account.id)}
             />
           ))}
-          <Button
-            variant="link"
-            onPress={() =>
-              router.push(sipOrder.route(AppRoute.WealthBankAccountAdd))
-            }
-          >
-            + Add another bank account
-          </Button>
+          {/*
+            Recovery for an account that will never verify on its own. Without
+            these two the only exit from a rejected account was to add another
+            one — and re-adding the same details returns the same failed row.
+          */}
+          {showRecovery ? (
+            <>
+              <Button
+                variant="link"
+                status={flow.actionLoading ? 'disabled' : 'default'}
+                onPress={() => void flow.recheckVerification()}
+              >
+                Check verification again
+              </Button>
+              {flow.canEditSelected ? (
+                <Button variant="link" onPress={editSelectedAccount}>
+                  Edit bank details
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          {mandateLocked ? null : (
+            <Button
+              variant="link"
+              onPress={() =>
+                router.push(sipOrder.route(AppRoute.WealthBankAccountAdd))
+              }
+            >
+              + Add another bank account
+            </Button>
+          )}
         </View>
       )}
       <PageFooter>
@@ -159,9 +240,11 @@ function SelectLinkedBankAccounts() {
                 ? 'Continue'
                 : flow.verificationFailed
                   ? 'Verification failed'
-                  : flow.verificationUnreadable
+                  : flow.verificationUnreadable || flow.verificationUnavailable
                     ? 'Verification unavailable'
-                    : 'Verification in progress'}
+                    : flow.verificationStalled
+                      ? 'Still verifying'
+                      : 'Verification in progress'}
           </Button>
         </View>
       </PageFooter>
