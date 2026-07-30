@@ -30,7 +30,7 @@ import { errorCopy } from '@/lib/errors';
 import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_dashboard';
 
@@ -178,8 +178,7 @@ function WealthDashboardFlow() {
                         source_is_empty_state: true,
                       },
                     );
-                    resetSipDraftForNewOrder();
-                    router.push(href(AppRoute.SipCreate));
+                    startNewSip();
                   }}
                 >
                   Start a SIP

@@ -105,7 +105,11 @@ function CreateSipScreenEntry() {
 
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  // Explicit ID only. This screen is the one that can rewrite an order's amount,
+  // so a stale persisted draft must never be able to name the order it edits.
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
+    allowDraftFallback: false,
+  });
   const sip = useCreateSip(investmentOrderId);
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);

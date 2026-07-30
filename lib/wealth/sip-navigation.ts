@@ -1,4 +1,14 @@
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import { router, type Href } from 'expo-router';
+
+import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
+import {
+  useInvestmentOrderFlowStore,
+  useWealthConsentPaymentStore,
+  useWealthKycSessionStore,
+  useWealthMandateSessionStore,
+} from '@/store/wealth';
+
+import { sipInvestmentOrderRoute } from './sip-order-route';
 
 export {
   normalizeInvestmentOrderIdParam,
@@ -6,7 +16,46 @@ export {
   sipInvestmentOrderRoute,
 } from './sip-order-route';
 
-/** Start a new SIP without accidentally reusing a persisted edit/order ID. */
+/**
+ * Drop every scrap of state that belongs to *an* investment order.
+ *
+ * The draft alone was not enough: a mandate session or a consent-payment
+ * session left over from the previous order carries that order's ID too, and a
+ * KYC `returnTo` points back into its flow. Clearing only the draft left those
+ * behind to resurface against the new SIP.
+ *
+ * User-level KYC truth (`nextStep`, `completedSteps`, `missingFields`) is
+ * deliberately preserved — it belongs to the person, not to the order.
+ */
 export function resetSipDraftForNewOrder(): void {
   useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow();
+  useWealthMandateSessionStore.getState().resetMandateSession();
+  useWealthConsentPaymentStore.getState().resetConsentPaymentSession();
+  useWealthKycSessionStore.getState().setKycSession({
+    returnTo: null,
+    redirectUrl: null,
+    awaitingExternalReturn: false,
+  });
+}
+
+/**
+ * The one way into a brand-new SIP: no order ID in the route and no order-scoped
+ * state left behind, so the amount screen can only create.
+ */
+export function startNewSip(): void {
+  resetSipDraftForNewOrder();
+  router.push(href(AppRoute.SipCreate));
+}
+
+/** The status hub for one exact order. */
+export function openSipDetails(investmentOrderId: string): void {
+  router.push(sipDetailsRoute(investmentOrderId));
+}
+
+/** Resume one exact order at its next step, always carrying its own identity. */
+export function continueSip(
+  investmentOrderId: string,
+  route: string | Href,
+): void {
+  router.push(sipInvestmentOrderRoute(String(route), investmentOrderId));
 }

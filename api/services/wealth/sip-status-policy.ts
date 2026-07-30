@@ -1,7 +1,21 @@
+import { ApiError } from '@/api/errors';
 import {
   WealthOrderStatus,
   type InvestmentOrderListItem,
 } from '@/api/types/wealth';
+
+/** core-server's refusal to rewrite the setup of an order that is past setup. */
+export const ORDER_SETUP_LOCKED_CODE = 'ORDER_SETUP_LOCKED';
+
+export function isOrderSetupLockedError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  if (error.errorCode === ORDER_SETUP_LOCKED_CODE) return true;
+  const data = error.data as { error?: unknown; code?: unknown } | null;
+  return (
+    data?.error === ORDER_SETUP_LOCKED_CODE ||
+    data?.code === ORDER_SETUP_LOCKED_CODE
+  );
+}
 
 export type SipLifecyclePhase =
   | 'processing' // pre-active: amount_selected → order_placed
@@ -55,10 +69,19 @@ const DASHBOARD_EXCLUDED_STATUSES = new Set<string>([
   'canceled',
 ]);
 
-const SIP_SETUP_BACK_STACK_STATUSES = new Set<string>([
+/**
+ * The only status whose setup screens (amount, fund, bank selection) are still
+ * the user's to walk back through.
+ *
+ * Successful bank linking is the lock boundary: from `bank_linked` on, a
+ * mandate exists or is about to against the amount the user was shown, and
+ * core-server rejects amount/frequency/start-date edits with
+ * `ORDER_SETUP_LOCKED`. Leaving those screens on the back stack would offer an
+ * edit that can only fail — and, worse, invite a new SIP to be entered on top
+ * of the old order's identity.
+ */
+const SIP_SETUP_EDITABLE_STATUSES = new Set<string>([
   WealthOrderStatus.AMOUNT_SELECTED,
-  WealthOrderStatus.BANK_LINKED,
-  WealthOrderStatus.MANDATE_PENDING,
 ]);
 
 export function shouldRouteSipCreationBackToDetails(
@@ -67,7 +90,7 @@ export function shouldRouteSipCreationBackToDetails(
   const normalized = String(status ?? '')
     .trim()
     .toLowerCase();
-  return normalized !== '' && !SIP_SETUP_BACK_STACK_STATUSES.has(normalized);
+  return normalized !== '' && !SIP_SETUP_EDITABLE_STATUSES.has(normalized);
 }
 
 export function isDashboardEligibleSipStatus(
@@ -110,8 +133,10 @@ export function getSipCapabilities(
 ): SipCapabilities {
   switch (normalizeStatus(status)) {
     case WealthOrderStatus.AMOUNT_SELECTED:
-    case WealthOrderStatus.BANK_LINKED:
       return { ...EMPTY_CAPS, canEditAmount: true };
+    // Bank linked: a mandate is being taken against this amount, so the amount
+    // is the backend's now. Cancelling and starting again is the only edit.
+    case WealthOrderStatus.BANK_LINKED:
     case WealthOrderStatus.MANDATE_PENDING:
     case WealthOrderStatus.CONSENT_PENDING:
       return { ...EMPTY_CAPS, canCancelOrder: true };

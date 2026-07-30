@@ -32,6 +32,7 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
+import { getSipCapabilities } from '@/api/services/wealth/sip-status-policy';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
@@ -43,6 +44,10 @@ import {
 } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import {
+  sipInvestmentOrderRoute,
+  startNewSip,
+} from '@/lib/wealth/sip-navigation';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_sip_details';
@@ -258,12 +263,29 @@ function FundDetailFlow() {
   const frequency = details.frequency?.trim() || 'daily';
   const nextPayment = formatDate(details.nextInstallmentDate);
 
+  // Editing this order's amount is only possible while it is still in setup.
+  // Past that, a mandate has been taken against the current amount, so raising
+  // it is a *new* SIP — not a rewrite of this one. Seeding this order's ID into
+  // a fresh flow is what turned "start another SIP at ₹22" into "move the
+  // approved order to ₹22".
+  const canEditThisOrdersAmount = getSipCapabilities(
+    details.status,
+  ).canEditAmount;
+
   const increaseAmount = (): void => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_INCREASE_AMOUNT, {
       has_backend_order: Boolean(details.investmentOrderId),
+      is_edit: canEditThisOrdersAmount,
     });
+
+    if (!canEditThisOrdersAmount) {
+      startNewSip();
+      return;
+    }
+
+    const editingOrderId = details.investmentOrderId || orderId;
     useInvestmentOrderFlowStore.getState().replaceDraft({
-      investmentOrderId: details.investmentOrderId || orderId,
+      investmentOrderId: editingOrderId,
       fundId: details.fundId ?? data.fund.fundId ?? null,
       isin: data.isin,
       amount,
@@ -273,7 +295,9 @@ function FundDetailFlow() {
       bankId: details.bankId ?? null,
       systematic: true,
     });
-    router.push(href(AppRoute.SipCreate));
+    // The ID travels in the route, not only in the draft: the amount screen
+    // refuses to edit an order it was not explicitly handed.
+    router.push(sipInvestmentOrderRoute(AppRoute.SipCreate, editingOrderId));
   };
 
   return (
@@ -492,7 +516,7 @@ function FundDetailFlow() {
         <View className="w-full flex-row gap-space-8">
           {[
             {
-              label: 'Increase\namount',
+              label: canEditThisOrdersAmount ? 'Increase\namount' : 'Invest\nmore',
               Icon: CirclePlus,
               onPress: increaseAmount,
             },

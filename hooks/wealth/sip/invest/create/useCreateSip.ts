@@ -8,16 +8,22 @@ import {
   useFundsQuery,
   useInvestmentOrderQuery,
   useUpsertInvestmentOrderMutation,
+  WEALTH_QUERY_KEYS,
 } from '@/api/queries/wealth/useWealthQueries';
+import { isOrderSetupLockedError } from '@/api/services/wealth/sip-status-policy';
 import type { FundDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { isSipOrderLockedForAmountEdit } from '@/lib/wealth/sip-back-routing';
+import {
+  isSipOrderLockedForAmountEdit,
+  sipLockedBackHref,
+} from '@/lib/wealth/sip-back-routing';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useUserStore } from '@/store/user';
+import { useQueryClient } from '@tanstack/react-query';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import {
@@ -93,6 +99,7 @@ export interface UseCreateSip {
  * then continues to PAN. The screen only renders this state.
  */
 export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
+  const queryClient = useQueryClient();
   const fundsQuery = useFundsQuery();
   const upsertOrder = useUpsertInvestmentOrderMutation();
   const gate = useOnboardingGate();
@@ -116,26 +123,31 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const amountTouched = useRef(Boolean(draft?.amount));
   const navigated = useRef(false);
 
-  // Fail-closed on the order the draft is carrying. Once its mandate is
-  // approved the backend promotes it past `mandate_pending` and refuses a
-  // second mandate, so its amount can no longer be edited here — whatever
-  // route got the user back to this screen (hardware back, deep link, a stale
-  // draft after a restart). Server status, not local state: it is the only
-  // answer that survives a reinstall or a device switch.
-  const draftOrderId =
-    routeInvestmentOrderId.trim() || draft?.investmentOrderId || '';
-  const draftOrderQuery = useInvestmentOrderQuery(draftOrderId, {
-    enabled: Boolean(draftOrderId),
+  // The order this screen may edit comes from the route and nowhere else.
+  //
+  // The persisted draft used to fill in here, which is how a *new* SIP could be
+  // submitted carrying the previous order's ID: the backend read that as an
+  // update and moved order A to the new amount while A's approved mandate stayed
+  // attached to it. Without an explicit ID this screen can only create.
+  const editingOrderId = routeInvestmentOrderId.trim();
+  const editingOrderQuery = useInvestmentOrderQuery(editingOrderId, {
+    enabled: Boolean(editingOrderId),
   });
+  // Fail closed on server status: once the order is past `amount_selected` its
+  // amount belongs to a mandate the bank has been asked to approve, and
+  // core-server rejects the edit with `ORDER_SETUP_LOCKED`. Server truth, not
+  // local state — it is the only answer that survives a reinstall or a restart.
   const draftOrderLocked = isSipOrderLockedForAmountEdit(
-    draftOrderQuery.data?.status,
+    editingOrderQuery.data?.status,
   );
 
   useEffect(() => {
     if (!draftOrderLocked || navigated.current) return;
     navigated.current = true;
-    router.replace(href(AppRoute.Home));
-  }, [draftOrderLocked]);
+    // Back to *that order's* page, not Home: Home loses which SIP the user was
+    // looking at, and invites them to re-enter the flow as if it were new.
+    router.replace(sipLockedBackHref(editingOrderId));
+  }, [draftOrderLocked, editingOrderId]);
 
   useEffect(() => {
     if (!userHydrated || gate.loading || gate.error || navigated.current)
@@ -280,7 +292,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       limits.allowedDates,
     );
     const payload = buildInvestmentOrderPayload({
-      investmentOrderId: draftOrderId || null,
+      investmentOrderId: editingOrderId || null,
       fund: selectedFund,
       amount,
       frequency,
@@ -312,7 +324,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
 
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_CONTINUE, {
         is_monthly: frequency === 'monthly',
-        is_update: Boolean(draft?.investmentOrderId),
+        is_update: Boolean(editingOrderId),
         is_default_goal: goal === 'freedom',
       });
       navigated.current = true;
@@ -329,12 +341,26 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
         api: 'wealth/investment-order',
         flow: FLOW,
         screen: 'create',
-        action: draft?.investmentOrderId ? 'update_order' : 'create_order',
+        action: editingOrderId ? 'update_order' : 'create_order',
         safePayload: {
           is_monthly: frequency === 'monthly',
-          is_update: Boolean(draft?.investmentOrderId),
+          is_update: Boolean(editingOrderId),
+          investment_order_id: editingOrderId || null,
         },
       });
+
+      // The server refused the edit because this order is past setup. Our local
+      // copy of its status is stale, so drop it and hand the user back to that
+      // order's own page rather than leaving them on a screen that cannot save.
+      if (isOrderSetupLockedError(error) && editingOrderId) {
+        void queryClient.invalidateQueries({
+          queryKey: WEALTH_QUERY_KEYS.order(editingOrderId),
+        });
+        navigated.current = true;
+        router.replace(sipLockedBackHref(editingOrderId));
+        return;
+      }
+
       setSubmitError(
         errorCopy(error, {
           api: 'wealth/investment-order',
@@ -346,13 +372,13 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     amount,
     canSubmit,
     draft?.bankId,
-    draft?.investmentOrderId,
-    draftOrderId,
+    editingOrderId,
     frequency,
     gate.step,
     goal,
     limits.allowedDates,
     patchDraft,
+    queryClient,
     selectedFund,
     upsertOrder,
   ]);

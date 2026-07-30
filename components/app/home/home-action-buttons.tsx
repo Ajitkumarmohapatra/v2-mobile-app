@@ -5,16 +5,13 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
-import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
-import { router } from 'expo-router';
+import { startNewSip as startNewSipFlow } from '@/lib/wealth/sip-navigation';
 
 function startNewSip(): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
     source_is_primary: true,
   });
-  resetSipDraftForNewOrder();
-  router.push(href(AppRoute.SipCreate));
+  startNewSipFlow();
 }
 
 /** Invest more + Refer CTAs (`5723:20730`). */

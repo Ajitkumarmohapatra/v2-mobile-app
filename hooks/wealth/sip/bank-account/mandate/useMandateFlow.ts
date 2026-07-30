@@ -12,6 +12,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
+import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import {
   isMandateWaitExhausted,
@@ -301,17 +302,18 @@ export function useMandateFlow(investmentOrderId: string) {
   }, [canReopen, investmentOrderId]);
 
   /**
-   * Leave the mandate step for the bank-account list.
+   * Leave the mandate step for *this order's* details page.
    *
-   * This screen is entered with `replace`, so the list is no longer on the
-   * stack and a plain `back` pops past the whole SIP flow onto whatever
-   * happens to be underneath — which is how back-twice ended on a blank
-   * screen. The previous valid step is named explicitly instead.
+   * Not the bank-account list: reaching this screen means the bank is already
+   * linked, and core-server refuses to move an order's bank once a mandate
+   * exists — so sending the user back to pick another bank offered an edit that
+   * could only fail, and left the amount screen reachable underneath it.
+   *
+   * Not a plain `back` either: this screen is entered with `replace`, so a pop
+   * goes past the whole SIP flow onto whatever happens to be beneath it.
    */
   const leave = useCallback(() => {
-    router.replace(
-      sipInvestmentOrderRoute(AppRoute.SipBankAccountSelect, investmentOrderId),
-    );
+    router.replace(sipLockedBackHref(investmentOrderId));
   }, [investmentOrderId]);
 
   // A bank's rejection reason is a genuine domain error and the most useful

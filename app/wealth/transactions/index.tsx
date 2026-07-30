@@ -20,7 +20,7 @@ import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTran
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_transactions';
 
@@ -162,8 +162,7 @@ function WealthTransactionsFlow() {
   );
 
   const startSip = (): void => {
-    resetSipDraftForNewOrder();
-    router.push(href(AppRoute.SipCreate));
+    startNewSip();
   };
 
   return (

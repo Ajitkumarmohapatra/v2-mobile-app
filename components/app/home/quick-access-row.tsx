@@ -11,7 +11,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { resetSipDraftForNewOrder } from '@/lib/wealth/sip-navigation';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
 
 type QuickAction = {
@@ -31,8 +31,7 @@ function handleAction(id: QuickAction['id']): void {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
       source_is_primary: false,
     });
-    resetSipDraftForNewOrder();
-    router.push(href(AppRoute.SipCreate));
+    startNewSip();
     return;
   }
   if (id === 'withdraw') {

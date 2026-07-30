@@ -138,6 +138,9 @@ function Mandate() {
             </Button>
           ) : null}
 
+          {/* No "use a different bank account": the bank is linked to this
+              order and cannot be moved once a mandate exists. The way out is
+              this SIP's own page, where it can be cancelled and started again. */}
           {!flow.approved ? (
             <Button
               size="lg"
@@ -145,7 +148,7 @@ function Mandate() {
               widthStyle="fill"
               onPress={flow.leave}
             >
-              Use a different bank account
+              Back to this SIP
             </Button>
           ) : null}
         </View>
