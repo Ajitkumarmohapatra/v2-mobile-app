@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn, formatRupees } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -19,9 +18,7 @@ export function SelectedFundCard({
           <Text
             className={cn(
               'min-w-0 flex-1 font-helvetica-bold',
-              textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-primary',
-              }),
+              'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
             )}
             numberOfLines={1}
           >
@@ -30,9 +27,7 @@ export function SelectedFundCard({
           <Text
             className={cn(
               'font-helvetica-bold',
-              textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-primary',
-              }),
+              'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
             )}
           >
             {folio.amount}

@@ -12,11 +12,6 @@ import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const OTP_LENGTH = 6;
@@ -46,7 +41,7 @@ export interface EmailVerificationViewProps {
 function EmailHeader() {
   return (
     <View className="w-full gap-space-8">
-      <Text style={textStyleProps(mobileTextStyles.h1)}>
+      <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
         <Text className="text-text-primary">Verify your </Text>
         <Text className="text-brand-secondary">email</Text>
       </Text>
@@ -177,11 +172,8 @@ export function EmailVerificationView({
               <Text
                 accessibilityRole="button"
                 className={cn(
-                  textStyleClassName(mobileTextStyles.body, {
-                    colorClass: canResend
-                      ? 'text-brand-secondary'
-                      : 'text-text-tertiary',
-                  }),
+                  'font-helvetica text-mobile-body-text leading-[14px]',
+                  canResend ? 'text-brand-secondary' : 'text-text-tertiary',
                   'font-helvetica-bold underline',
                 )}
                 onPress={canResend ? onResend : undefined}
@@ -198,7 +190,9 @@ export function EmailVerificationView({
       <PageFooter>
         {actionError ? (
           <Text
-            className={`${textStyleClassName(mobileTextStyles.secondary)} text-center text-semantic-error`}
+            className={
+              'text-center font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error'
+            }
           >
             {actionError}
           </Text>

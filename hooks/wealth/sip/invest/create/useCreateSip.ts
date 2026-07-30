@@ -27,7 +27,6 @@ import {
   resolveAllowedSipDay,
 } from '@/lib/wealth/first-installment-date';
 import {
-  annualReturnDisclosure,
   resolveFundAnnualReturn,
   type FundAnnualReturn,
 } from '@/lib/wealth/fund-returns';
@@ -35,7 +34,10 @@ import {
   isSipOrderLockedForAmountEdit,
   sipLockedBackHref,
 } from '@/lib/wealth/sip-back-routing';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import {
+  returnToScreen,
+  sipInvestmentOrderRoute,
+} from '@/lib/wealth/sip-navigation';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
@@ -104,8 +106,6 @@ export interface UseCreateSip {
    * own published return, or the house assumption when it has none.
    */
   annualReturn: FundAnnualReturn;
-  /** One line naming the rate and its basis. Shown wherever a figure is. */
-  returnDisclosure: string;
   /** Day of month a monthly SIP debits on. */
   sipDay: number;
   setSipDay: (day: number) => void;
@@ -226,7 +226,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     navigated.current = true;
     // Back to *that order's* page, not Home: Home loses which SIP the user was
     // looking at, and invites them to re-enter the flow as if it were new.
-    router.replace(sipLockedBackHref(editingOrderId));
+    returnToScreen(sipLockedBackHref(editingOrderId));
   }, [draftOrderLocked, editingOrderId]);
 
   useEffect(() => {
@@ -660,7 +660,6 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     amountMax: limits.max,
     selectedFundDetails,
     annualReturn,
-    returnDisclosure: annualReturnDisclosure(annualReturn),
     sipDay,
     setSipDay,
     allowedSipDates: limits.allowedDates,

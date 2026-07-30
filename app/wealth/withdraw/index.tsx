@@ -30,12 +30,6 @@ import { errorCopy } from '@/lib/errors';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
@@ -139,9 +133,14 @@ function WithdrawFlow() {
           }
         />
 
-        <Text style={textStyleProps(mobileTextStyles.h1)}>
-          <Text className="text-brand-secondary">Redeem</Text>
-          <Text className="text-text-primary"> your funds</Text>
+        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+          <Text className="font-helvetica-bold-italic text-brand-secondary">
+            Redeem
+          </Text>
+          <Text className="font-helvetica-bold text-text-primary">
+            {' '}
+            your funds
+          </Text>
         </Text>
 
         <AvailableToWithdrawCard amount={totalAvailable} />
@@ -149,11 +148,7 @@ function WithdrawFlow() {
         <BorrowPromoBanner />
 
         <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Questions you might have
           </Text>
           <Accordion collapsible variant="card">
@@ -161,11 +156,7 @@ function WithdrawFlow() {
               <AccordionItem key={item.id} value={item.id}>
                 <AccordionTrigger>{item.question}</AccordionTrigger>
                 <AccordionContent>
-                  <Text
-                    className={textStyleClassName(mobileTextStyles.body, {
-                      colorClass: 'text-text-secondary',
-                    })}
-                  >
+                  <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
                     {item.answer}
                   </Text>
                 </AccordionContent>
@@ -175,14 +166,12 @@ function WithdrawFlow() {
           <Pressable
             accessibilityRole="button"
             className="flex-row items-center gap-1"
-            onPress={() => openSupportEmail({ flow: FLOW, screen: 'overview' })}
+            onPress={() => router.replace('/help-center')}
           >
             <Text
               className={cn(
                 'underline',
-                textStyleClassName(mobileTextStyles.hyperlink, {
-                  colorClass: 'text-text-link',
-                }),
+                'font-helvetica-bold text-mobile-hyperlinks leading-[14px] text-text-link underline',
               )}
             >
               More questions
@@ -195,11 +184,7 @@ function WithdrawFlow() {
           </Pressable>
         </View>
 
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
           *Mutual Funds are subject to market risk, read all scheme related
           documents carefully. Borrowing rates are linked to RBI REPO rate.
           Please check the latest offer in the borrow section.

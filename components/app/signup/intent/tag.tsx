@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
@@ -49,11 +48,10 @@ export function Tag({
         <View className="size-4 items-center justify-center">{icon}</View>
       ) : null}
       <Text
-        className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: onLightSurface
-            ? 'text-neutrals-black'
-            : 'text-text-primary',
-        })}
+        className={cn(
+          'font-helvetica text-mobile-tertiary-text leading-[10px]',
+          onLightSurface ? 'text-neutrals-black' : 'text-text-primary',
+        )}
       >
         {children}
       </Text>

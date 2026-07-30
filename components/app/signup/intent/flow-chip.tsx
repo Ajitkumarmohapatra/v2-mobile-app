@@ -2,7 +2,6 @@ import { TrendingUp, Zap, type LucideIcon } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export type FlowChipVariant = 'save' | 'borrow';
@@ -49,11 +48,10 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
         />
       ) : null}
       <Text
-        className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: active
-            ? labelColorClasses[variant]
-            : 'text-text-tertiary',
-        })}
+        className={cn(
+          'font-helvetica text-mobile-tertiary-text leading-[10px]',
+          active ? labelColorClasses[variant] : 'text-text-tertiary',
+        )}
       >
         {labels[variant]}
       </Text>

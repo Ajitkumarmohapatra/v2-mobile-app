@@ -1,9 +1,5 @@
 import type { FundFact } from '@/api/types/wealth';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
@@ -19,19 +15,13 @@ const SEBI_DISCLAIMER =
 function DetailRow({ label, value }: FundFact) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text
-        className={textStyleClassName(mobileTextStyles.body, {
-          colorClass: 'text-text-secondary',
-        })}
-      >
+      <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
         {label}
       </Text>
       <Text
         className={cn(
           'shrink text-right',
-          textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-primary',
-          }),
+          'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
         )}
         style={{ fontWeight: '700' }}
       >
@@ -59,9 +49,7 @@ function SebiInfoBanner() {
       <Text
         className={cn(
           'min-w-0 flex-1',
-          textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-semantic-info',
-          }),
+          'font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-info',
         )}
       >
         {SEBI_DISCLAIMER}
@@ -75,7 +63,7 @@ export function FundDetailsContent({
   details = [],
 }: FundDetailsContentProps = {}) {
   return (
-    <View className="w-full gap-space-16 px-space-16">
+    <View className="w-full gap-space-16">
       <View className="w-full gap-space-16 rounded-small-card bg-bg-card px-space-16 py-space-24">
         {details.length > 0 ? (
           details.map((item, index) => (
@@ -90,11 +78,7 @@ export function FundDetailsContent({
             </View>
           ))
         ) : (
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
             Fund facts unavailable for this fund.
           </Text>
         )}

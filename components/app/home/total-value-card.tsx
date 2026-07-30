@@ -1,148 +1,393 @@
-import {
-  ChevronRight,
-  Clock3,
-  Flame,
-  TrendingDown,
-  TrendingUp,
-  Zap,
-} from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ChevronRight, RotateCw, Zap } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { router } from 'expo-router';
+import { sipDetailsRoute, wealthTransactionsRoute } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+import type {
+  ContextRow,
+  ReturnsValue,
+  TotalValueModel,
+} from '@/lib/wealth/total-value-model';
+import { isCompactScale } from '@/lib/wealth/total-value-model';
 
-/** Shown in place of a figure the summary has not supplied. */
+/** Shown in place of a figure the dashboard has not supplied. */
 const UNKNOWN = '—';
 
-const rupees = (value: number | null | undefined): string =>
-  value == null ? UNKNOWN : `₹${Math.round(value).toLocaleString('en-IN')}`;
+/** Money that has left the bank with no units allotted yet. */
+const UPDATING = 'Updating';
 
-/** Portfolio total value card (`5723:20691`). */
-export function TotalValueCard({
-  totalValue,
-  returns,
-  returnsPercentage,
-  pendingAmount,
+const rupees = (value: number): string =>
+  `₹${Math.round(value).toLocaleString('en-IN')}`;
+
+/**
+ * Loss red for this card only.
+ *
+ * The card's surface is brand green in both colour schemes, so its foreground
+ * cannot follow the theme. `semantic-error` is tuned for a light page — at
+ * `#D92D20` it all but vanishes on the green. This is the dark-scheme error
+ * value, the one in the palette that survives the surface.
+ */
+const LOSS_CLASS = 'text-[#F97171]';
+
+/** Every small-caps label on the card is set identically. */
+const LABEL_CLASS =
+  'font-mono text-[10px] uppercase leading-[12px] text-neutrals-white';
+
+/**
+ * Cell and hero sizes, chosen by glyph count rather than by value so a long
+ * figure and a long word step down at the same point.
+ */
+const HERO_CLASS = {
+  regular: 'text-[40px] leading-[48px]',
+  compact: 'text-[31px] leading-[38px]',
+} as const;
+
+const CELL_CLASS = {
+  regular: 'text-[16px] leading-[20px]',
+  compact: 'text-[14px] leading-[18px]',
+} as const;
+
+const PERCENT_CLASS = {
+  regular: 'text-[12px] leading-[14px]',
+  compact: 'text-[10px] leading-[14px]',
+} as const;
+
+const scale = <T extends Record<'regular' | 'compact', string>>(
+  sizes: T,
+  compact: boolean,
+): string => (compact ? sizes.compact : sizes.regular);
+
+function SectionLabel({ children }: { children: string }) {
+  return <Text className={LABEL_CLASS}>{children}</Text>;
+}
+
+function Hairline() {
+  return <View className="h-px w-full bg-neutrals-white/15" />;
+}
+
+function StreakChip({ days }: { days: number }) {
+  return (
+    <View className="flex-row items-center gap-1">
+      <Text className={LABEL_CLASS}> 🔥 {`${days}-day streak`}</Text>
+    </View>
+  );
+}
+
+function heroText(hero: TotalValueModel['hero']): string {
+  if (hero.kind === 'amount') return rupees(hero.value);
+  if (hero.kind === 'updating') return UPDATING;
+  return UNKNOWN;
+}
+
+/** The invested cell: one figure, always white, or a dash. */
+function InvestedCell({
+  invested,
+  compact,
 }: {
-  totalValue?: number | null;
-  returns?: number | null;
-  returnsPercentage?: number | null;
-  pendingAmount?: number | null;
+  invested: number | null;
+  compact: boolean;
 }) {
-  // Defaulting these to zero would state that the portfolio is worth ₹0 when
-  // the summary simply failed to load. Unknown and zero are different facts.
-  const hasReturns = returns != null && returnsPercentage != null;
-  const isPositive = (returns ?? 0) >= 0;
-  const TrendIcon = isPositive ? TrendingUp : TrendingDown;
+  return (
+    <View className="min-w-0 flex-1 gap-space-8 pr-space-16">
+      <SectionLabel>INVESTED</SectionLabel>
+      <Text
+        className={cn(
+          'font-mono-bold',
+          scale(CELL_CLASS, compact),
+          invested == null ? 'text-neutrals-white' : 'text-neutrals-white',
+        )}
+        numberOfLines={1}
+      >
+        {invested == null ? UNKNOWN : rupees(invested)}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The returns cell — the only place on the card that carries colour.
+ *
+ * The hero stays white on a down day on purpose: a fallen value is not itself
+ * bad news, and colouring it red turns an ordinary market movement into an
+ * alarm. Flat is a legitimate reading too, so it gets no sign and no colour
+ * rather than an apology.
+ */
+function ReturnsCell({
+  returns,
+  compact,
+}: {
+  returns: ReturnsValue;
+  compact: boolean;
+}) {
+  if (returns.kind !== 'figures') {
+    return (
+      <View className="min-w-0 flex-1 gap-space-8 pl-space-16">
+        <SectionLabel>RETURNS</SectionLabel>
+        <Text
+          className={cn(
+            'font-mono-bold text-neutrals-white',
+            scale(CELL_CLASS, compact),
+          )}
+        >
+          {returns.kind === 'updating' ? UPDATING : UNKNOWN}
+        </Text>
+      </View>
+    );
+  }
+
+  const rupeeText = rupees(Math.abs(returns.amount));
+  const percentText = Math.abs(returns.percent).toFixed(2);
+
+  // Flat means flat on both readings. Judging it on the rupee figure alone
+  // printed "₹0 −0.01%" — a figure the card called neutral next to a
+  // percentage that disagreed with it.
+  const isFlat = Math.round(returns.amount) === 0 && Number(percentText) === 0;
+  const isPositive = (returns.amount || returns.percent) > 0;
+
+  // A sub-rupee movement rounds to ₹0 and can carry no sign of its own, so the
+  // percentage takes the sign over — otherwise a real loss reads as break-even.
+  const amountCarriesSign = Math.round(returns.amount) !== 0;
+
+  // Flat carries no colour at all: a 0.00% day is a legitimate reading, and
+  // tinting it either way turns an ordinary flat market into a verdict.
+  const toneClass = isFlat
+    ? 'text-neutrals-white'
+    : isPositive
+      ? 'text-brand-accent'
+      : LOSS_CLASS;
+  const sign = isFlat || !amountCarriesSign ? '' : isPositive ? '+' : '−';
+  const percentSign = isFlat || amountCarriesSign ? '' : isPositive ? '+' : '−';
 
   return (
-    <View className="relative w-full gap-space-16 overflow-hidden rounded-small-card bg-brand-secondary px-space-12 py-space-16">
+    <View className="min-w-0 flex-1 gap-space-8 pl-space-16">
+      <SectionLabel>RETURNS</SectionLabel>
+      <View className="flex-row items-baseline gap-space-8">
+        <Text
+          className={cn(
+            'font-mono-bold',
+            scale(CELL_CLASS, compact),
+            toneClass,
+          )}
+          numberOfLines={1}
+        >
+          {`${sign}${rupeeText}`}
+        </Text>
+        <Text
+          className={cn(
+            'font-mono opacity-70',
+            scale(PERCENT_CLASS, compact),
+            toneClass,
+          )}
+        >
+          {`${percentSign}${percentText}%`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+interface RowContent {
+  text: string;
+  /** Right-hand side: an amount, or a word that is itself the action. */
+  trailing: string;
+  onPress: () => void;
+  /** Actions are tinted and read as something to do, not something to know. */
+  isAction?: boolean;
+}
+
+function rowContent(row: ContextRow, onRetry: () => void): RowContent {
+  switch (row.kind) {
+    case 'failed':
+      return {
+        text: "Couldn't load your investments",
+        trailing: 'Retry',
+        isAction: true,
+        onPress: () => {
+          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+            is_terminal: false,
+            source_row: 'failed',
+          });
+          onRetry();
+        },
+      };
+
+    case 'settling':
+      return {
+        text: `${rupees(row.amount)} on the way`,
+        trailing: 'Track',
+        isAction: true,
+        onPress: () => {
+          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
+            source_row: 'settling',
+          });
+          router.push(wealthTransactionsRoute());
+        },
+      };
+
+    case 'paused':
+      return {
+        text: 'SIP paused',
+        trailing: 'Resume',
+        isAction: true,
+        onPress: () => {
+          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
+            is_pending: false,
+            source_row: 'paused',
+          });
+          router.push(sipDetailsRoute(row.sipId));
+        },
+      };
+
+    case 'multiFund':
+      return {
+        // The count travels with the figure so an aggregate is never left
+        // unattributed — the per-fund split lives in the list below the card.
+        // Both wordings lead with the debit, because a bare "3 funds" beside a
+        // rupee figure says nothing about what that figure is.
+        text: row.when
+          ? `Next debit · ${row.when.dayLabel} · ${row.fundCount} funds`
+          : `Next debit · ${row.fundCount} funds`,
+        trailing: rupees(row.amount),
+        onPress: () => {
+          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
+            source_row: 'multi_fund',
+          });
+          router.push(wealthTransactionsRoute());
+        },
+      };
+
+    default:
+      return {
+        text: row.when
+          ? `Next debit · ${row.when.dayLabel}${
+              row.when.timeLabel ? `, ${row.when.timeLabel}` : ''
+            }`
+          : 'Next debit',
+        trailing: rupees(row.amount),
+        onPress: () => {
+          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
+            source_row: 'next_debit',
+          });
+          router.push(wealthTransactionsRoute());
+        },
+      };
+  }
+}
+
+function ContextRowView({
+  row,
+  onRetry,
+}: {
+  row: ContextRow;
+  onRetry: () => void;
+}) {
+  const content = rowContent(row, onRetry);
+  const tintClass = content.isAction
+    ? 'text-brand-accent'
+    : 'text-neutrals-white';
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className="w-full flex-row items-center justify-between gap-space-8"
+      onPress={content.onPress}
+    >
+      <Text
+        className="min-w-0 flex-1 font-helvetica-bold text-[10px] leading-[14px] text-neutrals-white/75"
+        numberOfLines={1}
+      >
+        {content.text}
+      </Text>
+      <View className="flex-row items-center gap-1">
+        <Text
+          className={cn('font-mono-bold text-[10px] leading-[14px]', tintClass)}
+        >
+          {content.trailing}
+        </Text>
+        <NativeWindLucideIcon
+          className={tintClass}
+          icon={row.kind === 'failed' ? RotateCw : ChevronRight}
+          size={10}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Portfolio total value card.
+ *
+ * Purely presentational — every judgement about what is knowable lives in
+ * `buildTotalValueModel`.
+ */
+export function TotalValueCard({
+  model,
+  onRetry,
+}: {
+  model: TotalValueModel;
+  onRetry: () => void;
+}) {
+  const hero = heroText(model.hero);
+  const compact = isCompactScale(hero);
+  const heroDimmed = model.hero.kind !== 'amount';
+
+  return (
+    <View className="relative w-full gap-space-16 overflow-hidden rounded-small-card bg-brand-secondary p-space-16">
+      {/*
+        The watermark sits behind the figures, so it stays quiet enough that a
+        stroke crossing the returns cell never competes with the number printed
+        over it.
+      */}
       <View
-        className="absolute bottom-0 top-0 justify-center opacity-15"
+        className="absolute -right-[5%] bottom-0 top-[25%] justify-center opacity-10"
         pointerEvents="none"
-        style={{ left: '62%', width: 118, transform: [{ rotate: '-11deg' }] }}
       >
         <NativeWindLucideIcon
-          className="text-brand-accent"
+          className="rotate-[-10deg] text-brand-accent"
+          fill="#9FE870"
           icon={Zap}
-          size={118}
-          strokeWidth={1.2}
+          size={260}
+          strokeWidth={1}
         />
       </View>
 
-      <View className="w-full">
-        <View className="w-full flex-row items-start justify-between">
-          <View className="min-w-0 flex-1">
-            <Text
-              className="font-helvetica-heavy uppercase text-bg-card"
-              style={{ fontSize: 8, letterSpacing: 2.5, lineHeight: 8 }}
-            >
-              TOTAL VALUE
-            </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.h1Numbers, {
-                colorClass: 'text-bg-card',
-              })}
-            >
-              {rupees(totalValue)}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1 rounded-[16px] border-[0.5px] border-brand-decorative bg-neutrals-white/75 px-space-8 py-0.5">
-            <NativeWindLucideIcon
-              className="text-brand-secondary"
-              icon={Flame}
-              size={10}
-            />
-            <Text className="font-helvetica-bold text-[10px] leading-[100%] text-brand-secondary">
-              28 days
-            </Text>
-          </View>
+      <View className="w-full gap-space-8">
+        <View className="w-full flex-row items-center justify-between gap-space-8">
+          <SectionLabel>TOTAL VALUE</SectionLabel>
+          {model.streakDays == null ? null : (
+            <StreakChip days={model.streakDays} />
+          )}
         </View>
-
-        <View className="mt-0 flex-row items-center gap-1 self-start rounded-[22px] bg-neutrals-white/75 px-1 py-0.5">
-          {/*
-            No trend arrow when the figures are unknown — an arrow asserts a
-            direction we cannot know.
-          */}
-          {hasReturns ? (
-            <NativeWindLucideIcon
-              className={
-                isPositive ? 'text-brand-decorative' : 'text-semantic-error'
-              }
-              icon={TrendIcon}
-              size={9}
-            />
-          ) : null}
-          <Text
-            className={
-              hasReturns && !isPositive
-                ? 'font-helvetica-bold text-[8px] leading-[100%] text-semantic-error'
-                : 'font-helvetica-bold text-[8px] leading-[100%] text-brand-decorative'
-            }
-          >
-            {hasReturns
-              ? `${isPositive ? '+' : '-'} ₹${Math.abs(Math.round(returns)).toLocaleString('en-IN')} (${returnsPercentage.toFixed(2)}%)`
-              : UNKNOWN}
-          </Text>
-        </View>
+        <Text
+          className={cn(
+            'font-mono-bold',
+            scale(HERO_CLASS, compact),
+            heroDimmed ? 'text-neutrals-white' : 'text-neutrals-white',
+          )}
+          numberOfLines={1}
+        >
+          {hero}
+        </Text>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        className="w-full flex-row items-center justify-between rounded-small-card bg-neutrals-white/75 px-space-8 py-1"
-        onPress={() => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
-            source_is_upcoming_payments: true,
-          });
-          router.push(href(AppRoute.WealthTransactions));
-        }}
-      >
-        <View className="flex-row items-center gap-1">
-          <NativeWindLucideIcon
-            className="text-brand-secondary"
-            icon={Clock3}
-            size={10}
-          />
-          <Text className="font-helvetica-bold text-[10px] leading-[100%] text-brand-secondary">
-            Recent upcoming payments
-          </Text>
-        </View>
-        <View className="flex-row items-center gap-space-8">
-          <Text className="font-helvetica-bold text-[10px] leading-[100%] text-brand-secondary">
-            {rupees(pendingAmount)}
-          </Text>
-          <NativeWindLucideIcon
-            className="text-brand-secondary"
-            icon={ChevronRight}
-            size={10}
-          />
-        </View>
-      </Pressable>
+      <Hairline />
+
+      <View className="w-full flex-row items-stretch">
+        <InvestedCell compact={compact} invested={model.invested} />
+        <View className="w-px bg-neutrals-white/15" />
+        <ReturnsCell compact={compact} returns={model.returns} />
+      </View>
+
+      {model.row ? (
+        <>
+          <Hairline />
+          <ContextRowView onRetry={onRetry} row={model.row} />
+        </>
+      ) : null}
     </View>
   );
 }

@@ -240,10 +240,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           <View
             className={cn(
-              // The box owns the height (48px, matching the outside addons) and
-              // centres whatever line the font produces, so a larger
-              // `inputClassName` size grows the text without cropping it.
-              'min-h-space-48 min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-space-8',
+              'min-h-space-48 min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-4',
               isFocused ? 'border-border-focus' : 'border-border-input',
               isInvalid && 'border-semantic-error bg-semantic-error-bg',
               disabled && 'opacity-50',

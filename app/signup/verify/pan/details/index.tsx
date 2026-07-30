@@ -9,7 +9,6 @@ import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { router } from 'expo-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
@@ -30,13 +29,11 @@ const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
   confirm: 'Quick check before we move ahead.',
 };
 
-const fieldLabelClass = `${textStyleClassName(mobileTextStyles.secondary)} font-helvetica-bold text-text-primary`;
-const requiredMarkClass = `${textStyleClassName(mobileTextStyles.tertiary)} font-helvetica-bold text-semantic-error`;
+const fieldLabelClass =
+  'font-helvetica text-mobile-secondary-text leading-[12px] font-helvetica-bold text-text-primary';
+const requiredMarkClass =
+  'font-helvetica text-mobile-tertiary-text leading-[10px] font-helvetica-bold text-semantic-error';
 
-/**
- * PAN identity — one route, state-driven. All logic in usePanDetails; this
- * renders the fetch/verified interstitials and the entry form.
- */
 export default function PanDetailsScreen() {
   return (
     <ErrorBoundary flow="signup_pan" screen="pan_details">
@@ -77,11 +74,7 @@ function PanDetailsScreenBody() {
 
         <View className="gap-space-8">
           <PanDetailsHeading variant={pan.variant} />
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
             {SUBTITLE[pan.variant]}
           </Text>
         </View>
@@ -123,7 +116,9 @@ function PanDetailsScreenBody() {
           <View className="w-full gap-space-16">
             {pan.submitError ? (
               <Text
-                className={`${textStyleClassName(mobileTextStyles.secondary)} text-center text-semantic-error`}
+                className={
+                  'text-center font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error'
+                }
               >
                 {pan.submitError}
               </Text>
@@ -149,11 +144,7 @@ function PanDetailsScreenBody() {
                 icon={ShieldCheck}
                 size={16}
               />
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
                 Read-only KYC check · Capline Ventures · ARN 330047
               </Text>
             </View>

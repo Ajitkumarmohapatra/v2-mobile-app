@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui-v2/button';
-import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { Image, Modal, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -53,10 +52,7 @@ export function AddBankChoiceDrawer({
           <View className="items-center gap-space-24 px-space-16 pt-space-16">
             <View className="items-center gap-space-8">
               <BankIllustration />
-              <Text
-                className="text-center"
-                style={textStyleProps(mobileTextStyles.h1)}
-              >
+              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
                 <Text className="text-text-primary">Add your{'\n'}</Text>
                 <Text
                   className="text-brand-secondary"

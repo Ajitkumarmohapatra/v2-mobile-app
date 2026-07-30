@@ -1,8 +1,4 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { useId, useState } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
@@ -128,7 +124,7 @@ export function TagPopular({
           />
         </Svg>
         <View
-          className="items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1"
+          className="items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-2.5"
           style={{
             shadowColor: '#000000',
             shadowOffset: { width: 2, height: 2 },
@@ -137,20 +133,14 @@ export function TagPopular({
             elevation: 2,
           }}
         >
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-neutrals-white',
-            })}
-          >
-            {children}
-          </Text>
+          <Text className="text-[8px] text-neutrals-white">{children}</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View className={cn('h-[15px] items-center', className)}>
+    <View className={cn('h-4 items-center', className)}>
       <View className="flex-col items-center">
         <Svg
           height={RIBBON_HEIGHT}
@@ -221,11 +211,7 @@ export function TagPopular({
             </Svg>
           ) : null}
 
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-on-accent',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-on-accent">
             {children}
           </Text>
         </View>

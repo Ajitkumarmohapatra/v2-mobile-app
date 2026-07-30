@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
@@ -28,7 +27,7 @@ export function FundSummaryHeader({
   logo,
 }: FundSummaryHeaderProps) {
   return (
-    <View className="-mx-space-16 gap-space-16 bg-bg-card p-space-16">
+    <View className="gap-space-16 bg-bg-card p-space-16">
       <View className="w-full flex-row items-center">
         <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
           {logo ? (
@@ -41,50 +40,25 @@ export function FundSummaryHeader({
           ) : null}
           <View className="min-w-0 flex-1 gap-0.5">
             <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-primary',
-              })}
+              className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary"
               numberOfLines={2}
             >
               {title}
             </Text>
             <View className="flex-row items-center gap-space-8">
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
                 {category}
-              </Text>
-              <View className="h-3 w-px bg-border-strong" />
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
-                {riskProfile}
               </Text>
             </View>
           </View>
         </View>
 
         <View className="shrink-0 items-end pl-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-highlighted-text',
-            })}
-            style={returnsSuffix ? { marginBottom: -4 } : undefined}
-          >
+          <Text className="font-helvetica-bold text-xl text-text-highlighted-text">
             {returns}
           </Text>
           {returnsSuffix ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              {returnsSuffix}
-            </Text>
+            <Text className="text-text-secondary">{returnsSuffix}</Text>
           ) : null}
         </View>
       </View>

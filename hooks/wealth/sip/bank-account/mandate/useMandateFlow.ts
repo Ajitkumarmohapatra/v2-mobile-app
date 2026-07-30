@@ -22,6 +22,7 @@ import {
 } from '@/lib/wealth/mandate-status';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import {
+  returnToScreen,
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
@@ -36,6 +37,8 @@ const FLOW = 'wealth_mandate';
 const MAX_POLL_FAILURES = 5;
 
 const START_FAILED_COPY = "We couldn't start AutoPay. Please try again.";
+const REOPEN_FAILED_COPY =
+  "We couldn't reopen your bank's page. Your AutoPay request is unaffected — please try again.";
 const STALLED_COPY =
   "We couldn't confirm your AutoPay with the bank. If you approved it, it may still complete — otherwise tap retry.";
 /**
@@ -203,85 +206,116 @@ export function useMandateFlow(investmentOrderId: string) {
     }
   }, [detailsQuery.error, investmentOrderId, kycQuery.error]);
 
-  const runStart = useCallback(async () => {
-    if (!investmentOrderId) {
-      setError(
-        "We couldn't identify this in-progress investment. Return to Home and resume it again.",
-      );
-      return;
-    }
-    setError(undefined);
-    // A fresh attempt gets a fresh wait budget and a clean failure count.
-    setPollExhausted(false);
-    setWaitExhausted(false);
-    setMandateMissing(false);
-    pollFailures.current = 0;
-    // Fresh attempt: clear any stale (possibly terminal) session for this order.
-    resetSession();
-    try {
-      const result = await urlMutation.mutateAsync(investmentOrderId);
-      if (!result.url) throw new Error('Mandate authorization URL was missing');
-      setSession({
-        investmentOrderId,
-        redirectUrl: result.url,
-        status: 'CREATED',
-        failureReason: null,
-        startedAt: Date.now(),
-      });
-      // Stay inside the app: the authorization page renders in our own
-      // WebView, so the user keeps our chrome and returns by closing rather
-      // than switching back from a browser. Closing it proves nothing — the
-      // status poll above decides the outcome.
-      router.push(
-        sipInvestmentOrderRoute(
-          AppRoute.SipBankAccountMandateCreate,
-          investmentOrderId,
-        ),
-      );
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'wealth/investment-order/:id/mandate/url',
-        flow: FLOW,
-        screen: 'mandate_feedback',
-        action: 'start_mandate',
-        safePayload: { investment_order_id: investmentOrderId },
-      });
-
-      // Already approved (409): the mandate this screen was about to create
-      // exists and the bank has said yes. Adopt that answer and carry on —
-      // re-asking can only 409 again, one step short of a working SIP.
-      if (
-        getErrorStatus(cause) === 409 ||
-        errorMessageIncludes(cause, 'already approved')
-      ) {
+  /**
+   * Fetch an authorization URL and open the bank page with it.
+   *
+   * Always a fresh URL, for both the first attempt and every re-open: the token
+   * the bank hands back is **single-use**, so re-pushing a stored link lands the
+   * user on a dead page. Re-asking is safe — core-server's `upsertMandate`
+   * returns the *existing* mandate while it is CREATED or SUBMITTED and only
+   * re-authorises it, so no second mandate (and no second bank authorization) is
+   * ever created for the same order.
+   *
+   * `mode` differs only in what it does to the session: a fresh attempt clears
+   * it, a re-open keeps the mandate it is re-entering.
+   */
+  const requestAuthorization = useCallback(
+    async (mode: 'start' | 'reopen') => {
+      if (!investmentOrderId) {
+        setError(
+          "We couldn't identify this in-progress investment. Return to Home and resume it again.",
+        );
+        return;
+      }
+      setError(undefined);
+      // Either way the user is actively trying again, so the wait budget and
+      // the failure count start over.
+      setPollExhausted(false);
+      setWaitExhausted(false);
+      setMandateMissing(false);
+      pollFailures.current = 0;
+      // Fresh attempt only: clear any stale (possibly terminal) session. A
+      // re-open is the *same* mandate, so its session is kept and patched.
+      if (mode === 'start') resetSession();
+      try {
+        const result = await urlMutation.mutateAsync(investmentOrderId);
+        if (!result.url) {
+          throw new Error('Mandate authorization URL was missing');
+        }
         setSession({
           investmentOrderId,
-          status: MANDATE_APPROVED,
-          failureReason: null,
+          redirectUrl: result.url,
+          // A re-open must not overwrite a status the poll has already moved
+          // past; only a fresh attempt asserts CREATED.
+          ...(mode === 'start'
+            ? { status: 'CREATED', failureReason: null }
+            : {}),
+          startedAt: Date.now(),
         });
-        return;
-      }
-
-      // The order is gone. Core-server deletes an order whose mandate was
-      // rejected or cancelled, so every retry against this id is a 404 loop.
-      if (getErrorStatus(cause) === 404) {
-        resetSession();
-        setOrderGone(true);
-        setError(ORDER_GONE_COPY);
-        return;
-      }
-
-      resetSession();
-      // Not opted into backend text, so offline and timeout read correctly and
-      // everything else stays generic.
-      setError(
-        errorCopy(cause, {
+        // Stay inside the app: the authorization page renders in our own
+        // WebView, so the user keeps our chrome and returns by closing rather
+        // than switching back from a browser. Closing it proves nothing — the
+        // status poll above decides the outcome.
+        router.push(
+          sipInvestmentOrderRoute(
+            AppRoute.SipBankAccountMandateCreate,
+            investmentOrderId,
+          ),
+        );
+      } catch (cause) {
+        logApiError(cause, {
           api: 'wealth/investment-order/:id/mandate/url',
-          fallback: START_FAILED_COPY,
-        }),
-      );
-    }
-  }, [investmentOrderId, resetSession, setSession, urlMutation]);
+          flow: FLOW,
+          screen: 'mandate_feedback',
+          action: mode === 'start' ? 'start_mandate' : 'reopen_mandate',
+          safePayload: { investment_order_id: investmentOrderId },
+        });
+
+        // Already approved (409): the mandate this screen was about to create
+        // exists and the bank has said yes. Adopt that answer and carry on —
+        // re-asking can only 409 again, one step short of a working SIP.
+        if (
+          getErrorStatus(cause) === 409 ||
+          errorMessageIncludes(cause, 'already approved')
+        ) {
+          setSession({
+            investmentOrderId,
+            status: MANDATE_APPROVED,
+            failureReason: null,
+          });
+          return;
+        }
+
+        // The order is gone. Core-server deletes an order whose mandate was
+        // rejected or cancelled, so every retry against this id is a 404 loop.
+        if (getErrorStatus(cause) === 404) {
+          resetSession();
+          setOrderGone(true);
+          setError(ORDER_GONE_COPY);
+          return;
+        }
+
+        // A failed re-open leaves the mandate exactly as it was — it is still
+        // in flight with the bank, and clearing the session here would strand
+        // the poll that is watching it.
+        if (mode === 'start') resetSession();
+        // Not opted into backend text, so offline and timeout read correctly and
+        // everything else stays generic.
+        setError(
+          errorCopy(cause, {
+            api: 'wealth/investment-order/:id/mandate/url',
+            fallback: mode === 'start' ? START_FAILED_COPY : REOPEN_FAILED_COPY,
+          }),
+        );
+      }
+    },
+    [investmentOrderId, resetSession, setSession, urlMutation],
+  );
+
+  const runStart = useCallback(
+    () => requestAuthorization('start'),
+    [requestAuthorization],
+  );
 
   const resolvingNextStep =
     approved &&
@@ -351,25 +385,29 @@ export function useMandateFlow(investmentOrderId: string) {
   /**
    * Re-open the authorization page for the mandate already in flight.
    *
-   * Distinct from `retry`, which creates a *new* mandate: while the bank has
-   * not answered, the user's way forward is the page they closed, not a second
-   * ₹1 request against their account.
+   * Deliberately *not* gated on a stored `redirectUrl`: the bank's token is
+   * single-use, so a link that has already been opened is dead. Every re-open
+   * asks for a new one. What makes that safe is that core-server hands back the
+   * same mandate while it is CREATED or SUBMITTED — this re-authorises the
+   * mandate the user already has, it does not create a second one.
    */
   const canReopen = Boolean(
-    sessionMatchesOrder &&
-    !terminal &&
-    session.redirectUrl?.startsWith('https://'),
+    investmentOrderId && sessionMatchesOrder && !terminal && !orderGone,
   );
 
-  const reopen = useCallback(() => {
+  const runReopen = useCallback(async () => {
     if (!canReopen) return;
-    router.push(
-      sipInvestmentOrderRoute(
-        AppRoute.SipBankAccountMandateCreate,
-        investmentOrderId,
-      ),
-    );
-  }, [canReopen, investmentOrderId]);
+    await requestAuthorization('reopen');
+  }, [canReopen, requestAuthorization]);
+
+  // Ref latch, not `isPending`: React Query flips that on a re-render, so a
+  // double tap could otherwise fire two authorization requests.
+  const guardedReopen = useSubmitGuard(runReopen);
+
+  const reopen = useCallback(
+    () => runSafely(() => guardedReopen(), 'reopen_mandate'),
+    [guardedReopen, runSafely],
+  );
 
   /**
    * Leave the mandate step for *this order's* details page.
@@ -385,10 +423,10 @@ export function useMandateFlow(investmentOrderId: string) {
   const leave = useCallback(() => {
     // A dead order has no details page left to return to.
     if (orderGone) {
-      router.replace(sipLockedBackHref(null));
+      returnToScreen(sipLockedBackHref(null));
       return;
     }
-    router.replace(sipLockedBackHref(investmentOrderId));
+    returnToScreen(sipLockedBackHref(investmentOrderId));
   }, [investmentOrderId, orderGone]);
 
   const failed = isMandateFailed(status);

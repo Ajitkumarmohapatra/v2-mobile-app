@@ -14,7 +14,6 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
   formatDateOfBirth,
   formatIndiaMobile,
@@ -182,10 +181,7 @@ function UserDetailsFlow() {
       <View className="w-full items-center">
         <ProfileAvatar initials={userDisplayInitials(user)} />
         <Text
-          className={`mt-space-24 text-center font-helvetica-bold ${textStyleClassName(
-            mobileTextStyles.h2,
-            { colorClass: 'text-text-primary' },
-          )}`}
+          className={`mt-space-24 text-center font-helvetica-bold ${'font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary'}`}
         >
           {fullNameFromUser(user)}
         </Text>

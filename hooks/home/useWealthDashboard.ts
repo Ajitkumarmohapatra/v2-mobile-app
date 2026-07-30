@@ -186,6 +186,11 @@ export function useWealthDashboard() {
       void queryClient.invalidateQueries({
         queryKey: ['wealth', 'mandate-status'],
       });
+      // The total-value card's streak and next-debit row read transactions, so
+      // a retry that left them stale would visibly fix half the card.
+      void queryClient.invalidateQueries({
+        queryKey: ['wealth', 'transactions'],
+      });
       await Promise.all([
         summary.refetch({ throwOnError: true }),
         orders.refetch({ throwOnError: true }),

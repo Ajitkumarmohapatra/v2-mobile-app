@@ -16,7 +16,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
@@ -280,9 +279,9 @@ const contentClass: Record<RadioGroupSize, string> = {
 };
 
 const textClass: Record<RadioGroupSize, string> = {
-  sm: textStyleClassName(mobileTextStyles.secondary),
-  md: textStyleClassName(mobileTextStyles.body),
-  lg: textStyleClassName(mobileTextStyles.h3),
+  sm: 'font-helvetica text-mobile-secondary-text leading-[12px]',
+  md: 'font-helvetica text-mobile-body-text leading-[14px]',
+  lg: 'font-helvetica-bold text-mobile-heading-3 leading-[16px]',
   custom: '',
 };
 

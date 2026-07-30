@@ -162,7 +162,7 @@ export function BankAccountCard({
         <View className="min-w-0 flex-1 flex-col gap-1">
           <View className="w-full flex-row items-center justify-start gap-2">
             <Text
-              className="font-helvetica-bold text-base"
+              className="font-helvetica-bold text-base text-text-primary"
               ellipsizeMode="tail"
               numberOfLines={1}
             >
@@ -171,13 +171,15 @@ export function BankAccountCard({
             <VerificationTag account={account} />
           </View>
           <Text
-            className="font-mono text-sm"
+            className="font-mono text-sm text-text-primary"
             ellipsizeMode="tail"
             numberOfLines={1}
           >
             {account.bankName}
           </Text>
-          <Text className="font-mono text-sm">{account.bankAcc}</Text>
+          <Text className="font-mono text-sm text-text-primary">
+            {account.bankAcc}
+          </Text>
         </View>
         <SelectionIndicator selected={selected} />
       </View>

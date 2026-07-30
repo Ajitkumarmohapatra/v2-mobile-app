@@ -3,7 +3,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import {
   ChevronRight,
@@ -45,9 +44,7 @@ export function ProfileSection({
     <View className="w-full gap-space-12">
       <Text
         className={cn(
-          textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          }),
+          'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary',
           'font-helvetica-bold',
         )}
       >
@@ -115,9 +112,7 @@ export function ProfileRow({
       <Text
         className={cn(
           'min-w-0 flex-1 font-helvetica-medium',
-          textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-primary',
-          }),
+          'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
         )}
         numberOfLines={1}
       >
@@ -127,9 +122,7 @@ export function ProfileRow({
         {rightContent}
         {value ? (
           <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            })}
+            className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
             numberOfLines={1}
           >
             {value}
@@ -179,19 +172,13 @@ export function DetailCard({
         />
       </View>
       <View className="min-w-0 flex-1">
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
           {label}
         </Text>
         <Text
           className={cn(
             'mt-0.5 font-helvetica-medium',
-            textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-primary',
-            }),
+            'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
           )}
           numberOfLines={1}
         >

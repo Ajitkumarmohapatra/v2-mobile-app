@@ -1,10 +1,9 @@
-import { Gift, Plus } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Plus } from 'lucide-react-native';
+import { View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { startNewSip as startNewSipFlow } from '@/lib/wealth/sip-navigation';
 
 function startNewSip(): void {
@@ -17,9 +16,9 @@ function startNewSip(): void {
 /** Invest more + Refer CTAs (`5723:20730`). */
 export function HomeActionButtons() {
   return (
-    <View className="w-full flex-row gap-space-8">
+    <View className="w-full flex-[3] flex-row gap-space-8">
       <Button
-        className="flex-1"
+        className="flex-[2]"
         icon={Plus}
         iconPosition="left"
         size="lg"
@@ -28,20 +27,16 @@ export function HomeActionButtons() {
       >
         Invest more
       </Button>
-
-      <Pressable
-        accessibilityRole="button"
-        className="flex-row items-center justify-center gap-1 rounded-button border border-text-secondary bg-buttons-secondary px-space-24 py-space-16"
+      <Button
+        className="flex-[1]"
+        iconPosition="left"
+        size="lg"
+        widthStyle="fill"
+        variant="outline"
+        onPress={startNewSip}
       >
-        <NativeWindLucideIcon
-          className="text-text-primary"
-          icon={Gift}
-          size={18}
-        />
-        <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
-          Refer
-        </Text>
-      </Pressable>
+        🎁 Refer
+      </Button>
     </View>
   );
 }

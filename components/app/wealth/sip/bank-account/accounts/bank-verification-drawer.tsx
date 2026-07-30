@@ -1,9 +1,4 @@
 import { Button } from '@/components/ui-v2/button';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,10 +63,7 @@ export function BankVerificationDrawer({
 
               {phase === 'verifying' ? (
                 <>
-                  <Text
-                    className="text-center"
-                    style={textStyleProps(mobileTextStyles.h1)}
-                  >
+                  <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
                     <Text className="text-text-primary">
                       Verifying your{'\n'}
                     </Text>
@@ -85,9 +77,7 @@ export function BankVerificationDrawer({
                   <Text
                     className={cn(
                       'text-center',
-                      textStyleClassName(mobileTextStyles.body, {
-                        colorClass: 'text-text-secondary',
-                      }),
+                      'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
                     )}
                   >
                     Looking up your bank accounts linked with *******
@@ -96,10 +86,7 @@ export function BankVerificationDrawer({
                 </>
               ) : (
                 <>
-                  <Text
-                    className="text-center"
-                    style={textStyleProps(mobileTextStyles.h1)}
-                  >
+                  <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
                     <Text className="text-text-primary">
                       Bank account{'\n'}
                     </Text>
@@ -113,9 +100,7 @@ export function BankVerificationDrawer({
                   <Text
                     className={cn(
                       'text-center',
-                      textStyleClassName(mobileTextStyles.body, {
-                        colorClass: 'text-text-secondary',
-                      }),
+                      'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
                     )}
                   >
                     Your bank account verification was successful, you can now

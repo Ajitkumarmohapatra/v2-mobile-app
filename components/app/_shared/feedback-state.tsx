@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 export interface FeedbackStateProps {
   /** Short headline, e.g. "Couldn't load funds". */
@@ -41,19 +40,13 @@ export function FeedbackState({
       justify="center"
       width="fill"
     >
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         {title}
       </Text>
 
       {description ? (
         <Text
-          className={`text-center ${textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}`}
+          className={`text-center ${'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'}`}
         >
           {description}
         </Text>

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image } from 'expo-image';
 
@@ -19,9 +18,8 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-const headingClass = textStyleClassName(mobileTextStyles.h3, {
-  colorClass: 'text-text-heading',
-});
+const headingClass =
+  'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-heading';
 
 const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
 

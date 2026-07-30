@@ -13,7 +13,6 @@ import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HomeBottomNav } from '@/components/app/home/home-bottom-nav';
 import { HomeFaq } from '@/components/app/home/home-faq';
 import { HomeAvatarButton } from '@/components/app/home/home-header';
-import { HomePromoCarousel } from '@/components/app/home/home-promo-carousel';
 import { OverviewCarousel } from '@/components/app/home/overview-carousel';
 import { QuickAccessRow } from '@/components/app/home/quick-access-row';
 import {
@@ -25,11 +24,10 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { useWealthDashboard } from '@/hooks/home';
+import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { errorCopy } from '@/lib/errors';
 import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { sipDetailsRoute } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_dashboard';
@@ -57,6 +55,7 @@ function openSip(item: HomeSipItem): void {
 
 function WealthDashboardFlow() {
   const dashboard = useWealthDashboard();
+  const totalValue = useTotalValueCard();
   const [helpVisible, setHelpVisible] = useState(false);
 
   if (dashboard.loading) return <DashboardSkeleton />;
@@ -85,7 +84,7 @@ function WealthDashboardFlow() {
 
   return (
     <>
-      <Page className="bg-bg-page" contentClassName="gap-space-16">
+      <Page className="bg-bg-page" contentClassName="gap-8 pb-32">
         <PageHeader
           leftContent={<HomeAvatarButton />}
           rightContent={
@@ -98,17 +97,16 @@ function WealthDashboardFlow() {
             />
           }
         />
-        <HomePromoCarousel />
         <TotalValueCard
-          pendingAmount={dashboard.summary?.pendingInvestmentAmount}
-          returns={dashboard.summary?.returnsAndLoss}
-          returnsPercentage={dashboard.summary?.returnsAndLossPercentage}
-          totalValue={dashboard.summary?.currentMarketValue}
+          model={totalValue}
+          onRetry={() => {
+            void dashboard.retry();
+          }}
         />
         <HomeActionButtons />
 
         {dashboard.hasError ? (
-          <View className="gap-space-8 rounded-small-card bg-semantic-error-bg p-space-12">
+          <View className="gap-2 rounded-small-card bg-semantic-error-bg p-space-12">
             <Text className="text-semantic-error">
               Some dashboard data couldn&apos;t be refreshed.
             </Text>
@@ -128,11 +126,7 @@ function WealthDashboardFlow() {
 
         {dashboard.pending.length ? (
           <View className="w-full gap-space-8">
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-primary',
-              })}
-            >
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
               Pending SIP
             </Text>
             {dashboard.pending.map((item) => (
@@ -141,9 +135,6 @@ function WealthDashboardFlow() {
                 className="rounded-small-card border-[0.5px] border-brand-secondary"
                 item={item}
                 showChevron
-                // A SIP still being set up has no holdings, so the fund-detail
-                // screen has nothing real to show. Tapping resumes the step the
-                // order is actually on.
                 onPress={item.setup?.onResume}
               />
             ))}
@@ -151,11 +142,7 @@ function WealthDashboardFlow() {
         ) : null}
 
         <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Your SIP
           </Text>
           <View className="w-full gap-space-8">

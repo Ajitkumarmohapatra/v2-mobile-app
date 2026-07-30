@@ -2,7 +2,6 @@ import { Check, ChevronDown } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
@@ -45,31 +44,31 @@ export interface SelectInputProps {
 
 const textClass = {
   label: cn(
-    textStyleClassName(mobileTextStyles.secondary),
+    'font-helvetica text-mobile-secondary-text leading-[12px]',
     'font-helvetica-bold text-text-primary',
   ),
   value: cn(
-    textStyleClassName(mobileTextStyles.body),
+    'font-helvetica text-mobile-body-text leading-[14px]',
     'font-helvetica text-text-primary',
   ),
   placeholder: cn(
-    textStyleClassName(mobileTextStyles.body),
+    'font-helvetica text-mobile-body-text leading-[14px]',
     'text-text-placeholder',
   ),
   description: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'text-text-secondary',
   ),
   helper: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'text-text-secondary',
   ),
   error: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'font-helvetica-bold text-semantic-error',
   ),
   required: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'font-helvetica-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',

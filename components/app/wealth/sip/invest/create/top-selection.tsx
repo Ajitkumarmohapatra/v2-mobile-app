@@ -1,8 +1,4 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -58,11 +54,10 @@ export function TopSelection<T extends string>({
             onPress={() => onValueChange(option.value)}
           >
             <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: selected
-                  ? 'text-neutrals-white'
-                  : 'text-text-primary',
-              })}
+              className={cn(
+                'font-helvetica-bold text-mobile-heading-3 leading-[16px]',
+                selected ? 'text-neutrals-white' : 'text-text-primary',
+              )}
             >
               {option.label}
             </Text>

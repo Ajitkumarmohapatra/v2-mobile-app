@@ -10,7 +10,6 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
 
@@ -47,11 +46,7 @@ function handleAction(id: QuickAction['id']): void {
 export function QuickAccessRow() {
   return (
     <View className="w-full gap-space-8">
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         Quick access
       </Text>
 

@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { mobileTextStyles, textStyleClassName, textStyles } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
@@ -92,7 +91,7 @@ const buttonVariants = cva('relative flex flex-row rounded-button', {
     variant: {
       default: 'bg-buttons-primary',
       destructive: 'bg-semantic-error',
-      outline: 'border border-border bg-transparent',
+      outline: 'border border-border-strong bg-transparent',
       secondary: 'border border-border bg-buttons-secondary',
       ghost: 'bg-transparent',
       link: 'bg-transparent',
@@ -124,10 +123,10 @@ const foregroundColor: Record<ButtonVariant, string> = {
   custom: '',
 };
 
-const buttonTextClass = textStyleClassName(mobileTextStyles.button);
-const largeButtonTextClass = textStyleClassName(
-  textStyles['desktop-button-text'],
-);
+const buttonTextClass =
+  'font-helvetica-bold text-mobile-button-text leading-[12px]';
+const largeButtonTextClass =
+  'font-helvetica-bold text-desktop-button-text leading-[18px]';
 
 /** Label typography per size. `icon-*`/`custom` render no label. */
 const labelTextClass: Record<ButtonSize, string> = {
@@ -262,23 +261,30 @@ export function Button({
 
   const leftIcon = userIcon && iconPosition === 'left' ? userIcon : null;
   const rightIcon = spinner ?? (iconPosition === 'right' ? userIcon : null);
+  const isTextLike = (value: ReactNode) =>
+    typeof value === 'string' || typeof value === 'number';
+  const childrenAreText =
+    isTextLike(children) ||
+    (Array.isArray(children) &&
+      children.length > 0 &&
+      children.every(isTextLike));
 
-  const label =
-    typeof children === 'string' ? (
-      <Text
-        className={cn(
-          labelTextClass[size],
-          foregroundColor[variant],
-          variant === 'link' && 'underline',
-          textClassName,
-        )}
-        numberOfLines={1}
-      >
-        {children}
-      </Text>
-    ) : (
-      children
-    );
+  const label = childrenAreText ? (
+    <Text
+      className={cn(
+        labelTextClass[size],
+        foregroundColor[variant],
+        variant === 'link' && 'underline',
+        textClassName,
+        'leading-[100%]',
+      )}
+      numberOfLines={1}
+    >
+      {children}
+    </Text>
+  ) : (
+    children
+  );
 
   return (
     <Pressable

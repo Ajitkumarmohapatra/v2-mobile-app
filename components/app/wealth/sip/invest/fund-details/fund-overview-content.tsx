@@ -1,14 +1,47 @@
 import type { FundFact, FundManager } from '@/api/types/wealth';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { RiskMeterCard } from '@/components/app/wealth/sip/invest/fund-details/risk-meter-card';
 import { cn } from '@/lib/utils';
+import { Image, type ImageSource } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
+
+const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager-avatar.png');
+
+/**
+ * The four facts the overview grid shows, in order.
+ *
+ * They live in `details`, not `stats` — the fact sheet keeps fund house,
+ * category, minimums and load in the long list, while `stats` carries size /
+ * expense / NAV / rating. Labels are matched, not indexed, because the curated
+ * list has no guaranteed order.
+ */
+const GRID_FACTS: { match: RegExp; label: string }[] = [
+  { match: /fund\s*house|amc/i, label: 'Fund house' },
+  { match: /category/i, label: 'Category' },
+  { match: /min(imum)?\s*sip/i, label: 'Minimum SIP' },
+  { match: /exit\s*load/i, label: 'Exit load' },
+];
+
+/** Pull the grid's four rows out of the fact sheet, skipping any it omits. */
+function gridFacts(details: FundFact[], stats: FundFact[]): FundFact[] {
+  const pool = details.length ? details : stats;
+  const picked = GRID_FACTS.flatMap(({ match, label }) => {
+    const row = pool.find((fact) => match.test(fact.label));
+    return row ? [{ label, value: row.value }] : [];
+  });
+  // A fact sheet that words every label differently still gets a grid.
+  return picked.length ? picked : pool.slice(0, 4);
+}
 
 export interface FundOverviewContentProps {
   about: string;
   /** Hidden entirely when the fact sheet has no manager block. */
   manager?: FundManager | null;
+  /** `summary.riskProfile` — drives the riskometer. */
+  riskProfile?: string | null;
   stats?: FundFact[];
+  /** The long fact list; the summary grid is built from it. */
+  details?: FundFact[];
 }
 
 function InfoCard({
@@ -21,7 +54,7 @@ function InfoCard({
   return (
     <View
       className={cn(
-        'w-full gap-1 rounded-small-card border border-border bg-bg-card p-space-16',
+        'w-full gap-space-8 rounded-small-card border border-border bg-bg-card p-space-16',
         className,
       )}
     >
@@ -30,124 +63,78 @@ function InfoCard({
   );
 }
 
-function StatCard({ label, value }: FundFact) {
+function CardHeading({ children }: { children: ReactNode }) {
   return (
-    <InfoCard>
-      <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-secondary',
-        })}
-      >
-        {label}
-      </Text>
-      <Text
-        className={textStyleClassName(mobileTextStyles.body, {
-          colorClass: 'text-text-primary',
-        })}
-        style={{ fontWeight: '700' }}
-      >
-        {value}
-      </Text>
-    </InfoCard>
+    <Text className="font-helvetica-bold text-lg text-text-primary">
+      {children}
+    </Text>
   );
 }
 
-/** Initials stand-in — the API carries no manager portrait. */
-function ManagerInitials({ name }: { name: string }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-
+function StatCard({ label, value }: FundFact) {
   return (
-    <View className="size-9 items-center justify-center rounded-full bg-brand-accent/30">
-      <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-highlighted-text',
-        })}
-        style={{ fontWeight: '700' }}
-      >
-        {initials}
+    <View className="w-full gap-1 rounded-small-card border border-border bg-bg-card p-space-16">
+      <Text className="font-helvetica text-sm text-text-secondary">
+        {label}
+      </Text>
+      <Text className="font-helvetica-bold text-base text-text-primary">
+        {value}
       </Text>
     </View>
   );
 }
 
-/**
- * Overview tab body from Figma `4960:22276`.
- *
- * No riskometer gauge: the endpoint returns no risk image, position or
- * effective date, so the fixed "as on May 2025" artwork cannot be shown as
- * this fund's live risk rating.
- */
+/** Overview tab body from Figma `4960:22276`. */
 export function FundOverviewContent({
   about,
   manager,
+  riskProfile,
   stats = [],
+  details = [],
 }: FundOverviewContentProps) {
+  const facts = gridFacts(details, stats);
+
   return (
     <View className="w-full gap-space-16">
       <InfoCard>
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          About this fund
-        </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <CardHeading>About this fund</CardHeading>
+        <Text className="font-helvetica text-base text-text-secondary">
           {about}
         </Text>
       </InfoCard>
 
       {manager ? (
         <InfoCard>
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            Fund manager
-          </Text>
+          <CardHeading>Fund manager</CardHeading>
           <View className="w-full flex-row items-center gap-space-8">
-            <ManagerInitials name={manager.name} />
-            <View className="min-w-0 flex-1 gap-1">
+            <Image
+              accessibilityIgnoresInvertColors
+              contentFit="cover"
+              source={MANAGER_AVATAR}
+              style={{ width: 40, height: 40, borderRadius: 20 }}
+            />
+            <View className="min-w-0 flex-1 gap-0.5">
               <Text
-                className={textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-primary',
-                })}
-                style={{ fontWeight: '700' }}
+                className="font-helvetica-bold text-base text-text-primary"
+                numberOfLines={1}
               >
                 {manager.name}
               </Text>
               <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-secondary',
-                })}
+                className="font-helvetica text-sm text-text-secondary"
+                numberOfLines={2}
               >
                 {manager.bio}
               </Text>
             </View>
+            {/* Only when the sheet states the figure — the badge is not
+                inferred from prose in the bio. */}
             {manager.yearsExp != null ? (
-              <View className="items-center rounded-button bg-brand-accent/30 px-space-8 py-1">
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h3, {
-                    colorClass: 'text-text-highlighted-text',
-                  })}
-                >
-                  {manager.yearsExp}
+              <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-space-12 py-space-8">
+                <Text className="font-helvetica-bold text-lg text-text-highlighted-text">
+                  {manager.yearsExp}+
                 </Text>
-                <Text
-                  className={textStyleClassName(mobileTextStyles.tertiary, {
-                    colorClass: 'text-text-primary',
-                  })}
-                >
+                <Text className="font-helvetica-bold text-xs text-text-primary">
                   YRS EXP.
                 </Text>
               </View>
@@ -156,11 +143,13 @@ export function FundOverviewContent({
         </InfoCard>
       ) : null}
 
-      {stats.length > 0 ? (
+      {riskProfile ? <RiskMeterCard riskProfile={riskProfile} /> : null}
+
+      {facts.length > 0 ? (
         <View className="w-full flex-row flex-wrap gap-space-8">
-          {stats.map((stat, index) => (
-            <View key={`${stat.label}-${index}`} className="w-[48%]">
-              <StatCard {...stat} />
+          {facts.map((fact, index) => (
+            <View key={`${fact.label}-${index}`} className="w-[48%]">
+              <StatCard {...fact} />
             </View>
           ))}
         </View>

@@ -1,10 +1,10 @@
-import { mobileTextStyles, textStyleProps } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
 export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
 
-const HEADING_STYLE = textStyleProps(mobileTextStyles.h1);
+const HEADING_CLASS =
+  'font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
 
 /**
  * State-driven heading for the consolidated PAN details screen.
@@ -22,7 +22,7 @@ export function PanDetailsHeading({
   return (
     <View className={cn('gap-space-8', className)}>
       {variant === 'enter' ? (
-        <Text style={HEADING_STYLE}>
+        <Text className={HEADING_CLASS}>
           <Text className="text-text-primary">Enter your </Text>
           <Text
             className="text-brand-secondary"
@@ -32,12 +32,12 @@ export function PanDetailsHeading({
           </Text>
         </Text>
       ) : variant === 'manual' ? (
-        <Text style={HEADING_STYLE}>
+        <Text className={HEADING_CLASS}>
           <Text className="text-text-primary">Enter details </Text>
           <Text className="text-brand-secondary">manually</Text>
         </Text>
       ) : (
-        <Text style={HEADING_STYLE}>
+        <Text className={HEADING_CLASS}>
           <Text className="text-text-primary">Confirm your </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>

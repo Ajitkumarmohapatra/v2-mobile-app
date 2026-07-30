@@ -8,11 +8,6 @@ import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
@@ -60,17 +55,12 @@ export function DigilockerAuthorizeScreen({
 
       <View className="items-center gap-space-8">
         <IdentityShieldIcon />
-        <Text
-          className="text-center"
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           <Text className="text-text-primary">Verify your </Text>
           <Text className="text-brand-secondary">Identity</Text>
         </Text>
         <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
+          className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
           style={{ textAlign: 'center' }}
         >
           SEBI requires a one-time Aadhaar KYC for mutual fund investments.
@@ -86,11 +76,7 @@ export function DigilockerAuthorizeScreen({
             checked={authorised}
             boxClassName="h-5 w-5 rounded-[4px]"
             label={
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary">
                 I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
                 Aadhaar KYC details from DigiLocker for the purpose of opening
                 my mutual fund account.
@@ -101,11 +87,7 @@ export function DigilockerAuthorizeScreen({
             onCheckedChange={onAuthorisedChange}
           />
           {error ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-semantic-error',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
               {error}
             </Text>
           ) : null}
@@ -124,11 +106,7 @@ export function DigilockerAuthorizeScreen({
               size={16}
               strokeWidth={1.9}
             />
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
               Secured by DigiLocker. Government of India
             </Text>
           </View>

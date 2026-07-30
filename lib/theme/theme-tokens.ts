@@ -508,52 +508,20 @@ export const textStyles = withLineHeight({
   },
 } as const satisfies Record<string, TextStyleDef>);
 
-/** Shorthand: mobile text styles used in the native app. */
-export const mobileTextStyles = {
-  body: textStyles['mobile-body-text'],
-  button: textStyles['mobile-button-text'],
-  chip: textStyles['mobile-chip-text'],
-  eyebrow: textStyles['mobile-eyebrow-text'],
-  h1Numbers: textStyles['mobile-h1-nos-only'],
-  h1: textStyles['mobile-heading-1'],
-  h2: textStyles['mobile-heading-2'],
-  h3: textStyles['mobile-heading-3'],
-  hyperlink: textStyles['mobile-hyperlinks'],
-  largeNumbers: textStyles['mobile-large-nos'],
-  secondary: textStyles['mobile-secondary-text'],
-  tertiary: textStyles['mobile-tertiary-text'],
-} as const;
-
-/** Build a NativeWind class string for a text style token. */
-export function textStyleClassName(
-  token: TextStyleToken,
-  options?: { colorClass?: string },
-): string {
-  const parts = [
-    token.fontClassName,
-    token.sizeClassName,
-    token.leadingClassName,
-  ];
-  if (token.textTransform === 'uppercase') parts.push('uppercase');
-  if (token.textDecorationLine === 'underline') parts.push('underline');
-  if (options?.colorClass) parts.push(options.colorClass);
-  return parts.join(' ');
-}
-
-/** Imperative RN `TextStyle` from a token (excludes color). */
-export function textStyleProps(token: TextStyleToken) {
-  return {
-    fontFamily: token.fontFamily,
-    fontSize: token.fontSize,
-    lineHeight: token.lineHeight,
-    letterSpacing: token.letterSpacing,
-    ...(token.textTransform ? { textTransform: token.textTransform } : {}),
-    ...(token.textDecorationLine
-      ? { textDecorationLine: token.textDecorationLine }
-      : {}),
-  };
-}
-
+/**
+ * `textStyles` is now consumed only by the Tailwind config below, which turns
+ * each entry into a `text-*` utility. Components write those utilities
+ * directly:
+ *
+ *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-[14px]
+ *   Mobile/Heading 3      font-helvetica-bold text-mobile-heading-3 leading-[16px]
+ *   Mobile/Eyebrow text   font-helvetica-heavy text-mobile-eyebrow-text leading-[10px] uppercase
+ *
+ * The `leading-*` half is not optional. A `text-*` utility here carries size
+ * and letter spacing only — never line height — so a token written without its
+ * leading falls back to the platform's default line box. See
+ * {@link TextStyleToken.leadingClassName} for why the two are kept apart.
+ */
 export type TextStyleTokenName = keyof typeof textStyles;
 export type SpaceToken = keyof typeof space;
 export type RadiusToken = keyof typeof radius;

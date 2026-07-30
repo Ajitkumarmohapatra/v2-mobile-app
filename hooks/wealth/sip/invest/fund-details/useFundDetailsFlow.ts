@@ -9,6 +9,7 @@ import {
   TimeoutError,
 } from '@/api/errors';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
+import { useWealthFundQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   canonicalIsin,
   isValidIsin,
@@ -17,6 +18,11 @@ import type { FundInDepthDetails } from '@/api/types/wealth';
 import type { FundDetailsTab } from '@/components/app/wealth/sip/invest/fund-details/fund-details-tabs';
 import { getErrorCode } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import {
+  allocationSlicesFromFactSheet,
+  toAllocationSlices,
+  type AllocationSlice,
+} from '@/lib/wealth/fund-allocation';
 
 const FLOW = 'sip_fund_details';
 
@@ -42,6 +48,15 @@ export type FundDetailsState =
 
 export interface UseFundDetailsFlow {
   state: FundDetailsState;
+  /**
+   * The fund's asset split, from whichever endpoint actually published one.
+   *
+   * The curated fact sheet often omits `allocation` entirely, while
+   * `GET /wealth/funds` carries the real split for the same fund — so reading
+   * only the fact sheet showed "Asset allocation unavailable" for funds that
+   * do publish one.
+   */
+  allocation: AllocationSlice[];
   /** Canonical ISIN the screen is showing, or null when the route is unusable. */
   isin: string | null;
   /** True while a manual retry is in flight. */
@@ -84,6 +99,12 @@ export function useFundDetailsFlow(): UseFundDetailsFlow {
   const validIsin = isValidIsin(isin) ? isin : null;
 
   const query = useFundInDepth(validIsin);
+  // The funds list is the only place a multi-asset split (equity / FD / gold)
+  // is published. Cached and shared with every other screen that lists funds,
+  // so this is not an extra round trip in practice.
+  const listFundQuery = useWealthFundQuery(validIsin, {
+    enabled: Boolean(validIsin),
+  });
 
   // A different fund is a different screen — start it on Overview.
   const lastIsin = useRef(validIsin);
@@ -117,8 +138,16 @@ export function useFundDetailsFlow(): UseFundDetailsFlow {
   else if (query.isError) state = classify(query.error);
   else state = { kind: 'loading' };
 
+  // The fund's own list entry wins: it carries every bucket the fund actually
+  // holds, where the fact sheet only ever models equity vs debt.
+  const listAllocation = toAllocationSlices(listFundQuery.data?.allocation);
+  const allocation = listAllocation.length
+    ? listAllocation
+    : allocationSlicesFromFactSheet(query.data?.allocation);
+
   return {
     state,
+    allocation,
     isin: validIsin,
     refreshing: query.isFetching && !query.isLoading,
     refetch,

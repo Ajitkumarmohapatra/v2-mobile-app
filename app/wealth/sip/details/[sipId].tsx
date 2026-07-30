@@ -1,16 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   Ban,
-  Car,
   ChevronRight,
   CirclePlus,
-  Coins,
-  Gem,
-  Landmark,
   List,
-  PieChart,
-  TrendingDown,
-  TrendingUp,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,21 +11,22 @@ import { Pressable, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   getSipCapabilities,
   getSipLifecyclePhase,
 } from '@/api/services/wealth/sip-status-policy';
-import FundChart from '@/assets/images/home/fund/chart.svg';
 import {
   FeedbackState,
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
-import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { ReturnsComparisonCard } from '@/components/app/wealth/sip/details/returns-comparison-card';
+import { SipOrderCard } from '@/components/app/wealth/sip/details/sip-order-card';
+import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
-import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -47,42 +41,22 @@ import {
   sipCancellationRoute,
   wealthTransactionsRoute,
 } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
+import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import {
   continueSip,
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
 import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
-import { getSipStageModel, SIP_SETUP_STEPS } from '@/lib/wealth/sip-stage';
+import { getSipStageModel } from '@/lib/wealth/sip-stage';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_sip_details';
 
-/** Asset-class icons for the backend's free-form allocation `type`. */
-const ALLOCATION_ICONS: Record<string, LucideIcon> = {
-  equity: Landmark,
-  stocks: Landmark,
-  fd: Coins,
-  debt: Coins,
-  gold: Gem,
-};
-
-function allocationIcon(type: string): LucideIcon {
-  return ALLOCATION_ICONS[type.trim().toLowerCase()] ?? PieChart;
-}
-
-function allocationLabel(type: string): string {
-  const key = type.trim();
-  if (!key) return 'Other';
-  if (key.toLowerCase() === 'fd') return 'FD';
-  return key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
-}
-
-function MetaDot() {
-  return <View className="h-3 w-px bg-border" />;
-}
+/** Shown when the fund publishes no return of its own. */
+const GENERIC_RATE_NOTE =
+  'This fund publishes no return figure, so a generic rate is shown.';
 
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -97,35 +71,6 @@ function formatDate(value: string | null | undefined): string {
     month: 'short',
     year: 'numeric',
   }).format(new Date(timestamp));
-}
-
-function StatColumn({
-  label,
-  value,
-  align = 'start',
-}: {
-  label: string;
-  value: string;
-  align?: 'start' | 'center' | 'end';
-}) {
-  return (
-    <View
-      className={`flex-1 ${
-        align === 'center'
-          ? 'items-center'
-          : align === 'end'
-            ? 'items-end'
-            : 'items-start'
-      }`}
-    >
-      <Text className="font-helvetica-bold text-[8px] uppercase leading-[8px] text-text-secondary">
-        {label}
-      </Text>
-      <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
-        {value}
-      </Text>
-    </View>
-  );
 }
 
 function ActionRow({
@@ -184,6 +129,11 @@ function FundDetailFlow() {
   const mandateStatusQuery = useMandateStatusQuery(orderId, {
     enabled: Boolean(orderId) && orderStatus === 'mandate_pending',
   });
+
+  // The fund's own fact sheet — its published return and who runs it. Shared
+  // cache with the fund-details screen, so opening it from here is warm.
+  const fundIsin = state.kind === 'ready' ? state.data.isin : null;
+  const fundSheet = useFundInDepth(fundIsin);
 
   useEffect(() => {
     if (state.kind !== 'order-error' && state.kind !== 'fund-unavailable') {
@@ -277,7 +227,12 @@ function FundDetailFlow() {
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
   const frequency = details.frequency?.trim() || 'daily';
-  const nextPayment = formatDate(details.nextInstallmentDate);
+  // A SIP still in setup has no next instalment yet; its own start date is the
+  // only honest "first payment" to show.
+  const nextPayment = formatDate(
+    details.nextInstallmentDate ?? details.startDate,
+  );
+  const annualReturn = resolveFundAnnualReturn(fundSheet.data);
 
   /**
    * What this order is waiting on and where it resumes.
@@ -361,252 +316,59 @@ function FundDetailFlow() {
         }
       />
 
+      <SipOrderCard
+        amount={amount}
+        checkingMandate={mandateStatusQuery.isLoading}
+        currentValue={currentValue}
+        frequency={frequency}
+        gainAmount={gain}
+        gainPercentage={gainPercentage}
+        investedValue={investedValue}
+        nextPayment={nextPayment}
+        setupStage={setupStage}
+        onContinueSetup={continueSetup}
+      />
+      <FundBasketCard
+        allocation={data.fund.allocation}
+        amount={investedValue ?? amount}
+        amountLabel={
+          investedValue == null
+            ? `Where your ${money(amount)} will go`
+            : `Where your ${money(investedValue)} is invested`
+        }
+        fundName={fundName}
+        manager={fundSheet.data?.manager ?? null}
+        returnsLabel={`~${annualReturn.percent}% p.a.*`}
+        onPress={data.isin ? openFundDetails : undefined}
+      />
       {/*
-        A SIP still in setup shows what it is waiting on and the one way forward,
-        above the fund figures — which for a pending order are all still empty.
+        This fund against a typical FD. Both figures are real: the fund's own
+        published return and the shared benchmark rate — the card previously
+        hardcoded 39.1% for every fund, on bars whose lengths were unrelated to
+        the numbers beside them.
       */}
-      {setupStage ? (
-        <View className="w-full gap-space-12 rounded-small-card border-[0.5px] border-brand-secondary bg-bg-card p-space-16">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] text-text-secondary">
-              Step {setupStage.step} of {SIP_SETUP_STEPS}
-            </Text>
-            {mandateStatusQuery.isLoading ? (
-              <Text className="text-[10px] leading-[100%] text-text-secondary">
-                Checking mandate…
-              </Text>
-            ) : null}
-          </View>
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            {setupStage.label}
-          </Text>
-          <Text className="text-[12px] leading-[100%] text-text-secondary">
-            {setupStage.subtext}
-          </Text>
-          {setupStage.ctaLabel && setupStage.route ? (
-            <Button size="lg" widthStyle="fill" onPress={continueSetup}>
-              {setupStage.ctaLabel}
-            </Button>
-          ) : null}
-        </View>
-      ) : null}
-
-      <Pressable
-        accessibilityHint="Opens this fund's details"
-        accessibilityRole="button"
-        className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card"
-        disabled={!data.isin}
-        onPress={openFundDetails}
-      >
-        <View className="w-full gap-space-16 pt-space-16">
-          <View className="w-full flex-row items-start justify-between px-space-16">
-            <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              <FundLogo fundName={fundName} size={28} />
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h3, {
-                    colorClass: 'text-text-primary',
-                  })}
-                  numberOfLines={1}
-                >
-                  {fundName}
-                </Text>
-                <View className="flex-row items-center gap-space-8">
-                  <Text className="text-[12px] leading-[100%] text-text-secondary">
-                    Stocks
-                  </Text>
-                  <MetaDot />
-                  <Text className="text-[12px] leading-[100%] text-text-secondary">
-                    FD
-                  </Text>
-                  <MetaDot />
-                  <Text className="text-[12px] leading-[100%] text-text-secondary">
-                    Gold
-                  </Text>
-                </View>
-              </View>
-            </View>
-            <View className="items-end gap-space-8">
-              <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-                <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-link">
-                  {frequency.toUpperCase()}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-input-field px-space-12 py-1">
-                <NativeWindLucideIcon
-                  className="text-text-primary"
-                  icon={Car}
-                  size={12}
-                />
-                <Text className="text-[12px] leading-[100%] text-text-primary">
-                  Car
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View className="w-full gap-0.5 px-space-16">
-            <Text className="text-[10px] leading-[100%] text-text-secondary">
-              CURRENT VALUE
-            </Text>
-            {currentValue == null ? (
-              // No holding yet — a SIP that has not been debited has no value.
-              // An invented figure here would read as the user's real money.
-              <Text className="font-helvetica-bold text-[20px] leading-[100%] text-text-secondary">
-                Awaiting first instalment
-              </Text>
-            ) : (
-              <View className="flex-row items-baseline gap-1">
-                <Text className="font-helvetica-bold text-2xl leading-[100%] text-text-primary">
-                  {money(currentValue)}
-                </Text>
-                {gain != null && gainPercentage != null ? (
-                  <View className="flex-row items-center gap-1">
-                    <Text
-                      className={cn(
-                        'font-helvetica-bold text-[12px] leading-[100%]',
-                        gain >= 0
-                          ? 'text-semantic-success'
-                          : 'text-semantic-error',
-                      )}
-                    >
-                      {gain >= 0 ? '+' : '-'}
-                      {money(Math.abs(gain))}
-                    </Text>
-                    <NativeWindLucideIcon
-                      className={
-                        gain >= 0
-                          ? 'text-semantic-success'
-                          : 'text-semantic-error'
-                      }
-                      icon={gain >= 0 ? TrendingUp : TrendingDown}
-                      size={12}
-                    />
-                    <Text
-                      className={cn(
-                        'text-[12px] leading-[100%]',
-                        gain >= 0
-                          ? 'text-semantic-success'
-                          : 'text-semantic-error',
-                      )}
-                    >
-                      {gainPercentage.toFixed(2)}%
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            )}
-          </View>
-
-          <FundChart height={84} width="100%" />
-          <View className="h-px w-full bg-border-subtle" />
-          <View className="w-full flex-row items-center justify-between px-space-16">
-            <StatColumn
-              label="Invested value"
-              value={investedValue == null ? '—' : money(investedValue)}
-            />
-            <StatColumn
-              align="center"
-              label={`${frequency} amount`}
-              value={money(amount)}
-            />
-            <StatColumn align="end" label="Next payment" value={nextPayment} />
-          </View>
-        </View>
-        <View className="mt-space-16 w-full items-center bg-brand-decorative px-space-24 py-space-8">
-          <Text className="text-[12px] leading-[100%] text-text-primary">
-            Auto-investing {money(amount)} every{' '}
-            {frequency.toLowerCase() === 'daily' ? 'day' : 'month'}
-          </Text>
-        </View>
-      </Pressable>
-
-      <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-space-24">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
-          This fund vs an FD
-        </Text>
-        <View className="w-full gap-space-8">
-          <View className="w-full flex-row items-center gap-space-16">
-            <Text className="flex-1 text-[12px] leading-[100%] text-text-primary">
-              This fund
-            </Text>
-            <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
-              <View className="h-full w-[92%] rounded-pill bg-brand-accent" />
-            </View>
-            <Text className="w-9 font-helvetica-bold text-[12px] leading-[100%] text-text-link">
-              39.1%
-            </Text>
-          </View>
-          <View className="w-full flex-row items-center gap-space-16">
-            <Text className="flex-1 text-[12px] leading-[100%] text-text-secondary">
-              Fixed deposit
-            </Text>
-            <View className="h-2 w-[156px] overflow-hidden rounded-pill bg-bg-elevated">
-              <View className="h-full w-[16%] bg-buttons-disabled" />
-            </View>
-            <Text className="w-9 text-right text-[12px] leading-[100%] text-text-secondary">
-              7%
-            </Text>
-          </View>
-        </View>
-        <Text className="text-[10px] leading-[100%] text-text-secondary">
-          Returns shown are annualized & indicative. FD rate is for comparison
-          only. Past returns doesn&apos;t guarantee future returns.
-        </Text>
-      </View>
-
-      {/* Allocation comes from the fund record; omitted when unpublished
-          rather than shown as an invented split. */}
-      {data.allocation ? (
-        <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            What&apos;s inside
-          </Text>
-          <View className="w-full gap-space-16 rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16">
-            <View className="w-full flex-row gap-space-8">
-              {data.allocation.map((slice) => (
-                <View
-                  key={slice.type}
-                  className="flex-1 items-center justify-center gap-space-8 rounded-small-card bg-bg-input-field p-space-8"
-                >
-                  <NativeWindLucideIcon
-                    className="text-brand-secondary"
-                    icon={allocationIcon(slice.type)}
-                    size={24}
-                  />
-                  <Text className="text-center text-[14px] leading-[100%] text-text-primary">
-                    {allocationLabel(slice.type)} · {slice.percentage}%
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <Text className="text-[12px] leading-[100%] text-text-secondary">
-              Asset allocation is indicative & may include other asset classes
-              too
-            </Text>
-          </View>
-        </View>
-      ) : null}
+      <ReturnsComparisonCard
+        disclosure={
+          annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
+        }
+        rows={[
+          {
+            key: 'fund',
+            label: 'This fund',
+            rate: annualReturn.rate,
+            highlighted: true,
+          },
+          {
+            key: FD_BENCHMARK.key,
+            label: FD_BENCHMARK.label,
+            rate: FD_BENCHMARK.rate,
+          },
+        ]}
+      />
 
       {isActive ? (
         <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Quick actions
           </Text>
           <View className="w-full flex-row gap-space-8">

@@ -11,7 +11,6 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 const FLOW = 'wealth_bank_setup';
 
@@ -54,18 +53,10 @@ function AddBankForm() {
       />
       <Stepper currentStep={3} totalSteps={7} />
       <View className="gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h1, {
-            colorClass: 'text-text-primary',
-          })}
-        >
+        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
           {flow.isEditing
             ? 'Re-enter the account number and check the details. We verify the account again after you save.'
             : 'Fetch securely with a ₹1 UPI check (auto-refunded), or enter the details manually.'}
@@ -127,17 +118,13 @@ function AddBankForm() {
             <BankLogoBadge logo={flow.resolvedBank.logo} size={28} />
             <View className="min-w-0 flex-1">
               <Text
-                className={textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-primary',
-                })}
+                className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
                 numberOfLines={1}
               >
                 {flow.resolvedBank.bankName}
               </Text>
               <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-secondary',
-                })}
+                className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
                 numberOfLines={1}
               >
                 {flow.resolvedBank.branchName}
@@ -147,11 +134,7 @@ function AddBankForm() {
         ) : null}
       </View>
       {flow.error ? (
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-semantic-error',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
           {flow.error}
         </Text>
       ) : null}

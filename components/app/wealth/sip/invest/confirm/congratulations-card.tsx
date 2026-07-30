@@ -1,17 +1,14 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 
 import InvestmentSuccessBadge from '@/assets/images/wealth/investment-success-badge.svg';
 
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 
-const bodySecondary = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const bodySecondary =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
-const bodyPrimary = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
+const bodyPrimary =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
 
 export interface CongratulationsCardProps {
   amount: string;
@@ -32,39 +29,23 @@ export function CongratulationsCard({
       <View className="relative bg-bg-card px-space-16 pb-space-8 pt-space-24">
         <View className="w-full flex-row items-start pr-[58px]">
           <View className="min-w-0 flex-1 gap-space-8">
-            <Text
-              className={textStyleClassName(mobileTextStyles.h1, {
-                colorClass: 'text-text-highlighted-text',
-              })}
-            >
+            <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-highlighted-text">
               Congratulations!
             </Text>
 
             <View className="gap-1">
               <View className="flex-row items-center gap-space-8">
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h1Numbers, {
-                    colorClass: 'text-text-primary',
-                  })}
-                >
+                <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-primary">
                   {amount}
                 </Text>
                 <View className="size-[5px] rounded-full bg-text-primary" />
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h1Numbers, {
-                    colorClass: 'text-text-primary',
-                  })}
-                >
+                <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-primary">
                   {frequency}
                 </Text>
               </View>
 
               <View className="flex-row flex-wrap items-center gap-space-8">
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h3, {
-                    colorClass: 'text-text-secondary',
-                  })}
-                >
+                <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-secondary">
                   Investments started for
                 </Text>
               </View>
@@ -91,11 +72,7 @@ export function CongratulationsCard({
       {nextPaymentDate ? (
         <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
           <Text className={bodyPrimary}>Next payment date</Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
             {nextPaymentDate}
           </Text>
         </View>

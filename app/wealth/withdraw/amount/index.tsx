@@ -29,7 +29,6 @@ import {
 } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
@@ -248,11 +247,7 @@ function WithdrawAmountFlow() {
         </View>
 
         <View className="w-full gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Selected funds
           </Text>
           <SelectedFundCard

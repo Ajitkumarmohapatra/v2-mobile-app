@@ -1,5 +1,4 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { BlurView } from 'expo-blur';
 import { Car, Frown, X } from 'lucide-react-native';
@@ -155,7 +154,7 @@ export function CancelPlanDrawer({
               >
                 <Text
                   className={cn(
-                    textStyleClassName(mobileTextStyles.button),
+                    'font-helvetica-bold text-mobile-button-text leading-[12px]',
                     'text-text-on-accent',
                   )}
                 >
@@ -170,7 +169,7 @@ export function CancelPlanDrawer({
               >
                 <Text
                   className={cn(
-                    textStyleClassName(mobileTextStyles.button),
+                    'font-helvetica-bold text-mobile-button-text leading-[12px]',
                     'text-semantic-error',
                   )}
                 >

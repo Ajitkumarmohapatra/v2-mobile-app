@@ -2,7 +2,6 @@ import { Zap } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 /** Green funds remaining card (`5723:22030`). */
 export function FundsRemainingCard({ amount }: { amount: string }) {
@@ -21,17 +20,10 @@ export function FundsRemainingCard({ amount }: { amount: string }) {
         />
       </View>
       <View className="w-full">
-        <Text
-          className="font-helvetica-heavy uppercase text-bg-card"
-          style={{ fontSize: 8, letterSpacing: 2.5, lineHeight: 8 }}
-        >
+        <Text className="font-helvetica-heavy text-[8px] uppercase leading-[8px] tracking-[2.5px] text-bg-card">
           Funds remaining
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.h1Numbers, {
-            colorClass: 'text-bg-card',
-          })}
-        >
+        <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-bg-card">
           {amount}
         </Text>
       </View>

@@ -1,6 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export interface FundOptionCardProps {
@@ -61,37 +60,26 @@ export function FundOptionCard({
 
         <View className="min-w-0 flex-1 gap-1">
           <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-primary',
-            })}
+            className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
             style={{ fontWeight: '700' }}
           >
             {title}
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
             {subtitle}
           </Text>
           <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: supported
-                ? 'text-text-secondary'
-                : 'text-semantic-error',
-            })}
+            className={cn(
+              'font-helvetica text-mobile-tertiary-text leading-[10px]',
+              supported ? 'text-text-secondary' : 'text-semantic-error',
+            )}
           >
             {supported
               ? `${planType} · Minimum ₹${minimum.toLocaleString('en-IN')}`
               : 'Not available for this frequency'}
           </Text>
           {facts.length ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
               {facts.join(' · ')}
             </Text>
           ) : null}
@@ -103,11 +91,7 @@ export function FundOptionCard({
         className="self-end px-space-8 py-1"
         onPress={onDetails}
       >
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-link underline',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-link underline">
           View details
         </Text>
       </Pressable>

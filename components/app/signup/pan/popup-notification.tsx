@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { Dialog } from '@/components/ui-v2/dialog';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export interface PopupNotificationProps {
@@ -22,14 +21,11 @@ export interface PopupNotificationProps {
 }
 
 const titleClass = cn(
-  textStyleClassName(mobileTextStyles.body, {
-    colorClass: 'text-text-primary',
-  }),
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
   'font-helvetica-bold',
 );
-const descriptionClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
+const descriptionClass =
+  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
 
 /**
  * BM Design `Pop-up notification` — accent-bordered card on the ui-v2 Dialog.

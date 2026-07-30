@@ -4,19 +4,17 @@ import { useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { Page } from './page';
 
 const headingClass = cn(
-  textStyleClassName(mobileTextStyles.h1),
+  'font-helvetica-medium text-mobile-heading-1 leading-[32px]',
   'font-helvetica-bold text-text-primary',
 );
 const accentClass = cn(headingClass, 'text-brand-secondary');
-const descriptionClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const descriptionClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 export interface VerifiedPageProps {
   /** Heading / page name. Renders in the primary color. */

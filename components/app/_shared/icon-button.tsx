@@ -1,5 +1,7 @@
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, CircleHelp, type LucideIcon } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
@@ -12,12 +14,14 @@ const containerClasses: Record<IconButtonVariant, string> = {
   help: 'h-10 flex-row items-center justify-center gap-space-8 rounded-pill border border-brand-tint-border bg-buttons-secondary px-space-12',
 };
 
-const iconGlyphs: Record<
-  IconButtonVariant,
-  { icon: LucideIcon; size: number; className: string }
+/** Lucide glyphs, for the variants that use one. */
+const iconGlyphs: Partial<
+  Record<
+    IconButtonVariant,
+    { icon: LucideIcon; size: number; className: string }
+  >
 > = {
   back: { icon: ChevronLeft, size: 18, className: 'text-text-primary' },
-  help: { icon: CircleHelp, size: 20, className: 'text-brand-secondary' },
 };
 
 const labels: Record<IconButtonVariant, string> = {
@@ -41,8 +45,21 @@ export function IconButton({
   accessibilityRole = 'button',
   ...pressableProps
 }: IconButtonProps) {
+  const colors = useThemeColors();
   const text = label ?? labels[variant];
   const glyph = iconGlyphs[variant];
+
+  // Help escalates to WhatsApp support, so it carries the channel's own mark
+  // rather than a generic question glyph.
+  const defaultIcon = glyph ? (
+    <NativeWindLucideIcon
+      className={glyph.className}
+      icon={glyph.icon}
+      size={glyph.size}
+    />
+  ) : (
+    <Ionicons color={colors.semantic.success} name="logo-whatsapp" size={20} />
+  );
 
   return (
     <Pressable
@@ -51,14 +68,10 @@ export function IconButton({
       className={cn(containerClasses[variant], className)}
       {...pressableProps}
     >
-      {icon ?? (
-        <NativeWindLucideIcon
-          className={glyph.className}
-          icon={glyph.icon}
-          size={glyph.size}
-        />
-      )}
-      <Text className="font-helvetica-bold text-base">{text}</Text>
+      {icon ?? defaultIcon}
+      <Text className="font-helvetica-bold text-base text-text-primary">
+        {text}
+      </Text>
     </Pressable>
   );
 }

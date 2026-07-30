@@ -6,15 +6,12 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { logError, recordCrashError } from '@/lib/observability';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
-const headingClass = textStyleClassName(mobileTextStyles.h2, {
-  colorClass: 'text-text-heading',
-});
+const headingClass =
+  'font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-heading';
 
-const bodyClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const bodyClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;

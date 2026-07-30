@@ -62,6 +62,27 @@ export function startNewSip(): void {
   router.push(href(AppRoute.SipCreate));
 }
 
+/**
+ * Go back to a screen the user has already been on, without stacking a second
+ * copy of it.
+ *
+ * `replace` swaps only the topmost entry. Backing out of a step that was opened
+ * *from* the details page therefore left two details entries on the stack, one
+ * on top of the other, and the first Back popped onto a screen identical to the
+ * one being left — so Back read as a dead button and Home took two presses.
+ *
+ * `dismissTo` pops back to the entry that is already there, and falls back to
+ * replacing the current screen when there is none, which is what the fresh
+ * flow needs.
+ */
+export function returnToScreen(target: Href): void {
+  if (router.canDismiss()) {
+    router.dismissTo(target);
+    return;
+  }
+  router.replace(target);
+}
+
 /** The status hub for one exact order. */
 export function openSipDetails(investmentOrderId: string): void {
   router.push(sipDetailsRoute(investmentOrderId));

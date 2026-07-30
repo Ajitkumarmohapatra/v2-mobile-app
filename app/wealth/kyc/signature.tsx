@@ -23,7 +23,6 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
@@ -38,7 +37,7 @@ function SignatureFrame() {
     >
       <View className="gap-space-24 rounded-small-card border border-white/60 bg-black/10 px-space-16 py-space-24">
         <View className="h-px w-full bg-white/60" />
-        <Text className="text-center font-helvetica-bold text-xs text-white">
+        <Text className="text-center font-helvetica-bold text-xs text-neutrals-white">
           Sign on a clean white sheet
         </Text>
         <View className="h-px w-full bg-white/60" />
@@ -181,18 +180,10 @@ function SignatureFlow() {
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h2, {
-            colorClass: 'text-text-primary',
-          })}
-        >
+        <Text className="font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary">
           Capture your signature
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
           Sign on plain white paper and capture it clearly in good light.
         </Text>
       </View>

@@ -43,7 +43,7 @@ export function McqButton({
       {...pressableProps}
     >
       <Text
-        className={`text-sm ${selected ? 'text-text-on-accent' : 'text-text-primary'}`}
+        className={`font-mono-bold text-base ${selected ? 'text-text-on-accent' : 'text-text-primary'}`}
       >
         {children}
       </Text>

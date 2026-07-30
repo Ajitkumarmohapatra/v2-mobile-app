@@ -19,7 +19,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export type SliderInputWidthStyle = 'fit' | 'fill' | 'fixed';
@@ -79,12 +78,12 @@ const trackWidthClass: Record<SliderInputWidthStyle, string> = {
 };
 
 const labelTextClass = cn(
-  textStyleClassName(mobileTextStyles.secondary),
+  'font-helvetica text-mobile-secondary-text leading-[12px]',
   'font-helvetica-bold text-text-primary',
 );
 
 const helperTextClass = cn(
-  textStyleClassName(mobileTextStyles.tertiary),
+  'font-helvetica text-mobile-tertiary-text leading-[10px]',
   'text-text-secondary',
 );
 

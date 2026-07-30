@@ -3,7 +3,6 @@ import { Image, Text, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { fontFamilies } from '@/lib/theme';
 
 const QUESTION_MARK = require('@/assets/images/wealth/investment-question-mark.webp');
 
@@ -57,23 +56,12 @@ export function InvestmentLiveBanner() {
 
         <View className="absolute left-[15.9px] top-1/2 w-[156px] -translate-y-1/2 gap-space-12">
           <View className="gap-space-8">
-            <Text
-              className="text-brand-accent"
-              style={{
-                fontFamily: fontFamilies.helvetica.bold,
-                fontSize: 21,
-                fontStyle: 'italic',
-                lineHeight: 21,
-              }}
-            >
+            <Text className="font-helvetica-bold text-[21px] italic leading-[21px] text-brand-accent">
               Your investment Is Live
             </Text>
 
             <View className="w-full rounded-[8px] bg-brand-secondary px-space-8 py-0.5">
-              <Text
-                className="font-helvetica-bold text-[20px] leading-[100%] text-neutrals-white"
-                style={{ lineHeight: 20 }}
-              >
+              <Text className="font-helvetica-bold text-[20px] leading-[100%] leading-[20px] text-neutrals-white">
                 NOW WHAT?
               </Text>
             </View>

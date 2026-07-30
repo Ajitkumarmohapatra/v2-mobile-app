@@ -3,17 +3,11 @@ import { Image, Text, View } from 'react-native';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 import { Page } from '@/components/ui-v2/page';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
-const bodyClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const bodyClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 /** DigiLocker redirect loading view (`4960:25905`). */
 export function DigilockerProcessingScreen() {
@@ -24,10 +18,7 @@ export function DigilockerProcessingScreen() {
       <View className="w-full items-center gap-space-8 pb-space-32">
         <PanLoadingSpinner />
 
-        <Text
-          className="text-center"
-          style={textStyleProps(mobileTextStyles.h1)}
-        >
+        <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           <Text className="text-text-primary">Redirecting you to </Text>
           <Text className="text-brand-secondary">Digilocker</Text>
         </Text>

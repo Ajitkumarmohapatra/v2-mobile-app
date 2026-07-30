@@ -3,17 +3,11 @@ import { Text, View } from 'react-native';
 import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { Page } from '@/components/ui-v2/page';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 
-const bodyClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const bodyClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 /** Fetching PAN details interstitial view (`5174:235762`). */
 export function PanFetchingScreen() {
@@ -29,10 +23,7 @@ export function PanFetchingScreen() {
         <View className="w-full items-center gap-space-8">
           <PanLoadingSpinner />
 
-          <Text
-            className="text-center"
-            style={textStyleProps(mobileTextStyles.h1)}
-          >
+          <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
             <Text className="text-text-primary">Fetching your{'\n'}</Text>
             <Text className="text-brand-secondary">PAN details</Text>
           </Text>

@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 
 const STEPS = [
@@ -19,11 +18,7 @@ const STEPS = [
 function StepNumber({ value }: { value: number }) {
   return (
     <View className="h-6 w-6 items-center justify-center rounded-2xl border border-brand-decorative bg-bg-chip">
-      <Text
-        className={textStyleClassName(mobileTextStyles.body, {
-          colorClass: 'text-text-highlighted-text',
-        })}
-      >
+      <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-highlighted-text">
         {value}
       </Text>
     </View>
@@ -48,18 +43,10 @@ export function DigilockerStepsCard() {
             className="min-w-0 flex-1 justify-center"
             style={{ paddingBottom: index < STEPS.length - 1 ? 24 : 0 }}
           >
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-primary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
               {step.title}
             </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
               {step.description}
             </Text>
           </View>

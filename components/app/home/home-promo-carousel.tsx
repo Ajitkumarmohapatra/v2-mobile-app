@@ -1,4 +1,3 @@
-import { fontFamilies } from '@/lib/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text, View } from 'react-native';
 
@@ -70,60 +69,26 @@ function ReturnsSlide({
 }) {
   return (
     <>
-      <Text
-        style={{
-          fontFamily: fontFamilies.helvetica.medium,
-          fontSize: 16,
-          lineHeight: 16,
-          color: '#FFFFFF',
-          maxWidth: 194,
-        }}
-      >
+      <Text className="max-w-[194px] font-helvetica-medium text-[16px] leading-[16px] text-[#FFFFFF]">
         {slide.title}
-        <Text
-          style={{
-            fontFamily: fontFamilies.helvetica.medium,
-            fontStyle: 'italic',
-            color: '#9FE470',
-          }}
-        >
+        <Text className="font-helvetica-medium italic text-[#9FE470]">
           {slide.titleAccent}
         </Text>
         {slide.titleSuffix}
       </Text>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text
-            className="text-brand-accent"
-            style={{
-              fontFamily: fontFamilies.helvetica.medium,
-              fontSize: 33,
-              lineHeight: 33,
-            }}
-          >
+          <Text className="font-helvetica-medium text-[33px] leading-[33px] text-brand-accent">
             ~
           </Text>
-          <Text
-            className="text-brand-accent"
-            style={{
-              fontFamily: fontFamilies.helvetica.bold,
-              fontSize: 60,
-              lineHeight: 60,
-            }}
-          >
+          <Text className="font-helvetica-bold text-[60px] leading-[60px] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text
-              className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 12 }}
-            >
+            <Text className="text-[12px] leading-[12px] text-brand-accent">
               % p.a.*
             </Text>
-            <Text
-              className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 12 }}
-            >
+            <Text className="text-[12px] leading-[12px] text-brand-accent">
               Returns
             </Text>
           </View>
@@ -141,22 +106,9 @@ function BorrowSlide({
   return (
     <View className="w-full flex-row items-center justify-between">
       <View className="max-w-[151px] gap-space-8">
-        <Text
-          style={{
-            fontFamily: fontFamilies.helvetica.medium,
-            fontSize: 16,
-            lineHeight: 16,
-            color: '#FFFFFF',
-          }}
-        >
+        <Text className="font-helvetica-medium text-[16px] leading-[16px] text-[#FFFFFF]">
           {slide.title}
-          <Text
-            style={{
-              fontFamily: fontFamilies.helvetica.medium,
-              fontStyle: 'italic',
-              color: '#296700',
-            }}
-          >
+          <Text className="font-helvetica-medium italic text-[#296700]">
             {slide.titleAccent}
           </Text>
         </Text>
@@ -168,33 +120,17 @@ function BorrowSlide({
       </View>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text
-            className="text-brand-accent"
-            style={{ fontSize: 13.6, lineHeight: 13.6 }}
-          >
+          <Text className="text-[13.6px] leading-[13.6px] text-brand-accent">
             @
           </Text>
-          <Text
-            className="text-brand-accent"
-            style={{
-              fontFamily: fontFamilies.helvetica.bold,
-              fontSize: 42,
-              lineHeight: 42,
-            }}
-          >
+          <Text className="font-helvetica-bold text-[42px] leading-[42px] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text
-              className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 12 }}
-            >
+            <Text className="text-[12px] leading-[12px] text-brand-accent">
               % p.a.*
             </Text>
-            <Text
-              className="text-brand-accent"
-              style={{ fontSize: 12, lineHeight: 12 }}
-            >
+            <Text className="text-[12px] leading-[12px] text-brand-accent">
               Interest
             </Text>
           </View>
@@ -212,23 +148,9 @@ function FundsSlide({
   return (
     <View className="w-full flex-row items-center justify-between">
       <FundPartnerLogos size={35} />
-      <Text
-        style={{
-          fontFamily: fontFamilies.helvetica.medium,
-          fontSize: 18,
-          lineHeight: 18,
-          color: '#FFFFFF',
-          maxWidth: 198,
-        }}
-      >
+      <Text className="max-w-[198px] font-helvetica-medium text-[18px] leading-[18px] text-[#FFFFFF]">
         {slide.title}
-        <Text
-          style={{
-            fontFamily: fontFamilies.helvetica.medium,
-            fontStyle: 'italic',
-            color: '#9FE870',
-          }}
-        >
+        <Text className="font-helvetica-medium italic text-[#9FE870]">
           {slide.titleAccent}
         </Text>
       </Text>
@@ -236,9 +158,20 @@ function FundsSlide({
   );
 }
 
+/**
+ * One promo banner.
+ *
+ * Height is whatever the slide's own content needs — never a fixed figure. The
+ * banner used to be pinned to 83.5px with `overflow-hidden`, so a slide whose
+ * copy ran to two lines (or a device with larger text) had the bottom of its
+ * content quietly cut off, footnote included.
+ */
 function PromoBanner({ slide }: { slide: PromoSlide }) {
   return (
-    <View className="h-[83.5px] w-full overflow-hidden rounded-small-card">
+    // `flex-1` fills the height the carousel derives from its tallest slide, so
+    // the banner still sizes to content — just to the content of whichever
+    // slide needs the most room, rather than jumping as the user swipes.
+    <View className="w-full flex-1 overflow-hidden rounded-small-card">
       <LinearGradient
         colors={[...BANNER_GRADIENT]}
         end={{ x: 1, y: 1 }}
@@ -248,17 +181,19 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
           flex: 1,
           paddingHorizontal: 16,
           paddingVertical: 12,
+          gap: 8,
           justifyContent: 'center',
         }}
       >
         {slide.kind === 'returns' ? <ReturnsSlide slide={slide} /> : null}
         {slide.kind === 'borrow' ? <BorrowSlide slide={slide} /> : null}
         {slide.kind === 'funds' ? <FundsSlide slide={slide} /> : null}
-        <Text
-          className="absolute bottom-1 left-4 right-4"
-          numberOfLines={1}
-          style={{ fontSize: 4, lineHeight: 4, color: '#808080' }}
-        >
+        {/*
+          In flow, not absolutely positioned: the footnote is legally required
+          copy, so it has to add to the banner's height rather than float over
+          whatever happens to be beneath it.
+        */}
+        <Text className="text-[6px] leading-[8px] text-[#808080]">
           {slide.footnote}
         </Text>
       </LinearGradient>
@@ -274,6 +209,9 @@ export function HomePromoCarousel() {
         id: slide.id,
         content: <PromoBanner slide={slide} />,
       }))}
+      // Equal-height slides: the carousel takes the height of its tallest
+      // banner and the rest match it, so swiping does not resize the row.
+      stretch
     />
   );
 }

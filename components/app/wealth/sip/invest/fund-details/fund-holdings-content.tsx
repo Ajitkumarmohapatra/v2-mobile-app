@@ -1,23 +1,22 @@
-import type { FundAllocation, FundHoldingItem } from '@/api/types/wealth';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import type { FundHoldingItem } from '@/api/types/wealth';
 import { cn } from '@/lib/utils';
+import type { AllocationSlice } from '@/lib/wealth/fund-allocation';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import {
-  ALLOCATION_COLORS,
-  FundAllocationDonut,
-} from '@/components/app/wealth/sip/invest/fund-details/fund-allocation-donut';
+import { FundAllocationDonut } from '@/components/app/wealth/sip/invest/fund-details/fund-allocation-donut';
 
-interface AllocationLegendEntry {
-  label: string;
-  percent: number;
-  color: string;
-}
+type AllocationLegendEntry = Pick<
+  AllocationSlice,
+  'label' | 'percent' | 'color'
+>;
 
 export interface FundHoldingsContentProps {
-  /** Null when absent or out of range — the chart is hidden, not guessed. */
-  allocation?: FundAllocation | null;
+  /**
+   * The fund's asset split. Empty when neither the fact sheet nor the fund
+   * list published one — the chart is hidden, never guessed.
+   */
+  allocation?: AllocationSlice[];
   holdings?: FundHoldingItem[];
 }
 
@@ -45,9 +44,7 @@ function SectionTitle({ children }: { children: string }) {
     <Text
       className={cn(
         'w-full',
-        textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        }),
+        'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary',
       )}
     >
       {children}
@@ -60,9 +57,7 @@ function EmptyLine({ children }: { children: string }) {
     <Text
       className={cn(
         'w-full',
-        textStyleClassName(mobileTextStyles.body, {
-          colorClass: 'text-text-secondary',
-        }),
+        'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
       )}
     >
       {children}
@@ -78,17 +73,13 @@ function AllocationLegendItem({
   return (
     <View className="items-center">
       <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-primary',
-        })}
+        className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary"
         style={{ color, fontWeight: '700', marginBottom: -4 }}
       >
         {label}
       </Text>
       <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
+        className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}%
@@ -103,17 +94,13 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
       <Text
         className={cn(
           'min-w-0 flex-1',
-          textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          }),
+          'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
         )}
       >
         {name}
       </Text>
       <Text
-        className={textStyleClassName(mobileTextStyles.body, {
-          colorClass: 'text-text-primary',
-        })}
+        className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}
@@ -124,40 +111,32 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
 
 /** Holdings tab body from Figma `4960:22419`. */
 export function FundHoldingsContent({
-  allocation,
+  allocation = [],
   holdings = [],
 }: FundHoldingsContentProps) {
-  const legend: AllocationLegendEntry[] = allocation
-    ? [
-        {
-          label: 'Debt',
-          percent: allocation.debtPercent,
-          color: ALLOCATION_COLORS.debt,
-        },
-        {
-          label: 'Equity',
-          percent: allocation.equityPercent,
-          color: ALLOCATION_COLORS.equity,
-        },
-      ]
-    : [];
+  const hasAllocation = allocation.length > 0;
+  const legend: AllocationLegendEntry[] = allocation;
 
   return (
-    <View className="w-full gap-space-16 px-space-16">
-      <InfoCard className={allocation ? 'items-center' : undefined}>
+    <View className="w-full gap-space-16">
+      <InfoCard className={hasAllocation ? 'items-center' : undefined}>
         <SectionTitle>Asset allocation</SectionTitle>
 
-        {allocation ? (
+        {hasAllocation ? (
           <>
-            <View className="flex-row gap-space-32">
+            <View className="flex-row flex-wrap justify-center gap-space-32">
+              {/* Spread out, not `{...item}`: a slice carries its own `key`
+                  field, which React reads as the list key when spread. */}
               {legend.map((item) => (
-                <AllocationLegendItem key={item.label} {...item} />
+                <AllocationLegendItem
+                  key={item.label}
+                  color={item.color}
+                  label={item.label}
+                  percent={item.percent}
+                />
               ))}
             </View>
-            <FundAllocationDonut
-              debtPercent={allocation.debtPercent}
-              equityPercent={allocation.equityPercent}
-            />
+            <FundAllocationDonut slices={allocation} />
           </>
         ) : (
           <EmptyLine>Asset allocation unavailable for this fund.</EmptyLine>

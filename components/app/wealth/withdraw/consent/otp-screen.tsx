@@ -23,11 +23,6 @@ import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
@@ -37,7 +32,7 @@ const RESEND_SECONDS = 28;
 const MOBILE_DISPLAY = '+91 93528 12654';
 
 const linkClass = cn(
-  textStyleClassName(mobileTextStyles.body),
+  'font-helvetica text-mobile-body-text leading-[14px]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
@@ -193,15 +188,11 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         />
 
         <View className="w-full gap-space-8">
-          <Text style={textStyleProps(mobileTextStyles.h1)}>
+          <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
             <Text className="text-text-primary">Enter </Text>
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
             Code sent to {MOBILE_DISPLAY} -{' '}
             <Text
               className={linkClass}
@@ -236,21 +227,13 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           ) : null}
           {canResend ? (
             <Pressable accessibilityRole="button" onPress={() => void resend()}>
-              <Text
-                className={textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
                 Didn&apos;t get it?{' '}
                 <Text className={linkClass}>Resend OTP</Text>
               </Text>
             </Pressable>
           ) : (
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
               Resend OTP in {secondsRemaining}s
             </Text>
           )}
@@ -261,9 +244,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text
               className={cn(
                 'text-center',
-                textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-secondary',
-                }),
+                'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
               )}
             >
               By entering this OTP, I authorise Capline Ventures Pvt Ltd to

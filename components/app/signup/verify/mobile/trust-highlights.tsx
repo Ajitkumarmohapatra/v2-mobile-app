@@ -1,13 +1,11 @@
 import { Text, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const socialClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
+const socialClass =
+  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
 const socialAccentClass = cn(
-  textStyleClassName(mobileTextStyles.secondary),
+  'font-helvetica text-mobile-secondary-text leading-[12px]',
   'font-helvetica-bold text-brand-secondary',
 );
 
@@ -44,7 +42,7 @@ export function SocialProofStrip({ className }: { className?: string }) {
         </View>
         <AvatarInitial bg={AVATARS[1].bg} initial={AVATARS[1].initial} />
       </View>
-      <Text className="min-w-0 flex-1">
+      <Text className="min-w-0 flex-1 text-text-secondary">
         <Text className={socialAccentClass}>5Cr+</Text>
         <Text className={socialClass}> Indians already growing wealth</Text>
       </Text>

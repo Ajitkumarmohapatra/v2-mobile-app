@@ -20,17 +20,14 @@ import {
   sipDetailsRoute,
 } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { isBankLockedByMandate } from '@/lib/wealth/mandate-status';
+import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
-const HEADING_STYLE = textStyleProps(mobileTextStyles.h1);
+const HEADING_CLASS =
+  'font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
 
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
@@ -104,10 +101,10 @@ function SelectLinkedBankAccounts() {
 
   const goBackToOrder = useCallback(() => {
     if (!sipOrder.investmentOrderId) {
-      router.replace(href(AppRoute.Home));
+      returnToScreen(href(AppRoute.Home));
       return;
     }
-    router.replace(sipDetailsRoute(sipOrder.investmentOrderId));
+    returnToScreen(sipDetailsRoute(sipOrder.investmentOrderId));
   }, [sipOrder.investmentOrderId]);
 
   const footerMessage = flow.verificationMessage ?? flow.actionError;
@@ -119,17 +116,13 @@ function SelectLinkedBankAccounts() {
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
-      <Text style={HEADING_STYLE}>
+      <Text className={HEADING_CLASS}>
         <Text className="font-helvetica-bold text-text-primary">Select </Text>
         <Text className="font-helvetica-bold-italic text-brand-secondary">
           Bank Account
         </Text>
       </Text>
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         Your linked bank accounts
       </Text>
       {flow.loading || flow.awaitingRow ? (
@@ -216,11 +209,7 @@ function SelectLinkedBankAccounts() {
       <PageFooter>
         <View className="w-full gap-space-8">
           {footerMessage ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-semantic-error',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
               {footerMessage}
             </Text>
           ) : null}

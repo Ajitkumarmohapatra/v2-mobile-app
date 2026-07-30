@@ -1,5 +1,4 @@
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { Text, View } from 'react-native';
 
 export interface McqFieldGroupProps<T extends string> {
@@ -22,11 +21,7 @@ export function McqFieldGroup<T extends string>({
 }: McqFieldGroupProps<T>) {
   return (
     <View className="w-full gap-0.5">
-      <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-secondary',
-        })}
-      >
+      <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
         {label}
         {required ? (
           <Text className="font-helvetica-bold text-semantic-error"> *</Text>

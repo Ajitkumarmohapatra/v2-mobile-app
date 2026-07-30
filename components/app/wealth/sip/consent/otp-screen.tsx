@@ -11,11 +11,6 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
@@ -24,12 +19,11 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 
 const FLOW = 'wealth_sip_consent';
 
-const resendClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const resendClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 const resendLinkClass = cn(
-  textStyleClassName(mobileTextStyles.body),
+  'font-helvetica text-mobile-body-text leading-[14px]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
@@ -94,21 +88,13 @@ export function InvestmentOtpScreen({
         <Stepper currentStep={7} totalSteps={7} />
 
         <View className="gap-space-8">
-          <Text style={textStyleProps(mobileTextStyles.h1)}>
+          <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
             <Text className="text-text-primary">Confirm your </Text>
             <Text className="text-brand-secondary">investment</Text>
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-primary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>
@@ -132,11 +118,7 @@ export function InvestmentOtpScreen({
             </Text>
           </Text>
           {error ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-semantic-error',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
               {error}
             </Text>
           ) : null}
@@ -172,11 +154,7 @@ export function InvestmentOtpScreen({
                 size={16}
                 strokeWidth={1.8}
               />
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
                 100% Secure payment
               </Text>
             </View>

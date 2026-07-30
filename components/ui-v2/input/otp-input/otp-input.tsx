@@ -7,7 +7,6 @@ import {
 } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import {
@@ -49,16 +48,16 @@ export interface OTPInputProps {
 
 const textClass = {
   label: cn(
-    textStyleClassName(mobileTextStyles.secondary),
+    'font-helvetica text-mobile-secondary-text leading-[12px]',
     'font-helvetica-bold text-text-primary',
   ),
   digit: cn('font-mono-medium text-lg text-text-primary'),
   helper: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'text-text-secondary',
   ),
   error: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'font-helvetica-bold text-semantic-error',
   ),
 };

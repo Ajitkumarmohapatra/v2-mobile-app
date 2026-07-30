@@ -2,11 +2,7 @@ import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popula
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
@@ -139,7 +135,7 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <View className="z-[2] -mb-3 w-full rounded-small-card rounded-b-none border border-border-input bg-bg-card px-4 py-4">
+      <View className="z-[2] -mb-3 w-full rounded-2xl  border border-border-input bg-bg-card px-4 py-4">
         <View className="items-center gap-6 px-space-8">
           <View className="w-full flex-row items-center justify-between">
             <Pressable
@@ -161,12 +157,7 @@ export function EnterAmountCard({
             </Pressable>
 
             <View className="flex-row items-end border-b-2 border-text-primary">
-              <Text
-                className={textStyleClassName(mobileTextStyles.h1Numbers, {
-                  colorClass: 'text-text-primary',
-                })}
-                style={{ fontSize: 40 }}
-              >
+              <Text className="font-mono-bold text-[40px] leading-[40px] text-text-primary">
                 ₹
               </Text>
               <TextInput
@@ -174,14 +165,12 @@ export function EnterAmountCard({
                 // The display token's 100% leading belongs to `<Text>`; on an
                 // editable line it would crop the digits, so the field takes the
                 // font and colour only and leaves leading to the platform.
-                className="font-mono-bold text-text-primary"
+                className="p-0 font-mono-bold text-[40px] text-text-primary"
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={MAX_AMOUNT_DIGITS}
                 selectTextOnFocus
                 style={{
-                  fontSize: 40,
-                  padding: 0,
                   minWidth: DIGIT_WIDTH,
                   width: Math.max(1, displayText.length) * DIGIT_WIDTH,
                 }}
@@ -258,43 +247,29 @@ export function EnterAmountCard({
             <Text
               className={cn(
                 'font-helvetica-bold',
-                textStyleClassName(mobileTextStyles.h3, {
-                  colorClass: 'text-text-highlighted-text',
-                }),
+                'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
               )}
             >
               {displayLabel}
             </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-highlighted-text',
-              })}
-            >
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
               {` could grow to `}
             </Text>
             <Text
               className={cn(
                 'font-helvetica-bold',
-                textStyleClassName(mobileTextStyles.h3, {
-                  colorClass: 'text-text-highlighted-text',
-                }),
+                'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
               )}
             >
               {projectionTotal}
             </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-highlighted-text',
-              })}
-            >
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
               {` in `}
             </Text>
           </Text>
           <View className="flex-row items-center gap-1">
             <InlineTextLink
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-link',
-              })}
+              className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-link"
               onPress={() => setExpanded(!expanded)}
             >
               {`${projectionYears} years`}
@@ -318,12 +293,12 @@ export function EnterAmountCard({
                   <View className="bg-border-default mx-1 h-6 w-px" />
                 ) : null}
                 <View className="min-w-0 flex-1 items-center gap-1">
-                  <View className="rounded-pill bg-brand-accent px-space-8">
-                    <Text className="font-helvetica text-[8px] leading-[100%] text-text-primary">
+                  <View className="rounded-pill bg-brand-accent px-2">
+                    <Text className="font-helvetica text-sm  text-text-primary">
                       {horizon.label}
                     </Text>
                   </View>
-                  <Text className="font-mono-semibold text-xs text-text-secondary">
+                  <Text className="font-mono-semibold text-lg text-text-secondary">
                     {horizon.value}
                   </Text>
                 </View>

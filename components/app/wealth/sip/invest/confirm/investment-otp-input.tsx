@@ -1,7 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import {
@@ -149,11 +148,7 @@ export const InvestmentOtpInput = forwardRef<
                 )}
               >
                 {hasValue ? (
-                  <Text
-                    className={textStyleClassName(mobileTextStyles.h3, {
-                      colorClass: 'text-text-primary',
-                    })}
-                  >
+                  <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
                     {char}
                   </Text>
                 ) : isActive ? (

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { BackHandler } from 'react-native';
 
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
@@ -9,6 +9,7 @@ import {
   getSipCreationBackHref,
   sipLockedBackHref,
 } from '@/lib/wealth/sip-back-routing';
+import { returnToScreen } from '@/lib/wealth/sip-navigation';
 
 interface SipCreationBackNavigationParams {
   investmentOrderId?: string | null;
@@ -46,7 +47,7 @@ export function useSipCreationBackNavigation({
 
   const onBack = useCallback(() => {
     if (!backHref) return;
-    router.replace(backHref);
+    returnToScreen(backHref);
   }, [backHref]);
 
   // Android hardware back must land where the header button lands. Without this
@@ -58,7 +59,7 @@ export function useSipCreationBackNavigation({
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
-          router.replace(backHref);
+          returnToScreen(backHref);
           return true;
         },
       );

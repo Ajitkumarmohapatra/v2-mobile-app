@@ -1,9 +1,4 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -11,20 +6,15 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 
 const titleClass = cn(
   'min-w-0 flex-1 font-helvetica-bold',
-  textStyleClassName(mobileTextStyles.body, {
-    colorClass: 'text-text-primary',
-  }),
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
 );
 
-const noteTextClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-secondary',
-});
+const noteTextClass =
+  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
 
 const footerClass = cn(
   'w-full text-center',
-  textStyleClassName(mobileTextStyles.body, {
-    colorClass: 'text-text-secondary',
-  }),
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
 );
 
 export interface ProjectionCardProps {
@@ -64,32 +54,17 @@ export function ProjectionCard({
           onPress={() => {}}
         >
           <AntDesign color={colors.text.primary} name="calculator" size={24} />
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-primary',
-            })}
-            style={{ fontSize: 16, lineHeight: 16 }}
-          >
+          <Text className="font-helvetica text-[16px] text-mobile-body-text leading-[14px] leading-[16px] text-text-primary">
             Calculator
           </Text>
         </Pressable>
       </View>
 
       <View className="w-full flex-row items-end gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h1Numbers, {
-            colorClass: 'text-text-highlighted-text',
-          })}
-        >
+        <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-highlighted-text">
           {futureValueLabel}
         </Text>
-        <Text
-          className="font-helvetica-heavy"
-          style={{
-            ...textStyleProps(mobileTextStyles.tertiary),
-            color: colors.text.secondary,
-          }}
-        >
+        <Text className="font-helvetica-heavy text-mobile-tertiary-text leading-[10px] text-text-secondary">
           in {years} years
         </Text>
       </View>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   ArrowRight,
   Car,
+  ChevronRight,
   CircleAlert,
   Plane,
   Rocket,
@@ -9,7 +10,7 @@ import {
   Target,
 } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   DrawerSheet,
@@ -25,6 +26,7 @@ import {
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import {
   SIP_FREQUENCY_OPTIONS,
@@ -32,7 +34,8 @@ import {
 } from '@/hooks/wealth/sip/invest/create';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, fundDetailsRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import {
   formatCompactSipAmount,
   projectRecurringInvestment,
@@ -46,7 +49,7 @@ import {
   type ComparisonBar,
 } from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
-import { FundAllocationRow } from '@/components/app/wealth/sip/invest/create/fund-allocation-row';
+import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
@@ -68,29 +71,6 @@ const COMPARISON_YEARS = 3;
 const DETAILS_PUSH_COOLDOWN_MS = 700;
 
 /**
- * What the fund is compared against.
- *
- * These two are house assumptions about the alternatives, not fund data — a
- * typical savings rate and a typical FD rate. The fund's own bar is not here:
- * its rate belongs to the selected fund and is resolved from that fund's fact
- * sheet, because a bar labelled "This fund" that never changes with the fund is
- * simply wrong once there is more than one.
- */
-const BENCHMARK_OPTIONS = [
-  {
-    annualReturn: 0.02,
-    labelLines: ['Bank', 'Account'] as [string, string],
-  },
-  {
-    annualReturn: 0.07,
-    labelLines: ['Fixed', 'Deposit'] as [string, string],
-  },
-] as const;
-
-/** Assumed inflation, for the reference line. */
-const INFLATION_RATE = 0.06;
-
-/**
  * App screen — amount + active-fund selection (`5170:23538`).
  *
  * Mounts immediately. It used to wait on the persisted draft to hydrate, because
@@ -109,6 +89,7 @@ export default function CreateSipScreen() {
 
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
+  const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const sip = useCreateSip(investmentOrderId);
   // Router pushes are async; two quick taps would stack two detail screens.
@@ -134,6 +115,13 @@ function CreateSipScreenBody() {
   // a different fund moves all of them together.
   const returnRate = sip.annualReturn.rate;
 
+  // The fact sheet's own wording wins when it publishes one — it is rendered
+  // verbatim everywhere else in the app. Otherwise the resolved rate is stated
+  // plainly, with the assumption disclosed under the amount field.
+  const returnsLabel = sip.selectedFundDetails?.summary.returns
+    ? `${sip.selectedFundDetails.summary.returns} p.a.*`
+    : `~${sip.annualReturn.percent.toFixed(0)}% p.a.*`;
+
   const projectionHorizons = PROJECTION_YEARS.map((years) => ({
     label: `${years} Year`,
     value: formatCompactSipAmount(
@@ -158,12 +146,12 @@ function CreateSipScreenBody() {
         annualReturn,
       });
 
-    const nextBars: ComparisonBar[] = BENCHMARK_OPTIONS.map((option) => {
-      const projection = project(option.annualReturn);
+    const nextBars: ComparisonBar[] = GROWTH_BENCHMARKS.map((benchmark) => {
+      const projection = project(benchmark.rate);
       return {
         value: projection.futureValue,
         investedAmount: projection.investedAmount,
-        labelLines: option.labelLines,
+        labelLines: benchmark.labelLines,
         highlighted: false,
       };
     });
@@ -238,11 +226,7 @@ function CreateSipScreenBody() {
             projectionYears={FEATURED_PROJECTION_YEARS}
           />
           {sip.amountError ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-semantic-error',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error">
               {sip.amountError}
             </Text>
           ) : null}
@@ -258,21 +242,10 @@ function CreateSipScreenBody() {
               onSelectDay={sip.setSipDay}
             />
           ) : null}
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
-            {sip.returnDisclosure}
-          </Text>
         </View>
 
         <View className="gap-space-8">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-heading',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-heading">
             Pick a goal
           </Text>
           <GoalsPicker
@@ -285,25 +258,37 @@ function CreateSipScreenBody() {
 
         <View className="gap-space-8">
           <View className="flex-row items-center justify-between">
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-primary',
-              })}
-            >
-              Choose a fund
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+              Saving in
             </Text>
             {sip.refreshing ? (
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
                 Refreshing…
               </Text>
-            ) : null}
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                className="flex-row items-center gap-1"
+                onPress={() => setFundPickerOpen(true)}
+              >
+                <Text
+                  className={cn(
+                    'underline',
+                    'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-brand-secondary',
+                  )}
+                >
+                  Explore more funds
+                </Text>
+                <NativeWindLucideIcon
+                  className="text-brand-secondary"
+                  icon={ChevronRight}
+                  size={16}
+                />
+              </Pressable>
+            )}
           </View>
 
-          {sip.fetchError || sip.empty ? (
+          {sip.fetchError || sip.empty || !sip.selectedFund ? (
             <FeedbackState
               actionLabel={sip.fetchError ? 'Retry' : 'Refresh'}
               description={
@@ -316,35 +301,29 @@ function CreateSipScreenBody() {
               onAction={sip.refetch}
             />
           ) : (
-            <View accessibilityRole="radiogroup" className="gap-space-8">
-              {sip.fundOptions.map(({ fund, minimum, supported, facts }) => (
-                <FundOptionCard
-                  key={fund.fundId}
-                  facts={facts}
-                  minimum={minimum}
-                  planType={fund.planType}
-                  selected={sip.selectedFundId === fund.fundId}
-                  subtitle={fund.fundName}
-                  supported={supported}
-                  title={fund.schemeName}
-                  onDetails={() => openFundDetails(fund.isin, supported)}
-                  onSelect={() => sip.selectFund(fund.fundId)}
-                />
-              ))}
-            </View>
+            <FundBasketCard
+              allocation={sip.selectedFund.allocation}
+              amount={sip.amount}
+              fundName={sip.selectedFund.schemeName}
+              manager={sip.selectedFundDetails?.manager}
+              // The list is served in recommendation order, so the first fund
+              // is the house pick. Nothing else in the payload ranks funds.
+              recommended={sip.selectedFund.fundId === sip.funds[0]?.fundId}
+              returnsLabel={returnsLabel}
+              onPress={() =>
+                openFundDetails(sip.selectedFund?.isin ?? '', true)
+              }
+            />
           )}
         </View>
-
-        <FundAllocationRow
-          allocation={sip.selectedFund?.allocation}
-          amount={sip.amount}
-        />
 
         <ComparisonChart
           bars={comparisonBars}
           inflationValue={inflationValue}
         />
-        <Text className="h-fit w-full text-left text-sm">*T&amp;C apply</Text>
+        <Text className="h-fit w-full text-left text-sm text-text-tertiary">
+          *T&amp;C apply
+        </Text>
         <PageFooter>
           <Button
             icon={ArrowRight}
@@ -363,11 +342,7 @@ function CreateSipScreenBody() {
             {sip.ctaLabel}
           </Button>
           {sip.submitError ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-semantic-error',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error">
               {sip.submitError}
             </Text>
           ) : null}
@@ -379,6 +354,38 @@ function CreateSipScreenBody() {
         visible={helpVisible}
         onClose={() => setHelpVisible(false)}
       />
+
+      {/* Switching funds is a deliberate detour now that the screen leads with
+          one recommendation — the full list lives behind "Explore more funds". */}
+      <DrawerSheet
+        subtitle="Your SIP amount, goal and projections follow whichever fund you pick."
+        title="Explore funds"
+        visible={fundPickerOpen}
+        onClose={() => setFundPickerOpen(false)}
+      >
+        <View accessibilityRole="radiogroup" className="gap-space-8">
+          {sip.fundOptions.map(({ fund, minimum, supported, facts }) => (
+            <FundOptionCard
+              key={fund.fundId}
+              facts={facts}
+              minimum={minimum}
+              planType={fund.planType}
+              selected={sip.selectedFundId === fund.fundId}
+              subtitle={fund.fundName}
+              supported={supported}
+              title={fund.schemeName}
+              onDetails={() => {
+                setFundPickerOpen(false);
+                openFundDetails(fund.isin, supported);
+              }}
+              onSelect={() => {
+                sip.selectFund(fund.fundId);
+                setFundPickerOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </DrawerSheet>
 
       {/*
         A second SIP on the same day is allowed, but is far more often someone
@@ -411,11 +418,7 @@ function CreateSipScreenBody() {
           </View>
         }
       >
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
           Your existing SIP is unaffected either way.
         </Text>
       </DrawerSheet>

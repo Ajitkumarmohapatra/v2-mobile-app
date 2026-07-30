@@ -96,18 +96,6 @@
         }
       ],
       [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/adaptive-icon.png",
-          "dark": {
-            "image": "./assets/images/adaptive-icon.png",
-            "backgroundColor": "#0B0F0A"
-          },
-          "imageWidth": 250
-        }
-      ],
-      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow BlinkMoney to use your location to personalize service relevance and communication."

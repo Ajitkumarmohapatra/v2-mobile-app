@@ -1,6 +1,5 @@
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -39,9 +38,7 @@ export function FolioSelectRow({
             <Text
               className={cn(
                 'min-w-0 flex-1 font-helvetica-bold',
-                textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-primary',
-                }),
+                'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
               )}
               numberOfLines={1}
             >
@@ -50,9 +47,7 @@ export function FolioSelectRow({
             <Text
               className={cn(
                 'font-helvetica-bold',
-                textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-primary',
-                }),
+                'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
               )}
             >
               {folio.amount}

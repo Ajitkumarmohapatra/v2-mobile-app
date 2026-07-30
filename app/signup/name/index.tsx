@@ -6,15 +6,9 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSignupName } from '@/hooks/signup/name';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 
-const subtitleClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const subtitleClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 const FLOW = 'signup_name';
 
@@ -42,7 +36,7 @@ function SignupNameForm() {
 
       <View className="w-full gap-6">
         <View className="gap-space-8">
-          <Text style={textStyleProps(mobileTextStyles.h1)}>
+          <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
             <Text className="text-text-primary">What&apos;s your </Text>
             <Text className="text-brand-secondary">name?</Text>
           </Text>

@@ -14,11 +14,6 @@ import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -98,22 +93,14 @@ function PersonalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text style={textStyleProps(mobileTextStyles.h1)}>
+        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
           Required by SEBI to create your account
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.tertiary, {
-            colorClass: 'text-text-primary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-primary">
           Required fields are marked with an asterisk{' '}
           <Text className="font-helvetica-bold text-semantic-error">*</Text>
         </Text>

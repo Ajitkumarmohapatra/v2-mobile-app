@@ -10,11 +10,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
@@ -168,22 +164,17 @@ const calendarDayCellVariants = cva(
 );
 
 const errorTextVariants = cva(
-  textStyleClassName(mobileTextStyles.tertiary, {
-    colorClass: 'text-semantic-error',
-  }),
+  'font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error',
 );
 
-const inputTextClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
+const inputTextClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
 
-const calendarTextClass = textStyleClassName(mobileTextStyles.secondary, {
-  colorClass: 'text-text-primary',
-});
+const calendarTextClass =
+  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary';
 
-const calendarMutedTextClass = textStyleClassName(mobileTextStyles.tertiary, {
-  colorClass: 'text-text-secondary',
-});
+const calendarMutedTextClass =
+  'font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary';
 
 function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());

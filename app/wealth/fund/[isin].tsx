@@ -1,13 +1,15 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
-
+import type { FundFact } from '@/api/types/wealth';
 import {
   FeedbackState,
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
+import { FundDetailsTabs } from '@/components/app/wealth/sip/invest/fund-details/fund-details-tabs';
+import { FundHoldingsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-holdings-content';
+import { FundOverviewContent } from '@/components/app/wealth/sip/invest/fund-details/fund-overview-content';
+import { FundSummaryHeader } from '@/components/app/wealth/sip/invest/fund-details/fund-summary-header';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -18,16 +20,13 @@ import {
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { resolveAmcLogoSource } from '@/lib/assets';
 import { AppRoute, sipDetailsRoute } from '@/lib/routes';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
-import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
-import { FundDetailsTabs } from '@/components/app/wealth/sip/invest/fund-details/fund-details-tabs';
-import { FundHoldingsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-holdings-content';
-import { FundOverviewContent } from '@/components/app/wealth/sip/invest/fund-details/fund-overview-content';
-import { FundSummaryHeader } from '@/components/app/wealth/sip/invest/fund-details/fund-summary-header';
-
-import type { FundFact } from '@/api/types/wealth';
-
+const HEADING_CLASS =
+  'font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
 interface FailureCopy {
   title: string;
   description: string;
@@ -89,7 +88,7 @@ export default function FundDetailsScreen() {
   const { route: sipRoute } = useSipInvestmentOrderRoute();
   const { sipId } = useLocalSearchParams<{ sipId?: string | string[] }>();
   const [helpVisible, setHelpVisible] = useState(false);
-  const { state, refreshing, refetch, activeTab, setActiveTab } =
+  const { state, allocation, refreshing, refetch, activeTab, setActiveTab } =
     useFundDetailsFlow();
 
   // A cold deep link has no history to pop back to. `sipId` names the order
@@ -112,15 +111,20 @@ export default function FundDetailsScreen() {
     <>
       <Page contentClassName="gap-space-24 pb-space-16">
         <PageHeader
-          pageName="Fund details"
           leftContent={<IconButton variant="back" onPress={goBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
         />
-
+        <Text className={HEADING_CLASS}>
+          <Text className="font-helvetica-bold-italic text-brand-secondary">
+            Fund{' '}
+          </Text>
+          <Text className="font-helvetica-bold text-text-primary">Details</Text>
+        </Text>
         {renderBody({
           state,
+          allocation,
           activeTab,
           setActiveTab,
           refreshing,
@@ -153,6 +157,7 @@ export default function FundDetailsScreen() {
 
 function renderBody({
   state,
+  allocation,
   activeTab,
   setActiveTab,
   refreshing,
@@ -160,6 +165,7 @@ function renderBody({
   goBack,
 }: {
   state: FundDetailsState;
+  allocation: ReturnType<typeof useFundDetailsFlow>['allocation'];
   activeTab: ReturnType<typeof useFundDetailsFlow>['activeTab'];
   setActiveTab: ReturnType<typeof useFundDetailsFlow>['setActiveTab'];
   refreshing: boolean;
@@ -210,15 +216,14 @@ function renderBody({
       {activeTab === 'overview' ? (
         <FundOverviewContent
           about={data.about}
+          details={data.details}
           manager={data.manager}
+          riskProfile={data.summary.riskProfile}
           stats={data.stats}
         />
       ) : null}
       {activeTab === 'holdings' ? (
-        <FundHoldingsContent
-          allocation={data.allocation}
-          holdings={data.holdings}
-        />
+        <FundHoldingsContent allocation={allocation} holdings={data.holdings} />
       ) : null}
       {activeTab === 'details' ? (
         <FundDetailsContent details={data.details} />

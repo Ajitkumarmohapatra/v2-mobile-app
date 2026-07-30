@@ -1,18 +1,87 @@
 import { router, useFocusEffect } from 'expo-router';
+import {
+  CircleAlert,
+  CircleCheckBig,
+  CircleX,
+  ShieldCheck,
+  Timer,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useRef } from 'react';
-import { BackHandler, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/app/_shared';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { Button } from '@/components/ui-v2/button';
-import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 const FLOW = 'wealth_mandate';
+const HEADING_CLASS =
+  'text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
+/** Big enough to be the thing the eye lands on, per the empty-ish layout. */
+const STATE_ICON_SIZE = 72;
+
+/**
+ * How each state of the mandate reads.
+ *
+ * The heading is split so the second half can carry the accent — the same
+ * two-tone treatment the rest of the SIP flow uses — and each state gets the
+ * icon that matches its outcome rather than one decorative mark for all of them.
+ */
+interface MandateStateView {
+  headingLead: string;
+  headingAccent: string;
+  icon: LucideIcon;
+  iconClass: string;
+  iconWrapClass: string;
+}
+
+const WAITING_VIEW: MandateStateView = {
+  headingLead: 'Waiting for ',
+  headingAccent: 'your bank',
+  icon: Timer,
+  iconClass: 'text-brand-secondary',
+  iconWrapClass: 'bg-bg-card',
+};
+
+const STATE_VIEWS: Record<
+  'approved' | 'declined' | 'stalled' | 'ready',
+  MandateStateView
+> = {
+  approved: {
+    headingLead: 'AutoPay ',
+    headingAccent: 'approved',
+    icon: CircleCheckBig,
+    iconClass: 'text-semantic-success',
+    iconWrapClass: 'bg-semantic-succ-bg',
+  },
+  declined: {
+    headingLead: 'AutoPay was ',
+    headingAccent: 'not approved',
+    icon: CircleX,
+    iconClass: 'text-semantic-error',
+    iconWrapClass: 'bg-semantic-error-bg',
+  },
+  stalled: {
+    headingLead: "Couldn't confirm ",
+    headingAccent: 'AutoPay',
+    icon: CircleAlert,
+    iconClass: 'text-semantic-warning',
+    iconWrapClass: 'bg-semantic-warn-bg',
+  },
+  ready: {
+    headingLead: 'Set up ',
+    headingAccent: 'AutoPay',
+    icon: ShieldCheck,
+    iconClass: 'text-brand-secondary',
+    iconWrapClass: 'bg-bg-card',
+  },
+};
 
 function Mandate() {
   const sipOrder = useSipInvestmentOrderRoute();
@@ -54,15 +123,15 @@ function Mandate() {
     return () => clearTimeout(timer);
   }, [flow.nextRoute]);
 
-  const heading = flow.approved
-    ? 'AutoPay approved'
+  const view = flow.approved
+    ? STATE_VIEWS.approved
     : flow.orderClosed
-      ? 'AutoPay was not approved'
+      ? STATE_VIEWS.declined
       : flow.stalled
-        ? "Couldn't confirm AutoPay"
+        ? STATE_VIEWS.stalled
         : flow.pending
-          ? 'Waiting for bank confirmation'
-          : 'Create your SIP AutoPay mandate';
+          ? WAITING_VIEW
+          : STATE_VIEWS.ready;
 
   const body = flow.orderClosed
     ? // A declined mandate closes the investment order server-side, so this
@@ -86,40 +155,53 @@ function Mandate() {
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
-        pageName="Set up AutoPay"
         leftContent={<IconButton variant="back" onPress={flow.leave} />}
       />
 
-      {flow.loading ? (
-        <CardSkeleton height={10} />
-      ) : (
-        <View className="gap-space-12 rounded-small-card bg-bg-card p-space-24">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
-            {heading}
-          </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
-            {body}
-          </Text>
-        </View>
-      )}
-
-      {flow.error ? (
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-semantic-error',
-          })}
-        >
-          {flow.error}
+      <Text className={HEADING_CLASS}>
+        <Text className="font-helvetica-bold text-text-primary">
+          {view.headingLead}
         </Text>
-      ) : null}
+        <Text className="font-helvetica-bold-italic text-brand-secondary">
+          {view.headingAccent}
+        </Text>
+      </Text>
+
+      {/*
+        The screen is one state, not a list of facts — so it is centred on the
+        mark for that state, with the explanation under it. The copy used to sit
+        in a card at the top of an otherwise empty page, which read as a stray
+        notification rather than the step the user is on.
+      */}
+      <View className="w-full flex-1 items-center justify-center gap-space-24">
+        <View
+          className={cn(
+            'size-[120px] items-center justify-center rounded-full',
+            view.iconWrapClass,
+          )}
+        >
+          {flow.loading ? (
+            <ActivityIndicator size="large" />
+          ) : (
+            <NativeWindLucideIcon
+              className={view.iconClass}
+              icon={view.icon}
+              size={STATE_ICON_SIZE}
+              strokeWidth={1.5}
+            />
+          )}
+        </View>
+
+        <Text className="w-full text-center font-helvetica text-mobile-body-text leading-[20px] text-text-secondary">
+          {body}
+        </Text>
+
+        {flow.error ? (
+          <Text className="w-full text-center font-helvetica text-mobile-secondary-text leading-[16px] text-semantic-error">
+            {flow.error}
+          </Text>
+        ) : null}
+      </View>
 
       {/*
         The footer is never empty. While the bank has not answered, the way
@@ -150,28 +232,20 @@ function Mandate() {
             </Button>
           ) : null}
 
+          {/*
+            Asks for a *new* authorization link rather than re-pushing the old
+            one: the bank's token is single-use, so the stored link is already
+            dead by the time this button is on screen.
+          */}
           {flow.pending && flow.canReopen ? (
             <Button
               size="lg"
+              status={flow.loading ? 'loading' : 'default'}
               variant="secondary"
               widthStyle="fill"
-              onPress={flow.reopen}
+              onPress={() => void flow.reopen()}
             >
               Open bank page again
-            </Button>
-          ) : null}
-
-          {/* No "use a different bank account": the bank is linked to this
-              order and cannot be moved once a mandate exists. The way out is
-              this SIP's own page, where it can be cancelled and started again. */}
-          {!flow.approved ? (
-            <Button
-              size="lg"
-              variant="ghost"
-              widthStyle="fill"
-              onPress={flow.leave}
-            >
-              {flow.orderClosed ? 'Back to home' : 'Back to this SIP'}
             </Button>
           ) : null}
         </View>

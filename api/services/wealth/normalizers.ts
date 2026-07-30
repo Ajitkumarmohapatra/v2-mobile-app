@@ -367,19 +367,39 @@ export function normalizeInvestmentLimits(raw: unknown): InvestmentLimits {
   return out;
 }
 
+/**
+ * A fund's asset split, in either shape core-server actually sends.
+ *
+ * The DTO documents an array of `{type, percentage}`, but production sends the
+ * column as a plain map — `{"fd": 25, "gold": 10, "equity": 65}`. Accepting only
+ * the array meant every fund's allocation normalised to `null`, which is what
+ * left the fund-details donut reading "Asset allocation unavailable" for a fund
+ * that publishes one.
+ */
 function normalizeAllocation(raw: unknown): AllocationItem[] | null {
-  if (!Array.isArray(raw)) return null;
-
   const items: AllocationItem[] = [];
-  for (const entry of raw) {
-    const r = asRecord(entry);
-    const type = pickString(r, ['type'], '').trim();
-    const percentage = pickNumber(r, ['percentage'], NaN);
-    if (!type || !Number.isFinite(percentage)) continue;
-    items.push({ type, percentage });
+
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      const r = asRecord(entry);
+      const type = pickString(r, ['type'], '').trim();
+      const percentage = pickNumber(r, ['percentage'], NaN);
+      if (!type || !Number.isFinite(percentage)) continue;
+      items.push({ type, percentage });
+    }
+    return items.length > 0 ? items : null;
   }
 
-  return items.length > 0 ? items : null;
+  if (raw && typeof raw === 'object') {
+    for (const [type, value] of Object.entries(asRecord(raw))) {
+      const percentage = typeof value === 'number' ? value : Number(value);
+      if (!type.trim() || !Number.isFinite(percentage)) continue;
+      items.push({ type: type.trim(), percentage });
+    }
+    return items.length > 0 ? items : null;
+  }
+
+  return null;
 }
 
 export function normalizeFundDetailsResponse(

@@ -6,11 +6,7 @@ import {
 } from '@/components/ui-v2/accordion';
 import { Button } from '@/components/ui-v2/button';
 import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
@@ -78,20 +74,12 @@ export function DrawerSheet({
           {title || subtitle ? (
             <View className="gap-space-8">
               {title ? (
-                <Text
-                  className={textStyleClassName(mobileTextStyles.h3, {
-                    colorClass: 'text-text-primary',
-                  })}
-                >
+                <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
                   {title}
                 </Text>
               ) : null}
               {subtitle ? (
-                <Text
-                  className={textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-text-secondary',
-                  })}
-                >
+                <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
                   {subtitle}
                 </Text>
               ) : null}
@@ -159,7 +147,7 @@ export function HelpDrawer({
       visible={visible}
       onClose={onClose}
     >
-      <View className="gap-space-8">
+      <View className="gap-2 py-2">
         <Accordion
           collapsible
           contentClassName="px-space-16 pb-space-16 pt-0"
@@ -171,11 +159,7 @@ export function HelpDrawer({
             <AccordionItem key={item.question} value={item.question}>
               <AccordionTrigger>{item.question}</AccordionTrigger>
               <AccordionContent>
-                <Text
-                  className={textStyleClassName(mobileTextStyles.secondary, {
-                    colorClass: 'text-text-secondary',
-                  })}
-                >
+                <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
                   {item.answer}
                 </Text>
               </AccordionContent>
@@ -186,23 +170,21 @@ export function HelpDrawer({
         <View className="flex-row gap-space-8">
           <Button
             accessibilityLabel="Email support"
-            className="min-w-0 flex-1 border border-border-input bg-neutrals-white"
+            className="min-w-0 flex-1 border-2 border-semantic-error bg-neutrals-white"
             variant="custom"
+            size="lg"
             onPress={() => openSupportEmail(context)}
           >
             <Ionicons color={colors.semantic.error} name="mail" size={18} />
-            <Text
-              className={textStyleClassName(mobileTextStyles.button, {
-                colorClass: 'text-neutrals-black',
-              })}
-            >
+            <Text className="font-helvetica-bold text-mobile-button-text leading-[12px] text-neutrals-black">
               Email
             </Text>
           </Button>
           <Button
             accessibilityLabel="WhatsApp support"
-            className="min-w-0 flex-1 bg-semantic-success"
+            className="min-w-0 flex-1 border-2 border-neutrals-white bg-semantic-success"
             variant="custom"
+            size="lg"
             onPress={() => openSupportWhatsApp(context)}
           >
             <Ionicons
@@ -210,11 +192,7 @@ export function HelpDrawer({
               name="logo-whatsapp"
               size={18}
             />
-            <Text
-              className={textStyleClassName(mobileTextStyles.button, {
-                colorClass: 'text-neutrals-white',
-              })}
-            >
+            <Text className="font-helvetica-bold text-mobile-button-text leading-[12px] text-neutrals-white">
               WhatsApp
             </Text>
           </Button>

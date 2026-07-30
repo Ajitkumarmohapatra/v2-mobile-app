@@ -1,8 +1,4 @@
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -49,11 +45,7 @@ export function BorrowComparisonTable() {
   const shadowColour = useThemeColors().border.strong;
   return (
     <View className="w-full gap-space-8">
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         Borrow gives you an upper-edge
       </Text>
 

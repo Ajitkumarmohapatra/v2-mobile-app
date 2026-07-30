@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react-native';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -68,11 +67,7 @@ function PoweredByRow() {
           <AxisTrustLogo />
         </View>
       </View>
-      <Text
-        className={textStyleClassName(mobileTextStyles.tertiary, {
-          colorClass: 'text-neutrals-grey',
-        })}
-      >
+      <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-neutrals-grey">
         Powered by
       </Text>
     </>
@@ -150,26 +145,14 @@ export function IntentCard({
             className="absolute left-[10px] right-[14px] flex-col gap-1"
             style={{ top: coords.titleTop }}
           >
-            <Text
-              className={textStyleClassName(mobileTextStyles.h2, {
-                colorClass: 'text-neutrals-black',
-              })}
-            >
+            <Text className="font-helvetica-medium text-mobile-heading-2 leading-[24px] text-neutrals-black">
               {title}
             </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-neutrals-grey',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-neutrals-grey">
               {description}
             </Text>
             {detailLine ? (
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-neutrals-grey',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-neutrals-grey">
                 {detailLine}
               </Text>
             ) : null}

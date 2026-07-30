@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -8,12 +7,10 @@ function DetailRow({
   label,
   value,
   valueClassName,
-  valueSize = 14,
 }: {
   label: string;
   value: string;
   valueClassName?: string;
-  valueSize?: number;
 }) {
   return (
     <>
@@ -23,10 +20,9 @@ function DetailRow({
         </Text>
         <Text
           className={cn(
-            'font-helvetica-bold text-text-primary',
+            'font-helvetica-bold text-[14px] leading-[14px] text-text-primary',
             valueClassName,
           )}
-          style={{ fontSize: valueSize, lineHeight: valueSize }}
         >
           {value}
         </Text>
@@ -42,11 +38,7 @@ export function WithdrawDetailsCard() {
 
   return (
     <View className="w-full gap-space-8">
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         Details
       </Text>
 

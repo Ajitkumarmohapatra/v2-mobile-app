@@ -31,7 +31,6 @@ import {
 } from '@/lib/notifications';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import {
   formatIndiaMobile,
   fullNameFromUser,
@@ -293,9 +292,7 @@ function ProfileFlow() {
         <Text
           className={cn(
             'mt-space-24 text-center font-helvetica-bold',
-            textStyleClassName(mobileTextStyles.h2, {
-              colorClass: 'text-text-primary',
-            }),
+            'font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary',
           )}
         >
           {fullNameFromUser(displayedUser)}
@@ -303,9 +300,7 @@ function ProfileFlow() {
         <Text
           className={cn(
             'mt-space-8 text-center',
-            textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-secondary',
-            }),
+            'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary',
           )}
         >
           {formatIndiaMobile(displayedUser.mobile)}

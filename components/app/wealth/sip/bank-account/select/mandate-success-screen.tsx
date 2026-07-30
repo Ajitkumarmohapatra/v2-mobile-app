@@ -3,19 +3,12 @@ import { Text, View } from 'react-native';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Page } from '@/components/ui-v2/page';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 
-const labelClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const labelClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
-const valueClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
+const valueClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -36,10 +29,7 @@ export function MandateSuccessScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text
-            className="text-center"
-            style={textStyleProps(mobileTextStyles.h1)}
-          >
+          <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
             <Text className="text-text-primary">AutoPay is </Text>
             <Text className="text-brand-secondary">active</Text>
           </Text>

@@ -1,9 +1,8 @@
-import { ChevronRight, TrendingUp } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -62,8 +61,6 @@ export function SipBasketCard({
   onPress?: () => void;
 }) {
   const setup = item.setup;
-  // While a SIP is still being set up, its stage is the status — a second
-  // chip alongside it would just compete for attention.
   const chip = !setup && item.status ? STATUS_CHIP[item.status.tone] : null;
   const setupTone = setup ? SETUP_TONE[setup.tone] : null;
 
@@ -71,34 +68,19 @@ export function SipBasketCard({
     <View className={cn('w-full bg-bg-card', className)}>
       <Pressable
         accessibilityRole="button"
-        className="w-full flex-row items-center gap-space-8 p-space-12"
+        className="w-full flex-row items-center gap-4 p-space-12"
         disabled={!onPress}
         onPress={onPress}
       >
-        <FundLogo fundName={item.name} size={20} />
+        <FundLogo fundName={item.name} size="md" />
 
-        <View className="min-w-0 flex-1 gap-0.5">
-          <View className="w-full flex-row items-center justify-between gap-space-8">
-            <Text
-              className={cn(
-                'min-w-0 flex-1 font-helvetica-bold',
-                textStyleClassName(mobileTextStyles.body, {
-                  colorClass: 'text-text-primary',
-                }),
-              )}
-              numberOfLines={1}
-            >
+        <View className="min-w-0 flex-1 gap-2">
+          <View className="w-full flex-row items-start justify-between gap-8">
+            <Text className="min-w-0 flex-1 font-helvetica-bold text-mobile-body-text leading-[14px] text-text-primary">
               {item.name}
             </Text>
             {item.value ? (
-              <Text
-                className={cn(
-                  'font-helvetica-bold',
-                  textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-text-primary',
-                  }),
-                )}
-              >
+              <Text className="font-helvetica-bold text-mobile-body-text leading-[14px] text-text-primary">
                 {item.value}
               </Text>
             ) : null}
@@ -106,19 +88,11 @@ export function SipBasketCard({
 
           <View className="w-full flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
                 {item.amount}
               </Text>
               <MetaDivider />
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-secondary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
                 {item.cadence}
               </Text>
               {setup && setupTone ? (
@@ -130,10 +104,8 @@ export function SipBasketCard({
                     />
                     <Text
                       className={cn(
-                        'font-helvetica-bold',
-                        textStyleClassName(mobileTextStyles.tertiary, {
-                          colorClass: setupTone.text,
-                        }),
+                        'font-helvetica-bold text-mobile-tertiary-text leading-[10px]',
+                        setupTone.text,
                       )}
                       numberOfLines={1}
                     >
@@ -157,19 +129,6 @@ export function SipBasketCard({
                 </>
               ) : null}
             </View>
-
-            {item.returns ? (
-              <View className="flex-row items-center gap-1 rounded-[20px] bg-bg-page px-1 py-0.5">
-                <NativeWindLucideIcon
-                  className="text-brand-decorative"
-                  icon={TrendingUp}
-                  size={10}
-                />
-                <Text className="text-[10px] leading-[100%] text-brand-decorative">
-                  {item.returns}
-                </Text>
-              </View>
-            ) : null}
           </View>
         </View>
 

@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import {
   CircleAlert,
@@ -80,12 +79,8 @@ export function Toast({
         <Text
           className={cn(
             'min-w-0 flex-1',
-            textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass:
-                variant === 'info'
-                  ? 'text-text-primary'
-                  : textVariants[variant],
-            }),
+            'font-helvetica text-mobile-tertiary-text leading-[10px]',
+            variant === 'info' ? 'text-text-primary' : textVariants[variant],
           )}
         >
           {highlight ? (
@@ -123,9 +118,8 @@ export function Toast({
       <View className="min-w-0 flex-1 gap-space-4">
         <Text
           className={cn(
-            textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: textVariants[variant],
-            }),
+            'font-helvetica text-mobile-secondary-text leading-[12px]',
+            textVariants[variant],
             'font-helvetica-bold',
           )}
         >
@@ -133,9 +127,10 @@ export function Toast({
         </Text>
         {description ? (
           <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: textVariants[variant],
-            })}
+            className={cn(
+              'font-helvetica text-mobile-tertiary-text leading-[10px]',
+              textVariants[variant],
+            )}
           >
             {description}
           </Text>

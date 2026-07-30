@@ -7,7 +7,6 @@ import {
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 export interface MobileOtpScreenProps {
@@ -30,13 +29,12 @@ export interface MobileOtpScreenProps {
 }
 
 const linkClass = cn(
-  textStyleClassName(mobileTextStyles.body),
+  'font-helvetica text-mobile-body-text leading-[14px]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
-const resendClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const resendClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
 /** Screen — Mobile number OTP (`4960:19406`). Presentational only. */
 export function MobileOtpScreen({
@@ -64,7 +62,11 @@ export function MobileOtpScreen({
         <View className="w-full gap-2">
           <VerifyMobileHeading />
           <ScreenBodyText>
-            OTP sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
+            OTP sent to{' '}
+            <Text className="font-mono text-text-secondary">
+              {mobileDisplay}
+            </Text>{' '}
+            -{' '}
             <Text className={linkClass} onPress={onChangeNumber}>
               change number
             </Text>

@@ -1,11 +1,7 @@
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, type ImageSource } from 'expo-image';
 import {
@@ -118,18 +114,12 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
             />
           </View>
         </View>
-        <Text
-          className={textStyleClassName(mobileTextStyles.button, {
-            colorClass: 'text-text-tertiary',
-          })}
-        >
+        <Text className="font-helvetica-bold text-mobile-button-text leading-[12px] text-text-tertiary">
           {holding.label}
         </Text>
       </View>
       <Text
-        className={textStyleClassName(mobileTextStyles.button, {
-          colorClass: 'text-text-primary',
-        })}
+        className="font-helvetica-bold text-mobile-button-text leading-[12px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {holding.amount}
@@ -187,15 +177,13 @@ export function BasketCard({
       >
         <View className="w-full flex-row items-center">
           <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-            {leading ?? <FundLogo fundName={title} size={28} />}
+            {leading ?? <FundLogo fundName={title} size="lg" />}
             <View className="min-w-0 flex-1">
               <View className="flex-row items-center gap-1">
                 <Text
                   className={cn(
                     'underline',
-                    textStyleClassName(mobileTextStyles.body, {
-                      colorClass: 'text-brand-secondary',
-                    }),
+                    'font-helvetica text-mobile-body-text leading-[14px] text-brand-secondary',
                   )}
                   style={{ fontWeight: '700' }}
                 >
@@ -207,12 +195,7 @@ export function BasketCard({
                   size={12}
                 />
               </View>
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-heading',
-                })}
-                style={{ fontSize: 10, lineHeight: 10 }}
-              >
+              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-heading">
                 {subtitle}
               </Text>
             </View>
@@ -221,27 +204,19 @@ export function BasketCard({
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-1">
           <Text
-            className={textStyleClassName(mobileTextStyles.button, {
-              colorClass: 'text-text-primary',
-            })}
+            className="font-helvetica-bold text-mobile-button-text leading-[12px] text-text-primary"
             style={{ fontWeight: '500' }}
           >
             Historical Returns
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-highlighted-text',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
             {returns}
           </Text>
         </View>
 
         <View className="w-full gap-space-8 px-1">
           <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-secondary',
-            })}
+            className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
             style={{ fontWeight: '700' }}
           >
             {amountLabel}
@@ -263,17 +238,13 @@ export function BasketCard({
           />
           <View className="min-w-0 flex-1">
             <Text
-              className={textStyleClassName(mobileTextStyles.button, {
-                colorClass: 'text-text-secondary',
-              })}
+              className="font-helvetica-bold text-mobile-button-text leading-[12px] text-text-secondary"
               style={{ fontWeight: '700' }}
             >
               {managerName}
             </Text>
             <Text
-              className={textStyleClassName(mobileTextStyles.tertiary, {
-                colorClass: 'text-text-secondary',
-              })}
+              className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
               style={{ fontWeight: '600' }}
             >
               {managerBio}
@@ -287,11 +258,7 @@ export function BasketCard({
               key={tag}
               className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-space-8 py-0.5"
             >
-              <Text
-                className={textStyleClassName(mobileTextStyles.tertiary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-primary">
                 {tag}
               </Text>
             </View>
@@ -320,50 +287,32 @@ export function BasketCard({
       ) : null}
 
       <View className="flex-row items-center gap-space-16">
-        {leading ?? <FundLogo fundName={title} size={28} />}
+        {leading ?? <FundLogo fundName={title} size="lg" />}
         <View className="min-w-0 flex-1">
           <Text
             className={cn(
-              textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-heading',
-              }),
+              'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-heading',
               variant === 'featured' && 'underline',
             )}
           >
             {title}
           </Text>
           {subtitle && !isCompact ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
           {isCompact && subtitle ? (
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
         </View>
         <View className="items-end">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-highlighted-text',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
             {returns}
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
             {returnsSuffix}
           </Text>
         </View>
@@ -386,11 +335,7 @@ export function BasketCard({
                   item.tintClassName,
                 )}
               >
-                <Text
-                  className={textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-text-primary',
-                  })}
-                >
+                <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
                   {item.label}
                 </Text>
               </View>
@@ -400,11 +345,7 @@ export function BasketCard({
       ) : null}
 
       {!isCompact && disclaimer ? (
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
           {disclaimer}
         </Text>
       ) : null}
@@ -416,11 +357,7 @@ export function BasketCard({
           onPress={onExplorePress}
         >
           <View className="flex-row items-center gap-1">
-            <Text
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-primary',
-              })}
-            >
+            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary">
               {exploreLabel}
             </Text>
             <NativeWindLucideIcon

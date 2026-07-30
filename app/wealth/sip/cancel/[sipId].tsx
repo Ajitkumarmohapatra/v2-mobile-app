@@ -6,7 +6,6 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -139,11 +138,7 @@ function CancelPlanFlow() {
       />
 
       <View className="w-full gap-space-8">
-        <Text
-          className={textStyleClassName(mobileTextStyles.h3, {
-            colorClass: 'text-text-primary',
-          })}
-        >
+        <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
           This action is permanant
         </Text>
 
@@ -177,11 +172,7 @@ function CancelPlanFlow() {
             boxClassName="h-5 w-5 rounded-[4px]"
             checked={acknowledged}
             label={
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary">
                 I understand cancelling is permanent and all future debits will
                 stop immediately after processing.
               </Text>
@@ -219,7 +210,7 @@ function CancelPlanFlow() {
             >
               <Text
                 className={cn(
-                  textStyleClassName(mobileTextStyles.button),
+                  'font-helvetica-bold text-mobile-button-text leading-[12px]',
                   acknowledged ? 'text-semantic-error' : 'text-text-tertiary',
                 )}
               >

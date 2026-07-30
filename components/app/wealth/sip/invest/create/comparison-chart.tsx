@@ -1,9 +1,5 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { Sparkle } from 'lucide-react-native';
@@ -25,11 +21,11 @@ export interface ComparisonChartProps {
   className?: string;
 }
 
-const CHART_HEIGHT = 187.5;
+const CHART_HEIGHT = 200;
 const BAR_WIDTH = 70;
 const BAR_GAP = 24;
 /** Local-only gold accent for the BlinkMoney bar (no design token). */
-const GOLD = '#C08A2E';
+const GOLD = '#FFBD22';
 /** Gridline count and easing: <1 exponent packs lines closer near the top. */
 const GRID_SECTIONS = 6;
 const GRID_EASING = 0.72;
@@ -73,11 +69,7 @@ function LegendItem({
           style={{ backgroundColor: swatchColor, height: 8, width: 8 }}
         />
       )}
-      <Text
-        className={textStyleClassName(mobileTextStyles.secondary, {
-          colorClass: 'text-text-secondary',
-        })}
-      >
+      <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
         {label}
       </Text>
     </View>
@@ -137,9 +129,7 @@ export function ComparisonChart({
           topLabelComponent: () => (
             <Text
               adjustsFontSizeToFit
-              className={textStyleClassName(mobileTextStyles.secondary, {
-                colorClass: 'text-text-primary',
-              })}
+              className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary"
               minimumFontScale={0.65}
               numberOfLines={1}
             >
@@ -169,9 +159,8 @@ export function ComparisonChart({
     cn(
       'text-center font-helvetica-bold',
       highlighted && 'capitalize',
-      textStyleClassName(mobileTextStyles.secondary, {
-        colorClass: highlighted ? undefined : 'text-text-primary',
-      }),
+      'font-helvetica text-mobile-secondary-text leading-[12px]',
+      !highlighted && 'text-text-primary',
     );
 
   /** Centre the bar group: equal padding either side, fixed gaps between. */
@@ -195,15 +184,11 @@ export function ComparisonChart({
         className,
       )}
     >
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-heading',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-heading">
         {title}
       </Text>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         <View
           className="w-full overflow-hidden"
           style={{ height: CHART_HEIGHT }}
@@ -266,7 +251,7 @@ export function ComparisonChart({
               width={chartWidth}
               xAxisColor={colors.text.secondary}
               xAxisLabelsHeight={0}
-              xAxisThickness={1}
+              xAxisThickness={0.5}
               yAxisLabelWidth={0}
               yAxisThickness={0}
             />
@@ -274,8 +259,8 @@ export function ComparisonChart({
         </View>
 
         <View
-          className="flex-row items-start"
-          style={{ gap: BAR_GAP, paddingHorizontal: sidePadding }}
+          className="flex-row items-center justify-around"
+          style={{ gap: BAR_GAP / 2, paddingHorizontal: sidePadding }}
         >
           {safeBars.map((bar) => {
             const labelStyle = bar.highlighted ? { color: GOLD } : undefined;
@@ -283,8 +268,7 @@ export function ComparisonChart({
             return (
               <View
                 key={bar.labelLines.join('-')}
-                className="items-center"
-                style={{ width: BAR_WIDTH }}
+                className="items-center justify-center"
               >
                 <Text
                   className={axisLabelClass(bar.highlighted)}
@@ -295,6 +279,7 @@ export function ComparisonChart({
                 <Text
                   className={axisLabelClass(bar.highlighted)}
                   style={labelStyle}
+                  numberOfLines={2}
                 >
                   {bar.labelLines[1]}
                 </Text>
@@ -302,7 +287,7 @@ export function ComparisonChart({
             );
           })}
         </View>
-        <View className="flex-row flex-wrap items-center justify-center gap-space-12">
+        <View className="flex-row flex-wrap items-center justify-center gap-4">
           <LegendItem
             label="Amount invested"
             swatchColor={colors.bg.elevated}

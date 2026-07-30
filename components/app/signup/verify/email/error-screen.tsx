@@ -4,7 +4,6 @@ import { Text, View } from 'react-native';
 import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 export interface EmailOtpErrorScreenProps {
   message: string;
@@ -27,12 +26,16 @@ export function EmailOtpErrorScreen({
       />
       <View className="flex-1 items-center justify-center gap-space-8">
         <Text
-          className={`${textStyleClassName(mobileTextStyles.h2)} text-center text-text-primary`}
+          className={
+            'text-center font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary'
+          }
         >
           Email details unavailable
         </Text>
         <Text
-          className={`${textStyleClassName(mobileTextStyles.body)} text-center text-text-secondary`}
+          className={
+            'text-center font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'
+          }
         >
           {message}
         </Text>

@@ -38,8 +38,12 @@ export function useMandateAuthorizeFlow(investmentOrderId: string) {
   const close = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
+    // The link is spent the moment this page has been opened — the bank's
+    // token is single-use. Dropping it means nothing can render a dead page
+    // later; the mandate screen fetches a fresh one for every re-open.
+    setSession({ redirectUrl: null });
     router.back();
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     const polled = status.data?.status?.toUpperCase();

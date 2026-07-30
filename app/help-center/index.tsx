@@ -13,9 +13,10 @@ import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { useThemeColors } from '@/lib/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ChevronRight, Mail, MessageCircle } from 'lucide-react-native';
+import { ChevronRight, Mail } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
@@ -119,6 +120,7 @@ export default function HelpCenterScreen() {
 }
 
 function HelpCenterFlow() {
+  const colors = useThemeColors();
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const openLink = useCallback(
@@ -156,12 +158,7 @@ function HelpCenterFlow() {
         }
       />
 
-      <Text
-        className={`text-center font-helvetica-bold ${textStyleClassName(
-          mobileTextStyles.h1,
-          { colorClass: 'text-brand-secondary' },
-        )}`}
-      >
+      <Text className="text-center font-helvetica-bold-italic text-2xl text-brand-secondary">
         Support and FAQ&apos;s
       </Text>
 
@@ -172,9 +169,9 @@ function HelpCenterFlow() {
         <View className="gap-space-12">
           <SupportCard
             icon={
-              <NativeWindLucideIcon
-                className="text-semantic-success"
-                icon={MessageCircle}
+              <Ionicons
+                color={colors.semantic.success}
+                name="logo-whatsapp"
                 size={26}
               />
             }

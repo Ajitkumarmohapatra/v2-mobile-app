@@ -6,7 +6,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const TRACK_WIDTH = 60;
@@ -62,19 +61,19 @@ const labelStackClass: Record<SwitchInputLabelPosition, string> = {
 
 const textClass = {
   label: cn(
-    textStyleClassName(mobileTextStyles.secondary),
+    'font-helvetica text-mobile-secondary-text leading-[12px]',
     'font-helvetica-bold text-text-primary',
   ),
   description: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'text-text-secondary',
   ),
   error: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'text-semantic-error',
   ),
   required: cn(
-    textStyleClassName(mobileTextStyles.tertiary),
+    'font-helvetica text-mobile-tertiary-text leading-[10px]',
     'font-helvetica-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',

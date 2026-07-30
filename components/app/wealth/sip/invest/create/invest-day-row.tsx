@@ -1,9 +1,10 @@
+import { CalendarDays } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { DrawerSheet } from '@/components/app/_shared/drawer-sheet';
 import { Button } from '@/components/ui-v2/button';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn } from '@/lib/utils';
 import {
   getFirstInstallmentDate,
@@ -84,27 +85,22 @@ export function InvestDayRow({
         className="w-full flex-row items-center justify-between rounded-small-card bg-bg-card p-space-16"
         onPress={() => setOpen(true)}
       >
+        <View className="mr-space-12 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+          <NativeWindLucideIcon
+            className="text-brand-secondary"
+            icon={CalendarDays}
+            size={18}
+          />
+        </View>
         <View className="min-w-0 flex-1 gap-1">
-          <Text
-            className={textStyleClassName(mobileTextStyles.body, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
             Invest on day {selectedDay} of every month
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
             First instalment {formatInstallmentDate(firstInstallmentDate)}
           </Text>
         </View>
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-link underline',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-link underline">
           Change
         </Text>
       </Pressable>
@@ -120,7 +116,7 @@ export function InvestDayRow({
         onClose={() => setOpen(false)}
         footer={
           <Button size="lg" widthStyle="fill" onPress={confirm}>
-            Confirm day {resolveAllowedSipDay(draftDay, allowed)}
+            {`Confirm day ${resolveAllowedSipDay(draftDay, allowed)}`}
           </Button>
         }
       >
@@ -144,11 +140,7 @@ export function InvestDayRow({
                   disabled={!selectable}
                   onPress={() => setDraftDay(day)}
                 >
-                  <Text
-                    className={textStyleClassName(mobileTextStyles.body, {
-                      colorClass: 'text-text-primary',
-                    })}
-                  >
+                  <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
                     {day}
                   </Text>
                 </Pressable>
@@ -159,9 +151,7 @@ export function InvestDayRow({
         <Text
           className={cn(
             'pt-space-8',
-            textStyleClassName(mobileTextStyles.tertiary, {
-              colorClass: 'text-text-secondary',
-            }),
+            'font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary',
           )}
         >
           First instalment{' '}

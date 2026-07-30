@@ -2,17 +2,14 @@ import type { Href } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { VerifiedPage } from '@/components/ui-v2/page';
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 
 import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 
-const labelClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-secondary',
-});
+const labelClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
-const valueClass = textStyleClassName(mobileTextStyles.body, {
-  colorClass: 'text-text-primary',
-});
+const valueClass =
+  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (

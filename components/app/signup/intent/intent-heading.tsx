@@ -1,4 +1,3 @@
-import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -8,7 +7,7 @@ export function IntentHeading({ className }: { className?: string }) {
     <View className={cn('mx-auto w-full max-w-[358px]', className)}>
       <Text
         className={cn(
-          textStyleClassName(mobileTextStyles.h1),
+          'font-helvetica-medium text-mobile-heading-1 leading-[32px]',
           'font-helvetica-bold text-text-primary',
         )}
       >

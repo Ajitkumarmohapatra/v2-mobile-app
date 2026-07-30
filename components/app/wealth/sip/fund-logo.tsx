@@ -1,7 +1,32 @@
-import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
+import { Image } from '@/components/ui-v2/nativewind-image';
 import { resolveAmcLogoSource } from '@/lib/assets';
+import { cn } from '@/lib/utils';
+
+/**
+ * The sizes a fund mark is drawn at.
+ *
+ * A closed set rather than a free number: Tailwind only emits the classes it
+ * can see in the source, so a size computed at runtime would compile to a class
+ * that does not exist. Every call site already asked for one of these.
+ */
+export type FundLogoSize = 'sm' | 'md' | 'lg' | 'xl';
+
+const BOX_CLASS: Record<FundLogoSize, string> = {
+  sm: 'h-4 w-4 rounded-full',
+  md: 'h-5 w-5 rounded-full',
+  lg: 'h-7 w-7 rounded-full',
+  xl: 'h-9 w-9 rounded-full',
+};
+
+/** Initial is drawn at half the box, with the box height as its line box. */
+const INITIAL_CLASS: Record<FundLogoSize, string> = {
+  sm: 'text-[8px] leading-[16px]',
+  md: 'text-[10px] leading-[20px]',
+  lg: 'text-[14px] leading-[28px]',
+  xl: 'text-[18px] leading-[36px]',
+};
 
 /**
  * Single AMC mark for one fund, resolved from the fund name the backend sends.
@@ -12,21 +37,20 @@ import { resolveAmcLogoSource } from '@/lib/assets';
  */
 export function FundLogo({
   fundName,
-  size = 16,
+  size = 'sm',
 }: {
   fundName?: string | null;
-  size?: number;
+  size?: FundLogoSize;
 }) {
   const source = resolveAmcLogoSource(fundName);
-  const dimensions = { width: size, height: size, borderRadius: size / 2 };
 
   if (source) {
     return (
       <Image
         accessibilityIgnoresInvertColors
+        className={BOX_CLASS[size]}
         contentFit="contain"
         source={source}
-        style={dimensions}
       />
     );
   }
@@ -34,11 +58,15 @@ export function FundLogo({
   const initial = fundName?.trim().charAt(0).toUpperCase();
 
   return (
-    <View className="items-center justify-center bg-bg-chip" style={dimensions}>
+    <View
+      className={cn('items-center justify-center bg-bg-chip', BOX_CLASS[size])}
+    >
       {initial ? (
         <Text
-          className="font-helvetica-bold text-text-secondary"
-          style={{ fontSize: Math.max(8, size * 0.5), lineHeight: size }}
+          className={cn(
+            'font-helvetica-bold text-text-secondary',
+            INITIAL_CLASS[size],
+          )}
         >
           {initial}
         </Text>

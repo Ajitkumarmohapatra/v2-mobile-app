@@ -1,17 +1,10 @@
 import {
-  usePortfolioAllocationQuery,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { getCreditLineProgress } from '@/lib/borrow';
-import {
-  fontFamilies,
-  mobileTextStyles,
-  textStyleClassName,
-  useThemeColors,
-} from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { useThemeColors } from '@/lib/theme';
 import {
   isActiveSipStatus,
   isDailyFrequency,
@@ -22,13 +15,8 @@ import {
   LockKeyhole,
   LockKeyholeOpen,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
-import {
-  AllocationDonut,
-  allocationColor,
-} from '@/components/app/home/allocation-donut';
 import { HomeCarousel } from '@/components/app/home/home-carousel';
 
 function rupees(value: number): string {
@@ -53,10 +41,7 @@ function CreditLineCard() {
   const known = holdingsValue != null;
 
   return (
-    <View
-      className="w-full justify-between gap-space-16 rounded-small-card bg-bg-card p-space-16"
-      style={{ flexGrow: 1 }}
-    >
+    <View className="w-full grow justify-between gap-space-16 rounded-small-card bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-16">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon
@@ -66,18 +51,10 @@ function CreditLineCard() {
           />
         </View>
         <View className="min-w-0 flex-1 gap-1">
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-primary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
             Get a credit line
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.secondary, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
             {progress.unlocked
               ? 'Borrow against your funds'
               : `Unlocks at ${rupees(progress.threshold)}`}
@@ -187,34 +164,17 @@ function DailyAutoInvestCard() {
   const activeCount = activeOrders.length;
 
   return (
-    <View
-      className="w-full justify-between rounded-small-card bg-bg-card p-space-16"
-      style={{ flexGrow: 1 }}
-    >
-      <Text
-        className="font-helvetica-bold uppercase text-text-secondary"
-        style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
-      >
+    <View className="w-full grow justify-between rounded-small-card bg-bg-card p-space-16">
+      <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] tracking-[2.5px] text-text-secondary">
         Daily auto invest
       </Text>
 
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-[7px]">
-          <Text
-            className="text-text-highlighted-text"
-            style={{
-              fontFamily: fontFamilies.helvetica.bold,
-              fontSize: 39,
-              lineHeight: 39,
-            }}
-          >
+          <Text className="font-helvetica-bold text-[39px] leading-[39px] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
-          <Text
-            className={textStyleClassName(mobileTextStyles.h3, {
-              colorClass: 'text-text-secondary',
-            })}
-          >
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-secondary">
             every day
           </Text>
         </View>
@@ -224,10 +184,7 @@ function DailyAutoInvestCard() {
             <Text className="font-helvetica-bold text-[16px] leading-[100%] text-brand-accent">
               {activeCount}
             </Text>
-            <Text
-              className="font-helvetica-bold uppercase text-brand-accent"
-              style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
-            >
+            <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] tracking-[2.5px] text-brand-accent">
               ACTIVE
             </Text>
           </View>
@@ -241,10 +198,7 @@ function DailyAutoInvestCard() {
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <Text
-        className="font-helvetica-regular-italic text-text-secondary"
-        style={{ fontSize: 12, lineHeight: 12 }}
-      >
+      <Text className="font-helvetica-regular-italic text-[12px] leading-[12px] text-text-secondary">
         This is what you invest daily & doesn&apos;t include monthly & one-time
         investments.
       </Text>
@@ -252,108 +206,16 @@ function DailyAutoInvestCard() {
   );
 }
 
-function AllocationCard() {
-  const allocationQuery = usePortfolioAllocationQuery();
-  const items = useMemo(
-    () =>
-      (allocationQuery.data?.allocation ?? []).map((item) => ({
-        ...item,
-        color: allocationColor(item.label),
-      })),
-    [allocationQuery.data],
-  );
-  const typesCount = allocationQuery.data?.typesCount ?? items.length;
-
-  return (
-    <View
-      className="gap-space-20 w-full rounded-small-card bg-bg-card p-space-16"
-      style={{ flexGrow: 1 }}
-    >
-      <View className="gap-1">
-        <Text
-          className="font-helvetica-bold uppercase text-text-secondary"
-          style={{ fontSize: 10, letterSpacing: 2.5, lineHeight: 10 }}
-        >
-          ALLOCATION
-        </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.secondary, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
-          What you own - broken down by asset type
-        </Text>
-      </View>
-
-      <View className="w-full flex-row items-center gap-space-24">
-        <View className="size-[100px] items-center justify-center">
-          <AllocationDonut items={items} />
-          <View className="absolute items-center">
-            <Text
-              className={textStyleClassName(mobileTextStyles.h2, {
-                colorClass: 'text-text-primary',
-              })}
-            >
-              {typesCount}
-            </Text>
-            <Text className="font-helvetica-bold text-[10px] leading-[100%] text-text-secondary">
-              TYPES
-            </Text>
-          </View>
-        </View>
-
-        <View className="min-w-0 flex-1 gap-space-12">
-          {items.map((item) => (
-            <View
-              key={item.label}
-              className="w-full flex-row items-center justify-between"
-            >
-              <View className="flex-row items-center gap-space-8">
-                <View
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                <Text
-                  className={textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-text-secondary',
-                  })}
-                >
-                  {item.label}
-                </Text>
-              </View>
-              <Text
-                className={cn(
-                  'font-helvetica-bold',
-                  textStyleClassName(mobileTextStyles.body, {
-                    colorClass: 'text-text-primary',
-                  }),
-                )}
-              >
-                {item.percent}%
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
 const OVERVIEW_SLIDES = [
   { id: 'credit', content: <CreditLineCard /> },
   { id: 'daily', content: <DailyAutoInvestCard /> },
-  { id: 'allocation', content: <AllocationCard /> },
 ];
 
 /** Overview horizontal carousel (`5723:20931`). */
 export function OverviewCarousel() {
   return (
     <View className="w-full gap-space-8">
-      <Text
-        className={textStyleClassName(mobileTextStyles.h3, {
-          colorClass: 'text-text-primary',
-        })}
-      >
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
         Overview
       </Text>
 

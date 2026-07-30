@@ -11,11 +11,6 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
-import {
-  mobileTextStyles,
-  textStyleClassName,
-  textStyleProps,
-} from '@/lib/theme';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -126,15 +121,11 @@ function AdditionalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text style={textStyleProps(mobileTextStyles.h1)}>
+        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
-        <Text
-          className={textStyleClassName(mobileTextStyles.body, {
-            colorClass: 'text-text-secondary',
-          })}
-        >
+        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
           Required by SEBI to create your account
         </Text>
       </View>
@@ -191,11 +182,7 @@ function AdditionalDetailsFlow() {
             checked={flow.pepDeclarationAccepted}
             disabled={flow.actionLoading}
             label={
-              <Text
-                className={textStyleClassName(mobileTextStyles.secondary, {
-                  colorClass: 'text-text-primary',
-                })}
-              >
+              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary">
                 I confirm the above information is accurate, I am an Indian
                 Resident and I am not a politically exposed person (PEP) or
                 related to one.
