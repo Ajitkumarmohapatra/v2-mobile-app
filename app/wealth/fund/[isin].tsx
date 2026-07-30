@@ -13,6 +13,7 @@ import { FundSummaryHeader } from '@/components/app/wealth/sip/invest/fund-detai
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import {
   useFundDetailsFlow,
   type FundDetailsState,
@@ -22,7 +23,7 @@ import { resolveAmcLogoSource } from '@/lib/assets';
 import { AppRoute, sipDetailsRoute } from '@/lib/routes';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 const HEADING_CLASS =
@@ -91,21 +92,14 @@ export default function FundDetailsScreen() {
   const { state, allocation, refreshing, refetch, activeTab, setActiveTab } =
     useFundDetailsFlow();
 
-  // A cold deep link has no history to pop back to. `sipId` names the order
-  // this fund was opened from, so back returns to that SIP rather than
-  // dropping the user into a new-SIP flow.
+  // `sipId` names the order this fund was opened from, so back returns to that
+  // SIP; without one, the fund was being browsed while choosing a scheme, and
+  // the amount screen is where that choice belongs. Deliberately not gated on
+  // history: a warm entry and a cold deep link must land in the same place.
   const fromOrderId = Array.isArray(sipId) ? sipId[0] : sipId;
-  const goBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    if (fromOrderId) {
-      router.replace(sipDetailsRoute(fromOrderId));
-      return;
-    }
-    router.replace(sipRoute(AppRoute.SipCreate));
-  }, [fromOrderId, sipRoute]);
+  const { onBack: goBack } = useScreenBack(
+    fromOrderId ? sipDetailsRoute(fromOrderId) : sipRoute(AppRoute.SipCreate),
+  );
 
   return (
     <>

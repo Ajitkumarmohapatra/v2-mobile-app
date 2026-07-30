@@ -4,8 +4,9 @@ import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-he
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
 import { CancelSuccessScreen } from '@/components/app/wealth/sip/cancel/cancel-success-screen';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 
@@ -37,14 +38,14 @@ function ConsequenceItem({
     <View className="w-full gap-0">
       <Text
         className={cn(
-          'text-[14px] leading-[100%]',
+          'font-helvetica text-[14px] leading-[100%]',
           tone === 'success' ? 'text-semantic-success' : 'text-semantic-error',
         )}
       >
-        {title}
+        <Numerals>{title}</Numerals>
       </Text>
-      <Text className="text-[12px] leading-[100%] text-text-secondary">
-        {subtitle}
+      <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
+        <Numerals>{subtitle}</Numerals>
       </Text>
     </View>
   );
@@ -72,6 +73,14 @@ function CancelPlanFlow() {
   const [submitError, setSubmitError] = useState<string>();
   const cancelMutation = useCancelSipMutation();
   const investmentOrderId = typeof sipId === 'string' ? sipId.trim() : '';
+  // Backing out of a cancellation means keeping the SIP, so it returns to that
+  // SIP. With no ID in the route there is no SIP to return to — the screen is
+  // already showing its "unavailable" state — and Home is all that is left.
+  const { onBack } = useScreenBack(
+    investmentOrderId
+      ? sipDetailsRoute(investmentOrderId)
+      : href(AppRoute.Home),
+  );
   const numericDaily = dailyAmount.replace(/[^\d]/g, '') || '200';
   const projectedReturns = `~₹${(Number(numericDaily) * 365).toLocaleString(
     'en-IN',
@@ -119,7 +128,7 @@ function CancelPlanFlow() {
           actionLabel="Go back"
           description="Open this SIP again from your dashboard."
           title="SIP unavailable"
-          onAction={() => router.back()}
+          onAction={onBack}
         />
       </Page>
     );
@@ -129,9 +138,7 @@ function CancelPlanFlow() {
     <Page className="bg-bg-page" contentClassName="gap-space-24">
       <PageHeader
         pageName="Cancel my plan"
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }
@@ -182,13 +189,18 @@ function CancelPlanFlow() {
           />
 
           <View className="w-full gap-space-8">
+            {/*
+              This is the "don't cancel" escape, not a pause: it calls no pause
+              API and never did. Labelled for what it actually does — leaves the
+              SIP running and returns to it.
+            */}
             <Button
               size="lg"
               status={cancelMutation.isPending ? 'disabled' : 'default'}
               widthStyle="fill"
-              onPress={() => router.back()}
+              onPress={onBack}
             >
-              Pause SIP
+              Keep my SIP
             </Button>
 
             <Pressable

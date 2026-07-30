@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 
 export interface FundOptionCardProps {
@@ -74,13 +75,15 @@ export function FundOptionCard({
               supported ? 'text-text-secondary' : 'text-semantic-error',
             )}
           >
-            {supported
-              ? `${planType} · Minimum ₹${minimum.toLocaleString('en-IN')}`
-              : 'Not available for this frequency'}
+            {supported ? (
+              <Numerals>{`${planType} · Minimum ₹${minimum.toLocaleString('en-IN')}`}</Numerals>
+            ) : (
+              'Not available for this frequency'
+            )}
           </Text>
           {facts.length ? (
             <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
-              {facts.join(' · ')}
+              <Numerals>{facts.join(' · ')}</Numerals>
             </Text>
           ) : null}
         </View>

@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { DrawerSheet } from '@/components/app/_shared/drawer-sheet';
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import {
   getFirstInstallmentDate,
@@ -94,10 +95,12 @@ export function InvestDayRow({
         </View>
         <View className="min-w-0 flex-1 gap-1">
           <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
-            Invest on day {selectedDay} of every month
+            Invest on day <Text className="font-mono">{selectedDay}</Text> of
+            every month
           </Text>
           <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
-            First instalment {formatInstallmentDate(firstInstallmentDate)}
+            First instalment{' '}
+            <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
         <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-link underline">
@@ -140,7 +143,7 @@ export function InvestDayRow({
                   disabled={!selectable}
                   onPress={() => setDraftDay(day)}
                 >
-                  <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
+                  <Text className="font-mono text-mobile-body-text leading-[14px] text-text-primary">
                     {day}
                   </Text>
                 </Pressable>
@@ -155,9 +158,11 @@ export function InvestDayRow({
           )}
         >
           First instalment{' '}
-          {formatInstallmentDate(
-            getFirstInstallmentDate(resolveAllowedSipDay(draftDay, allowed)),
-          )}
+          <Numerals>
+            {formatInstallmentDate(
+              getFirstInstallmentDate(resolveAllowedSipDay(draftDay, allowed)),
+            )}
+          </Numerals>
           . Your bank needs a few days to approve AutoPay before the first
           debit.
         </Text>

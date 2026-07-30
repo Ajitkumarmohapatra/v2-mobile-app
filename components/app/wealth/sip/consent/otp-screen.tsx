@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -11,6 +10,7 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
+import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
@@ -63,10 +63,12 @@ export function InvestmentOtpScreen({
   mobileDisplay,
 }: InvestmentOtpScreenProps) {
   const summary = useSipOrderSummary(investmentOrderId);
-  // Past the mandate, back must not reach the amount screen.
+  // Past the mandate, back must not reach the amount screen. Without an order
+  // ID there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
+    fallbackHref: href(AppRoute.Home),
   });
   const [helpVisible, setHelpVisible] = useState(false);
   return (
@@ -74,12 +76,7 @@ export function InvestmentOtpScreen({
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Enter OTP"
-          leftContent={
-            <IconButton
-              variant="back"
-              onPress={sipBack.onBack ?? (() => router.back())}
-            />
-          }
+          leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
@@ -89,12 +86,16 @@ export function InvestmentOtpScreen({
 
         <View className="gap-space-8">
           <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
-            <Text className="text-text-primary">Confirm your </Text>
-            <Text className="text-brand-secondary">investment</Text>
+            <Text className="font-helvetica-bold-italic text-text-primary">
+              Confirm your{' '}
+            </Text>
+            <Text className="font-helvetica-bold-italic text-brand-secondary">
+              investment
+            </Text>
           </Text>
           <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
+            <Text className="font-mono text-mobile-body-text leading-[14px] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>
@@ -114,7 +115,14 @@ export function InvestmentOtpScreen({
               className={resendLinkClass}
               onPress={canResend ? onResend : undefined}
             >
-              {canResend ? 'Resend OTP' : `Resend in ${secondsRemaining}s`}
+              {canResend ? (
+                'Resend OTP'
+              ) : (
+                <>
+                  Resend in{' '}
+                  <Text className="font-mono-bold">{secondsRemaining}s</Text>
+                </>
+              )}
             </Text>
           </Text>
           {error ? (
@@ -155,7 +163,7 @@ export function InvestmentOtpScreen({
                 strokeWidth={1.8}
               />
               <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-                100% Secure payment
+                <Text className="font-mono">100%</Text> Secure payment
               </Text>
             </View>
           </View>

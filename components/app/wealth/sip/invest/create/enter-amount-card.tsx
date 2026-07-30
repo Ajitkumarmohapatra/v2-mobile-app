@@ -2,6 +2,7 @@ import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popula
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
@@ -157,7 +158,7 @@ export function EnterAmountCard({
             </Pressable>
 
             <View className="flex-row items-end border-b-2 border-text-primary">
-              <Text className="font-mono-bold text-[40px] leading-[40px] text-text-primary">
+              <Text className="font-mono-bold text-[40px] leading-[100%] text-text-primary">
                 ₹
               </Text>
               <TextInput
@@ -247,18 +248,18 @@ export function EnterAmountCard({
             <Text
               className={cn(
                 'font-helvetica-bold',
-                'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
+                'text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
               )}
             >
-              {displayLabel}
+              <Numerals className="font-mono-bold">{displayLabel}</Numerals>
             </Text>
             <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
               {` could grow to `}
             </Text>
             <Text
               className={cn(
-                'font-helvetica-bold',
-                'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
+                'font-mono-bold',
+                'text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
               )}
             >
               {projectionTotal}
@@ -272,7 +273,9 @@ export function EnterAmountCard({
               className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-link"
               onPress={() => setExpanded(!expanded)}
             >
-              {`${projectionYears} years`}
+              <Numerals className="font-mono-bold">
+                {`${projectionYears} years`}
+              </Numerals>
             </InlineTextLink>
             <NativeWindLucideIcon
               className="text-text-link"
@@ -295,7 +298,7 @@ export function EnterAmountCard({
                 <View className="min-w-0 flex-1 items-center gap-1">
                   <View className="rounded-pill bg-brand-accent px-2">
                     <Text className="font-helvetica text-sm  text-text-primary">
-                      {horizon.label}
+                      <Numerals>{horizon.label}</Numerals>
                     </Text>
                   </View>
                   <Text className="font-mono-semibold text-lg text-text-secondary">

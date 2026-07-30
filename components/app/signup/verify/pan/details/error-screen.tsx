@@ -1,7 +1,5 @@
-import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 
@@ -11,7 +9,13 @@ export interface PanErrorScreenProps {
   onRetry: () => void;
 }
 
-/** Blocking initial-profile error with an explicit retry action. */
+/**
+ * Blocking initial-profile error with an explicit retry action.
+ *
+ * No back control, matching the PAN screen this is a state of: it renders on
+ * the first failed load, when there may be nothing behind it at all, and an
+ * error state must never offer an exit its parent does not.
+ */
 export function PanErrorScreen({
   message,
   retrying,
@@ -19,15 +23,11 @@ export function PanErrorScreen({
 }: PanErrorScreenProps) {
   return (
     <Page>
-      <PageHeader
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
-      />
+      <PageHeader />
       <View className="flex-1 items-center justify-center gap-space-8">
         <Text
           className={
-            'text-center font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary'
+            'text-center font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary'
           }
         >
           PAN details unavailable

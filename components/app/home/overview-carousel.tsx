@@ -55,9 +55,14 @@ function CreditLineCard() {
             Get a credit line
           </Text>
           <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-            {progress.unlocked
-              ? 'Borrow against your funds'
-              : `Unlocks at ${rupees(progress.threshold)}`}
+            {progress.unlocked ? (
+              'Borrow against your funds'
+            ) : (
+              <>
+                Unlocks at{' '}
+                <Text className="font-mono">{rupees(progress.threshold)}</Text>
+              </>
+            )}
           </Text>
         </View>
         <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-1 py-0.5">
@@ -76,13 +81,16 @@ function CreditLineCard() {
         <View className="w-full gap-space-8">
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
-            <Text className="text-[12px] leading-[100%] text-text-secondary">
-              <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
+            <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
+              <Text className="font-mono-bold text-[16px] leading-[100%] text-text-primary">
                 {rupees(progress.holdingsValue)}
               </Text>
-              <Text> of {rupees(progress.threshold)}</Text>
+              <Text>
+                {' of '}
+                <Text className="font-mono">{rupees(progress.threshold)}</Text>
+              </Text>
             </Text>
-            <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-link">
+            <Text className="font-mono-bold text-[12px] leading-[100%] text-text-link">
               {progress.percent}%
             </Text>
           </View>
@@ -124,11 +132,14 @@ function CreditLineCard() {
       )}
 
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
-        <Text className="text-[10px] leading-[100%] text-text-secondary">
+        <Text className="font-helvetica text-[10px] leading-[100%] text-text-secondary">
           {!known ? (
             <Text className="font-helvetica-bold text-neutrals-white">
-              Invest {rupees(progress.threshold)} in funds to unlock your credit
-              line
+              Invest{' '}
+              <Text className="font-mono-bold">
+                {rupees(progress.threshold)}
+              </Text>{' '}
+              in funds to unlock your credit line
             </Text>
           ) : progress.unlocked ? (
             <Text className="font-helvetica-bold text-neutrals-white">
@@ -140,7 +151,7 @@ function CreditLineCard() {
               <Text className="font-helvetica-bold text-neutrals-white">
                 Invest{' '}
               </Text>
-              <Text className="font-helvetica-bold text-brand-accent">
+              <Text className="font-mono-bold text-brand-accent">
                 {rupees(progress.remaining)}{' '}
               </Text>
               <Text className="font-helvetica-bold text-neutrals-white">
@@ -171,7 +182,7 @@ function DailyAutoInvestCard() {
 
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-[7px]">
-          <Text className="font-helvetica-bold text-[39px] leading-[39px] text-text-highlighted-text">
+          <Text className="font-mono-bold text-[39px] leading-[39px] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
           <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-secondary">
@@ -181,7 +192,7 @@ function DailyAutoInvestCard() {
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-helvetica-bold text-[16px] leading-[100%] text-brand-accent">
+            <Text className="font-mono-bold text-[16px] leading-[100%] text-brand-accent">
               {activeCount}
             </Text>
             <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] tracking-[2.5px] text-brand-accent">

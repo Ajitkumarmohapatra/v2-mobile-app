@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
@@ -14,11 +14,13 @@ import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_transactions';
@@ -52,13 +54,13 @@ function TransactionsHeader({
         Wealth transactions
       </Text>
       <Text className="font-helvetica text-sm text-text-secondary">
-        {label} across SIP instalments and withdrawals.
+        <Numerals>{label}</Numerals> across SIP instalments and withdrawals.
       </Text>
       {activeFilterCount > 0 ? (
         <View className="self-start rounded-full bg-brand-tint-light px-space-12 py-1">
           <Text className="font-helvetica-bold text-xs text-brand-secondary">
-            {activeFilterCount} active filter
-            {activeFilterCount === 1 ? '' : 's'}
+            <Text className="font-mono-bold">{activeFilterCount}</Text> active
+            filter{activeFilterCount === 1 ? '' : 's'}
           </Text>
         </View>
       ) : null}
@@ -118,9 +120,13 @@ function WealthTransactionsFlow() {
     orderId?: string | string[];
   }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const transactions = useWealthTransactions(
-    getRouteParam(fund),
-    getRouteParam(orderId),
+  const fromOrderId = getRouteParam(orderId);
+  const transactions = useWealthTransactions(getRouteParam(fund), fromOrderId);
+  // Both entry points route through `wealthTransactionsRoute`, so the presence
+  // of `orderId` is the signal: filtered to one SIP means it was opened from
+  // that SIP's details page, unfiltered means it came from the dashboard.
+  const { onBack } = useScreenBack(
+    fromOrderId ? sipDetailsRoute(fromOrderId) : href(AppRoute.Home),
   );
 
   useEffect(() => {
@@ -169,9 +175,7 @@ function WealthTransactionsFlow() {
       <Page className="bg-bg-page" contentClassName="h-full" scrollable={false}>
         <PageHeader
           pageName="Transactions"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <Pressable
               accessibilityLabel="Filter transactions"
@@ -192,7 +196,7 @@ function WealthTransactionsFlow() {
               />
               {transactions.activeFilterCount > 0 ? (
                 <View className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-accent px-1 py-0.5">
-                  <Text className="text-center font-helvetica-bold text-[8px] leading-[100%] text-brand-secondary">
+                  <Text className="text-center font-mono-bold text-[8px] leading-[100%] text-brand-secondary">
                     {transactions.activeFilterCount}
                   </Text>
                 </View>

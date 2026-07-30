@@ -1,8 +1,12 @@
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
+import {
+  HelpDrawer,
+  IconButton,
+  IconButtonSpacer,
+} from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import { AppRoute, href } from '@/lib/routes';
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { FundsRemainingCard } from '@/components/app/home/withdraw/funds-remaining-card';
@@ -18,6 +22,12 @@ export function WithdrawStatusScreen() {
   const reset = useWealthRedemptionFlowStore(
     (state) => state.resetRedemptionFlow,
   );
+  // Terminal: the redemption is submitted and the step behind this one is a
+  // consumed OTP. There is no back control, and hardware back leaves the same
+  // way "Go to home" does rather than re-entering a spent flow.
+  const { onBack } = useScreenBack(href(AppRoute.Home), {
+    beforeLeave: reset,
+  });
   const mockedRemaining = Math.max(0, 40_000 - (amount ?? 0));
 
   return (
@@ -25,9 +35,7 @@ export function WithdrawStatusScreen() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw funds"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButtonSpacer />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
@@ -37,14 +45,7 @@ export function WithdrawStatusScreen() {
         <WithdrawDetailsCard />
 
         <PageFooter>
-          <Button
-            size="lg"
-            widthStyle="fill"
-            onPress={() => {
-              reset();
-              router.replace(href(AppRoute.Home));
-            }}
-          >
+          <Button size="lg" widthStyle="fill" onPress={onBack}>
             Go to home
           </Button>
         </PageFooter>

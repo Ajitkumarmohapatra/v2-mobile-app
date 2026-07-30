@@ -5,6 +5,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui-v2/accordion';
 import { Button } from '@/components/ui-v2/button';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -160,7 +161,7 @@ export function HelpDrawer({
               <AccordionTrigger>{item.question}</AccordionTrigger>
               <AccordionContent>
                 <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-                  {item.answer}
+                  <Numerals>{item.answer}</Numerals>
                 </Text>
               </AccordionContent>
             </AccordionItem>

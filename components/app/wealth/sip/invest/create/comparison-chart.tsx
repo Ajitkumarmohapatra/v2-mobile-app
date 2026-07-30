@@ -1,4 +1,5 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
@@ -129,7 +130,7 @@ export function ComparisonChart({
           topLabelComponent: () => (
             <Text
               adjustsFontSizeToFit
-              className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary"
+              className="font-mono text-mobile-secondary-text leading-[12px] text-text-primary"
               minimumFontScale={0.65}
               numberOfLines={1}
             >
@@ -274,14 +275,14 @@ export function ComparisonChart({
                   className={axisLabelClass(bar.highlighted)}
                   style={labelStyle}
                 >
-                  {bar.labelLines[0]}
+                  <Numerals>{bar.labelLines[0]}</Numerals>
                 </Text>
                 <Text
                   className={axisLabelClass(bar.highlighted)}
                   style={labelStyle}
                   numberOfLines={2}
                 >
-                  {bar.labelLines[1]}
+                  <Numerals>{bar.labelLines[1]}</Numerals>
                 </Text>
               </View>
             );

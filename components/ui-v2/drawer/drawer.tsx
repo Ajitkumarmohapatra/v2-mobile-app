@@ -12,9 +12,11 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -78,12 +80,34 @@ const paddingClass: Record<DrawerPadding, string> = {
   custom: '',
 };
 
+/**
+ * Backdrop and sheet are animated independently, and only the sheet ever moves.
+ *
+ * A single shared timeline is what made the whole screen look like it slid up:
+ * the overlay arrived with the sheet, so the dimming edge travelled with it.
+ * The overlay now snaps in over one or two frames and stays put, and the sheet
+ * translates underneath it.
+ */
 export type DrawerAnimationDuration = 'fast' | 'normal' | 'slow';
-const DURATIONS: Record<DrawerAnimationDuration, number> = {
-  fast: 150,
-  normal: 250,
+
+/** Sheet slide-up. Eased out, so it decelerates into place. */
+const SHEET_IN_MS: Record<DrawerAnimationDuration, number> = {
+  fast: 180,
+  normal: 260,
   slow: 400,
 };
+/** Sheet slide-down. Slightly quicker than the entrance, as dismissals read. */
+const SHEET_OUT_MS: Record<DrawerAnimationDuration, number> = {
+  fast: 140,
+  normal: 200,
+  slow: 300,
+};
+
+/** Backdrop fade-in. Short enough to read as instant, long enough not to snap. */
+const BACKDROP_IN_MS = 110;
+/** Backdrop fade-out, held until the sheet is well clear so nothing flashes. */
+const BACKDROP_OUT_MS = 160;
+const BACKDROP_OUT_DELAY_MS = 80;
 
 /** Fallback offscreen offset (px) until the sheet height is measured. */
 const OFFSCREEN_FALLBACK = 800;
@@ -129,6 +153,13 @@ export interface DrawerProps {
   scrollable?: boolean;
   /** Global dismissal switch. Default `true`. */
   dismissable?: boolean;
+  /**
+   * Pad the content past the bottom safe area. Default `true`. Turn off when
+   * the sheet applies its own inset-aware padding.
+   */
+  safeArea?: boolean;
+  /** Blur strength behind the sheet. `0` disables the blur layer. */
+  blurIntensity?: number;
   animationDuration?: DrawerAnimationDuration;
   accessibilityLabel?: string;
   testID?: string;
@@ -158,30 +189,71 @@ export function Drawer({
   keyboardAvoiding = true,
   scrollable = false,
   dismissable = true,
+  safeArea = true,
+  blurIntensity = 40,
   animationDuration = 'normal',
   accessibilityLabel,
   testID,
 }: DrawerProps) {
-  const durationMs = DURATIONS[animationDuration];
+  const slideInMs = SHEET_IN_MS[animationDuration];
+  const slideOutMs = SHEET_OUT_MS[animationDuration];
+  const exitMs = Math.max(slideOutMs, BACKDROP_OUT_DELAY_MS + BACKDROP_OUT_MS);
 
   // `mounted` keeps the Modal alive through the slide-out; the drawer stays
   // fully controlled by `open`. Open/close is driven by shared values so it
   // runs on web + iOS + Android (Reanimated layout presets no-op in Modals).
   const [mounted, setMounted] = useState(open);
-  const progress = useSharedValue(open ? 1 : 0);
+  // The slide can only start once the sheet's own height is known — animating
+  // against the fallback offset first is what made the first open jump.
+  const [measured, setMeasured] = useState(false);
+  const backdropOpacity = useSharedValue(open ? 1 : 0);
+  const slide = useSharedValue(open ? 1 : 0);
   const drag = useSharedValue(0);
   const sheetHeight = useSharedValue(OFFSCREEN_FALLBACK);
 
   useEffect(() => {
     if (open) {
       setMounted(true);
-      progress.value = withTiming(1, { duration: durationMs });
+      // Independent of the sheet, and never delayed by it: the dimming is what
+      // tells the user the screen behind is no longer live.
+      backdropOpacity.value = withTiming(1, {
+        duration: BACKDROP_IN_MS,
+        easing: Easing.out(Easing.quad),
+      });
+      // Held offscreen until the layout pass reports a height. The sheet is
+      // already past the bottom edge at `slide === 0`, so nothing shows.
+      if (measured) {
+        slide.value = withTiming(1, {
+          duration: slideInMs,
+          easing: Easing.out(Easing.cubic),
+        });
+      }
       return;
     }
-    progress.value = withTiming(0, { duration: durationMs });
-    const timer = setTimeout(() => setMounted(false), durationMs + 60);
+
+    drag.value = withTiming(0, { duration: slideOutMs });
+    slide.value = withTiming(0, {
+      duration: slideOutMs,
+      easing: Easing.in(Easing.cubic),
+    });
+    // Fades only once the sheet is clear, so the backdrop never uncovers the
+    // screen while the sheet is still crossing it.
+    backdropOpacity.value = withDelay(
+      BACKDROP_OUT_DELAY_MS,
+      withTiming(0, { duration: BACKDROP_OUT_MS, easing: Easing.linear }),
+    );
+    const timer = setTimeout(() => setMounted(false), exitMs + 40);
     return () => clearTimeout(timer);
-  }, [open, durationMs, progress]);
+  }, [
+    backdropOpacity,
+    drag,
+    exitMs,
+    measured,
+    open,
+    slide,
+    slideInMs,
+    slideOutMs,
+  ]);
 
   const canDismissBackdrop = dismissable && closeOnBackdropPress;
   const canDismissBack = dismissable && closeOnHardwareBackPress;
@@ -198,7 +270,10 @@ export function Drawer({
   };
 
   const onSheetLayout = (e: LayoutChangeEvent) => {
-    sheetHeight.value = e.nativeEvent.layout.height;
+    const height = e.nativeEvent.layout.height;
+    if (height <= 0) return;
+    sheetHeight.value = height;
+    if (!measured) setMeasured(true);
   };
 
   // Drag the handle downward; release past a threshold to dismiss.
@@ -210,16 +285,24 @@ export function Drawer({
     .onEnd((e) => {
       const dismiss =
         drag.value > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY;
-      if (dismiss) runOnJS(requestSwipeClose)();
+      if (dismiss) {
+        runOnJS(requestSwipeClose)();
+        // The close effect owns the rest of the travel; snapping back here
+        // would bounce the sheet up before it slides away.
+        return;
+      }
       drag.value = withTiming(0, { duration: 150 });
     });
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
 
-  // Slide up from below (progress) plus any live drag offset.
+  // Slide up from below plus any live drag offset. The backdrop is not part of
+  // this transform — it is a fixed, full-screen layer underneath.
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: drag.value + (1 - progress.value) * sheetHeight.value },
+      { translateY: drag.value + (1 - slide.value) * sheetHeight.value },
     ],
   }));
 
@@ -228,6 +311,33 @@ export function Drawer({
       <View className="h-space-4 w-[2.5rem] rounded-pill bg-border-strong" />
     </View>
   ) : null;
+
+  const body = scrollable ? (
+    <ScrollView
+      className="w-full"
+      contentContainerClassName={cn(
+        'flex flex-col',
+        paddingClass[padding],
+        contentClassName,
+      )}
+      keyboardShouldPersistTaps="handled"
+      nestedScrollEnabled
+      showsVerticalScrollIndicator={false}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View
+      className={cn(
+        'flex w-full flex-col',
+        paddingClass[padding],
+        contentClassName,
+      )}
+      onStartShouldSetResponder={() => true}
+    >
+      {children}
+    </View>
+  );
 
   return (
     <Modal
@@ -239,96 +349,82 @@ export function Drawer({
       visible={mounted}
       onRequestClose={requestHardwareBackClose}
     >
-      {open ? (
-        <View className="absolute inset-0 flex flex-col" testID={testID}>
-          {/* Backdrop: blur under a dark overlay. Opacity driven by progress. */}
-          <Animated.View
-            className="absolute inset-0"
-            pointerEvents="box-none"
-            style={backdropStyle}
-          >
+      {/*
+        Rendered for as long as the Modal is mounted, not only while `open`.
+        Tearing the tree down on `open === false` cut the slide-out off at frame
+        one: the sheet vanished and an empty modal sat there for its duration.
+      */}
+      <View
+        className="absolute inset-0 flex flex-col"
+        pointerEvents={open ? 'box-none' : 'none'}
+        testID={testID}
+      >
+        {/* Fixed full-screen layer: blur under a dark overlay. Opacity only. */}
+        <Animated.View
+          className="absolute inset-0"
+          pointerEvents="box-none"
+          style={backdropStyle}
+        >
+          {blurIntensity > 0 ? (
             <BlurView
               accessibilityElementsHidden
               className={cn('absolute inset-0', blurClassName)}
               experimentalBlurMethod="dimezisBlurView"
               importantForAccessibility="no-hide-descendants"
-              intensity={40}
+              intensity={blurIntensity}
               tint="dark"
             />
-            <Pressable
-              accessibilityLabel={
-                canDismissBackdrop ? 'Close drawer' : undefined
-              }
-              accessibilityRole={canDismissBackdrop ? 'button' : undefined}
-              className={cn('absolute inset-0 bg-black/25', backdropClassName)}
-              disabled={!canDismissBackdrop}
-              importantForAccessibility={
-                canDismissBackdrop ? 'yes' : 'no-hide-descendants'
-              }
-              onPress={requestBackdropClose}
-            />
-          </Animated.View>
-
-          {/* Bottom-anchored, keyboard-aware positioning layer. */}
-          <KeyboardAvoidingView
-            behavior={
-              keyboardAvoiding && Platform.OS === 'ios' ? 'padding' : undefined
+          ) : null}
+          <Pressable
+            accessibilityLabel={canDismissBackdrop ? 'Close drawer' : undefined}
+            accessibilityRole={canDismissBackdrop ? 'button' : undefined}
+            className={cn('absolute inset-0 bg-black/25', backdropClassName)}
+            disabled={!canDismissBackdrop}
+            importantForAccessibility={
+              canDismissBackdrop ? 'yes' : 'no-hide-descendants'
             }
-            className="absolute inset-0 flex flex-col justify-end"
-            enabled={keyboardAvoiding}
-            pointerEvents="box-none"
-          >
-            <Animated.View
-              accessibilityLabel={accessibilityLabel}
-              accessibilityViewIsModal
-              aria-modal
-              className={cn(
-                sheetVariants({ maxHeight, radius, variant, shadow }),
-                className,
-              )}
-              style={sheetStyle}
-              onLayout={onSheetLayout}
-            >
-              {/* Only the handle drags — keeps body scroll/press intact. */}
-              {handle ? (
-                <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
-              ) : null}
+            onPress={requestBackdropClose}
+          />
+        </Animated.View>
 
+        {/* Bottom-anchored, keyboard-aware positioning layer. */}
+        <KeyboardAvoidingView
+          behavior={
+            keyboardAvoiding && Platform.OS === 'ios' ? 'padding' : undefined
+          }
+          className="absolute inset-0 flex flex-col justify-end"
+          enabled={keyboardAvoiding}
+          pointerEvents="box-none"
+        >
+          <Animated.View
+            accessibilityLabel={accessibilityLabel}
+            accessibilityViewIsModal
+            aria-modal
+            className={cn(
+              sheetVariants({ maxHeight, radius, variant, shadow }),
+              className,
+            )}
+            style={sheetStyle}
+            onLayout={onSheetLayout}
+          >
+            {/* Only the handle drags — keeps body scroll/press intact. */}
+            {handle ? (
+              <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
+            ) : null}
+
+            {safeArea ? (
               <SafeAreaView
                 className="flex w-full flex-col"
                 edges={['bottom', 'left', 'right']}
               >
-                {scrollable ? (
-                  <ScrollView
-                    className="w-full"
-                    contentContainerClassName={cn(
-                      'flex flex-col',
-                      paddingClass[padding],
-                      contentClassName,
-                    )}
-                    keyboardShouldPersistTaps="handled"
-                    nestedScrollEnabled
-                    showsVerticalScrollIndicator={false}
-                  >
-                    {children}
-                  </ScrollView>
-                ) : (
-                  <View
-                    className={cn(
-                      'flex w-full flex-col',
-                      paddingClass[padding],
-                      contentClassName,
-                    )}
-                    onStartShouldSetResponder={() => true}
-                  >
-                    {children}
-                  </View>
-                )}
+                {body}
               </SafeAreaView>
-            </Animated.View>
-          </KeyboardAvoidingView>
-        </View>
-      ) : null}
+            ) : (
+              body
+            )}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

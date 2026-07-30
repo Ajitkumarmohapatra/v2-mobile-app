@@ -1,4 +1,5 @@
 import type { FundFact } from '@/api/types/wealth';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +26,7 @@ function DetailRow({ label, value }: FundFact) {
         )}
         style={{ fontWeight: '700' }}
       >
-        {value}
+        <Numerals>{value}</Numerals>
       </Text>
     </View>
   );
@@ -52,7 +53,7 @@ function SebiInfoBanner() {
           'font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-info',
         )}
       >
-        {SEBI_DISCLAIMER}
+        <Numerals>{SEBI_DISCLAIMER}</Numerals>
       </Text>
     </View>
   );

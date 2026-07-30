@@ -1,3 +1,4 @@
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
@@ -53,7 +54,11 @@ export function Tag({
           onLightSurface ? 'text-neutrals-black' : 'text-text-primary',
         )}
       >
-        {children}
+        {typeof children === 'string' ? (
+          <Numerals>{children}</Numerals>
+        ) : (
+          children
+        )}
       </Text>
     </View>
   );

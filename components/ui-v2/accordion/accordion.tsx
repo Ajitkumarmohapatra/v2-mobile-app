@@ -26,6 +26,7 @@ import {
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
+import { Numerals } from '../numerals';
 
 /* -------------------------------------------------------------------------- */
 /* Tokens                                                                      */
@@ -111,7 +112,7 @@ const triggerTextClass: Record<AccordionSize, string> = {
     'font-helvetica-bold',
   ),
   md: 'font-helvetica-bold text-mobile-heading-3 leading-[16px]',
-  lg: 'font-helvetica-medium text-mobile-heading-2 leading-[24px]',
+  lg: 'font-helvetica-medium text-mobile-heading-2 leading-[100%]',
   custom: '',
 };
 
@@ -471,7 +472,7 @@ export function AccordionTrigger({
             textClassName,
           )}
         >
-          {children}
+          <Numerals>{children}</Numerals>
         </Text>
       ) : (
         children

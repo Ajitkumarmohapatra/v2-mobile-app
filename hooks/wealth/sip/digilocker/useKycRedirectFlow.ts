@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { router } from 'expo-router';
-
 import { useWealthKycStatusQuery } from '@/api/queries/wealth/useWealthQueries';
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
+import { AppRoute, href } from '@/lib/routes';
 import { getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_kyc';
 const MAX_STATUS_FAILURES = 5;
 
-export function useKycRedirectFlow() {
+/**
+ * @param investmentOrderId The order this verification belongs to. Both exits
+ * land on that order's DigiLocker screen — it owns what happens next, and the
+ * only difference between finishing and cancelling is whether we come back
+ * expecting a result (`awaitingExternalReturn`), not where we come back to.
+ */
+export function useKycRedirectFlow(investmentOrderId: string) {
   const session = useWealthKycSessionStore((state) => state.session);
   const hydrated = useWealthKycSessionStore((state) => state._hasHydrated);
   const setSession = useWealthKycSessionStore((state) => state.setKycSession);
@@ -25,19 +32,30 @@ export function useKycRedirectFlow() {
     refetchInterval: hydrated && validUrl ? 2000 : false,
   });
 
+  const exitToDigilocker = useCallback(() => {
+    returnToScreen(
+      investmentOrderId
+        ? sipInvestmentOrderRoute(
+            AppRoute.WealthKycDigilocker,
+            investmentOrderId,
+          )
+        : href(AppRoute.WealthKycDigilocker),
+    );
+  }, [investmentOrderId]);
+
   const finish = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
     setSession({ awaitingExternalReturn: true });
-    router.back();
-  }, [setSession]);
+    exitToDigilocker();
+  }, [exitToDigilocker, setSession]);
 
   const cancel = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
     setSession({ awaitingExternalReturn: false });
-    router.back();
-  }, [setSession]);
+    exitToDigilocker();
+  }, [exitToDigilocker, setSession]);
 
   useEffect(() => {
     if (!status.data) return;

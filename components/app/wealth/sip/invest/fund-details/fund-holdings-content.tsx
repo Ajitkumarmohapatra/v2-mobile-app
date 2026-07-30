@@ -79,7 +79,7 @@ function AllocationLegendItem({
         {label}
       </Text>
       <Text
-        className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary"
+        className="font-mono-bold text-mobile-heading-3 leading-[16px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}%
@@ -100,7 +100,7 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
         {name}
       </Text>
       <Text
-        className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
+        className="font-mono text-mobile-body-text leading-[14px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}

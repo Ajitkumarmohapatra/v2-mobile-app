@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
@@ -19,9 +18,11 @@ export interface DigilockerAuthorizeScreenProps {
   submitLabel?: string;
   /**
    * Locked back target for this order, owned by the route so the guard stays
-   * mounted across the flow's loading and processing views too.
+   * mounted across the flow's loading and processing views too. Required: this
+   * view cannot know which order it is verifying, so it cannot name a
+   * destination of its own.
    */
-  onBack?: () => void;
+  onBack: () => void;
   onAuthorisedChange: (authorised: boolean) => void;
   onContinue: () => void;
   onHelp: () => void;
@@ -42,12 +43,7 @@ export function DigilockerAuthorizeScreen({
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName="Verification"
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={onBack ?? (() => router.back())}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
         rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
 

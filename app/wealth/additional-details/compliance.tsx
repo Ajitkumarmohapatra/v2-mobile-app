@@ -67,10 +67,12 @@ function AdditionalDetailsFlow() {
   );
   const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen: the approved
-  // mandate is fixed at the amount it was created for.
+  // mandate is fixed at the amount it was created for. Without an order ID
+  // there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId: sipOrder.investmentOrderId,
     lockWhileLoading: true,
+    fallbackHref: href(AppRoute.Home),
   });
 
   useEffect(() => {
@@ -107,12 +109,7 @@ function AdditionalDetailsFlow() {
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName="Your details"
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={sipBack.onBack ?? (() => router.back())}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }

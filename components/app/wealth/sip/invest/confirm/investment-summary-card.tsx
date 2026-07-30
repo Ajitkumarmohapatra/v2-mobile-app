@@ -1,18 +1,19 @@
-import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-const labelClass = 'text-text-secondary font-helvetica-regular text-sm';
+const labelClass = 'text-text-secondary font-helvetica-regular text-base';
 
-const valueClass = 'text-text-secondary font-mono-semibold text-sm';
+const valueClass = 'text-text-primary font-mono-semibold text-base';
 
 function SummaryRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <View className="w-full flex-row items-center justify-between">
+    <View className="w-full flex-row items-center justify-between gap-16">
       <Text className={labelClass}>{label}</Text>
       {typeof value === 'string' ? (
-        <Text className={`${valueClass} text-right`}>{value}</Text>
+        <Text className={`${valueClass} shrink flex-wrap text-wrap text-right`}>
+          {value}
+        </Text>
       ) : (
         value
       )}
@@ -43,7 +44,7 @@ export function InvestmentSummaryCard({
   firstPaymentDate,
 }: InvestmentSummaryCardProps) {
   return (
-    <View className="w-full rounded-[16px] bg-bg-card px-space-16 py-space-16">
+    <View className="w-full rounded-[16px] bg-bg-card px-4 py-5">
       <View className="w-full gap-space-12">
         <SummaryRow label="Saving amount" value={amount} />
         <SummaryDivider />
@@ -52,8 +53,7 @@ export function InvestmentSummaryCard({
         <SummaryRow
           label="Growing in"
           value={
-            <View className="flex-row items-center gap-1">
-              <FundLogo fundName={fundName} />
+            <View className="flex-1 flex-row items-start justify-end">
               <Text className={`${valueClass} text-right`}>{fundName}</Text>
             </View>
           }

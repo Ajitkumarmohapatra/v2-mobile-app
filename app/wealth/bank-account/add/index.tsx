@@ -7,7 +7,9 @@ import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-ba
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
@@ -19,6 +21,12 @@ function AddBankForm() {
   // Correcting an account the bank rejected reuses this exact form: same
   // fields, same validation, and core-server re-runs verification on save.
   const { bankAccountId } = useLocalSearchParams<{ bankAccountId?: string }>();
+  // Same destination as saving: the account list. With no accounts on file it
+  // shows its own empty state offering this form again, so backing out of an
+  // abandoned entry can never dead-end.
+  const { onBack } = useScreenBack(
+    sipOrder.route(AppRoute.SipBankAccountSelect),
+  );
   const flow = useAddBankAccount(
     () => router.replace(sipOrder.route(AppRoute.SipBankAccountSelect)),
     {
@@ -47,9 +55,7 @@ function AddBankForm() {
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName={flow.isEditing ? 'Edit bank' : 'Add bank'}
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
       <View className="gap-space-8">
@@ -57,9 +63,11 @@ function AddBankForm() {
           {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
         <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-          {flow.isEditing
-            ? 'Re-enter the account number and check the details. We verify the account again after you save.'
-            : 'Fetch securely with a ₹1 UPI check (auto-refunded), or enter the details manually.'}
+          <Numerals>
+            {flow.isEditing
+              ? 'Re-enter the account number and check the details. We verify the account again after you save.'
+              : 'Fetch securely with a ₹1 UPI check (auto-refunded), or enter the details manually.'}
+          </Numerals>
         </Text>
       </View>
       {/* The ₹1 fetch creates a new account, so it has no place in an edit. */}

@@ -17,13 +17,14 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import {
   WITHDRAW_FAQ_ITEMS,
   WITHDRAW_FOLIOS,
   type WithdrawFolio,
 } from '@/lib/mock/withdraw-data';
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,8 @@ function SelectFoliosFlow() {
   const query = useRedemptionInfoQuery();
   const [helpVisible, setHelpVisible] = useState(false);
   const [selectedId, setSelectedId] = useState('');
+  // The withdraw overview is the one step before this one.
+  const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
   const folios = useMemo<WithdrawFolio[]>(
     () =>
       (query.data ?? [])
@@ -125,11 +128,16 @@ function SelectFoliosFlow() {
   if (!folios.length) {
     return (
       <Page>
+        {/*
+          Home, not the withdraw overview: with nothing redeemable that screen
+          shows the same empty state, and bouncing between two of them is worse
+          than leaving the flow.
+        */}
         <FeedbackState
-          actionLabel="Go back"
+          actionLabel="Go home"
           description="There are no redeemable funds to select."
           title="No funds available"
-          onAction={() => router.back()}
+          onAction={() => returnToScreen(href(AppRoute.Home))}
         />
       </Page>
     );
@@ -140,9 +148,7 @@ function SelectFoliosFlow() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw funds"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }

@@ -11,8 +11,13 @@ import {
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  useOtpAttemptLimit,
+  useScreenBack,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import {
   getOtpErrorCode,
   isTerminalOtpError,
@@ -44,6 +49,12 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   const trigger = useTriggerRedemptionMutation();
   const verify = useVerifyRedemptionConsentMutation();
   const attemptLimit = useOtpAttemptLimit();
+  // Back returns to the amount step, and drops the request ID on the way: the
+  // OTP behind it is spent, and the amount screen triggers a fresh one when it
+  // is submitted again.
+  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawAmount), {
+    beforeLeave: () => setDraft({ requestId: null }),
+  });
   const [helpVisible, setHelpVisible] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string>();
@@ -179,9 +190,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Verify OTP"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
@@ -193,7 +202,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
           <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-            Code sent to {MOBILE_DISPLAY} -{' '}
+            Code sent to <Text className="font-mono">{MOBILE_DISPLAY}</Text> -{' '}
             <Text
               className={linkClass}
               onPress={() =>
@@ -216,8 +225,8 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             }}
           />
           {error ? (
-            <Text className="text-sm leading-[100%] text-semantic-error">
-              {error}
+            <Text className="font-helvetica text-sm leading-[100%] text-semantic-error">
+              <Numerals>{error}</Numerals>
             </Text>
           ) : null}
           {attemptLimit.isLocked ? (
@@ -234,7 +243,8 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             </Pressable>
           ) : (
             <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-              Resend OTP in {secondsRemaining}s
+              Resend OTP in{' '}
+              <Text className="font-mono">{secondsRemaining}s</Text>
             </Text>
           )}
         </View>

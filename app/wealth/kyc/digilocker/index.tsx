@@ -10,7 +10,7 @@ import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 
 import { DigilockerAuthorizeScreen } from '@/components/app/wealth/kyc/digilocker/authorize-screen';
 import { DigilockerProcessingScreen } from '@/components/app/wealth/kyc/digilocker/processing-screen';
@@ -29,6 +29,7 @@ function DigilockerFlow() {
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
+    fallbackHref: href(AppRoute.Home),
   });
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page } from '@/components/ui-v2/page';
 
 const labelClass =
@@ -13,8 +14,12 @@ const valueClass =
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className={labelClass}>{label}</Text>
-      <Text className={`${valueClass} text-right`}>{value}</Text>
+      <Text className={labelClass}>
+        <Numerals>{label}</Numerals>
+      </Text>
+      <Text className={`${valueClass} text-right`}>
+        <Numerals>{value}</Numerals>
+      </Text>
     </View>
   );
 }

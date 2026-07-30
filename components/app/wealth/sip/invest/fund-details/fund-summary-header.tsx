@@ -1,3 +1,4 @@
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
@@ -47,18 +48,24 @@ export function FundSummaryHeader({
             </Text>
             <View className="flex-row items-center gap-space-8">
               <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-                {category}
+                <Numerals>{category}</Numerals>
               </Text>
             </View>
           </View>
         </View>
 
         <View className="shrink-0 items-end pl-space-8">
+          {/*
+            The `~15% p.a.` returns headline stays Helvetica — the app's one
+            figure that is set as display type rather than as a numeral.
+          */}
           <Text className="font-helvetica-bold text-xl text-text-highlighted-text">
             {returns}
           </Text>
           {returnsSuffix ? (
-            <Text className="text-text-secondary">{returnsSuffix}</Text>
+            <Text className="font-helvetica text-text-secondary">
+              {returnsSuffix}
+            </Text>
           ) : null}
         </View>
       </View>

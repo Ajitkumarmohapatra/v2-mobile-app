@@ -1,3 +1,4 @@
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
@@ -16,10 +17,11 @@ const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
 
 function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   const tone = cell.tone ?? 'primary';
-  const fontClass =
-    cell.emphasis === 'extrabold'
-      ? 'font-helvetica-heavy'
-      : 'font-helvetica-medium';
+  const extrabold = cell.emphasis === 'extrabold';
+  const fontClass = extrabold
+    ? 'font-helvetica-heavy'
+    : 'font-helvetica-medium';
+  const monoClass = extrabold ? 'font-mono-extrabold' : 'font-mono-medium';
 
   return (
     <View className="w-[110px] items-end">
@@ -32,7 +34,7 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
             TONE_CLASS[tone],
           )}
         >
-          {line}
+          <Numerals className={monoClass}>{line}</Numerals>
         </Text>
       ))}
     </View>

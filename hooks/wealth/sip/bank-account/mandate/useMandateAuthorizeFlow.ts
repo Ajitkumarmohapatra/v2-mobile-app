@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { router } from 'expo-router';
-
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
+import { AppRoute, href } from '@/lib/routes';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import { useWealthMandateSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_mandate';
@@ -42,8 +43,18 @@ export function useMandateAuthorizeFlow(investmentOrderId: string) {
     // token is single-use. Dropping it means nothing can render a dead page
     // later; the mandate screen fetches a fresh one for every re-open.
     setSession({ redirectUrl: null });
-    router.back();
-  }, [setSession]);
+    // Back to this order's mandate screen, which owns the outcome — never a
+    // pop, which lands wherever the authorization page happened to be opened
+    // from.
+    returnToScreen(
+      investmentOrderId
+        ? sipInvestmentOrderRoute(
+            AppRoute.SipBankAccountMandate,
+            investmentOrderId,
+          )
+        : href(AppRoute.Home),
+    );
+  }, [investmentOrderId, setSession]);
 
   useEffect(() => {
     const polled = status.data?.status?.toUpperCase();

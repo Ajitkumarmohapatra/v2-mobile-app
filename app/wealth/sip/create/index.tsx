@@ -27,7 +27,9 @@ import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-sele
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import {
   SIP_FREQUENCY_OPTIONS,
   useCreateSip,
@@ -92,6 +94,10 @@ function CreateSipScreenBody() {
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const sip = useCreateSip(investmentOrderId);
+  // The amount screen is where a SIP begins: whether it was entered from the
+  // dashboard, from signup, or resumed against an existing order, the step
+  // behind it is not part of this flow.
+  const { onBack } = useScreenBack(href(AppRoute.Home));
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);
 
@@ -175,18 +181,13 @@ function CreateSipScreenBody() {
     setHelpVisible(true);
   };
 
-  if (sip.loading) return <CreateSipLoadingScreen />;
+  if (sip.loading) return <CreateSipLoadingScreen onBack={onBack} />;
 
   return (
     <>
       <Page contentClassName="gap-6">
         <PageHeader
-          leftContent={
-            <IconButton
-              variant="back"
-              onPress={() => router.replace(href(AppRoute.Home))}
-            />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={<IconButton variant="help" onPress={openHelp} />}
         />
 
@@ -227,7 +228,7 @@ function CreateSipScreenBody() {
           />
           {sip.amountError ? (
             <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error">
-              {sip.amountError}
+              <Numerals>{sip.amountError}</Numerals>
             </Text>
           ) : null}
           {/* Monthly money leaves the account on a day the user picks, not one
@@ -343,7 +344,7 @@ function CreateSipScreenBody() {
           </Button>
           {sip.submitError ? (
             <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error">
-              {sip.submitError}
+              <Numerals>{sip.submitError}</Numerals>
             </Text>
           ) : null}
         </PageFooter>
@@ -355,8 +356,6 @@ function CreateSipScreenBody() {
         onClose={() => setHelpVisible(false)}
       />
 
-      {/* Switching funds is a deliberate detour now that the screen leads with
-          one recommendation — the full list lives behind "Explore more funds". */}
       <DrawerSheet
         subtitle="Your SIP amount, goal and projections follow whichever fund you pick."
         title="Explore funds"

@@ -292,7 +292,7 @@ function ProfileFlow() {
         <Text
           className={cn(
             'mt-space-24 text-center font-helvetica-bold',
-            'font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary',
+            'font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary',
           )}
         >
           {fullNameFromUser(displayedUser)}

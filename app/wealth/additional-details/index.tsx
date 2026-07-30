@@ -36,10 +36,12 @@ function PersonalDetailsFlow() {
     router.replace(sipRoute(AppRoute.WealthKycDigilocker)),
   );
   const [helpVisible, setHelpVisible] = useState(false);
-  // Past the mandate, back must not reach the amount screen.
+  // Past the mandate, back must not reach the amount screen. Without an order
+  // ID there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
+    fallbackHref: href(AppRoute.Home),
   });
 
   useEffect(() => {
@@ -79,12 +81,7 @@ function PersonalDetailsFlow() {
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName="Your details"
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={sipBack.onBack ?? (() => router.back())}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }

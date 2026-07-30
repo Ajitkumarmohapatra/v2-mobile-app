@@ -1,6 +1,7 @@
 import type { AllocationItem, FundManager } from '@/api/types/wealth';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import {
   apportionAmount,
@@ -145,6 +146,10 @@ export function FundBasketCard({
           <Text className={cn('font-helvetica text-base text-text-secondary')}>
             Historical Returns
           </Text>
+          {/*
+            `returnsLabel` is the `~15% p.a.*` headline — the one figure the
+            app keeps in Helvetica, so it is not wrapped in `Numerals`.
+          */}
           <Text
             className={cn(
               'font-helvetica-bold text-xl text-text-highlighted-text',
@@ -156,7 +161,9 @@ export function FundBasketCard({
         {slices.length ? (
           <View className="w-full gap-space-12">
             <Text className="font-helvetica-bold text-lg text-text-secondary">
-              {amountLabel ?? `Where your ${formatSipAmount(amount)} goes`}
+              <Numerals className="font-mono-bold">
+                {amountLabel ?? `Where your ${formatSipAmount(amount)} goes`}
+              </Numerals>
             </Text>
             <View className="gap-space-12">
               {slices.map((slice, index) => (

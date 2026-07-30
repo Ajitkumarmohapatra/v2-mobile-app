@@ -1,7 +1,5 @@
-import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 
@@ -11,7 +9,12 @@ export interface EmailOtpErrorScreenProps {
   onRetry: () => void;
 }
 
-/** Blocking profile-load failure with retry. */
+/**
+ * Blocking profile-load failure with retry.
+ *
+ * No back control: the email step itself does not offer one, so an error state
+ * inventing one would exit a gated step the user is only bounced back into.
+ */
 export function EmailOtpErrorScreen({
   message,
   retrying = false,
@@ -19,15 +22,11 @@ export function EmailOtpErrorScreen({
 }: EmailOtpErrorScreenProps) {
   return (
     <Page>
-      <PageHeader
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
-      />
+      <PageHeader />
       <View className="flex-1 items-center justify-center gap-space-8">
         <Text
           className={
-            'text-center font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary'
+            'text-center font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary'
           }
         >
           Email details unavailable

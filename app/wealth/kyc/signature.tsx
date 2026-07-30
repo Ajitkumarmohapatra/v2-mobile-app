@@ -22,7 +22,7 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
@@ -152,10 +152,12 @@ function SignatureFlow() {
     });
   }, []);
 
-  // Past the mandate, back must not reach the amount screen.
+  // Past the mandate, back must not reach the amount screen. Without an order
+  // ID there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
+    fallbackHref: href(AppRoute.Home),
   });
 
   const openHelp = useCallback(() => {
@@ -169,18 +171,13 @@ function SignatureFlow() {
     <Page contentClassName="gap-space-24">
       <PageHeader
         pageName="Signature"
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={sipBack.onBack ?? (() => router.back())}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         rightContent={<IconButton variant="help" onPress={openHelp} />}
       />
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-primary">
+        <Text className="font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary">
           Capture your signature
         </Text>
         <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">

@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import {
   getTransactionFundLabel,
   getTransactionOrderId,
@@ -148,7 +149,7 @@ export function TransactionRow({
           >
             {title}
           </Text>
-          <Text className="font-helvetica text-sm text-text-secondary">
+          <Text className="font-mono text-sm text-text-secondary">
             {formatTransactionDate(transaction.date)}
           </Text>
           {subtitle ? (
@@ -156,12 +157,12 @@ export function TransactionRow({
               className="font-helvetica text-xs text-text-secondary"
               numberOfLines={1}
             >
-              {subtitle}
+              <Numerals>{subtitle}</Numerals>
             </Text>
           ) : null}
         </View>
         <View className="items-end gap-1">
-          <Text className="font-helvetica-bold text-base text-text-primary">
+          <Text className="font-mono-bold text-base text-text-primary">
             {formatAmount(transaction.amount)}
           </Text>
           <StatusChip status={transaction.status} />
@@ -172,7 +173,7 @@ export function TransactionRow({
           <Text className="font-helvetica-bold text-text-primary">
             Remarks:{' '}
           </Text>
-          {transaction.description}
+          <Numerals>{transaction.description}</Numerals>
         </Text>
       ) : null}
     </Card>

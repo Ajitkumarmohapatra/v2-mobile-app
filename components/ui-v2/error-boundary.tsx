@@ -8,7 +8,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { logError, recordCrashError } from '@/lib/observability';
 
 const headingClass =
-  'font-helvetica-medium text-mobile-heading-2 leading-[24px] text-text-heading';
+  'font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-heading';
 
 const bodyClass =
   'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';

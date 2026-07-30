@@ -1,9 +1,13 @@
 import { InAppWebView } from '@/components/app/_shared';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
-import { router } from 'expo-router';
+import { AppRoute, href } from '@/lib/routes';
 
 const TERMS_URL = 'https://blinkmoney.in/legal/terms-of-use';
+
+/** Profile is the only way in, so it is the only way out. */
+const exit = () => returnToScreen(href(AppRoute.Profile));
 
 export default function TermsScreen() {
   return (
@@ -13,11 +17,11 @@ export default function TermsScreen() {
         returnScheme="blinkmoney"
         title="Terms of service"
         url={TERMS_URL}
-        onComplete={() => router.back()}
+        onComplete={exit}
         onContinueInBrowser={async () => {
           await openSystemBrowser(TERMS_URL);
         }}
-        onDismiss={() => router.back()}
+        onDismiss={exit}
       />
     </ErrorBoundary>
   );

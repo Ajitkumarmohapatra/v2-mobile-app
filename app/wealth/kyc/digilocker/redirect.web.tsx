@@ -12,8 +12,8 @@ const FLOW = 'wealth_kyc';
 const frameStyle: CSSProperties = { border: 0, height: '100%', width: '100%' };
 
 function KycRedirectWebFlow() {
-  useSipInvestmentOrderRoute();
-  const flow = useKycRedirectFlow();
+  const { investmentOrderId } = useSipInvestmentOrderRoute();
+  const flow = useKycRedirectFlow(investmentOrderId);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {

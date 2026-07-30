@@ -9,8 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const FLOW = 'wealth_kyc';
 
 function KycRedirectFlow() {
-  useSipInvestmentOrderRoute();
-  const flow = useKycRedirectFlow();
+  const { investmentOrderId } = useSipInvestmentOrderRoute();
+  const flow = useKycRedirectFlow(investmentOrderId);
 
   if (!flow.url) {
     return (

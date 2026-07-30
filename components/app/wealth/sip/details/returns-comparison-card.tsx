@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { formatRatePercent } from '@/lib/wealth/benchmarks';
 
@@ -40,12 +41,12 @@ function ComparisonRow({
     <View className="w-full flex-row items-center gap-space-16">
       <Text
         className={cn(
-          'flex-1 text-[12px] leading-[100%]',
+          'flex-1 font-helvetica text-[12px] leading-[100%]',
           row.highlighted ? 'text-text-primary' : 'text-text-secondary',
         )}
         numberOfLines={1}
       >
-        {row.label}
+        <Numerals>{row.label}</Numerals>
       </Text>
       <View className="h-2 flex-[2] overflow-hidden rounded-pill bg-bg-elevated">
         <View
@@ -62,8 +63,8 @@ function ComparisonRow({
         className={cn(
           'w-12 text-right text-[12px] leading-[100%]',
           row.highlighted
-            ? 'font-helvetica-bold text-text-link'
-            : 'text-text-secondary',
+            ? 'font-mono-bold text-text-link'
+            : 'font-mono text-text-secondary',
         )}
       >
         {formatRatePercent(row.rate)}
@@ -114,8 +115,10 @@ export function ReturnsComparisonCard({
         ))}
       </View>
 
-      <Text className="text-[10px] leading-[140%] text-text-secondary">
-        {disclosure ? `${disclosure} ${BASE_DISCLOSURE}` : BASE_DISCLOSURE}
+      <Text className="font-helvetica text-[10px] leading-[140%] text-text-secondary">
+        <Numerals>
+          {disclosure ? `${disclosure} ${BASE_DISCLOSURE}` : BASE_DISCLOSURE}
+        </Numerals>
       </Text>
     </View>
   );

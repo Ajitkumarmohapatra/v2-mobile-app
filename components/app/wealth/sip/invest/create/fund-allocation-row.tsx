@@ -53,11 +53,11 @@ export function FundAllocationRow({
             <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
               {slice.label}
             </Text>
-            <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
+            <Text className="font-mono text-mobile-tertiary-text leading-[10px] text-text-secondary">
               {slice.percent}%
             </Text>
             <View className="flex-1" />
-            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
+            <Text className="font-mono text-mobile-body-text leading-[14px] text-text-primary">
               {formatSipAmount(values[index])}
             </Text>
           </View>

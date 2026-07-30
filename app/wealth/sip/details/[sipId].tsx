@@ -32,7 +32,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
@@ -121,6 +121,10 @@ function FundDetailFlow() {
   const { state, refreshing, refetch } = useSipFundDetails(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
+  // The dashboard is this page's only real parent: it is pushed from the home
+  // SIP cards and replaced into from fund details. Every setup step that sits
+  // "behind" it in the stack is one this order has already moved past.
+  const { onBack } = useScreenBack(href(AppRoute.Home));
 
   // This order's own mandate, by its own ID. `mandate_pending` is the one status
   // that cannot say whether the bank has answered yet, so it is the only one
@@ -170,7 +174,7 @@ function FundDetailFlow() {
           actionLabel="Go back"
           description="Open this SIP again from your dashboard."
           title="SIP details unavailable"
-          onAction={() => router.back()}
+          onAction={onBack}
         />
       </Page>
     );
@@ -308,9 +312,7 @@ function FundDetailFlow() {
     <Page className="bg-bg-page" contentClassName="gap-space-24 py-space-8">
       <PageHeader
         pageName="SIP details"
-        leftContent={
-          <IconButton variant="back" onPress={() => router.back()} />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
         rightContent={
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }

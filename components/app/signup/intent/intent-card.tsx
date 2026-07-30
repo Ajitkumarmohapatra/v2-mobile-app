@@ -17,6 +17,7 @@ import { Tag, type TagVariant } from '@/components/app/signup/intent/tag';
 import { IntentCalculatorButton } from '@/components/app/signup/intent/intent-calculator-button';
 import { IntentCardBackground } from '@/components/app/signup/intent/intent-card-background';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 
 export type IntentFlow = 'save' | 'borrow';
 
@@ -145,15 +146,15 @@ export function IntentCard({
             className="absolute left-[10px] right-[14px] flex-col gap-1"
             style={{ top: coords.titleTop }}
           >
-            <Text className="font-helvetica-medium text-mobile-heading-2 leading-[24px] text-neutrals-black">
+            <Text className="font-helvetica-medium text-mobile-heading-2 leading-[100%] text-neutrals-black">
               {title}
             </Text>
             <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-neutrals-grey">
-              {description}
+              <Numerals>{description}</Numerals>
             </Text>
             {detailLine ? (
               <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-neutrals-grey">
-                {detailLine}
+                <Numerals>{detailLine}</Numerals>
               </Text>
             ) : null}
           </View>

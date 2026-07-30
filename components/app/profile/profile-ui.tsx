@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import {
   ChevronRight,
@@ -125,7 +126,7 @@ export function ProfileRow({
             className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
             numberOfLines={1}
           >
-            {value}
+            <Numerals>{value}</Numerals>
           </Text>
         ) : null}
         {showArrow ? (
@@ -178,11 +179,11 @@ export function DetailCard({
         <Text
           className={cn(
             'mt-0.5 font-helvetica-medium',
-            'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+            'text-mobile-body-text leading-[14px] text-text-primary',
           )}
           numberOfLines={1}
         >
-          {value}
+          <Numerals className="font-mono-medium">{value}</Numerals>
         </Text>
       </View>
     </Card>
@@ -200,7 +201,8 @@ export function RegulatoryFooter() {
           AMFI registered Mutual Fund Distributor
         </Text>
         <Text className="text-center font-helvetica text-sm text-text-secondary">
-          Capline ventures private limited ARN: 330047
+          Capline ventures private limited ARN:{' '}
+          <Text className="font-mono">330047</Text>
         </Text>
       </View>
       <View className="flex-row items-center gap-space-4">
@@ -210,7 +212,7 @@ export function RegulatoryFooter() {
           size={16}
         />
         <Text className="text-center font-helvetica text-sm text-text-secondary">
-          Certified to ISO/IEC 27001:2022
+          Certified to ISO/IEC <Text className="font-mono">27001:2022</Text>
         </Text>
       </View>
       <View className="flex-row items-center gap-space-4">

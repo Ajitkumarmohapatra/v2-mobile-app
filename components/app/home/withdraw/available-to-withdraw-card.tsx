@@ -2,6 +2,7 @@ import { Info, Zap } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 
 /** Amber available balance card (`5229:307072`). */
 export function AvailableToWithdrawCard({
@@ -38,7 +39,7 @@ export function AvailableToWithdrawCard({
       <View className="w-full flex-row items-center gap-space-8">
         <NativeWindLucideIcon className="text-bg-card" icon={Info} size={16} />
         <Text className="flex-1 font-helvetica-bold text-[10px] leading-[100%] text-bg-card">
-          {infoMessage}
+          <Numerals className="font-mono-bold">{infoMessage}</Numerals>
         </Text>
       </View>
     </View>

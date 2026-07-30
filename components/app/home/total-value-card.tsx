@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { sipDetailsRoute, wealthTransactionsRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type {
@@ -300,7 +301,7 @@ function ContextRowView({
         className="min-w-0 flex-1 font-helvetica-bold text-[10px] leading-[14px] text-neutrals-white/75"
         numberOfLines={1}
       >
-        {content.text}
+        <Numerals className="font-mono-bold">{content.text}</Numerals>
       </Text>
       <View className="flex-row items-center gap-1">
         <Text

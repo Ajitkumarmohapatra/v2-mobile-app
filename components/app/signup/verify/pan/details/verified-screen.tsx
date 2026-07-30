@@ -8,8 +8,9 @@ import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 const labelClass =
   'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
 
+/** PAN and date of birth are both figures, so the value column is mono. */
 const valueClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
+  'font-mono text-mobile-body-text leading-[14px] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (

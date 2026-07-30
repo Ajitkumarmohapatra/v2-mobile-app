@@ -1,6 +1,7 @@
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Image, type ImageSource } from 'expo-image';
@@ -119,7 +120,7 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
         </Text>
       </View>
       <Text
-        className="font-helvetica-bold text-mobile-button-text leading-[12px] text-text-primary"
+        className="font-mono-bold text-mobile-button-text leading-[12px] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {holding.amount}
@@ -219,7 +220,7 @@ export function BasketCard({
             className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
             style={{ fontWeight: '700' }}
           >
-            {amountLabel}
+            <Numerals className="font-mono-bold">{amountLabel}</Numerals>
           </Text>
 
           <View className="gap-space-8 px-space-8">
@@ -247,7 +248,7 @@ export function BasketCard({
               className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
               style={{ fontWeight: '600' }}
             >
-              {managerBio}
+              <Numerals>{managerBio}</Numerals>
             </Text>
           </View>
         </View>
@@ -336,7 +337,7 @@ export function BasketCard({
                 )}
               >
                 <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
-                  {item.label}
+                  <Numerals>{item.label}</Numerals>
                 </Text>
               </View>
             ))}
@@ -346,7 +347,7 @@ export function BasketCard({
 
       {!isCompact && disclaimer ? (
         <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-          {disclaimer}
+          <Numerals>{disclaimer}</Numerals>
         </Text>
       ) : null}
 

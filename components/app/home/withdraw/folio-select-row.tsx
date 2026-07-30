@@ -42,12 +42,12 @@ export function FolioSelectRow({
               )}
               numberOfLines={1}
             >
-              Folio - {folio.folioNumber}
+              Folio - <Text className="font-mono">{folio.folioNumber}</Text>
             </Text>
             <Text
               className={cn(
-                'font-helvetica-bold',
-                'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+                'font-mono',
+                'text-mobile-body-text leading-[14px] text-text-primary',
               )}
             >
               {folio.amount}
@@ -66,7 +66,7 @@ export function FolioSelectRow({
                 icon={TrendingUp}
                 size={10}
               />
-              <Text className="font-helvetica text-[10px] leading-[100%] text-brand-decorative">
+              <Text className="font-mono text-[10px] leading-[100%] text-brand-decorative">
                 {folio.returns}
               </Text>
             </View>

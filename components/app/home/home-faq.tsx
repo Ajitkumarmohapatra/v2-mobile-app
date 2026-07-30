@@ -5,6 +5,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui-v2/accordion/accordion';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { ArrowRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -27,7 +28,7 @@ export function HomeFaq() {
             <AccordionTrigger>{item.question}</AccordionTrigger>
             <AccordionContent>
               <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-                {item.answer}
+                <Numerals>{item.answer}</Numerals>
               </Text>
             </AccordionContent>
           </AccordionItem>

@@ -1,4 +1,5 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { BlurView } from 'expo-blur';
 import { Car, Frown, X } from 'lucide-react-native';
@@ -14,8 +15,8 @@ function Divider() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className="text-[14px] leading-[100%] text-text-secondary">
-        {label}
+      <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
+        <Numerals>{label}</Numerals>
       </Text>
       {children}
     </View>
@@ -91,9 +92,9 @@ export function CancelPlanDrawer({
                 </Text>
               </Text>
 
-              <Text className="text-center text-[14px] leading-[100%] text-text-secondary">
-                Your daily {dailyAmount} auto-payment stops permanently. Units
-                you already own stay safe.
+              <Text className="text-center font-helvetica text-[14px] leading-[100%] text-text-secondary">
+                Your daily <Text className="font-mono">{dailyAmount}</Text>{' '}
+                auto-payment stops permanently. Units you already own stay safe.
               </Text>
 
               <View className="w-full gap-space-8">
@@ -102,7 +103,7 @@ export function CancelPlanDrawer({
                 </Text>
                 <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
                   <Row label="Daily amount">
-                    <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+                    <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
                       {dailyAmount}
                     </Text>
                   </Row>
@@ -143,8 +144,9 @@ export function CancelPlanDrawer({
                 </View>
               </View>
 
-              <Text className="text-center text-[14px] leading-[100%] text-text-secondary">
-                One final payment will still be deducted on {nextDate}
+              <Text className="text-center font-helvetica text-[14px] leading-[100%] text-text-secondary">
+                One final payment will still be deducted on{' '}
+                <Text className="font-mono">{nextDate}</Text>
               </Text>
 
               <Pressable

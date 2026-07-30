@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
 /** NativeWind classes for BM Design `Mobile/Hyperlinks` — 14px Mulish Bold. */
@@ -36,7 +37,8 @@ export function InlineTextLink({
   onPress,
   className,
 }: {
-  children: string;
+  /** Accepts nested `Text` so a link carrying a figure can set it in mono. */
+  children: ReactNode;
   onPress?: () => void;
   className?: string;
 }) {

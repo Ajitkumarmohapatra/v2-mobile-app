@@ -14,7 +14,8 @@ export function TransactionSectionHeader({
           {title}
         </Text>
         <Text className="font-helvetica text-xs text-text-secondary">
-          {count} transaction{count === 1 ? '' : 's'}
+          <Text className="font-mono">{count}</Text> transaction
+          {count === 1 ? '' : 's'}
         </Text>
       </View>
     </View>

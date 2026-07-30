@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { SIP_SETUP_STEPS, type SipStageModel } from '@/lib/wealth/sip-stage';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
@@ -48,7 +49,7 @@ function StatColumn({
       <Text className="font-helvetica-bold text-[8px] uppercase leading-[8px] text-text-secondary">
         {label}
       </Text>
-      <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+      <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
         {value}
       </Text>
     </View>
@@ -102,10 +103,11 @@ export function SipOrderCard({
           <View className="w-full gap-space-12 px-space-16">
             <View className="flex-row items-center justify-between">
               <Text className="font-helvetica-bold text-[10px] uppercase leading-[10px] text-text-secondary">
-                Step {setupStage.step} of {SIP_SETUP_STEPS}
+                Step <Text className="font-mono-bold">{setupStage.step}</Text>{' '}
+                of <Text className="font-mono-bold">{SIP_SETUP_STEPS}</Text>
               </Text>
               {checkingMandate ? (
-                <Text className="text-[10px] leading-[100%] text-text-secondary">
+                <Text className="font-helvetica text-[10px] leading-[100%] text-text-secondary">
                   Checking mandate…
                 </Text>
               ) : null}
@@ -113,8 +115,8 @@ export function SipOrderCard({
             <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
               {setupStage.label}
             </Text>
-            <Text className="text-[12px] leading-[100%] text-text-secondary">
-              {setupStage.subtext}
+            <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
+              <Numerals>{setupStage.subtext}</Numerals>
             </Text>
             {setupStage.ctaLabel && setupStage.route && onContinueSetup ? (
               <Button size="lg" widthStyle="fill" onPress={onContinueSetup}>
@@ -124,7 +126,7 @@ export function SipOrderCard({
           </View>
         ) : (
           <View className="w-full gap-0.5 px-space-16">
-            <Text className="text-[10px] leading-[100%] text-text-secondary">
+            <Text className="font-helvetica text-[10px] leading-[100%] text-text-secondary">
               CURRENT VALUE
             </Text>
             {currentValue == null ? (
@@ -135,14 +137,14 @@ export function SipOrderCard({
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
-                <Text className="font-helvetica-bold text-2xl leading-[100%] text-text-primary">
+                <Text className="font-mono-bold text-2xl leading-[100%] text-text-primary">
                   {formatSipAmount(currentValue)}
                 </Text>
                 {gainAmount != null && gainPercentage != null ? (
                   <View className="flex-row items-center gap-1">
                     <Text
                       className={cn(
-                        'font-helvetica-bold text-[12px] leading-[100%]',
+                        'font-mono-bold text-[12px] leading-[100%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -160,7 +162,7 @@ export function SipOrderCard({
                     />
                     <Text
                       className={cn(
-                        'text-[12px] leading-[100%]',
+                        'font-mono text-[12px] leading-[100%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -196,10 +198,12 @@ export function SipOrderCard({
       </View>
 
       <View className="mt-space-16 w-full items-center bg-brand-decorative px-space-24 py-space-8">
-        <Text className="text-[12px] leading-[100%] text-text-primary">
-          {setupStage
-            ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`
-            : `Auto-investing ${formatSipAmount(amount)} every ${cadenceWord}`}
+        <Text className="font-helvetica text-[12px] leading-[100%] text-text-primary">
+          <Numerals>
+            {setupStage
+              ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`
+              : `Auto-investing ${formatSipAmount(amount)} every ${cadenceWord}`}
+          </Numerals>
         </Text>
       </View>
     </View>

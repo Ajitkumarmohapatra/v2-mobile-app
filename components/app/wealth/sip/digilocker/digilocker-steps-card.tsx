@@ -1,5 +1,7 @@
 import { Text, View } from 'react-native';
 
+import { Numerals } from '@/components/ui-v2/numerals';
+
 const STEPS = [
   {
     title: 'Sign in to DigiLocker',
@@ -18,7 +20,7 @@ const STEPS = [
 function StepNumber({ value }: { value: number }) {
   return (
     <View className="h-6 w-6 items-center justify-center rounded-2xl border border-brand-decorative bg-bg-chip">
-      <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-highlighted-text">
+      <Text className="font-mono text-mobile-body-text leading-[14px] text-text-highlighted-text">
         {value}
       </Text>
     </View>
@@ -47,7 +49,7 @@ export function DigilockerStepsCard() {
               {step.title}
             </Text>
             <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-              {step.description}
+              <Numerals>{step.description}</Numerals>
             </Text>
           </View>
         </View>

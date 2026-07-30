@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui-v2/badge';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { AmcLogo, amcLogoSource } from '@/lib/assets';
 import { logWarn } from '@/lib/observability';
 import { cn } from '@/lib/utils';
@@ -33,10 +34,11 @@ function ComplianceTag({ children }: { children: string }) {
       className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-0"
       shape="pill"
       size="xs"
-      textClassName="font-helvetica-bold text-text-primary"
       variant="custom"
     >
-      {children}
+      <Text className="font-helvetica-bold text-mobile-tertiary-text text-text-primary">
+        <Numerals className="font-mono-bold">{children}</Numerals>
+      </Text>
     </Badge>
   );
 }

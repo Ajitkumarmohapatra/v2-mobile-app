@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -80,7 +81,7 @@ export function SipBasketCard({
               {item.name}
             </Text>
             {item.value ? (
-              <Text className="font-helvetica-bold text-mobile-body-text leading-[14px] text-text-primary">
+              <Text className="font-mono-bold text-mobile-body-text leading-[14px] text-text-primary">
                 {item.value}
               </Text>
             ) : null}
@@ -88,12 +89,12 @@ export function SipBasketCard({
 
           <View className="w-full flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
+              <Text className="font-mono text-mobile-tertiary-text leading-[10px] text-text-secondary">
                 {item.amount}
               </Text>
               <MetaDivider />
               <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
-                {item.cadence}
+                <Numerals>{item.cadence}</Numerals>
               </Text>
               {setup && setupTone ? (
                 <>

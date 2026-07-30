@@ -20,7 +20,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import {
   WITHDRAW_FAQ_ITEMS,
@@ -42,6 +42,9 @@ function WithdrawAmountFlow() {
     (state) => state.setRedemptionDraft,
   );
   const [helpVisible, setHelpVisible] = useState(false);
+  // Back changes which fund is being redeemed, so it lands on the picker —
+  // the same place the "fund not selected" state sends people.
+  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawFolioSelect));
   const selectedInfo = query.data?.find((item) => item.fundId === draft.fundId);
   const maxAmount = Math.max(0, Number(selectedInfo?.maxRedemptionAmount) || 0);
   const [amountText, setAmountText] = useState(() =>
@@ -179,9 +182,7 @@ function WithdrawAmountFlow() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw funds"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
@@ -197,7 +198,7 @@ function WithdrawAmountFlow() {
                 <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
                   Selected amount:
                 </Text>
-                <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-highlighted-text">
+                <Text className="font-mono-bold text-[12px] leading-[100%] text-text-highlighted-text">
                   {formatRupees(maxAmount)}
                 </Text>
               </View>
@@ -208,7 +209,7 @@ function WithdrawAmountFlow() {
               keyboardType="number-pad"
               placeholder="0"
               prefix={
-                <Text className="font-helvetica text-[16px] leading-[100%] text-text-primary">
+                <Text className="font-mono text-[16px] leading-[100%] text-text-primary">
                   ₹
                 </Text>
               }
@@ -224,7 +225,7 @@ function WithdrawAmountFlow() {
               <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
                 Withdrawal amount
               </Text>
-              <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+              <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
                 {formatRupees(amount)}
               </Text>
             </View>
@@ -239,7 +240,7 @@ function WithdrawAmountFlow() {
                   size={16}
                 />
               </View>
-              <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+              <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
                 ₹0
               </Text>
             </View>

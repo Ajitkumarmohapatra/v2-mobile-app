@@ -80,8 +80,9 @@ export function BankVerificationDrawer({
                       'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
                     )}
                   >
-                    Looking up your bank accounts linked with *******
-                    {maskedSuffix}. This usually takes a second.
+                    Looking up your bank accounts linked with{' '}
+                    <Text className="font-mono">*******{maskedSuffix}</Text>.
+                    This usually takes a second.
                   </Text>
                 </>
               ) : (

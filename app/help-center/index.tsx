@@ -9,6 +9,7 @@ import {
 } from '@/components/ui-v2/accordion';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
@@ -99,7 +100,7 @@ function SupportCard({
           {title}
         </Text>
         <Text className="font-helvetica text-sm text-text-secondary">
-          {subtitle}
+          <Numerals>{subtitle}</Numerals>
         </Text>
       </View>
       <NativeWindLucideIcon

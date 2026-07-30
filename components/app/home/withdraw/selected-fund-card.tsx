@@ -22,12 +22,12 @@ export function SelectedFundCard({
             )}
             numberOfLines={1}
           >
-            Folio - {folio.folioNumber}
+            Folio - <Text className="font-mono">{folio.folioNumber}</Text>
           </Text>
           <Text
             className={cn(
-              'font-helvetica-bold',
-              'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+              'font-mono',
+              'text-mobile-body-text leading-[14px] text-text-primary',
             )}
           >
             {folio.amount}
@@ -41,7 +41,7 @@ export function SelectedFundCard({
             </Text>
           </View>
           <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
-            <Text className="font-helvetica text-[10px] leading-[100%] text-semantic-error">
+            <Text className="font-mono text-[10px] leading-[100%] text-semantic-error">
               - {formatRupees(deduction)}
             </Text>
           </View>

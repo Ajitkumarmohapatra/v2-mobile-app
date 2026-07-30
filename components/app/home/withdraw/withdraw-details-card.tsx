@@ -1,3 +1,4 @@
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -24,7 +25,7 @@ function DetailRow({
             valueClassName,
           )}
         >
-          {value}
+          <Numerals className="font-mono-bold">{value}</Numerals>
         </Text>
       </View>
       <View className="h-px w-full bg-border-subtle" />
@@ -63,10 +64,10 @@ export function WithdrawDetailsCard() {
             Initiated
           </Text>
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+            <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
               {details.initiatedDate}
             </Text>
-            <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+            <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
               {details.initiatedTime}
             </Text>
           </View>

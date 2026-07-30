@@ -76,7 +76,9 @@ function SecureFooterText() {
         size={18}
         strokeWidth={1.9}
       />
-      <Text className="text-text-secondary">Your data is 100% secure</Text>
+      <Text className="font-helvetica text-text-secondary">
+        Your data is <Text className="font-mono">100%</Text> secure
+      </Text>
     </View>
   );
 }

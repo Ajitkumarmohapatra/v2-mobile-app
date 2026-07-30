@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 const socialClass =
   'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
 const socialAccentClass = cn(
-  'font-helvetica text-mobile-secondary-text leading-[12px]',
-  'font-helvetica-bold text-brand-secondary',
+  'text-mobile-secondary-text leading-[12px]',
+  'font-mono-bold text-brand-secondary',
 );
 
 const AVATARS: { initial: string; bg: string }[] = [

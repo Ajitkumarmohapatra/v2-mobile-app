@@ -1,4 +1,4 @@
-import { IconButton } from '@/components/app/_shared';
+import { IconButton, IconButtonSpacer } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
@@ -8,8 +8,8 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
-import { router } from 'expo-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
@@ -44,6 +44,12 @@ export default function PanDetailsScreen() {
 
 function PanDetailsScreenBody() {
   const pan = usePanDetails();
+  // No back destination: the gate only lands a user here when PAN is the step
+  // they still owe us, and every screen behind it — intent, the amount screen,
+  // Home — bounces straight back to this one. A Back control here could only
+  // flicker through a redirect. Registered above the sub-state returns so the
+  // hardware button behaves the same on every one of them.
+  useScreenBack(null);
 
   if (pan.step === 'fetching') return <PanFetchingScreen />;
   if (pan.step === 'error') {
@@ -64,9 +70,7 @@ function PanDetailsScreenBody() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName={pan.variant === 'confirm' ? 'Verify' : 'Enter PAN'}
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButtonSpacer />}
           rightContent={<IconButton variant="help" onPress={pan.openHelp} />}
         />
 
@@ -145,7 +149,8 @@ function PanDetailsScreenBody() {
                 size={16}
               />
               <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
-                Read-only KYC check · Capline Ventures · ARN 330047
+                Read-only KYC check · Capline Ventures · ARN{' '}
+                <Text className="font-mono">330047</Text>
               </Text>
             </View>
           </View>

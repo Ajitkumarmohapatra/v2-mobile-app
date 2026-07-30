@@ -24,8 +24,9 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
@@ -38,6 +39,8 @@ const FLOW = 'wealth_withdraw';
 function WithdrawFlow() {
   const query = useRedemptionInfoQuery();
   const [helpVisible, setHelpVisible] = useState(false);
+  // Withdraw starts from the dashboard quick-access row and nowhere else.
+  const { onBack } = useScreenBack(href(AppRoute.Home));
   const totalAvailable = useMemo(
     () =>
       (query.data ?? []).reduce(
@@ -125,9 +128,7 @@ function WithdrawFlow() {
       <Page contentClassName="gap-space-24">
         <PageHeader
           pageName="Withdraw"
-          leftContent={
-            <IconButton variant="back" onPress={() => router.back()} />
-          }
+          leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
@@ -157,7 +158,7 @@ function WithdrawFlow() {
                 <AccordionTrigger>{item.question}</AccordionTrigger>
                 <AccordionContent>
                   <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-                    {item.answer}
+                    <Numerals>{item.answer}</Numerals>
                   </Text>
                 </AccordionContent>
               </AccordionItem>

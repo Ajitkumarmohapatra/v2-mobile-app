@@ -1,5 +1,6 @@
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
+import { useScreenBack } from '@/hooks/shared';
 import { useEmailOtp } from '@/hooks/signup/verify/email';
 
 import { EmailVerificationView } from '@/components/app/signup/verify/email/email-verification-screen';
@@ -11,6 +12,10 @@ const FLOW = 'signup_email_otp';
 /** Signup email verification — thin renderer over the real API flow hook. */
 function SignupVerifyEmailFlow() {
   const flow = useEmailOtp();
+  // No back destination, on any of this screen's states: the gate only lands a
+  // user here while email is the step they still owe us, so PAN behind it
+  // redirects straight back.
+  useScreenBack(null);
 
   if (flow.step === 'loading') return <EmailOtpLoadingScreen />;
   if (flow.step === 'error') {

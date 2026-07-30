@@ -1,5 +1,7 @@
 import { Text, View } from 'react-native';
 
+import { Numerals } from '@/components/ui-v2/numerals';
+
 const NOTES = [
   'Your money will be auto-debited from your linked bank',
   'Make sure your bank has enough balance on the investment date for a successful debit',
@@ -15,7 +17,7 @@ function NoteItem({ children }: { children: string }) {
       <Text
         className={`flex-1 ${'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'}`}
       >
-        {children}
+        <Numerals>{children}</Numerals>
       </Text>
     </View>
   );

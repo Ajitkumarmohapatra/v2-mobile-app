@@ -61,7 +61,7 @@ export function InvestmentLiveBanner() {
             </Text>
 
             <View className="w-full rounded-[8px] bg-brand-secondary px-space-8 py-0.5">
-              <Text className="font-helvetica-bold text-[20px] leading-[100%] leading-[20px] text-neutrals-white">
+              <Text className="font-helvetica-bold text-[20px] leading-[100%] text-neutrals-white">
                 NOW WHAT?
               </Text>
             </View>

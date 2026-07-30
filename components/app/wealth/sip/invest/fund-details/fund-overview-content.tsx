@@ -1,5 +1,6 @@
 import type { FundFact, FundManager } from '@/api/types/wealth';
 import { RiskMeterCard } from '@/components/app/wealth/sip/invest/fund-details/risk-meter-card';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { Image, type ImageSource } from 'expo-image';
 import type { ReactNode } from 'react';
@@ -78,7 +79,7 @@ function StatCard({ label, value }: FundFact) {
         {label}
       </Text>
       <Text className="font-helvetica-bold text-base text-text-primary">
-        {value}
+        <Numerals className="font-mono-bold">{value}</Numerals>
       </Text>
     </View>
   );
@@ -99,7 +100,7 @@ export function FundOverviewContent({
       <InfoCard>
         <CardHeading>About this fund</CardHeading>
         <Text className="font-helvetica text-base text-text-secondary">
-          {about}
+          <Numerals>{about}</Numerals>
         </Text>
       </InfoCard>
 
@@ -124,14 +125,14 @@ export function FundOverviewContent({
                 className="font-helvetica text-sm text-text-secondary"
                 numberOfLines={2}
               >
-                {manager.bio}
+                <Numerals>{manager.bio}</Numerals>
               </Text>
             </View>
             {/* Only when the sheet states the figure — the badge is not
                 inferred from prose in the bio. */}
             {manager.yearsExp != null ? (
               <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-space-12 py-space-8">
-                <Text className="font-helvetica-bold text-lg text-text-highlighted-text">
+                <Text className="font-mono-bold text-lg text-text-highlighted-text">
                   {manager.yearsExp}+
                 </Text>
                 <Text className="font-helvetica-bold text-xs text-text-primary">

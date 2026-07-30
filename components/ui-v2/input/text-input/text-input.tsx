@@ -105,7 +105,11 @@ function renderText(
 ) {
   if (!hasContent(node)) return null;
   if (!isTextLike(node)) return node;
-  return <Text className={cn(className, overrideClassName)}>{node}</Text>;
+  return (
+    <Text className={cn(className, 'leading-[100%]', overrideClassName)}>
+      {node}
+    </Text>
+  );
 }
 
 function InputAddon({
@@ -124,7 +128,7 @@ function InputAddon({
       className={cn(
         'items-center justify-center',
         position === 'outside' &&
-          'h-space-48 rounded-input border border-border-input bg-bg-input-field px-space-12',
+          'h-space-48 rounded-input border border-border-input bg-bg-input-field px-space-12 leading-[100%]',
         className,
       )}
       pointerEvents="box-none"
@@ -226,14 +230,19 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           <View className="flex-row items-center gap-1">
             {labelText}
             {required && showRequiredIndicator ? (
-              <Text className={textClass.required}>*</Text>
+              <Text className={cn('leading-[100%]', textClass.required)}>
+                *
+              </Text>
             ) : null}
           </View>
         ) : null}
 
         <View className="flex-row items-center gap-2">
           {prefix && prefixPosition === 'outside' ? (
-            <InputAddon className={addonClassName} position="outside">
+            <InputAddon
+              className={cn('leading-[100%]', addonClassName)}
+              position="outside"
+            >
               {prefix}
             </InputAddon>
           ) : null}
@@ -248,7 +257,10 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
             )}
           >
             {prefix && prefixPosition === 'inside' ? (
-              <InputAddon className={addonClassName} position="inside">
+              <InputAddon
+                className={cn('leading-[100%]', addonClassName)}
+                position="inside"
+              >
                 {prefix}
               </InputAddon>
             ) : null}
@@ -259,7 +271,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
               autoCapitalize={resolvedAutoCapitalize}
               autoComplete={resolvedAutoComplete}
               className={cn(
-                'min-w-0 flex-1 p-0 outline-none',
+                'min-w-0 flex-1 p-0 leading-[100%] outline-none',
                 textClass.input,
                 inputClassName,
               )}
@@ -277,14 +289,20 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
             />
 
             {suffix && suffixPosition === 'inside' ? (
-              <InputAddon className={addonClassName} position="inside">
+              <InputAddon
+                className={cn('leading-[100%]', addonClassName)}
+                position="inside"
+              >
                 {suffix}
               </InputAddon>
             ) : null}
           </View>
 
           {suffix && suffixPosition === 'outside' ? (
-            <InputAddon className={addonClassName} position="outside">
+            <InputAddon
+              className={cn('leading-[100%]', addonClassName)}
+              position="outside"
+            >
               {suffix}
             </InputAddon>
           ) : null}

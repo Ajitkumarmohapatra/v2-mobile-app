@@ -14,6 +14,7 @@ import Animated, {
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
+import { Numerals } from '../numerals';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                       */
@@ -280,7 +281,11 @@ export function Button({
       )}
       numberOfLines={1}
     >
-      {children}
+      {typeof children === 'string' ? (
+        <Numerals className="font-mono-bold">{children}</Numerals>
+      ) : (
+        children
+      )}
     </Text>
   ) : (
     children

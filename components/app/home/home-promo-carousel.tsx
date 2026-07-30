@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text, View } from 'react-native';
 
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
+import { Numerals } from '@/components/ui-v2/numerals';
 
 import { HomeCarousel } from '@/components/app/home/home-carousel';
 
@@ -81,6 +82,11 @@ function ReturnsSlide({
           <Text className="font-helvetica-medium text-[33px] leading-[33px] text-brand-accent">
             ~
           </Text>
+          {/*
+            The one figure in the app that stays Helvetica: the illustrative
+            `~15% p.a.` returns headline is set as display type, not as a
+            number the reader is meant to read off.
+          */}
           <Text className="font-helvetica-bold text-[60px] leading-[60px] text-brand-accent">
             {slide.highlight}
           </Text>
@@ -123,7 +129,7 @@ function BorrowSlide({
           <Text className="text-[13.6px] leading-[13.6px] text-brand-accent">
             @
           </Text>
-          <Text className="font-helvetica-bold text-[42px] leading-[42px] text-brand-accent">
+          <Text className="font-mono-bold text-[42px] leading-[42px] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
@@ -193,8 +199,8 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
           copy, so it has to add to the banner's height rather than float over
           whatever happens to be beneath it.
         */}
-        <Text className="text-[6px] leading-[8px] text-[#808080]">
-          {slide.footnote}
+        <Text className="font-helvetica text-[6px] leading-[8px] text-[#808080]">
+          <Numerals>{slide.footnote}</Numerals>
         </Text>
       </LinearGradient>
     </View>

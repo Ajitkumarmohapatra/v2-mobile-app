@@ -1,3 +1,4 @@
+import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
@@ -47,7 +48,10 @@ export function ProjectionCard({
   return (
     <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-8">
-        <Text className={titleClass}>{contributionLabel} could grow to</Text>
+        <Text className={titleClass}>
+          <Numerals className="font-mono-bold">{contributionLabel}</Numerals>{' '}
+          could grow to
+        </Text>
         <Pressable
           accessibilityRole="button"
           className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-space-8 py-1"
@@ -65,7 +69,7 @@ export function ProjectionCard({
           {futureValueLabel}
         </Text>
         <Text className="font-helvetica-heavy text-mobile-tertiary-text leading-[10px] text-text-secondary">
-          in {years} years
+          in <Text className="font-mono-extrabold">{years}</Text> years
         </Text>
       </View>
 
@@ -76,8 +80,13 @@ export function ProjectionCard({
 
       <View className="h-px w-full bg-border-subtle" />
 
+      {/*
+        `~{rate}% p.a.` is the app's one Helvetica figure — only the horizon
+        beside it is set in mono.
+      */}
       <Text className={footerClass}>
-        Assumes ~{assumedReturnPercent}% p.a. returns over {years} years
+        Assumes ~{assumedReturnPercent}% p.a. returns over{' '}
+        <Text className="font-mono">{years}</Text> years
       </Text>
     </View>
   );
