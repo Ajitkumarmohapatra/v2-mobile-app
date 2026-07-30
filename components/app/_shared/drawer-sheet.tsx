@@ -5,22 +5,16 @@ import {
   AccordionTrigger,
 } from '@/components/ui-v2/accordion';
 import { Button } from '@/components/ui-v2/button';
+import { Drawer } from '@/components/ui-v2/drawer';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type ModalProps,
-} from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-export interface DrawerSheetProps extends Omit<ModalProps, 'children'> {
+export interface DrawerSheetProps {
   visible: boolean;
   onClose: () => void;
   title?: string;
@@ -30,7 +24,14 @@ export interface DrawerSheetProps extends Omit<ModalProps, 'children'> {
   className?: string;
 }
 
-/** BM Design bottom drawer — drag handle, optional header, scroll body. */
+/**
+ * BM Design bottom drawer — drag handle, optional header, scroll body.
+ *
+ * Built on {@link Drawer} rather than a `Modal` with `animationType="slide"`:
+ * that flag slides the modal's *entire* content, scrim included, so the dark
+ * overlay travelled up from the bottom edge with the sheet and the whole screen
+ * appeared to move. `Drawer` animates the two layers separately.
+ */
 export function DrawerSheet({
   visible,
   onClose,
@@ -39,76 +40,65 @@ export function DrawerSheet({
   children,
   footer,
   className,
-  ...modalProps
 }: DrawerSheetProps) {
   const colors = useThemeColors();
 
   return (
-    <Modal
-      animationType="slide"
-      transparent
-      visible={visible}
-      onRequestClose={onClose}
-      {...modalProps}
+    <Drawer
+      // The header and footer stay put while only the body scrolls, so the
+      // sheet owns its own ScrollView rather than using `scrollable`.
+      backdropClassName="bg-black/40"
+      className={cn('max-h-[90%] bg-bg-page', className)}
+      contentClassName="min-h-0 shrink gap-space-16 p-space-16"
+      maxHeight="custom"
+      // This sheet has always drawn its own slimmer handle, and has never been
+      // swipe-dismissable — the scrim and the close button are its exits.
+      open={visible}
+      padding="custom"
+      showHandle={false}
+      swipeToClose={false}
+      variant="custom"
+      onClose={onClose}
     >
-      <View className="flex-1 justify-end">
-        {/*
-          The scrim is a sibling, not a parent: nesting the sheet inside a
-          Pressable made every control in it — accordion rows included —
-          compete with the close handler for the touch responder.
-        */}
-        <Pressable
-          accessibilityLabel="Close drawer"
-          className="absolute inset-0 bg-black/50"
-          onPress={onClose}
-        />
-        <View
-          className={cn(
-            'max-h-[90%] gap-space-16 rounded-t-large-card bg-bg-page p-space-16',
-            className,
-          )}
-        >
-          <View className="items-center">
-            <View className="h-1 w-[35px] rounded-pill bg-neutrals-grey" />
-          </View>
-
-          {title || subtitle ? (
-            <View className="gap-space-8">
-              {title ? (
-                <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
-                  {title}
-                </Text>
-              ) : null}
-              {subtitle ? (
-                <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          <Pressable
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-            className="absolute right-space-16 top-space-16 rounded-pill bg-bg-icon-bg p-1"
-            hitSlop={8}
-            onPress={onClose}
-          >
-            <Ionicons color={colors.text.primary} name="close" size={24} />
-          </Pressable>
-
-          <ScrollView
-            className="min-h-0 shrink"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </ScrollView>
-
-          {footer ? <View>{footer}</View> : null}
-        </View>
+      <View className="items-center">
+        <View className="h-1 w-[35px] rounded-pill bg-neutrals-grey" />
       </View>
-    </Modal>
+
+      {title || subtitle ? (
+        <View className="gap-space-8">
+          {title ? (
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+              {title}
+            </Text>
+          ) : null}
+          {subtitle ? (
+            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Pressable
+        accessibilityLabel="Close"
+        accessibilityRole="button"
+        className="absolute right-space-16 top-space-16 z-10 rounded-pill bg-bg-icon-bg p-1"
+        hitSlop={8}
+        onPress={onClose}
+      >
+        <Ionicons color={colors.text.primary} name="close" size={24} />
+      </Pressable>
+
+      <ScrollView
+        className="min-h-0 shrink"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+
+      {footer ? <View>{footer}</View> : null}
+    </Drawer>
   );
 }
 

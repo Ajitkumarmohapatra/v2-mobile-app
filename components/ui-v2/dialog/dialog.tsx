@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { BlurView } from 'expo-blur';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,6 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -119,6 +119,9 @@ const DURATIONS: Record<DialogAnimationDuration, number> = {
 
 /** Content slide travel in px (animated value, not layout spacing). */
 const SLIDE_OFFSET = 40;
+
+/** Backdrop blur strength on the 0-100 scale `BackdropBlur` takes. */
+const BACKDROP_BLUR_INTENSITY = 40;
 
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */
@@ -285,8 +288,8 @@ export function Dialog({
     <Modal
       animationType="none"
       transparent
-      // iOS: present over the current screen in the SAME window so `expo-blur`
-      // has the app behind it to blur. See RN Modal `presentationStyle` docs.
+      // iOS: present over the current screen in the SAME window, so the blur
+      // layer has the app behind it. See RN Modal `presentationStyle` docs.
       presentationStyle="overFullScreen"
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
@@ -295,33 +298,33 @@ export function Dialog({
     >
       {open ? (
         <View className="absolute inset-0 flex flex-col" testID={testID}>
-          {/* Backdrop: blur below a dark overlay. Opacity driven by progress. */}
+          {/* Backdrop: the dark scrim sits inside the blur, so the blur reads
+              through it rather than being buried under it. Opacity by progress. */}
           <Animated.View
             className="absolute inset-0"
             pointerEvents="box-none"
             style={backdropStyle}
           >
-            <BlurView
-              accessibilityElementsHidden
+            <BackdropBlur
               className={cn('absolute inset-0', blurClassName)}
-              // Android renders no blur unless an experimental method is set.
-              experimentalBlurMethod="dimezisBlurView"
-              importantForAccessibility="no-hide-descendants"
-              intensity={40}
-              tint="dark"
-            />
-            <Pressable
-              accessibilityLabel={
-                canDismissBackdrop ? 'Close dialog' : undefined
-              }
-              accessibilityRole={canDismissBackdrop ? 'button' : undefined}
-              className={cn('absolute inset-0 bg-black/25', backdropClassName)}
-              disabled={!canDismissBackdrop}
-              importantForAccessibility={
-                canDismissBackdrop ? 'yes' : 'no-hide-descendants'
-              }
-              onPress={requestBackdropClose}
-            />
+              intensity={BACKDROP_BLUR_INTENSITY}
+            >
+              <Pressable
+                accessibilityLabel={
+                  canDismissBackdrop ? 'Close dialog' : undefined
+                }
+                accessibilityRole={canDismissBackdrop ? 'button' : undefined}
+                className={cn(
+                  'absolute inset-0 bg-black/25',
+                  backdropClassName,
+                )}
+                disabled={!canDismissBackdrop}
+                importantForAccessibility={
+                  canDismissBackdrop ? 'yes' : 'no-hide-descendants'
+                }
+                onPress={requestBackdropClose}
+              />
+            </BackdropBlur>
           </Animated.View>
 
           {/* Positioning layer (keyboard-aware, safe-area padded). */}

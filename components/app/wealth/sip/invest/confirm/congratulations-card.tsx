@@ -26,7 +26,7 @@ export function CongratulationsCard({
     <View className="w-full overflow-hidden rounded-[12px] bg-brand-accent">
       <View className="relative gap-4 bg-bg-card px-4 py-6">
         <View className="min-w-0 flex-1 gap-space-8">
-          <Text className="font-helvetica-bold-italic text-mobile-heading-1 leading-[32px] text-text-highlighted-text">
+          <Text className="font-helvetica-bold-italic text-mobile-heading-1 leading-[100%] text-text-highlighted-text">
             Congratulations!
           </Text>
 

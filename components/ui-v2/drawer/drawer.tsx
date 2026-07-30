@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import { BlurView } from 'expo-blur';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -21,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -285,12 +285,7 @@ export function Drawer({
     .onEnd((e) => {
       const dismiss =
         drag.value > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY;
-      if (dismiss) {
-        runOnJS(requestSwipeClose)();
-        // The close effect owns the rest of the travel; snapping back here
-        // would bounce the sheet up before it slides away.
-        return;
-      }
+      if (dismiss) runOnJS(requestSwipeClose)();
       drag.value = withTiming(0, { duration: 150 });
     });
 
@@ -306,6 +301,19 @@ export function Drawer({
     ],
   }));
 
+  const scrim = (
+    <Pressable
+      accessibilityLabel={canDismissBackdrop ? 'Close drawer' : undefined}
+      accessibilityRole={canDismissBackdrop ? 'button' : undefined}
+      className={cn('absolute inset-0 bg-black/25', backdropClassName)}
+      disabled={!canDismissBackdrop}
+      importantForAccessibility={
+        canDismissBackdrop ? 'yes' : 'no-hide-descendants'
+      }
+      onPress={requestBackdropClose}
+    />
+  );
+
   const handle = showHandle ? (
     <View className="flex w-full flex-col items-center py-space-8">
       <View className="h-space-4 w-[2.5rem] rounded-pill bg-border-strong" />
@@ -314,7 +322,7 @@ export function Drawer({
 
   const body = scrollable ? (
     <ScrollView
-      className="w-full"
+      className="min-h-0 w-full shrink"
       contentContainerClassName={cn(
         'flex flex-col',
         paddingClass[padding],
@@ -359,32 +367,22 @@ export function Drawer({
         pointerEvents={open ? 'box-none' : 'none'}
         testID={testID}
       >
-        {/* Fixed full-screen layer: blur under a dark overlay. Opacity only. */}
+        {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
         <Animated.View
           className="absolute inset-0"
           pointerEvents="box-none"
           style={backdropStyle}
         >
           {blurIntensity > 0 ? (
-            <BlurView
-              accessibilityElementsHidden
+            <BackdropBlur
               className={cn('absolute inset-0', blurClassName)}
-              experimentalBlurMethod="dimezisBlurView"
-              importantForAccessibility="no-hide-descendants"
               intensity={blurIntensity}
-              tint="dark"
-            />
-          ) : null}
-          <Pressable
-            accessibilityLabel={canDismissBackdrop ? 'Close drawer' : undefined}
-            accessibilityRole={canDismissBackdrop ? 'button' : undefined}
-            className={cn('absolute inset-0 bg-black/25', backdropClassName)}
-            disabled={!canDismissBackdrop}
-            importantForAccessibility={
-              canDismissBackdrop ? 'yes' : 'no-hide-descendants'
-            }
-            onPress={requestBackdropClose}
-          />
+            >
+              {scrim}
+            </BackdropBlur>
+          ) : (
+            scrim
+          )}
         </Animated.View>
 
         {/* Bottom-anchored, keyboard-aware positioning layer. */}
@@ -411,10 +409,9 @@ export function Drawer({
             {handle ? (
               <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
             ) : null}
-
             {safeArea ? (
               <SafeAreaView
-                className="flex w-full flex-col"
+                className="flex min-h-0 w-full shrink flex-col"
                 edges={['bottom', 'left', 'right']}
               >
                 {body}

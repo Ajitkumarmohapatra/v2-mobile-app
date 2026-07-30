@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui-v2/button';
-import { Image, Modal, Text, View } from 'react-native';
+import { Drawer } from '@/components/ui-v2/drawer';
+import { Image, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
@@ -42,43 +43,54 @@ export function AddBankChoiceDrawer({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal animationType="slide" transparent visible={visible}>
-      <View className="flex-1 justify-end bg-black/50">
-        <View className="flex-1" />
-        <View
-          className="rounded-t-large-card border-t-2 border-border-strong bg-bg-card px-space-16 pt-space-16"
-          style={{ paddingBottom: Math.max(insets.bottom, 32) }}
-        >
-          <View className="items-center gap-space-24 px-space-16 pt-space-16">
-            <View className="items-center gap-space-8">
-              <BankIllustration />
-              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
-                <Text className="text-text-primary">Add your{'\n'}</Text>
-                <Text
-                  className="text-brand-secondary"
-                  style={{ fontStyle: 'italic' }}
-                >
-                  bank account
-                </Text>
-              </Text>
-            </View>
+    <Drawer
+      backdropClassName="bg-black/50"
+      // Flat scrim, as before: this sheet covers a form the user has not filled
+      // in yet, so there is nothing behind it worth blurring into view.
+      blurIntensity={0}
+      className="border-t-2 border-border-strong bg-bg-card"
+      contentClassName="px-space-16 pt-space-16"
+      // No exit but the two buttons — dismissing would leave the form behind it
+      // with no way to choose how the account gets added.
+      dismissable={false}
+      maxHeight="fit"
+      open={visible}
+      padding="custom"
+      safeArea={false}
+      showHandle={false}
+      variant="custom"
+    >
+      <View
+        className="items-center gap-space-24 px-space-16 pt-space-16"
+        style={{ paddingBottom: Math.max(insets.bottom, 32) }}
+      >
+        <View className="items-center gap-space-8">
+          <BankIllustration />
+          <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+            <Text className="text-text-primary">Add your{'\n'}</Text>
+            <Text
+              className="text-brand-secondary"
+              style={{ fontStyle: 'italic' }}
+            >
+              bank account
+            </Text>
+          </Text>
+        </View>
 
-            <View className="w-full gap-space-8">
-              <Button size="lg" widthStyle="fill" onPress={onFetchUpi}>
-                Fetch using UPI
-              </Button>
-              <Button
-                size="lg"
-                widthStyle="fill"
-                variant="secondary"
-                onPress={onEnterManually}
-              >
-                Enter manually
-              </Button>
-            </View>
-          </View>
+        <View className="w-full gap-space-8">
+          <Button size="lg" widthStyle="fill" onPress={onFetchUpi}>
+            Fetch using UPI
+          </Button>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            variant="secondary"
+            onPress={onEnterManually}
+          >
+            Enter manually
+          </Button>
         </View>
       </View>
-    </Modal>
+    </Drawer>
   );
 }
