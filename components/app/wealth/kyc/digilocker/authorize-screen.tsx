@@ -16,13 +16,17 @@ import {
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
-import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 
 export interface DigilockerAuthorizeScreenProps {
   authorised: boolean;
   error?: string;
   loading?: boolean;
   submitLabel?: string;
+  /**
+   * Locked back target for this order, owned by the route so the guard stays
+   * mounted across the flow's loading and processing views too.
+   */
+  onBack?: () => void;
   onAuthorisedChange: (authorised: boolean) => void;
   onContinue: () => void;
   onHelp: () => void;
@@ -34,12 +38,11 @@ export function DigilockerAuthorizeScreen({
   error,
   loading = false,
   submitLabel = 'Continue to DigiLocker',
+  onBack,
   onAuthorisedChange,
   onContinue,
   onHelp,
 }: DigilockerAuthorizeScreenProps) {
-  // Past the mandate, back must not reach the amount screen.
-  const sipBack = useSipCreationBackNavigation({ lockWhileLoading: true });
   return (
     <Page contentClassName="gap-space-24">
       <PageHeader
@@ -47,7 +50,7 @@ export function DigilockerAuthorizeScreen({
         leftContent={
           <IconButton
             variant="back"
-            onPress={sipBack.onBack ?? (() => router.back())}
+            onPress={onBack ?? (() => router.back())}
           />
         }
         rightContent={<IconButton variant="help" onPress={onHelp} />}

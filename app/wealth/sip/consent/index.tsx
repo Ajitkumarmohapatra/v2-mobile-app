@@ -1,5 +1,6 @@
 import { InvestmentOtpScreen } from '@/components/app/wealth/sip/consent/otp-screen';
 import { InvestmentSuccessScreen } from '@/components/app/wealth/sip/consent/success-screen';
+import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
@@ -11,6 +12,7 @@ const FLOW = 'wealth_sip_consent';
 function ConfirmInvestment() {
   const sipOrder = useSipInvestmentOrderRoute();
   const flow = useSipConsentOtp(sipOrder.investmentOrderId);
+  if (sipOrder.missingOrderId) return <SipOrderMissingState />;
   if (flow.success)
     return (
       <InvestmentSuccessScreen investmentOrderId={sipOrder.investmentOrderId} />

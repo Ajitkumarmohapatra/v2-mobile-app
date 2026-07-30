@@ -19,6 +19,8 @@ import { Pressable, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
+import { getSipCapabilities } from '@/api/services/wealth/sip-status-policy';
 import FundChart from '@/assets/images/home/fund/chart.svg';
 import {
   FeedbackState,
@@ -28,11 +30,11 @@ import {
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { getSipCapabilities } from '@/api/services/wealth/sip-status-policy';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
@@ -45,9 +47,12 @@ import {
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import {
+  continueSip,
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
+import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
+import { getSipStageModel, SIP_SETUP_STEPS } from '@/lib/wealth/sip-stage';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_sip_details';
@@ -169,6 +174,14 @@ function FundDetailFlow() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
 
+  // This order's own mandate, by its own ID. `mandate_pending` is the one status
+  // that cannot say whether the bank has answered yet, so it is the only one
+  // worth the extra call.
+  const orderStatus = state.kind === 'ready' ? state.data.order.status : null;
+  const mandateStatusQuery = useMandateStatusQuery(orderId, {
+    enabled: Boolean(orderId) && orderStatus === 'mandate_pending',
+  });
+
   useEffect(() => {
     if (state.kind !== 'order-error' && state.kind !== 'fund-unavailable') {
       return;
@@ -263,6 +276,27 @@ function FundDetailFlow() {
   const frequency = details.frequency?.trim() || 'daily';
   const nextPayment = formatDate(details.nextInstallmentDate);
 
+  /**
+   * What this order is waiting on and where it resumes.
+   *
+   * `getSipStageModel` is the single status → next-action policy in the app; the
+   * dashboard card reads the same function, so a card and this page can never
+   * disagree about what the same order needs next. There is no backend
+   * `nextAction`, so this is the authority — and it is fed the order's *own*
+   * mandate status, never a user-level one.
+   */
+  const setupStage = isSetupIncompleteSipStatus(details.status)
+    ? getSipStageModel(details.status, mandateStatusQuery.data?.status)
+    : null;
+
+  const continueSetup = (): void => {
+    if (!setupStage?.route) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
+      stage: setupStage.stage,
+    });
+    continueSip(details.investmentOrderId || orderId, setupStage.route);
+  };
+
   // Editing this order's amount is only possible while it is still in setup.
   // Past that, a mandate has been taken against the current amount, so raising
   // it is a *new* SIP — not a rewrite of this one. Seeding this order's ID into
@@ -311,6 +345,40 @@ function FundDetailFlow() {
           <IconButton variant="help" onPress={() => setHelpVisible(true)} />
         }
       />
+
+      {/*
+        A SIP still in setup shows what it is waiting on and the one way forward,
+        above the fund figures — which for a pending order are all still empty.
+      */}
+      {setupStage ? (
+        <View className="w-full gap-space-12 rounded-small-card border-[0.5px] border-brand-secondary bg-bg-card p-space-16">
+          <View className="flex-row items-center justify-between">
+            <Text className="font-helvetica-bold text-[10px] uppercase text-text-secondary">
+              Step {setupStage.step} of {SIP_SETUP_STEPS}
+            </Text>
+            {mandateStatusQuery.isLoading ? (
+              <Text className="text-[10px] text-text-secondary">
+                Checking mandate…
+              </Text>
+            ) : null}
+          </View>
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+          >
+            {setupStage.label}
+          </Text>
+          <Text className="text-[12px] text-text-secondary">
+            {setupStage.subtext}
+          </Text>
+          {setupStage.ctaLabel && setupStage.route ? (
+            <Button size="lg" widthStyle="fill" onPress={continueSetup}>
+              {setupStage.ctaLabel}
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
 
       <View className="w-full overflow-hidden rounded-small-card border-[0.5px] border-border bg-bg-card">
         <View className="w-full gap-space-16 pt-space-16">
@@ -516,7 +584,9 @@ function FundDetailFlow() {
         <View className="w-full flex-row gap-space-8">
           {[
             {
-              label: canEditThisOrdersAmount ? 'Increase\namount' : 'Invest\nmore',
+              label: canEditThisOrdersAmount
+                ? 'Increase\namount'
+                : 'Invest\nmore',
               Icon: CirclePlus,
               onPress: increaseAmount,
             },

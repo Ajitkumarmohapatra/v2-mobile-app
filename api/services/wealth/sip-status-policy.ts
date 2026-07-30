@@ -1,21 +1,7 @@
-import { ApiError } from '@/api/errors';
 import {
   WealthOrderStatus,
   type InvestmentOrderListItem,
 } from '@/api/types/wealth';
-
-/** core-server's refusal to rewrite the setup of an order that is past setup. */
-export const ORDER_SETUP_LOCKED_CODE = 'ORDER_SETUP_LOCKED';
-
-export function isOrderSetupLockedError(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return false;
-  if (error.errorCode === ORDER_SETUP_LOCKED_CODE) return true;
-  const data = error.data as { error?: unknown; code?: unknown } | null;
-  return (
-    data?.error === ORDER_SETUP_LOCKED_CODE ||
-    data?.code === ORDER_SETUP_LOCKED_CODE
-  );
-}
 
 export type SipLifecyclePhase =
   | 'processing' // pre-active: amount_selected → order_placed

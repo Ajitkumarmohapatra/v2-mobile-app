@@ -29,7 +29,7 @@ const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
 
 function BankLogoBadge({ logo }: { logo: BankLogo }) {
   return (
-    <View className="size-9 items-center justify-center rounded-full border border-border bg-neutrals-white p-[7px]">
+    <View className="size-9 shrink-0 items-center justify-center rounded-full border border-border bg-neutrals-white p-[7px]">
       <Image
         accessibilityIgnoresInvertColors
         contentFit="contain"
@@ -87,7 +87,7 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 
   if (selected) {
     return (
-      <View className="size-5 items-center justify-center rounded-full bg-semantic-info">
+      <View className="size-5 shrink-0 items-center justify-center rounded-full bg-semantic-info">
         <Ionicons color={colors.neutrals.white} name="checkmark" size={14} />
       </View>
     );
@@ -95,7 +95,7 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 
   return (
     <View
-      className="size-5 rounded-full border-2"
+      className="size-5 shrink-0 rounded-full border-2"
       style={{ borderColor: colors.border.input }}
     />
   );
@@ -117,28 +117,30 @@ export function BankAccountCard({
       )}
       onPress={onPress}
     >
-      <View className="min-w-0 flex-1 flex-col gap-space-4">
-        <View className="w-full flex-row items-center gap-2">
-          <BankLogoBadge logo={account.logo} />
-          <View className="min-w-0 flex-1 flex-col gap-0">
-            <Text
-              className={textStyleClassName(mobileTextStyles.h3, {
-                colorClass: 'text-text-primary',
-              })}
-            >
-              {account.holderName}
-            </Text>
-            <Text
-              className={textStyleClassName(mobileTextStyles.body, {
-                colorClass: 'text-text-secondary',
-              })}
-            >
-              {account.bankLabel}
-            </Text>
+      <View className="w-full flex-row items-center gap-space-8">
+        <BankLogoBadge logo={account.logo} />
+        <View className="min-w-0 flex-1 flex-col gap-space-4">
+          <Text
+            className={textStyleClassName(mobileTextStyles.h3, {
+              colorClass: 'text-text-primary',
+            })}
+            ellipsizeMode="tail"
+            numberOfLines={1}
+          >
+            {account.holderName}
+          </Text>
+          <Text
+            className={textStyleClassName(mobileTextStyles.body, {
+              colorClass: 'text-text-secondary',
+            })}
+            ellipsizeMode="tail"
+            numberOfLines={1}
+          >
+            {account.bankLabel}
+          </Text>
+          <View className="flex-row">
+            {account.verified ? <VerifiedTag /> : <UnverifiedTag />}
           </View>
-        </View>
-        <View className="flex-row">
-          {account.verified ? <VerifiedTag /> : <UnverifiedTag />}
         </View>
         <SelectionIndicator selected={selected} />
       </View>

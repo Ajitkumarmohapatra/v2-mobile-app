@@ -94,10 +94,16 @@ export function useSignupName(): UseSignupName {
           productInterest: gate.productInterest,
           bankAccountCount: gate.bankAccountCount,
           investmentOrderCount: gate.investmentOrderCount,
+          investmentOrderId: gate.investmentOrderId,
         }),
       );
     },
-    [gate.bankAccountCount, gate.investmentOrderCount, gate.productInterest],
+    [
+      gate.bankAccountCount,
+      gate.investmentOrderCount,
+      gate.investmentOrderId,
+      gate.productInterest,
+    ],
   );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is

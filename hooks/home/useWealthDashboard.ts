@@ -7,9 +7,7 @@ import {
   useMandateStatuses,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
-  WEALTH_QUERY_KEYS,
 } from '@/api/queries/wealth/useWealthQueries';
-import { getSipDetailsApi } from '@/api/services/wealth/investment-order.service';
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
@@ -18,20 +16,14 @@ import {
   buildDashboardSipItems,
   refineMandateStatus,
 } from '@/lib/wealth/dashboard-model';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import { openSipDetails } from '@/lib/wealth/sip-navigation';
 import {
   isActiveSipStatus,
   isPendingSipStatus,
   isSetupIncompleteSipStatus,
 } from '@/lib/wealth/sip-order-status';
-import { seedSipResumeDraft } from '@/lib/wealth/sip-resume';
-import {
-  getSipStageModel,
-  SIP_SETUP_STEPS,
-  type SipResumeRoute,
-} from '@/lib/wealth/sip-stage';
+import { getSipStageModel, SIP_SETUP_STEPS } from '@/lib/wealth/sip-stage';
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 
 const FLOW = 'wealth_dashboard';
 
@@ -51,49 +43,21 @@ export function useWealthDashboard() {
   const orders = useWealthOrdersQuery();
   const holdings = useHoldingsQuery();
   const [retrying, setRetrying] = useState(false);
-  const [resumingOrderId, setResumingOrderId] = useState<string>();
-  const [resumeErrors, setResumeErrors] = useState<Record<string, string>>({});
 
-  const resumeSip = useCallback(
-    async (item: WealthDashboardSipItem, route: SipResumeRoute) => {
-      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
-        status: item.status,
-      });
-      setResumingOrderId(item.id);
-      setResumeErrors((current) => {
-        if (!current[item.id]) return current;
-        const next = { ...current };
-        delete next[item.id];
-        return next;
-      });
-      try {
-        const order = await queryClient.fetchQuery({
-          queryKey: WEALTH_QUERY_KEYS.order(item.id),
-          queryFn: () => getSipDetailsApi(item.id),
-        });
-        seedSipResumeDraft(order);
-        router.push(sipInvestmentOrderRoute(route, order.investmentOrderId));
-      } catch (error) {
-        logApiError(error, {
-          api: 'wealth/investment-order/:id',
-          flow: FLOW,
-          screen: 'home',
-          action: 'resume_sip',
-          safePayload: { investment_order_id: item.id },
-        });
-        setResumeErrors((current) => ({
-          ...current,
-          [item.id]:
-            "We couldn't load this investment. Check your connection and try again.",
-        }));
-      } finally {
-        setResumingOrderId((current) =>
-          current === item.id ? undefined : current,
-        );
-      }
-    },
-    [queryClient],
-  );
+  /**
+   * Every pending SIP opens its own details page — never a bare wizard screen.
+   *
+   * The card used to jump straight to the step it guessed the order was on,
+   * which is how a resume could land on a screen that had no idea which order it
+   * was for. Details is the one place that reads the exact order back, shows its
+   * real mandate state, and owns the "Continue SIP" decision.
+   */
+  const resumeSip = useCallback((item: WealthDashboardSipItem) => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
+      status: item.status,
+    });
+    openSipDetails(item.id);
+  }, []);
 
   useEffect(() => {
     for (const [api, error] of [
@@ -192,16 +156,15 @@ export function useWealthDashboard() {
                 step: stage.step,
                 totalSteps: SIP_SETUP_STEPS,
                 ctaLabel: stage.ctaLabel,
-                resuming: resumingOrderId === item.id,
-                resumeError: resumeErrors[item.id],
-                onResume: stage.route
-                  ? () => void resumeSip(item, stage.route as SipResumeRoute)
-                  : undefined,
+                // Always available: opening the order's own page is valid even
+                // for a stage with no user action, and it is where the next step
+                // is decided.
+                onResume: () => resumeSip(item),
               }
             : undefined,
         };
       }),
-    [dashboardItems, mandateStatuses, resumeErrors, resumeSip, resumingOrderId],
+    [dashboardItems, mandateStatuses, resumeSip],
   );
 
   const pending = useMemo(

@@ -132,7 +132,7 @@ export function EmailVerificationView({
           label={otpSent ? 'OTP sent to' : 'Enter email'}
           onBlur={onEmailBlur}
           onChangeText={onEmailChange}
-          placeholder="rishabh.roy@blinkmoney.in"
+          placeholder="you@example.com"
           readOnly={otpSent}
           suffix={
             otpSent ? (

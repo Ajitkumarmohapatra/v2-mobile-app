@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/app/_shared';
+import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -70,6 +71,10 @@ function Mandate() {
       : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.');
 
   const showCta = (!flow.approved && !flow.pending) || Boolean(flow.error);
+
+  // After the hooks, never before them: this screen must not create a mandate
+  // for an order it cannot name.
+  if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
   return (
     <Page contentClassName="gap-space-24">

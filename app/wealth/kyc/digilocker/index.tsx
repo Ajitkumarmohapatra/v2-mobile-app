@@ -8,6 +8,7 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
 
@@ -22,6 +23,13 @@ function DigilockerFlow() {
   const flow = useDigilockerFlow(investmentOrderId);
   const [authorised, setAuthorised] = useState(false);
   const navigated = useRef(false);
+  // Mounted above every early return below. Registered on the authorize view
+  // alone, the hardware-back guard vanished while KYC was loading, polling or
+  // showing its verified state — and a back press there escaped the lock.
+  const sipBack = useSipCreationBackNavigation({
+    investmentOrderId,
+    lockWhileLoading: true,
+  });
 
   useEffect(() => {
     if (!flow.complete || navigated.current) return;
@@ -49,6 +57,7 @@ function DigilockerFlow() {
   return (
     <DigilockerAuthorizeScreen
       authorised={authorised}
+      onBack={sipBack.onBack}
       error={flow.error}
       loading={flow.loading}
       submitLabel={flow.error ? 'Retry KYC' : 'Continue to DigiLocker'}

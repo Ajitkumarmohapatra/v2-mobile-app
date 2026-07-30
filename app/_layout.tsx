@@ -25,6 +25,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+/**
+ * SIP setup screens that are only reachable once the order's bank is linked, and
+ * are therefore past the point where its amount, fund or bank may change.
+ */
+const SIP_LOCKED_SCREENS = [
+  'wealth/sip/bank-account/mandate/index',
+  'wealth/sip/bank-account/mandate/create',
+  'wealth/sip/bank-account/mandate/verify',
+  'wealth/additional-details/index',
+  'wealth/additional-details/compliance',
+  'wealth/kyc/digilocker/index',
+  'wealth/kyc/signature',
+  'wealth/sip/consent/index',
+] as const;
+
 export default function RootLayout() {
   useAppBootstrap();
   usePrivacyShield();
@@ -82,7 +97,22 @@ export default function RootLayout() {
                   headerShown: false,
                   contentStyle: { backgroundColor: themeColors.bg.page },
                 }}
-              />
+              >
+                {/*
+                  Every screen a SIP reaches after its bank is linked. The header
+                  button and Android hardware back both `replace` to that order's
+                  details page; the iOS swipe would bypass both and pop straight
+                  onto a setup screen the order has already moved past, so it is
+                  turned off here rather than guarded per screen.
+                */}
+                {SIP_LOCKED_SCREENS.map((name) => (
+                  <Stack.Screen
+                    key={name}
+                    name={name}
+                    options={{ gestureEnabled: false }}
+                  />
+                ))}
+              </Stack>
             </ErrorBoundary>
           </PostHogProvider>
         </QueryClientProvider>

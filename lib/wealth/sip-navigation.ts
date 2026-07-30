@@ -39,10 +39,25 @@ export function resetSipDraftForNewOrder(): void {
 }
 
 /**
+ * How long a second "start a new SIP" tap is ignored for.
+ *
+ * Router pushes are async, so two quick taps used to stack two amount screens —
+ * and each one can create its own investment order. There is no server-side
+ * idempotency key to fall back on, so this latch is the only thing standing
+ * between a double tap and two duplicate orders.
+ */
+const START_NEW_SIP_LATCH_MS = 1000;
+let lastStartNewSipAt = 0;
+
+/**
  * The one way into a brand-new SIP: no order ID in the route and no order-scoped
  * state left behind, so the amount screen can only create.
  */
 export function startNewSip(): void {
+  const now = Date.now();
+  if (now - lastStartNewSipAt < START_NEW_SIP_LATCH_MS) return;
+  lastStartNewSipAt = now;
+
   resetSipDraftForNewOrder();
   router.push(href(AppRoute.SipCreate));
 }

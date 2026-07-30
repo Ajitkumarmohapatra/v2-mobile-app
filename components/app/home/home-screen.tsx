@@ -28,7 +28,7 @@ import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useWealthDashboard } from '@/hooks/home';
 import { errorCopy } from '@/lib/errors';
 import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
-import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
+import { sipDetailsRoute } from '@/lib/routes';
 import { mobileTextStyles, textStyleClassName } from '@/lib/theme';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 

@@ -23,7 +23,6 @@ import {
 } from '@/lib/wealth/sip-order-route';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import {
@@ -113,13 +112,6 @@ export function usePanDetails(): UsePanDetails {
   const params = useLocalSearchParams<{
     investmentOrderId?: string | string[];
   }>();
-  const draftOrderId = useInvestmentOrderFlowStore(
-    (state) => state.draft?.investmentOrderId,
-  );
-  const investmentOrderId =
-    normalizeInvestmentOrderIdParam(params.investmentOrderId) ||
-    draftOrderId?.trim() ||
-    '';
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
@@ -135,6 +127,13 @@ export function usePanDetails(): UsePanDetails {
   const populateDetails = usePopulateUserDetailsMutation(userId);
   const verifyPan = useVerifyPanMutation(userId);
   const gate = useOnboardingGate();
+  // Route first, then the gate's server-resolved order. Never a persisted draft:
+  // a draft outlives the order it was written for, so it can name a SIP this
+  // flow has nothing to do with.
+  const investmentOrderId =
+    normalizeInvestmentOrderIdParam(params.investmentOrderId) ||
+    gate.investmentOrderId?.trim() ||
+    '';
   const initialRunStarted = useRef(false);
   const navigated = useRef(false);
 

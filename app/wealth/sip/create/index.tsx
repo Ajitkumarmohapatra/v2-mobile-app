@@ -38,7 +38,6 @@ import {
   projectRecurringInvestment,
   projectSipGrowth,
 } from '@/lib/wealth/sip-summary';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
@@ -85,31 +84,23 @@ const COMPARISON_OPTIONS = [
 /**
  * App screen — amount + active-fund selection (`5170:23538`).
  *
- * `useCreateSip` seeds its amount/fund from the persisted draft, so it must not
- * mount until that draft has hydrated — otherwise a cold start reads `null` and
- * silently resets the user's saved amount to the fund minimum.
+ * Mounts immediately. It used to wait on the persisted draft to hydrate, because
+ * it seeded the amount and fund from it; now those come from the routed order
+ * (or from nothing, for a new SIP). Waiting was actively harmful: while the gate
+ * was up, `useCreateSip` had not run, so a routed order that turns out to be
+ * locked was not yet redirecting and back was unguarded.
  */
 export default function CreateSipScreen() {
   return (
     <ErrorBoundary flow="sip_create" screen="create">
-      <CreateSipScreenEntry />
+      <CreateSipScreenBody />
     </ErrorBoundary>
   );
 }
 
-function CreateSipScreenEntry() {
-  const draftHydrated = useInvestmentOrderFlowStore((s) => s._hasHydrated);
-  if (!draftHydrated) return <CreateSipLoadingScreen />;
-  return <CreateSipScreenBody />;
-}
-
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
-  // Explicit ID only. This screen is the one that can rewrite an order's amount,
-  // so a stale persisted draft must never be able to name the order it edits.
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
-    allowDraftFallback: false,
-  });
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const sip = useCreateSip(investmentOrderId);
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);

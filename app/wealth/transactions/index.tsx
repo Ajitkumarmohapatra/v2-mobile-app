@@ -19,7 +19,6 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_transactions';

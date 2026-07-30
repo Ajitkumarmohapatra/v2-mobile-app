@@ -53,6 +53,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_TRANSACTIONS_RETRY: 'wealth_transactions_retry',
   WEALTH_TRANSACTIONS_REFRESH: 'wealth_transactions_refresh',
   WEALTH_SIP_DETAILS_RETRY: 'wealth_sip_details_retry',
+  WEALTH_SIP_DETAILS_CONTINUE: 'wealth_sip_details_continue',
   WEALTH_SIP_DETAILS_INCREASE_AMOUNT: 'wealth_sip_details_increase_amount',
   WEALTH_SIP_DETAILS_CANCEL_OPENED: 'wealth_sip_details_cancel_opened',
   WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED:

@@ -1,6 +1,7 @@
 import type { User } from '@/api/types/user.types';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import type { SignupProductInterest } from '@/lib/signup/intent';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import type { Href } from 'expo-router';
 
 /**
@@ -40,6 +41,12 @@ export interface OnboardingContext {
   bankAccountCount: number;
   /** Existing server-side SIP orders; only relevant for invest onboarding. */
   investmentOrderCount: number;
+  /**
+   * The exact order the remaining invest steps belong to, resolved from the
+   * server. Null when there is none, or when more than one is in setup and the
+   * gate therefore cannot say which one this user is mid-way through.
+   */
+  investmentOrderId?: string | null;
 }
 
 export type OnboardingStep =
@@ -78,11 +85,44 @@ const STEP_ROUTES: Record<OnboardingStep, Href> = {
   done: href(AppRoute.Home),
 };
 
-export function stepToRoute(step: OnboardingStep): Href {
-  return STEP_ROUTES[step];
+/**
+ * Steps that only exist because an investment order is already open, and which
+ * therefore have to be told *which* order.
+ *
+ * `invest-amount` is deliberately excluded: it is the step that creates the
+ * order, and handing it an existing ID is what turned a new SIP into an edit of
+ * the previous one.
+ */
+const ORDER_SCOPED_STEPS = new Set<OnboardingStep>(['pan', 'email', 'bank']);
+
+export function stepToRoute(
+  step: OnboardingStep,
+  investmentOrderId?: string | null,
+): Href {
+  const route = STEP_ROUTES[step];
+  const orderId = investmentOrderId?.trim();
+  if (!orderId || !ORDER_SCOPED_STEPS.has(step)) return route;
+
+  // Email carries the order into its own screen *and* into the bank screen it
+  // hands off to, so the ID survives the OTP round-trip.
+  if (step === 'email') {
+    return sipInvestmentOrderRoute(
+      String(
+        verifyEmailRoute({
+          redirect: sipInvestmentOrderRoute(
+            String(href(AppRoute.WealthBankAccountAdd)),
+            orderId,
+          ),
+        }),
+      ),
+      orderId,
+    );
+  }
+
+  return sipInvestmentOrderRoute(String(route), orderId);
 }
 
 /** Convenience: resolve straight to the route the user belongs on. */
 export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
-  return stepToRoute(resolveOnboardingStep(ctx));
+  return stepToRoute(resolveOnboardingStep(ctx), ctx.investmentOrderId);
 }

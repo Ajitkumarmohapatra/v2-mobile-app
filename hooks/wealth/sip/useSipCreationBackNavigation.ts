@@ -9,7 +9,6 @@ import {
   getSipCreationBackHref,
   sipLockedBackHref,
 } from '@/lib/wealth/sip-back-routing';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
 
 interface SipCreationBackNavigationParams {
   investmentOrderId?: string | null;
@@ -22,10 +21,9 @@ export function useSipCreationBackNavigation({
   status,
   lockWhileLoading = false,
 }: SipCreationBackNavigationParams = {}) {
-  const draftOrderId = useInvestmentOrderFlowStore(
-    (state) => state.draft?.investmentOrderId,
-  );
-  const orderId = (investmentOrderId ?? draftOrderId ?? '').trim();
+  // Caller-supplied only. Reading the persisted draft here meant a locked screen
+  // could send Back to a *different* order's details page.
+  const orderId = (investmentOrderId ?? '').trim();
 
   const orderQuery = useInvestmentOrderQuery(orderId, {
     enabled: Boolean(orderId) && !status,

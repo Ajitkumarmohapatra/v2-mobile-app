@@ -17,6 +17,7 @@ import {
   stepToRoute,
   type OnboardingStep,
 } from '@/lib/signup/onboarding-flow';
+import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import type { Href } from 'expo-router';
@@ -39,6 +40,11 @@ export interface UseOnboardingGate {
   productInterest: SignupProductInterest | null | undefined;
   bankAccountCount: number;
   investmentOrderCount: number;
+  /**
+   * The exact order the post-amount invest steps belong to, from server truth.
+   * Null when there is none, or when more than one is still in setup.
+   */
+  investmentOrderId: string | null;
 }
 
 /**
@@ -76,16 +82,16 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     ? serverProductInterest
     : (localProductInterest ?? undefined);
   const resolvedUser = userQuery.data ?? storedUser;
-  const needsPan =
-    !resolvedUser?.panNumber?.trim() || !resolvedUser.isPanVerified;
+  // Needed for every invest user, not only pre-PAN ones: the steps after the
+  // amount screen (PAN, email, bank) belong to one exact investment order, and
+  // this list is the only place its ID can be resolved from server truth.
   const ordersEnabled =
     enabled &&
     Boolean(userId) &&
     !userQuery.isPending &&
     !userQuery.isError &&
     leadSettled &&
-    productInterest === 'invest' &&
-    needsPan;
+    productInterest === 'invest';
   const ordersQuery = useWealthOrdersQuery({ enabled: ordersEnabled });
   const ordersLoading = ordersEnabled && ordersQuery.isPending;
   const ordersError = ordersEnabled && ordersQuery.isError;
@@ -97,6 +103,23 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const blockingErrorValue =
     userQuery.error ?? bankQuery.error ?? ordersQuery.error;
   const investmentOrderCount = ordersQuery.data?.data.length ?? 0;
+
+  /**
+   * The one order the remaining invest steps belong to.
+   *
+   * Resolved from the server list, never from a persisted draft: a draft
+   * survives a finished SIP and would hand the next flow the previous order's
+   * identity. Deliberately null when more than one order is still in setup —
+   * the gate cannot know which one this user is mid-way through, and guessing is
+   * exactly the bug. Callers fail closed to the dashboard, where the user picks
+   * the SIP themselves.
+   */
+  const resolvedInvestmentOrderId = useMemo<string | null>(() => {
+    const inSetup = (ordersQuery.data?.data ?? []).filter(
+      (order) => order.id?.trim() && isSetupIncompleteSipStatus(order.status),
+    );
+    return inSetup.length === 1 ? inSetup[0].id.trim() : null;
+  }, [ordersQuery.data?.data]);
 
   const step = useMemo<OnboardingStep | null>(() => {
     if (!enabled || loading) return null;
@@ -206,8 +229,9 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   }, [localProductInterest, serverProductInterest]);
 
   return {
-    route: step ? stepToRoute(step) : null,
+    route: step ? stepToRoute(step, resolvedInvestmentOrderId) : null,
     step,
+    investmentOrderId: resolvedInvestmentOrderId,
     loading,
     error: blockingError
       ? errorCopy(blockingErrorValue, {
