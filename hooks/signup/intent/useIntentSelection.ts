@@ -71,7 +71,7 @@ export function useIntentSelection(
 
   useEffect(() => {
     if (hydrating || gate.error || !userId || navigated.current) return;
-    if (!gate.step || gate.step === 'intent' || !gate.route) return;
+    if (!gate.step || !gate.route) return;
     navigated.current = true;
     router.replace(gate.route);
   }, [gate.error, gate.route, gate.step, hydrating, userId]);

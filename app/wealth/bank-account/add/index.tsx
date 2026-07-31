@@ -12,7 +12,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 
 const FLOW = 'wealth_bank_setup';
 
@@ -21,20 +21,30 @@ function AddBankForm() {
   // Correcting an account the bank rejected reuses this exact form: same
   // fields, same validation, and core-server re-runs verification on save.
   const { bankAccountId } = useLocalSearchParams<{ bankAccountId?: string }>();
-  // Same destination as saving: the account list. With no accounts on file it
-  // shows its own empty state offering this form again, so backing out of an
-  // abandoned entry can never dead-end.
-  const { onBack } = useScreenBack(
-    sipOrder.route(AppRoute.SipBankAccountSelect),
-  );
-  const flow = useAddBankAccount(
-    () => router.replace(sipOrder.route(AppRoute.SipBankAccountSelect)),
-    {
-      bankAccountId: Array.isArray(bankAccountId)
-        ? bankAccountId[0]
-        : bankAccountId,
-    },
-  );
+
+  /**
+   * Where adding an account leads.
+   *
+   * With an investment order in the route this is one continuous run — the
+   * account exists to fund *that* SIP — so it hands off to selection, which
+   * links the account to the order and moves on to the mandate.
+   *
+   * Without one there is nothing to select *for*: the selection screen cannot
+   * link an account to an order it does not have, and would sit on "your
+   * investment is still loading". Bank setup was the last thing onboarding
+   * owed, so the user lands on the dashboard and starts a SIP when they want.
+   */
+  const nextRoute = sipOrder.investmentOrderId
+    ? sipOrder.route(AppRoute.SipBankAccountSelect)
+    : href(AppRoute.Home);
+  // Backing out of an abandoned entry goes to the same place as saving, so it
+  // can never dead-end.
+  const { onBack } = useScreenBack(nextRoute);
+  const flow = useAddBankAccount(() => router.replace(nextRoute), {
+    bankAccountId: Array.isArray(bankAccountId)
+      ? bankAccountId[0]
+      : bankAccountId,
+  });
 
   if (flow.fetching) {
     return (

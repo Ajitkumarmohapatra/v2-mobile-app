@@ -1,6 +1,5 @@
 import type { User } from '@/api/types/user.types';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
-import type { SignupProductInterest } from '@/lib/signup/intent';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import type { Href } from 'expo-router';
 
@@ -10,17 +9,23 @@ import type { Href } from 'expo-router';
  * One rule, evaluated in order, for every screen after mobile OTP:
  *
  *   no first name          → name
- *   no product interest    → intent
- *   invest + no SIP order  → amount
  *   no verified PAN        → PAN
  *   no verified email      → email
  *   no bank account        → bank
  *   otherwise              → home
  *
- * Everything it reads is server truth (the user, the lead, the user's bank
- * accounts), because local stores go stale the moment a user switches device
- * or reinstalls — and a stale answer here sends someone back through steps
- * they have already finished.
+ * Intent and amount are deliberately absent: neither is mandatory to finish
+ * onboarding. A user who drops out after the name step resumes at PAN and ends
+ * on the dashboard, where they pick a fund when they are ready. Both screens
+ * still exist and are entered on demand; when the amount screen *has* created
+ * an investment order, that order's ID rides along through the steps below
+ * (see `ORDER_SCOPED_STEPS`) so one continuous run ends at bank selection
+ * rather than the dashboard.
+ *
+ * Everything it reads is server truth (the user, the user's bank accounts),
+ * because local stores go stale the moment a user switches device or
+ * reinstalls — and a stale answer here sends someone back through steps they
+ * have already finished.
  *
  * Steps beyond bank setup (mandate, KYC gate, invest confirmation) depend on
  * per-order state, so they stay with the flows that already query it —
@@ -35,12 +40,8 @@ export interface OnboardingContext {
     User,
     'firstName' | 'panNumber' | 'isPanVerified' | 'email' | 'isEmailVerified'
   > | null;
-  /** `productInterest` from the lead. Undefined when the lead is unknown. */
-  productInterest: SignupProductInterest | null | undefined;
   /** How many bank accounts the user has on file. */
   bankAccountCount: number;
-  /** Existing server-side SIP orders; only relevant for invest onboarding. */
-  investmentOrderCount: number;
   /**
    * The exact order the remaining invest steps belong to, resolved from the
    * server. Null when there is none, or when more than one is in setup and the
@@ -49,23 +50,14 @@ export interface OnboardingContext {
   investmentOrderId?: string | null;
 }
 
-export type OnboardingStep =
-  'name' | 'intent' | 'invest-amount' | 'pan' | 'email' | 'bank' | 'done';
+export type OnboardingStep = 'name' | 'pan' | 'email' | 'bank' | 'done';
 
 /** Which step the user still owes us, by the rule above. */
 export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
-  const { user, productInterest, bankAccountCount, investmentOrderCount } = ctx;
+  const { user, bankAccountCount } = ctx;
   const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
 
   if (!hasText(user?.firstName)) return 'name';
-  if (!hasText(productInterest)) return 'intent';
-  if (
-    productInterest === 'invest' &&
-    !panVerified &&
-    investmentOrderCount <= 0
-  ) {
-    return 'invest-amount';
-  }
   if (!panVerified) return 'pan';
   if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
   if (bankAccountCount <= 0) return 'bank';
@@ -74,8 +66,6 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
 
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
   name: href(AppRoute.SignupName),
-  intent: href(AppRoute.SignupIntent),
-  'invest-amount': href(AppRoute.SipCreate),
   pan: href(AppRoute.SignupPanDetails),
   // Email hands off to bank setup, the next step for both product interests.
   email: verifyEmailRoute({ redirect: href(AppRoute.WealthBankAccountAdd) }),
@@ -89,9 +79,9 @@ const STEP_ROUTES: Record<OnboardingStep, Href> = {
  * Steps that only exist because an investment order is already open, and which
  * therefore have to be told *which* order.
  *
- * `invest-amount` is deliberately excluded: it is the step that creates the
+ * The amount screen is not one of them: it is the step that *creates* the
  * order, and handing it an existing ID is what turned a new SIP into an edit of
- * the previous one.
+ * the previous one. It resumes an order only when the route says so explicitly.
  */
 const ORDER_SCOPED_STEPS = new Set<OnboardingStep>(['pan', 'email', 'bank']);
 

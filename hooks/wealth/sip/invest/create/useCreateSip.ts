@@ -229,21 +229,21 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     returnToScreen(sipLockedBackHref(editingOrderId));
   }, [draftOrderLocked, editingOrderId]);
 
+  /**
+   * The only redirect this screen owns is "no session".
+   *
+   * It used to bounce anyone the gate placed elsewhere back into onboarding,
+   * which was right while the amount step was mandatory. It no longer is: a
+   * user can open this screen at any point, create their order, and carry it
+   * through whatever onboarding they still owe us.
+   */
   useEffect(() => {
     if (!userHydrated || gate.loading || gate.error || navigated.current)
       return;
-    if (!userId) {
-      navigated.current = true;
-      router.replace(href(AppRoute.SignupVerifyMobile));
-      return;
-    }
-    if (!gate.step || gate.step === 'invest-amount' || gate.step === 'done') {
-      return;
-    }
-    if (!gate.route) return;
+    if (userId) return;
     navigated.current = true;
-    router.replace(gate.route);
-  }, [gate.error, gate.loading, gate.route, gate.step, userHydrated, userId]);
+    router.replace(href(AppRoute.SignupVerifyMobile));
+  }, [gate.error, gate.loading, userHydrated, userId]);
 
   const selectedFund = useMemo(
     () => resolveSelectedFund(funds, selectedFundId),
@@ -413,9 +413,9 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     // against an unloaded order means submitting against an unknown status.
     (!editingOrderId || editingOrderResolved) &&
     userHydrated &&
+    Boolean(userId) &&
     !gate.loading &&
     !gate.error &&
-    (gate.step === 'invest-amount' || gate.step === 'done') &&
     Boolean(selectedFund) &&
     Boolean(selectedFund?.fundId?.trim() || selectedFund?.isin?.trim()) &&
     limits.supported &&

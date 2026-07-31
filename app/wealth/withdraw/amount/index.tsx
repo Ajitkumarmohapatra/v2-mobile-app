@@ -1,6 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import {
+  Pressable,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
@@ -26,8 +32,22 @@ import { cn, formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_withdraw';
-/** Longest amount the field accepts, so the display can never overflow. */
+/** Longest amount the field accepts. */
 const MAX_AMOUNT_DIGITS = 9;
+
+/**
+ * Advance width of one glyph in the mono display face, as a fraction of the
+ * font size. `TextInput` never sizes to its content, so without an explicit
+ * width the digits are clipped from the left — the field scrolls to the caret
+ * and only the tail of the amount stays on screen.
+ */
+const GLYPH_RATIO = 0.6;
+/** Display size from the design, used whenever the amount still fits. */
+const MAX_FONT_SIZE = 72;
+/** Floor for the longest amount, so nine digits stay readable rather than cut. */
+const MIN_FONT_SIZE = 32;
+/** `Page` insets (px-4 both sides) plus slack for the caret. */
+const ROW_INSET = 40;
 
 interface RedeemableFund {
   fundId: string;
@@ -52,6 +72,7 @@ function WithdrawAmountFlow() {
     draft.amount && draft.amount > 0 ? String(Math.round(draft.amount)) : '',
   );
   const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
+  const { width: windowWidth } = useWindowDimensions();
 
   const funds = useMemo<RedeemableFund[]>(() => {
     const namesById = new Map(
@@ -77,6 +98,32 @@ function WithdrawAmountFlow() {
   const maxAmount = selected?.maxRedemptionAmount ?? 0;
   const amount = parseRupees(amountText);
   const touched = amountText.length > 0;
+
+  // Grouped for reading; the raw digits stay in `amountText`, so a separator is
+  // never re-parsed as value.
+  const displayAmount = amountText
+    ? Number(amountText).toLocaleString('en-IN')
+    : '';
+
+  // The ₹ and the amount are one line: size the type so that whole line fits the
+  // screen, then give the field exactly the width its text needs. Without both,
+  // a long amount is silently clipped at the left edge of the field.
+  const { amountFontSize, amountFieldWidth } = useMemo(() => {
+    const lineChars = Math.max(1, displayAmount.length) + 1; // + the ₹ glyph
+    const fitted = Math.floor(
+      (windowWidth - ROW_INSET) / (lineChars * GLYPH_RATIO),
+    );
+    const fontSize = Math.min(
+      MAX_FONT_SIZE,
+      Math.max(MIN_FONT_SIZE, Number.isFinite(fitted) ? fitted : MAX_FONT_SIZE),
+    );
+    return {
+      amountFontSize: fontSize,
+      amountFieldWidth: Math.ceil(
+        Math.max(1, displayAmount.length) * fontSize * GLYPH_RATIO,
+      ),
+    };
+  }, [displayAmount, windowWidth]);
 
   // Keep the draft pointed at a fund that is still redeemable. With the folio
   // screen gone this is the only place the fund is chosen, so a stale id from a
@@ -191,25 +238,22 @@ function WithdrawAmountFlow() {
     <>
       <Page contentClassName="gap-space-24">
         <PageHeader
-          pageName="Withdraw funds"
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
         />
 
-        {/* The ceiling comes first: it is the one number that decides what may
-            be typed below, and it is the backend's own figure. */}
-        <View className="w-full items-center gap-space-8">
-          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+        <View className="w-full items-center gap-1">
+          <Text className="font-helvetica text-mobile-body-text text-text-secondary">
             Available to withdraw
           </Text>
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-primary">
+          <Text className="font-mono-bold text-xl text-text-primary">
             {formatRupees(maxAmount)}
           </Text>
           {selected.name ? (
             <Text
-              className="font-helvetica text-mobile-tertiary-text leading-[12px] text-text-secondary"
+              className="mt-1 font-helvetica text-sm leading-[100%] text-text-secondary"
               numberOfLines={1}
             >
               {selected.name}
@@ -219,18 +263,26 @@ function WithdrawAmountFlow() {
 
         <View className="w-full items-center gap-space-8">
           <View className="w-full flex-row items-center justify-center">
-            <Text className="font-mono-bold text-[40px] leading-[48px] text-text-primary">
+            <Text
+              className="font-mono-bold text-text-primary"
+              style={{ fontSize: amountFontSize, lineHeight: amountFontSize }}
+            >
               ₹
             </Text>
             <TextInput
               accessibilityLabel="Withdrawal amount"
-              className="min-w-[40px] font-mono-bold text-[40px] leading-[48px] text-text-primary"
+              // No fixed leading here: on an editable line a 100% line height
+              // crops the digits, so the platform owns it.
+              className="font-mono-bold text-text-primary"
               keyboardType="number-pad"
               placeholder="0"
               selectTextOnFocus
-              value={
-                amountText ? Number(amountText).toLocaleString('en-IN') : ''
-              }
+              style={{
+                fontSize: amountFontSize,
+                padding: 0,
+                width: amountFieldWidth,
+              }}
+              value={displayAmount}
               onChangeText={handleAmountChange}
             />
           </View>
@@ -239,16 +291,7 @@ function WithdrawAmountFlow() {
             <Text className="text-center font-helvetica text-mobile-secondary-text leading-[16px] text-semantic-error">
               {amountError}
             </Text>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setAmountText(String(maxAmount))}
-            >
-              <Text className="font-helvetica-bold text-mobile-secondary-text leading-[16px] text-text-link underline">
-                Withdraw all
-              </Text>
-            </Pressable>
-          )}
+          ) : null}
         </View>
 
         {/* Only rendered when there is a genuine choice — with one redeemable

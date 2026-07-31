@@ -5,15 +5,21 @@ import { Pressable, Text, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  useFundsQuery,
+  useHoldingsQuery,
+  useRedemptionInfoQuery,
+  useTransactionsQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
-import { AvailableToWithdrawCard } from '@/components/app/home/withdraw/available-to-withdraw-card';
 import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-comparison-table';
 import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
+import { InvestedFundsCard } from '@/components/app/home/withdraw/invested-funds-card';
+import { ReadyToWithdrawCard } from '@/components/app/home/withdraw/ready-to-withdraw-card';
 import {
   Accordion,
   AccordionContent,
@@ -50,6 +56,60 @@ function WithdrawFlow() {
       ),
     [query.data],
   );
+
+  // Holdings, not `redemption/info`, is the list of funds the user is actually
+  // invested in: core-server filters redeemable entries at or below zero out of
+  // that response, so a fund whose units are still settling would vanish.
+  const holdingsQuery = useHoldingsQuery();
+  // The ISIN↔fundId bridge. `redemption/info` is keyed by fundId while holdings
+  // are keyed by ISIN, and only the fund list carries both.
+  const fundsQuery = useFundsQuery();
+  const investedFunds = useMemo(() => {
+    const redeemableByFundId = new Map(
+      (query.data ?? []).map((item) => [
+        item.fundId,
+        Math.max(0, Number(item.maxRedemptionAmount) || 0),
+      ]),
+    );
+    const fundIdByIsin = new Map(
+      (fundsQuery.data ?? []).map((fund) => [
+        fund.isin.toUpperCase(),
+        fund.fundId,
+      ]),
+    );
+
+    return (holdingsQuery.data?.holdings ?? [])
+      .filter((holding) => holding.schemeName?.trim())
+      .map((holding) => {
+        const fundId = fundIdByIsin.get(holding.isin.toUpperCase());
+        return {
+          key: holding.isin || fundId || holding.schemeName,
+          name: holding.schemeName.trim(),
+          redeemableAmount: fundId ? (redeemableByFundId.get(fundId) ?? 0) : 0,
+        };
+      });
+  }, [fundsQuery.data, holdingsQuery.data, query.data]);
+
+  /**
+   * Money already withdrawn but not yet credited.
+   *
+   * Read from the transactions feed, which is the only place a redemption's
+   * progress is exposed: `submitted` and `processing` are the two non-terminal
+   * withdrawal states core-server reports. Null when nothing is in flight, so
+   * the row does not render at all.
+   */
+  const transactionsQuery = useTransactionsQuery();
+  const settlingAmount = useMemo(() => {
+    const rows = transactionsQuery.data?.data ?? [];
+    const total = rows
+      .filter(
+        (item) =>
+          item.type === 'withdrawal' &&
+          (item.status === 'submitted' || item.status === 'processing'),
+      )
+      .reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
+    return total > 0 ? total : null;
+  }, [transactionsQuery.data]);
 
   useEffect(() => {
     if (!query.error) return;
@@ -127,7 +187,6 @@ function WithdrawFlow() {
     <>
       <Page contentClassName="gap-space-24">
         <PageHeader
-          pageName="Withdraw"
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
@@ -144,7 +203,12 @@ function WithdrawFlow() {
           </Text>
         </Text>
 
-        <AvailableToWithdrawCard amount={totalAvailable} />
+        <ReadyToWithdrawCard
+          amount={totalAvailable}
+          settlingAmount={settlingAmount}
+          onPressSettling={() => router.push(href(AppRoute.WealthTransactions))}
+        />
+        <InvestedFundsCard funds={investedFunds} />
         <BorrowComparisonTable />
         <BorrowPromoBanner />
 

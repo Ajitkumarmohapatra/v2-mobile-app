@@ -160,9 +160,7 @@ export function usePanDetails(): UsePanDetails {
   const [serverDobError, setServerDobError] = useState<string | undefined>();
 
   const verifiedRoute =
-    gate.route &&
-    gate.step &&
-    !['invest-amount', 'pan', 'email'].includes(gate.step)
+    gate.route && gate.step && !['pan', 'email'].includes(gate.step)
       ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
       : verifyEmailRoute({
           redirect: sipInvestmentOrderRoute(

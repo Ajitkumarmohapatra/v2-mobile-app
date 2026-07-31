@@ -78,8 +78,8 @@ export function useSignupName(): UseSignupName {
 
   /**
    * Resolve the destination from the shared gate rather than hardcoding the
-   * next step: a returning user who already picked an intent (or got as far as
-   * PAN) must not be bounced back to the intent screen.
+   * next step: a returning user who already got as far as PAN must not be
+   * bounced back through steps they have finished.
    *
    * The user is passed in explicitly so the caller can hand over the profile
    * it just saved, instead of waiting on the gate's query to refetch.
@@ -91,19 +91,12 @@ export function useSignupName(): UseSignupName {
       router.replace(
         resolveOnboardingRoute({
           user: freshUser ?? useUserStore.getState().user,
-          productInterest: gate.productInterest,
           bankAccountCount: gate.bankAccountCount,
-          investmentOrderCount: gate.investmentOrderCount,
           investmentOrderId: gate.investmentOrderId,
         }),
       );
     },
-    [
-      gate.bankAccountCount,
-      gate.investmentOrderCount,
-      gate.investmentOrderId,
-      gate.productInterest,
-    ],
+    [gate.bankAccountCount, gate.investmentOrderId],
   );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is

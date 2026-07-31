@@ -39,7 +39,6 @@ export interface UseOnboardingGate {
    */
   productInterest: SignupProductInterest | null | undefined;
   bankAccountCount: number;
-  investmentOrderCount: number;
   /**
    * The exact order the post-amount invest steps belong to, from server truth.
    * Null when there is none, or when more than one is still in setup.
@@ -51,11 +50,11 @@ export interface UseOnboardingGate {
  * Central onboarding gate: fetches the user, their lead and their bank
  * accounts, then resolves the step they still owe us.
  *
- * All three are read from the server rather than persisted stores, so a
- * reinstall or a device switch resolves correctly. The lead only supplies
- * `productInterest`; if the lead is unavailable (lead capture is best-effort
- * during signup) the locally-chosen intent stands in, so a missing lead can
- * never trap a user on the intent screen forever.
+ * All are read from the server rather than persisted stores, so a reinstall or
+ * a device switch resolves correctly. The lead is advisory only: it supplies
+ * `productInterest` for the flows that branch on it and decides no step here,
+ * because the lead lookup keys on a mobile number the backend returns masked —
+ * which is exactly how users ended up re-answering intent every session.
  */
 export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const storedUser = useUserStore((s) => s.user);
@@ -82,16 +81,17 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     ? serverProductInterest
     : (localProductInterest ?? undefined);
   const resolvedUser = userQuery.data ?? storedUser;
-  // Needed for every invest user, not only pre-PAN ones: the steps after the
-  // amount screen (PAN, email, bank) belong to one exact investment order, and
-  // this list is the only place its ID can be resolved from server truth.
+  // The steps after the amount screen (PAN, email, bank) belong to one exact
+  // investment order, and this list is the only place its ID can be resolved
+  // from server truth. Deliberately not conditioned on `productInterest`: the
+  // lead is frequently unreadable, and a missing lead must not cost a user the
+  // order they are mid-way through.
   const ordersEnabled =
     enabled &&
     Boolean(userId) &&
     !userQuery.isPending &&
     !userQuery.isError &&
-    leadSettled &&
-    productInterest === 'invest';
+    leadSettled;
   const ordersQuery = useWealthOrdersQuery({ enabled: ordersEnabled });
   const ordersLoading = ordersEnabled && ordersQuery.isPending;
   const ordersError = ordersEnabled && ordersQuery.isError;
@@ -102,7 +102,6 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const blockingError = userQuery.isError || bankQuery.isError || ordersError;
   const blockingErrorValue =
     userQuery.error ?? bankQuery.error ?? ordersQuery.error;
-  const investmentOrderCount = ordersQuery.data?.data.length ?? 0;
 
   /**
    * The one order the remaining invest steps belong to.
@@ -130,20 +129,9 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
 
     return resolveOnboardingStep({
       user: resolvedUser,
-      productInterest,
       bankAccountCount: bankQuery.data?.length ?? 0,
-      investmentOrderCount,
     });
-  }, [
-    bankQuery.data,
-    blockingError,
-    enabled,
-    loading,
-    productInterest,
-    resolvedUser,
-    investmentOrderCount,
-    userId,
-  ]);
+  }, [bankQuery.data, blockingError, enabled, loading, resolvedUser, userId]);
 
   const retry = useCallback(async () => {
     await Promise.all([
@@ -242,6 +230,5 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     retry,
     productInterest,
     bankAccountCount: bankQuery.data?.length ?? 0,
-    investmentOrderCount,
   };
 }
