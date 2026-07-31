@@ -27,6 +27,7 @@ export {
 } from './wealth.mandate-session.store';
 export { useWealthPreVerificationStore } from './wealth.pre-verification.store';
 export {
+  isRedemptionRequestCurrent,
   useWealthRedemptionFlowStore,
   type WealthRedemptionFlowSnapshot,
 } from './wealth.redemption-flow.store';

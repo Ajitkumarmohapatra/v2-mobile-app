@@ -3,6 +3,7 @@ import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-l
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { useHaptics } from '@/lib/haptics';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
@@ -76,6 +77,7 @@ export function EnterAmountCard({
   // Mid-grey reads as a drop shadow in light and as depth in dark; a fixed
   // one would glow against the dark canvas.
   const shadowColour = useThemeColors().border.strong;
+  const { selection } = useHaptics();
 
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
@@ -108,10 +110,20 @@ export function EnterAmountCard({
     (delta: number) => {
       const floor = Math.max(1, min);
       const next = Math.min(Math.max(floor, amount + delta), max);
+      // Silent at the ends of the range, where the press changes nothing.
+      if (next !== amount) selection();
       setDraftText(String(next));
       onAmountChange(next);
     },
-    [amount, max, min, onAmountChange],
+    [amount, max, min, onAmountChange, selection],
+  );
+
+  const selectPreset = useCallback(
+    (value: number) => {
+      selection();
+      onAmountChange(value);
+    },
+    [onAmountChange, selection],
   );
 
   const atMin = amount <= Math.max(1, min);
@@ -228,7 +240,7 @@ export function EnterAmountCard({
                 key={preset.value}
                 selected={selectedPresetValue === preset.value}
                 size="compact"
-                onPress={() => onAmountChange(preset.value)}
+                onPress={() => selectPreset(preset.value)}
               >
                 {preset.label}
               </McqButton>

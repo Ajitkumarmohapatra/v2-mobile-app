@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   FeedbackState,
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
+import { useHaptics } from '@/lib/haptics';
 import { AppRoute, href } from '@/lib/routes';
 
 import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
@@ -28,6 +29,15 @@ export function InvestmentSuccessScreen({
 }) {
   const summary = useSipOrderSummary(investmentOrderId);
   const [helpVisible, setHelpVisible] = useState(false);
+  const { success } = useHaptics();
+
+  // The SIP is live by the time this screen exists — true even in the loading
+  // and error states below, which only concern reading its figures back. One
+  // buzz for the completion; the Blink-coins animation rides this same one.
+  useEffect(() => {
+    success();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The SIP is already live at this point, so leaving is always safe — but
   // going *back* would return into a flow the user has just completed.
@@ -53,7 +63,7 @@ export function InvestmentSuccessScreen({
 
   const footer = (
     <PageFooter>
-      <Button size="lg" widthStyle="fill" onPress={goHome}>
+      <Button haptic={false} size="lg" widthStyle="fill" onPress={goHome}>
         Go to home
       </Button>
     </PageFooter>

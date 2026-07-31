@@ -13,6 +13,7 @@ import {
 import type { InitWealthKycResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -46,6 +47,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
   );
 
   const [error, setError] = useState<string>();
+  const { success: buzzSuccess, error: buzzError } = useHaptics();
   const pollFailures = useRef(0);
   const pendingPolls = useRef(0);
   const resuming = useRef(false);
@@ -54,6 +56,18 @@ export function useDigilockerFlow(investmentOrderId: string) {
   const complete =
     evaluation.data?.kycNeeded === false || statusOutcome === 'success';
   const failed = statusOutcome === 'failure';
+
+  // KYC resolves from a poll after the user comes back from DigiLocker, so the
+  // buzz keys off the verdict landing. Latched, so re-polling the same answer
+  // does not buzz again.
+  const buzzedOutcome = useRef<'success' | 'failure' | null>(null);
+  useEffect(() => {
+    const outcome = complete ? 'success' : failed ? 'failure' : null;
+    if (!outcome || buzzedOutcome.current === outcome) return;
+    buzzedOutcome.current = outcome;
+    if (outcome === 'success') buzzSuccess();
+    else buzzError();
+  }, [buzzError, buzzSuccess, complete, failed]);
   const shouldPoll =
     hydrated &&
     session.awaitingExternalReturn &&

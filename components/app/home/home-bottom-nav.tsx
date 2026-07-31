@@ -7,6 +7,7 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { useHaptics } from '@/lib/haptics';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { router } from 'expo-router';
@@ -26,7 +27,11 @@ export function HomeBottomNav({
   activeTab?: HomeTab;
   onTabChange?: (tab: HomeTab) => void;
 }) {
+  const { selection } = useHaptics();
+
   const selectTab = (tab: HomeTab): void => {
+    // Tapping the tab already showing changes nothing, so it stays silent.
+    if (tab !== activeTab) selection();
     onTabChange?.(tab);
     if (tab === 'borrow') {
       router.push(href(AppRoute.BorrowUnlock));

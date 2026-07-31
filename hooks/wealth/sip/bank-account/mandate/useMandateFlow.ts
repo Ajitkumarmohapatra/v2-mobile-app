@@ -10,6 +10,7 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes, getErrorStatus } from '@/lib/errors';
+import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import {
@@ -59,6 +60,7 @@ export function useMandateFlow(investmentOrderId: string) {
   );
   const urlMutation = useMandateUrlMutation();
   const [error, setError] = useState<string>();
+  const { success: buzzSuccess, error: buzzError } = useHaptics();
 
   // A mandate belongs to *this* order and has been created — persisted, so it
   // survives the hand-off to a bank app or an app restart mid-authorization.
@@ -76,6 +78,17 @@ export function useMandateFlow(investmentOrderId: string) {
     ? normalizeMandateStatus(session.status)
     : null;
   const terminal = isMandateTerminal(status);
+
+  // The mandate settles from a webhook while the user waits, so the buzz keys
+  // off the status landing rather than off any press. Latched on the status
+  // itself, so re-polling the same terminal answer does not buzz twice.
+  const buzzedStatus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!terminal || !status || buzzedStatus.current === status) return;
+    buzzedStatus.current = status;
+    if (isMandateApproved(status)) buzzSuccess();
+    else buzzError();
+  }, [buzzError, buzzSuccess, status, terminal]);
 
   // The bank can leave a mandate unresolved indefinitely, and the status
   // endpoint can start failing. Either way the screen must stop waiting and

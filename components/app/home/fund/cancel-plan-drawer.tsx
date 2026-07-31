@@ -62,6 +62,8 @@ export function CancelPlanDrawer({
       safeArea={false}
       showHandle={false}
       swipeToClose={false}
+      // Asks before cancelling a running plan — a Warning buzz as it appears.
+      tone="destructive"
       variant="custom"
       onClose={onClose}
     >

@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
@@ -66,6 +67,8 @@ export interface RadioGroupProps {
   animationDuration?: RadioGroupAnimationDuration;
   dir?: RadioGroupDir;
   name?: string;
+  /** Selection haptic when a different option is picked. Default `true`. */
+  haptic?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -380,6 +383,7 @@ export function RadioGroup({
   animationDuration = 'normal',
   dir = 'auto',
   name,
+  haptic = true,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -388,16 +392,27 @@ export function RadioGroup({
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(defaultValue);
   const selectedValue = isControlled ? value : internalValue;
+  const { selection } = useHaptics();
 
   const selectValue = useCallback(
     (nextValue: string) => {
+      // Re-picking the option that is already selected is not a selection.
       if (disabled || readOnly || nextValue === selectedValue) return false;
 
+      if (haptic) selection();
       if (!isControlled) setInternalValue(nextValue);
       onValueChange?.(nextValue);
       return true;
     },
-    [disabled, isControlled, onValueChange, readOnly, selectedValue],
+    [
+      disabled,
+      haptic,
+      isControlled,
+      onValueChange,
+      readOnly,
+      selectedValue,
+      selection,
+    ],
   );
 
   const accessibilityValue = [

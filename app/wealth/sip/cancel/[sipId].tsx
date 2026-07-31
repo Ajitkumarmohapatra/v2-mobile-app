@@ -16,6 +16,7 @@ import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
 import { CancelSuccessScreen } from '@/components/app/wealth/sip/cancel/cancel-success-screen';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 
 const SUCCESS_REDIRECT_MS = 2500;
@@ -72,6 +73,7 @@ function CancelPlanFlow() {
   const [helpVisible, setHelpVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const cancelMutation = useCancelSipMutation();
+  const { success: buzzSuccess, error: buzzError, warning } = useHaptics();
   const investmentOrderId = typeof sipId === 'string' ? sipId.trim() : '';
   // Backing out of a cancellation means keeping the SIP, so it returns to that
   // SIP. With no ID in the route there is no SIP to return to — the screen is
@@ -100,6 +102,7 @@ function CancelPlanFlow() {
     try {
       const response = await cancelMutation.mutateAsync({ investmentOrderId });
       if (!response.success) throw new Error('Cancellation was not accepted');
+      buzzSuccess();
       setStep('success');
     } catch (error) {
       logApiError(error, {
@@ -115,8 +118,9 @@ function CancelPlanFlow() {
           fallback: "Couldn't cancel this SIP. Please try again.",
         }),
       );
+      buzzError();
     }
-  }, [acknowledged, cancelMutation, investmentOrderId]);
+  }, [acknowledged, buzzError, buzzSuccess, cancelMutation, investmentOrderId]);
   const cancel = useSubmitGuard(runCancel);
 
   if (step === 'success') return <CancelSuccessScreen />;
@@ -195,6 +199,8 @@ function CancelPlanFlow() {
               SIP running and returns to it.
             */}
             <Button
+              // Backing out of the cancellation — navigation, not a confirm.
+              haptic={false}
               size="lg"
               status={cancelMutation.isPending ? 'disabled' : 'default'}
               widthStyle="fill"
@@ -214,6 +220,9 @@ function CancelPlanFlow() {
               disabled={!acknowledged || cancelMutation.isPending}
               onPress={() => {
                 if (!acknowledged) return;
+                // Destructive confirm, so it warns on the press. The outcome
+                // buzzes separately once the API answers.
+                warning();
                 void cancel();
               }}
               style={{

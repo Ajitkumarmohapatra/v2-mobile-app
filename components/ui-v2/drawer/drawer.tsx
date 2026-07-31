@@ -1,4 +1,5 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
+import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -88,6 +89,7 @@ const paddingClass: Record<DrawerPadding, string> = {
  * translates underneath it.
  */
 export type DrawerAnimationDuration = 'fast' | 'normal' | 'slow';
+export type DrawerTone = 'neutral' | 'destructive';
 
 /** Sheet slide-up. Eased out, so it decelerates into place. */
 const SHEET_IN_MS: Record<DrawerAnimationDuration, number> = {
@@ -159,6 +161,11 @@ export interface DrawerProps {
   safeArea?: boolean;
   /** Blur strength behind the sheet. `0` disables the blur layer. */
   blurIntensity?: number;
+  /**
+   * `destructive` fires the Warning haptic as the sheet opens — the prompt that
+   * asks before cancelling or exiting. `neutral` (default) is silent.
+   */
+  tone?: DrawerTone;
   animationDuration?: DrawerAnimationDuration;
   accessibilityLabel?: string;
   testID?: string;
@@ -190,10 +197,12 @@ export function Drawer({
   dismissable = true,
   safeArea = true,
   blurIntensity = 10,
+  tone = 'neutral',
   animationDuration = 'normal',
   accessibilityLabel,
   testID,
 }: DrawerProps) {
+  const { warning } = useHaptics();
   const slideInMs = SHEET_IN_MS[animationDuration];
   const slideOutMs = SHEET_OUT_MS[animationDuration];
   const exitMs = Math.max(slideOutMs, BACKDROP_OUT_DELAY_MS + BACKDROP_OUT_MS);
@@ -209,6 +218,11 @@ export function Drawer({
   const slide = useSharedValue(open ? 1 : 0);
   const drag = useSharedValue(0);
   const sheetHeight = useSharedValue(OFFSCREEN_FALLBACK);
+
+  // On the open edge only — a re-render while the sheet is up is not a new ask.
+  useEffect(() => {
+    if (open && tone === 'destructive') warning();
+  }, [open, tone, warning]);
 
   useEffect(() => {
     if (open) {

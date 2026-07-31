@@ -3,6 +3,28 @@ import type { WealthOrderStatus } from '@/api/types/wealth';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import type { Href } from 'expo-router';
 
+/**
+ * Every screen a SIP reaches after its bank is linked — the point past which
+ * its amount, fund and bank can no longer change.
+ *
+ * The header button and Android hardware back both `replace` to that order's
+ * details page (see {@link sipLockedBackHref}). The iOS swipe would bypass
+ * both and pop straight onto a setup screen the order has already moved past,
+ * so it is turned off for these routes rather than guarded screen by screen.
+ *
+ * Route names as `expo-router` knows them, for `Stack.Screen`.
+ */
+export const SIP_LOCKED_SCREENS = [
+  'wealth/sip/bank-account/mandate/index',
+  'wealth/sip/bank-account/mandate/create',
+  'wealth/sip/bank-account/mandate/verify',
+  'wealth/additional-details/index',
+  'wealth/additional-details/compliance',
+  'wealth/kyc/digilocker/index',
+  'wealth/kyc/signature',
+  'wealth/sip/consent/index',
+] as const;
+
 export function isSipOrderLockedForAmountEdit(
   status: WealthOrderStatus | string | null | undefined,
 ): boolean {

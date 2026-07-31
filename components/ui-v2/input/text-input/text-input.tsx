@@ -12,7 +12,9 @@ import {
   View,
   type TextInputProps as RNTextInputProps,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useErrorShake } from '@/lib/haptics';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -67,6 +69,12 @@ export interface TextInputProps extends Omit<
   helperClassName?: string;
   errorClassName?: string;
   addonClassName?: string;
+  /**
+   * Shake the field and fire the Error haptic when `error` appears. Default
+   * `true`. Turn off where the screen drives the feedback itself, or where an
+   * error is shown as standing state rather than as the result of an action.
+   */
+  haptic?: boolean;
 }
 
 type FocusEvent = Parameters<NonNullable<RNTextInputProps['onFocus']>>[0];
@@ -167,6 +175,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
       helperClassName,
       errorClassName,
       addonClassName,
+      haptic = true,
       accessibilityLabel,
       placeholder,
       onBlur,
@@ -185,6 +194,10 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     const isBlocked = disabled || readOnly;
     const isInvalid = hasContent(error);
     const activeValue = isControlled ? value : internalValue;
+    // Wobbles the box and its addons, not the label or the message below it.
+    // Edge-triggered, so a field that validates as the user types shakes once
+    // when the value turns invalid rather than on every keystroke after it.
+    const { shakeStyle } = useErrorShake(isInvalid, haptic);
 
     useImperativeHandle(forwardedRef, () => inputRef.current as RNTextInput);
 
@@ -237,7 +250,10 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           </View>
         ) : null}
 
-        <View className="flex-row items-center gap-2">
+        <Animated.View
+          className="flex-row items-center gap-2"
+          style={shakeStyle}
+        >
           {prefix && prefixPosition === 'outside' ? (
             <InputAddon
               className={cn('leading-[100%]', addonClassName)}
@@ -306,7 +322,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
               {suffix}
             </InputAddon>
           ) : null}
-        </View>
+        </Animated.View>
 
         {helper ? (
           <View

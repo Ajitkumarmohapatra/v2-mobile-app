@@ -6,7 +6,9 @@ import {
   type ReactNode,
 } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useErrorShake } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import {
@@ -42,6 +44,11 @@ export interface OTPInputProps {
   textClassName?: string;
   helperClassName?: string;
   errorClassName?: string;
+  /**
+   * Shake the box row and fire the Error haptic when the OTP is rejected.
+   * Default `true`. Typing a digit never fires anything — only the outcome does.
+   */
+  haptic?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -124,6 +131,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       textClassName,
       helperClassName,
       errorClassName,
+      haptic = true,
       accessibilityLabel,
       testID,
     },
@@ -143,6 +151,8 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
     const isInvalid = status === 'error' || hasContent(error);
     const isSuccess = status === 'success';
     const readableLabel = isTextLike(label) ? String(label) : undefined;
+    // The whole row wobbles as one — a wrong code is not a per-digit fault.
+    const { shakeStyle } = useErrorShake(isInvalid, haptic);
 
     useImperativeHandle(forwardedRef, () => ({
       focus: () => inputRef.current?.focus(),
@@ -174,71 +184,73 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       <View className={cn('w-full gap-space-8', className)} testID={testID}>
         {renderText(label, textClass.label)}
 
-        <Pressable
-          accessibilityLabel={accessibilityLabel ?? readableLabel ?? 'OTP'}
-          accessibilityRole="button"
-          accessibilityState={{ disabled }}
-          className="relative w-full flex-row justify-between gap-space-8"
-          disabled={isBlocked}
-          onPress={focusInput}
-        >
-          <TextInput
-            ref={inputRef}
-            autoComplete={Platform.select({
-              android: 'sms-otp',
-              default: 'one-time-code',
+        <Animated.View className="w-full" style={shakeStyle}>
+          <Pressable
+            accessibilityLabel={accessibilityLabel ?? readableLabel ?? 'OTP'}
+            accessibilityRole="button"
+            accessibilityState={{ disabled }}
+            className="relative w-full flex-row justify-between gap-space-8"
+            disabled={isBlocked}
+            onPress={focusInput}
+          >
+            <TextInput
+              ref={inputRef}
+              autoComplete={Platform.select({
+                android: 'sms-otp',
+                default: 'one-time-code',
+              })}
+              autoFocus={autoFocus}
+              caretHidden
+              className="absolute z-10 h-full w-full opacity-0"
+              editable={!isBlocked}
+              keyboardType="number-pad"
+              maxLength={safeLength}
+              onBlur={() => setIsFocused(false)}
+              onChangeText={commitValue}
+              onFocus={() => setIsFocused(true)}
+              readOnly={readOnly}
+              secureTextEntry={secureTextEntry}
+              textContentType="oneTimeCode"
+              value={activeValue}
+            />
+
+            {Array.from({ length: safeLength }).map((_, index) => {
+              const char = activeValue[index];
+              const hasValue = char !== undefined;
+              const isActive = isOtpBoxActive(
+                index,
+                activeValue.length,
+                isFocused,
+                safeLength,
+              );
+
+              return (
+                <View
+                  key={index}
+                  className={cn(
+                    'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
+                    getBoxClass({
+                      disabled,
+                      hasValue,
+                      isActive,
+                      isInvalid,
+                      isSuccess,
+                    }),
+                    boxClassName,
+                  )}
+                >
+                  {hasValue ? (
+                    <Text className={cn(textClass.digit, textClassName)}>
+                      {secureTextEntry ? '•' : char}
+                    </Text>
+                  ) : isActive ? (
+                    <View className="h-space-24 w-[1.5px] rounded-full bg-border-focus" />
+                  ) : null}
+                </View>
+              );
             })}
-            autoFocus={autoFocus}
-            caretHidden
-            className="absolute z-10 h-full w-full opacity-0"
-            editable={!isBlocked}
-            keyboardType="number-pad"
-            maxLength={safeLength}
-            onBlur={() => setIsFocused(false)}
-            onChangeText={commitValue}
-            onFocus={() => setIsFocused(true)}
-            readOnly={readOnly}
-            secureTextEntry={secureTextEntry}
-            textContentType="oneTimeCode"
-            value={activeValue}
-          />
-
-          {Array.from({ length: safeLength }).map((_, index) => {
-            const char = activeValue[index];
-            const hasValue = char !== undefined;
-            const isActive = isOtpBoxActive(
-              index,
-              activeValue.length,
-              isFocused,
-              safeLength,
-            );
-
-            return (
-              <View
-                key={index}
-                className={cn(
-                  'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
-                  getBoxClass({
-                    disabled,
-                    hasValue,
-                    isActive,
-                    isInvalid,
-                    isSuccess,
-                  }),
-                  boxClassName,
-                )}
-              >
-                {hasValue ? (
-                  <Text className={cn(textClass.digit, textClassName)}>
-                    {secureTextEntry ? '•' : char}
-                  </Text>
-                ) : isActive ? (
-                  <View className="h-space-24 w-[1.5px] rounded-full bg-border-focus" />
-                ) : null}
-              </View>
-            );
-          })}
-        </Pressable>
+          </Pressable>
+        </Animated.View>
 
         {helper ? (
           <View

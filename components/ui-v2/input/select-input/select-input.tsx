@@ -1,7 +1,9 @@
 import { Check, ChevronDown } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useErrorShake, useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
@@ -37,6 +39,11 @@ export interface SelectInputProps {
   helperClassName?: string;
   errorClassName?: string;
   iconClassName?: string;
+  /**
+   * Selection haptic on pick, plus shake and Error haptic when `error` appears.
+   * Default `true`.
+   */
+  haptic?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -117,6 +124,7 @@ export function SelectInput({
   helperClassName,
   errorClassName,
   iconClassName,
+  haptic = true,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -132,6 +140,8 @@ export function SelectInput({
   const isBlocked = disabled || readOnly;
   const isInvalid = hasContent(error);
   const readableLabel = isTextLike(label) ? String(label) : undefined;
+  const { selection } = useHaptics();
+  const { shakeStyle } = useErrorShake(isInvalid, haptic);
 
   const toggleOpen = useCallback(() => {
     if (isBlocked) return;
@@ -141,11 +151,12 @@ export function SelectInput({
   const selectOption = useCallback(
     (option: SelectInputOption) => {
       if (isBlocked || option.disabled) return;
+      if (haptic) selection();
       if (!isControlled) setInternalValue(option.value);
       onValueChange?.(option.value);
       setOpen(false);
     },
-    [isBlocked, isControlled, onValueChange],
+    [haptic, isBlocked, isControlled, onValueChange, selection],
   );
 
   const labelText = renderText(label, textClass.label, labelClassName);
@@ -170,31 +181,33 @@ export function SelectInput({
         </View>
       ) : null}
 
-      <Pressable
-        accessibilityHint={accessibilityHint}
-        accessibilityLabel={accessibilityLabel ?? readableLabel}
-        accessibilityRole="button"
-        accessibilityState={{ disabled, expanded: open }}
-        className={cn(
-          'h-space-48 w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-space-12',
-          open ? 'border-border-focus' : 'border-border-input',
-          isInvalid && 'border-semantic-error bg-semantic-error-bg',
-          disabled && 'opacity-50',
-          triggerClassName,
-        )}
-        disabled={isBlocked}
-        onPress={toggleOpen}
-      >
-        <View className="min-w-0 flex-1">{valueText}</View>
-        <NativeWindLucideIcon
+      <Animated.View className="w-full" style={shakeStyle}>
+        <Pressable
+          accessibilityHint={accessibilityHint}
+          accessibilityLabel={accessibilityLabel ?? readableLabel}
+          accessibilityRole="button"
+          accessibilityState={{ disabled, expanded: open }}
           className={cn(
-            'h-space-16 w-space-16 text-text-secondary',
-            open && 'rotate-180 text-text-primary',
-            iconClassName,
+            'h-space-48 w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-space-12',
+            open ? 'border-border-focus' : 'border-border-input',
+            isInvalid && 'border-semantic-error bg-semantic-error-bg',
+            disabled && 'opacity-50',
+            triggerClassName,
           )}
-          icon={ChevronDown}
-        />
-      </Pressable>
+          disabled={isBlocked}
+          onPress={toggleOpen}
+        >
+          <View className="min-w-0 flex-1">{valueText}</View>
+          <NativeWindLucideIcon
+            className={cn(
+              'h-space-16 w-space-16 text-text-secondary',
+              open && 'rotate-180 text-text-primary',
+              iconClassName,
+            )}
+            icon={ChevronDown}
+          />
+        </Pressable>
+      </Animated.View>
 
       {open ? (
         <View

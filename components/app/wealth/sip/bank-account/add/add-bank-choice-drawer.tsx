@@ -77,11 +77,21 @@ export function AddBankChoiceDrawer({
           </Text>
         </View>
 
+        {/*
+          Two ways to reach the same screen, not a commitment — so both pick the
+          Selection tick over the Impact buzz a confirm CTA would carry.
+        */}
         <View className="w-full gap-space-8">
-          <Button size="lg" widthStyle="fill" onPress={onFetchUpi}>
+          <Button
+            haptic="selection"
+            size="lg"
+            widthStyle="fill"
+            onPress={onFetchUpi}
+          >
             Fetch using UPI
           </Button>
           <Button
+            haptic="selection"
             size="lg"
             widthStyle="fill"
             variant="secondary"

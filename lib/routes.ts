@@ -35,8 +35,8 @@ export enum AppRoute {
   WealthTransactions = '/wealth/transactions',
   WealthWithdraw = '/wealth/withdraw',
   WealthWithdrawAmount = '/wealth/withdraw/amount',
+  WealthWithdrawConfirm = '/wealth/withdraw/confirm',
   WealthWithdrawConsent = '/wealth/withdraw/consent',
-  WealthWithdrawFolioSelect = '/wealth/withdraw/folio/select',
   /** Pattern — use {@link sipDetailsRoute}. */
   WealthSipDetails = '/wealth/sip/details/[sipId]',
   /** Pattern — use {@link sipCancellationRoute}. */

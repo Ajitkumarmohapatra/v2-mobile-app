@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 const TRACK_WIDTH = 60;
@@ -40,6 +41,8 @@ export interface SwitchInputProps extends Omit<
   labelClassName?: string;
   descriptionClassName?: string;
   errorClassName?: string;
+  /** Selection haptic when the switch is flipped. Default `true`. */
+  haptic?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -121,6 +124,7 @@ export function SwitchInput({
   labelClassName,
   descriptionClassName,
   errorClassName,
+  haptic = true,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -133,6 +137,7 @@ export function SwitchInput({
   const isChecked = isControlled ? checked : internalChecked;
   const isBlocked = disabled || loading || readOnly;
   const isInvalid = hasContent(error);
+  const { selection } = useHaptics();
 
   const thumbProgress = useSharedValue(isChecked ? 1 : 0);
   useEffect(() => {
@@ -142,18 +147,21 @@ export function SwitchInput({
   const commit = useCallback(() => {
     if (isBlocked) return;
 
+    if (haptic) selection();
     const next = !isChecked;
     if (!isControlled) setInternalChecked(next);
     onCheckedChange?.(next);
     onValueChange?.(next);
     onPress?.(next);
   }, [
+    haptic,
     isBlocked,
     isChecked,
     isControlled,
     onCheckedChange,
     onPress,
     onValueChange,
+    selection,
   ]);
 
   const labelText = renderText(

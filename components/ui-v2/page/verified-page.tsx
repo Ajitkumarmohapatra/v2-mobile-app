@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { Page } from './page';
@@ -29,6 +30,12 @@ export interface VerifiedPageProps {
   routeSeconds: number;
   /** Optional content rendered below the description, 4rem down. */
   container?: ReactNode;
+  /**
+   * Success haptic on entry. Default `true`. This is the single buzz for the
+   * whole completion — anything riding the same moment (the Blink-coins
+   * animation, for one) shares it rather than firing its own.
+   */
+  haptic?: boolean;
 }
 
 /** Success splash — inlined check badge, heading + description, auto-routes. */
@@ -39,7 +46,16 @@ export function VerifiedPage({
   route,
   routeSeconds,
   container,
+  haptic = true,
 }: VerifiedPageProps) {
+  const { success } = useHaptics();
+
+  // Fires once for the screen, not once per render of it.
+  useEffect(() => {
+    if (haptic) success();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       router.replace(route);

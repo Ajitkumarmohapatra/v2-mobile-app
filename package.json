@@ -56,6 +56,7 @@
     "expo-dev-client": "~55.0.37",
     "expo-device": "~55.0.19",
     "expo-font": "~55.0.8",
+    "expo-haptics": "~55.0.16",
     "expo-image": "~55.0.11",
     "expo-in-app-updates": "^0.9.0",
     "expo-linear-gradient": "~55.0.16",

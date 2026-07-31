@@ -8,6 +8,7 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
+import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import {
   canResumeBankFetch,
@@ -70,6 +71,7 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   );
 
   const initiate = useInitiateBankFetchMutation();
+  const { success: buzzSuccess, error: buzzError } = useHaptics();
   const [error, setError] = useState<string | undefined>();
   // The user closed the waiting UI while the attempt is still live.
   const [dismissed, setDismissed] = useState(false);
@@ -88,12 +90,19 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
       ? statusQuery.data.status
       : undefined;
 
+  // Every terminal outcome of the fetch passes through here, so this is the one
+  // place the buzz belongs — success and each failure copy alike.
   const finish = useCallback(
     (message?: string) => {
       resetSession();
-      if (message) setError(message);
+      if (message) {
+        setError(message);
+        buzzError();
+        return;
+      }
+      buzzSuccess();
     },
-    [resetSession],
+    [buzzError, buzzSuccess, resetSession],
   );
 
   useEffect(() => {
@@ -206,8 +215,9 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
           fallback: START_ERROR,
         }),
       );
+      buzzError();
     }
-  }, [initiate, resetSession, setSession]);
+  }, [buzzError, initiate, resetSession, setSession]);
 
   /**
    * Dismiss the waiting UI without abandoning the attempt.

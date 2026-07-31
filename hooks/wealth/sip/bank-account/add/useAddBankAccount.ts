@@ -8,6 +8,7 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
+import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { useUserStore } from '@/store/user';
@@ -69,6 +70,17 @@ export function useAddBankAccount(
   const [reAccountNumber, setReAccountNumber] = useState('');
   const [ifsc, setIfsc] = useState('');
   const [error, setError] = useState<string>();
+  const { success: buzzSuccess, error: buzzError } = useHaptics();
+
+  /** Every rejection of the form buzzes, whichever branch produced the copy. */
+  const fail = useCallback(
+    (copy: string) => {
+      setError(copy);
+      buzzError();
+    },
+    [buzzError],
+  );
+
   const ifscQuery = useIfscLookupQuery(ifsc);
   const createMutation = useCreateBankAccountMutation(userId);
   const updateMutation = useUpdateBankAccountMutation(userId);
@@ -121,7 +133,7 @@ export function useAddBankAccount(
   const runSubmit = useCallback(async () => {
     if (!canSubmit || !ifscQuery.data) return;
     if (!userId) {
-      setError(SESSION_EXPIRED_COPY);
+      fail(SESSION_EXPIRED_COPY);
       return;
     }
     setError(undefined);
@@ -154,6 +166,7 @@ export function useAddBankAccount(
           },
         });
       }
+      buzzSuccess();
       onCreated();
     } catch (cause) {
       logApiError(cause, {
@@ -171,17 +184,17 @@ export function useAddBankAccount(
       // backend's own wording rather than shown verbatim, so the copy stays
       // ours and a 5xx body can never reach the screen.
       if (errorMessageIncludes(cause, 'already verified')) {
-        setError(ALREADY_VERIFIED_COPY);
+        fail(ALREADY_VERIFIED_COPY);
         return;
       }
       if (errorMessageIncludes(cause, 'already have a bank account')) {
-        setError(DUPLICATE_COPY);
+        fail(DUPLICATE_COPY);
         return;
       }
 
       // Not opted into showing backend text, so a validation body or 5xx
       // message can never reach the screen — but offline and timeout do.
-      setError(
+      fail(
         errorCopy(cause, {
           api,
           fallback: isEditing ? UPDATE_FAILED_COPY : CREATE_FAILED_COPY,
@@ -191,9 +204,11 @@ export function useAddBankAccount(
   }, [
     accountNumber,
     bankAccountId,
+    buzzSuccess,
     canSubmit,
     createMutation,
     editedAccount?.accountType,
+    fail,
     holderName,
     ifsc,
     ifscQuery.data,
@@ -209,12 +224,12 @@ export function useAddBankAccount(
    */
   const runFetchBank = useCallback(async () => {
     if (!userId) {
-      setError(SESSION_EXPIRED_COPY);
+      fail(SESSION_EXPIRED_COPY);
       return;
     }
     setError(undefined);
     await bankFetch.start();
-  }, [bankFetch, userId]);
+  }, [bankFetch, fail, userId]);
 
   // Ref latches, not `isPending`: React Query flips that on a re-render, so a
   // fast double tap would otherwise create two bank accounts, or start two ₹1
@@ -235,10 +250,10 @@ export function useAddBankAccount(
           action: actionName,
           safePayload: { unexpected: true },
         });
-        setError(CREATE_FAILED_COPY);
+        fail(CREATE_FAILED_COPY);
       }
     },
-    [],
+    [fail],
   );
 
   const submit = useCallback(

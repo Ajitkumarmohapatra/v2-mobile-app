@@ -1,76 +1,90 @@
 import { router } from 'expo-router';
-import { Info } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
+  useFundsQuery,
   useRedemptionInfoQuery,
-  useTriggerRedemptionMutation,
 } from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
-import { SelectedFundCard } from '@/components/app/home/withdraw/selected-fund-card';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { TextInput } from '@/components/ui-v2/input/text-input';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
-import {
-  WITHDRAW_FAQ_ITEMS,
-  WITHDRAW_FOLIOS,
-  type WithdrawFolio,
-} from '@/lib/mock/withdraw-data';
+import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { formatRupees, parseRupees } from '@/lib/utils';
+import { cn, formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_withdraw';
+/** Longest amount the field accepts, so the display can never overflow. */
+const MAX_AMOUNT_DIGITS = 9;
+
+interface RedeemableFund {
+  fundId: string;
+  /** Redeemable amount, exactly as core-server floored it. */
+  maxRedemptionAmount: number;
+  /** Scheme name from `GET /wealth/funds`; null when the fund is not listed. */
+  name: string | null;
+}
 
 function WithdrawAmountFlow() {
   const query = useRedemptionInfoQuery();
-  const trigger = useTriggerRedemptionMutation();
+  // `redemption/info` carries no scheme name, so the fund list is joined in for
+  // it — the same join V1 does. A fund missing from that list keeps its id
+  // rather than borrowing another fund's name.
+  const fundsQuery = useFundsQuery();
   const draft = useWealthRedemptionFlowStore((state) => state.draft);
   const setDraft = useWealthRedemptionFlowStore(
     (state) => state.setRedemptionDraft,
   );
   const [helpVisible, setHelpVisible] = useState(false);
-  // Back changes which fund is being redeemed, so it lands on the picker —
-  // the same place the "fund not selected" state sends people.
-  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawFolioSelect));
-  const selectedInfo = query.data?.find((item) => item.fundId === draft.fundId);
-  const maxAmount = Math.max(0, Number(selectedInfo?.maxRedemptionAmount) || 0);
   const [amountText, setAmountText] = useState(() =>
-    draft.amount ? Math.round(draft.amount).toLocaleString('en-IN') : '25,000',
+    draft.amount && draft.amount > 0 ? String(Math.round(draft.amount)) : '',
   );
-  const [submitError, setSubmitError] = useState<string>();
-  const amount = parseRupees(amountText);
-  const amountError =
-    maxAmount <= 0
-      ? 'No amount is currently available to withdraw.'
-      : amount <= 0
-        ? 'Enter an amount greater than ₹0.'
-        : maxAmount > 0 && amount > maxAmount
-          ? `You can withdraw up to ${formatRupees(maxAmount)}.`
-          : undefined;
+  const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
 
-  const selectedFolio = useMemo<WithdrawFolio>(() => {
-    const mock = WITHDRAW_FOLIOS[0];
-    return {
-      id: draft.fundId ?? 'selected-fund',
-      folioNumber: mock?.folioNumber ?? '23137709',
-      fundName: mock?.fundName ?? 'SnapGrowth Fund Basket',
-      amount: formatRupees(maxAmount),
-      returns: mock?.returns ?? '₹350 (+2.33)',
-    };
-  }, [draft.fundId, maxAmount]);
+  const funds = useMemo<RedeemableFund[]>(() => {
+    const namesById = new Map(
+      (fundsQuery.data ?? []).map((fund) => [
+        fund.fundId,
+        fund.schemeName?.trim() || fund.fundName?.trim() || null,
+      ]),
+    );
+    return (query.data ?? [])
+      .filter(
+        (item) =>
+          Boolean(item.fundId?.trim()) && Number(item.maxRedemptionAmount) > 0,
+      )
+      .map((item) => ({
+        fundId: item.fundId,
+        maxRedemptionAmount: Math.max(0, Number(item.maxRedemptionAmount) || 0),
+        name: namesById.get(item.fundId) ?? null,
+      }));
+  }, [fundsQuery.data, query.data]);
+
+  const selected =
+    funds.find((fund) => fund.fundId === draft.fundId) ?? funds[0] ?? null;
+  const maxAmount = selected?.maxRedemptionAmount ?? 0;
+  const amount = parseRupees(amountText);
+  const touched = amountText.length > 0;
+
+  // Keep the draft pointed at a fund that is still redeemable. With the folio
+  // screen gone this is the only place the fund is chosen, so a stale id from a
+  // previous visit must not survive into the confirm step.
+  useEffect(() => {
+    if (!selected) return;
+    if (draft.fundId !== selected.fundId) setDraft({ fundId: selected.fundId });
+  }, [draft.fundId, selected, setDraft]);
 
   useEffect(() => {
     if (!query.error) return;
@@ -82,9 +96,28 @@ function WithdrawAmountFlow() {
     });
   }, [query.error]);
 
+  /**
+   * Only the two rules core-server actually enforces: positive, and within the
+   * redeemable amount (`@IsPositive` plus `assertSufficientRedeemable`). There
+   * is no minimum or unit multiple anywhere in the redemption path, so adding
+   * one here would block withdrawals the backend would have accepted.
+   */
+  const amountError = !touched
+    ? undefined
+    : amount <= 0
+      ? 'Enter an amount greater than ₹0.'
+      : amount > maxAmount
+        ? `You can withdraw up to ${formatRupees(maxAmount)}.`
+        : undefined;
+
+  const canContinue = touched && amount > 0 && !amountError && maxAmount > 0;
+
   const runRetry = useCallback(async () => {
     try {
-      await query.refetch({ throwOnError: true });
+      await Promise.all([
+        query.refetch({ throwOnError: true }),
+        fundsQuery.refetch(),
+      ]);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/redemption/info',
@@ -93,68 +126,37 @@ function WithdrawAmountFlow() {
         action: 'retry',
       });
     }
-  }, [query]);
+  }, [fundsQuery, query]);
   const retry = useSubmitGuard(runRetry);
 
-  const runSubmit = useCallback(async () => {
-    if (!draft.fundId || amountError || amount <= 0) return;
-    setSubmitError(undefined);
+  const handleAmountChange = useCallback((text: string): void => {
+    // Digits only. The value is grouped for display but never stored grouped,
+    // so a separator can never be re-parsed as value and the caret cannot land
+    // inside a comma the user did not type.
+    setAmountText(text.replace(/\D/g, '').slice(0, MAX_AMOUNT_DIGITS));
+  }, []);
+
+  const goToConfirm = useCallback(() => {
+    if (!selected || !canContinue) return;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
       screen_is_overview: false,
       amount_is_maximum: amount === maxAmount,
     });
-    try {
-      const response = await trigger.mutateAsync({
-        fundId: draft.fundId,
-        amount,
-      });
-      if (!response.success || !response.requestId?.trim()) {
-        throw new Error('Redemption OTP request was not accepted');
-      }
-      setDraft({ amount, requestId: response.requestId });
-      router.push(href(AppRoute.WealthWithdrawConsent));
-    } catch (error) {
-      logApiError(error, {
-        api: 'wealth/redemptions/consent/trigger',
-        flow: FLOW,
-        screen: 'amount',
-        action: 'trigger_otp',
-        safePayload: { amount_is_maximum: amount === maxAmount },
-      });
-      setSubmitError(
-        errorCopy(error, {
-          api: 'wealth/redemptions/consent/trigger',
-          fallback: "Couldn't start this withdrawal. Please try again.",
-        }),
-      );
-    }
-  }, [amount, amountError, draft.fundId, maxAmount, setDraft, trigger]);
-  const submit = useSubmitGuard(runSubmit);
-
-  if (!draft.fundId) {
-    return (
-      <Page>
-        <FeedbackState
-          actionLabel="Select a fund"
-          description="Choose the fund you want to withdraw from first."
-          title="Fund not selected"
-          onAction={() =>
-            router.replace(href(AppRoute.WealthWithdrawFolioSelect))
-          }
-        />
-      </Page>
-    );
-  }
+    setDraft({ fundId: selected.fundId, amount });
+    router.push(href(AppRoute.WealthWithdrawConfirm));
+  }, [amount, canContinue, maxAmount, selected, setDraft]);
 
   if (query.isLoading && !query.data) {
     return (
-      <Page>
-        <FeedbackState title="Loading withdrawal details" />
+      <Page contentClassName="gap-space-16">
+        <CardSkeleton height={4} />
+        <CardSkeleton height={10} />
+        <CardSkeleton height={6} />
       </Page>
     );
   }
 
-  if ((query.isError && !query.data) || !selectedInfo) {
+  if (query.isError && !query.data) {
     return (
       <Page>
         <FeedbackState
@@ -164,18 +166,26 @@ function WithdrawAmountFlow() {
             fallback: 'Check your connection and try again.',
           })}
           loading={query.isRefetching}
-          title="Could not load this fund"
+          title="Could not load withdrawal details"
           onAction={() => void retry()}
         />
       </Page>
     );
   }
 
-  const handleAmountChange = (text: string): void => {
-    setSubmitError(undefined);
-    const parsed = parseRupees(text);
-    setAmountText(parsed ? parsed.toLocaleString('en-IN') : '');
-  };
+  // Settled with nothing redeemable: a real answer, not a failure.
+  if (!selected || maxAmount <= 0) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Go home"
+          description="Your redeemable funds will appear here once available."
+          title="Nothing available to withdraw"
+          onAction={() => router.replace(href(AppRoute.Home))}
+        />
+      </Page>
+    );
+  }
 
   return (
     <>
@@ -188,89 +198,109 @@ function WithdrawAmountFlow() {
           }
         />
 
-        <View className="w-full overflow-hidden rounded-small-card bg-bg-card px-space-12 py-space-16">
-          <View className="w-full gap-space-8">
-            <View className="w-full flex-row items-center justify-between">
-              <Text className="font-helvetica-bold text-[12px] leading-[100%] text-text-primary">
-                Enter withdrawal amt.
-              </Text>
-              <View className="flex-row items-center gap-0.5">
-                <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
-                  Selected amount:
-                </Text>
-                <Text className="font-mono-bold text-[12px] leading-[100%] text-text-highlighted-text">
-                  {formatRupees(maxAmount)}
-                </Text>
-              </View>
-            </View>
+        {/* The ceiling comes first: it is the one number that decides what may
+            be typed below, and it is the backend's own figure. */}
+        <View className="w-full items-center gap-space-8">
+          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+            Available to withdraw
+          </Text>
+          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-primary">
+            {formatRupees(maxAmount)}
+          </Text>
+          {selected.name ? (
+            <Text
+              className="font-helvetica text-mobile-tertiary-text leading-[12px] text-text-secondary"
+              numberOfLines={1}
+            >
+              {selected.name}
+            </Text>
+          ) : null}
+        </View>
 
+        <View className="w-full items-center gap-space-8">
+          <View className="w-full flex-row items-center justify-center">
+            <Text className="font-mono-bold text-[40px] leading-[48px] text-text-primary">
+              ₹
+            </Text>
             <TextInput
-              error={amountError ?? submitError}
+              accessibilityLabel="Withdrawal amount"
+              className="min-w-[40px] font-mono-bold text-[40px] leading-[48px] text-text-primary"
               keyboardType="number-pad"
               placeholder="0"
-              prefix={
-                <Text className="font-mono text-[16px] leading-[100%] text-text-primary">
-                  ₹
-                </Text>
+              selectTextOnFocus
+              value={
+                amountText ? Number(amountText).toLocaleString('en-IN') : ''
               }
-              prefixPosition="inside"
-              value={amountText}
               onChangeText={handleAmountChange}
             />
           </View>
 
-          <View className="my-space-16 h-px w-full bg-border-subtle" />
-          <View className="w-full gap-space-16">
-            <View className="w-full flex-row items-center justify-between">
-              <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
-                Withdrawal amount
+          {amountError ? (
+            <Text className="text-center font-helvetica text-mobile-secondary-text leading-[16px] text-semantic-error">
+              {amountError}
+            </Text>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setAmountText(String(maxAmount))}
+            >
+              <Text className="font-helvetica-bold text-mobile-secondary-text leading-[16px] text-text-link underline">
+                Withdraw all
               </Text>
-              <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
-                {formatRupees(amount)}
-              </Text>
-            </View>
-            <View className="w-full flex-row items-center justify-between">
-              <View className="flex-row items-center gap-space-8">
-                <Text className="font-helvetica text-[14px] leading-[100%] text-text-secondary">
-                  Exit load
-                </Text>
-                <NativeWindLucideIcon
-                  className="text-text-secondary"
-                  icon={Info}
-                  size={16}
-                />
-              </View>
-              <Text className="font-mono-bold text-[14px] leading-[100%] text-text-primary">
-                ₹0
-              </Text>
-            </View>
-          </View>
+            </Pressable>
+          )}
         </View>
 
-        <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
-            Selected funds
-          </Text>
-          <SelectedFundCard
-            folio={selectedFolio}
-            deduction={Math.min(amount, maxAmount)}
-          />
-        </View>
+        {/* Only rendered when there is a genuine choice — with one redeemable
+            fund a selector would be a control that cannot change anything. */}
+        {funds.length > 1 ? (
+          <View className="w-full gap-space-8">
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+              Withdraw from
+            </Text>
+            {funds.map((fund) => {
+              const isSelected = fund.fundId === selected.fundId;
+              return (
+                <Pressable
+                  key={fund.fundId}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  className={cn(
+                    'w-full flex-row items-center justify-between gap-space-12 rounded-small-card border bg-bg-card p-space-16',
+                    isSelected
+                      ? 'border-brand-secondary'
+                      : 'border-transparent',
+                  )}
+                  onPress={() => {
+                    setDraft({ fundId: fund.fundId });
+                    // A different fund has a different ceiling, so an amount
+                    // typed against the old one must not carry over.
+                    setAmountText('');
+                  }}
+                >
+                  <Text
+                    className="min-w-0 flex-1 font-helvetica text-mobile-body-text leading-[16px] text-text-primary"
+                    numberOfLines={1}
+                  >
+                    {fund.name ?? fund.fundId}
+                  </Text>
+                  <Text className="font-mono-bold text-mobile-body-text leading-[16px] text-text-primary">
+                    {formatRupees(fund.maxRedemptionAmount)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         <PageFooter>
           <Button
-            status={
-              amountError || trigger.isPending
-                ? trigger.isPending
-                  ? 'loading'
-                  : 'disabled'
-                : 'default'
-            }
             size="lg"
+            status={canContinue ? 'default' : 'disabled'}
             widthStyle="fill"
-            onPress={() => void submit()}
+            onPress={goToConfirm}
           >
-            {`Withdraw ${formatRupees(amount)}`}
+            Continue
           </Button>
         </PageFooter>
       </Page>

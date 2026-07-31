@@ -29,12 +29,12 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { cn } from '@/lib/utils';
+import { useUserStore } from '@/store/user';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_withdraw';
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
-const MOBILE_DISPLAY = '+91 93528 12654';
 
 const linkClass = cn(
   'font-helvetica text-mobile-body-text leading-[14px]',
@@ -52,9 +52,19 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   // Back returns to the amount step, and drops the request ID on the way: the
   // OTP behind it is spent, and the amount screen triggers a fresh one when it
   // is submitted again.
-  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawAmount), {
-    beforeLeave: () => setDraft({ requestId: null }),
+  // Back returns to the confirm step and drops the request on the way: the OTP
+  // behind it is spent, so the next attempt must raise a fresh one rather than
+  // resume a request whose code no longer works.
+  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawConfirm), {
+    beforeLeave: () =>
+      setDraft({ requestId: null, requestFundId: null, requestAmount: null }),
   });
+  // The OTP goes to the user's registered mobile, so that is the number shown.
+  // A hardcoded one told every user someone else's number.
+  const mobile = useUserStore((state) => state.user?.mobile);
+  const mobileDisplay = mobile?.trim()
+    ? mobile.trim()
+    : 'your registered mobile';
   const [helpVisible, setHelpVisible] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string>();
@@ -103,6 +113,9 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
       ) {
         throw new Error('Redemption order submission failed');
       }
+      // The request is spent. Clearing it here means a back-navigation or a
+      // resumed journey cannot present a consumed OTP as if it were live.
+      setDraft({ requestId: null, requestFundId: null, requestAmount: null });
       onContinue();
     } catch (failure) {
       logApiError(failure, {
@@ -126,7 +139,15 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
       );
       setOtp('');
     }
-  }, [attemptLimit, canContinue, draft.requestId, onContinue, otp, verify]);
+  }, [
+    attemptLimit,
+    canContinue,
+    draft.requestId,
+    onContinue,
+    otp,
+    setDraft,
+    verify,
+  ]);
   const submit = useSubmitGuard(runVerify);
 
   const runResend = useCallback(async () => {
@@ -141,7 +162,13 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
       if (!response.success || !response.requestId?.trim()) {
         throw new Error('Redemption OTP resend was not accepted');
       }
-      setDraft({ requestId: response.requestId });
+      // Stamped with the fund and amount it was raised for, so the confirm
+      // screen's "same withdrawal, resumed" check stays truthful after a resend.
+      setDraft({
+        requestId: response.requestId,
+        requestFundId: draft.fundId,
+        requestAmount: draft.amount,
+      });
       attemptLimit.reset();
       setOtp('');
       setSecondsRemaining(RESEND_SECONDS);
@@ -174,6 +201,8 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             Go back and enter the withdrawal amount again.
           </Text>
           <Button
+            // Backing out to re-enter the amount — navigation, not a confirm.
+            haptic={false}
             size="lg"
             widthStyle="fill"
             onPress={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
@@ -202,7 +231,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
           <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
-            Code sent to <Text className="font-mono">{MOBILE_DISPLAY}</Text> -{' '}
+            Code sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
             <Text
               className={linkClass}
               onPress={() =>

@@ -201,7 +201,7 @@ function WithdrawFlow() {
                 screen_is_overview: true,
                 available_fund_count: query.data.length,
               });
-              router.push(href(AppRoute.WealthWithdrawFolioSelect));
+              router.push(href(AppRoute.WealthWithdrawAmount));
             }}
           >
             Continue to withdraw

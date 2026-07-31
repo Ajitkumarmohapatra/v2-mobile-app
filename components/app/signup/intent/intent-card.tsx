@@ -1,3 +1,4 @@
+import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import { Sparkles } from 'lucide-react-native';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
@@ -100,6 +101,13 @@ export function IntentCard({
   onPress,
   ...pressableProps
 }: IntentCardProps) {
+  const { selection } = useHaptics();
+  // Re-tapping the card already showing is not a selection, so it stays silent.
+  const handlePress: PressableProps['onPress'] = (event) => {
+    if (!selected) selection();
+    onPress?.(event);
+  };
+
   const coords = layout[flow];
   const flowTagVariant = tagVariant[flow];
   const defaultBadges: [string, string] =
@@ -129,7 +137,7 @@ export function IntentCard({
           accessibilityRole={accessibilityRole}
           accessibilityState={{ selected }}
           className="absolute inset-0"
-          onPress={onPress}
+          onPress={handlePress}
           {...pressableProps}
         >
           <View
