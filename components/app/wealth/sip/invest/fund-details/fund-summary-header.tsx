@@ -28,17 +28,19 @@ export function FundSummaryHeader({
   logo,
 }: FundSummaryHeaderProps) {
   return (
-    <View className="gap-space-16 bg-bg-card p-space-16">
+    <View className="gap-space-16 rounded-2xl bg-bg-card p-space-16">
       <View className="w-full flex-row items-center">
         <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-          {logo ? (
-            <Image
-              accessibilityIgnoresInvertColors
-              contentFit="contain"
-              source={logo}
-              style={{ width: 36, height: 36, borderRadius: 18 }}
-            />
-          ) : null}
+          <View className="h-fit w-fit rounded-full border border-text-highlighted-text p-1">
+            {logo ? (
+              <Image
+                accessibilityIgnoresInvertColors
+                contentFit="contain"
+                source={logo}
+                style={{ width: 24, height: 24 }}
+              />
+            ) : null}
+          </View>
           <View className="min-w-0 flex-1 gap-0.5">
             <Text
               className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
@@ -55,11 +57,7 @@ export function FundSummaryHeader({
         </View>
 
         <View className="shrink-0 items-end pl-space-8">
-          {/*
-            The `~15% p.a.` returns headline stays Helvetica — the app's one
-            figure that is set as display type rather than as a numeral.
-          */}
-          <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[130%] text-text-highlighted-text">
             {returns}
           </Text>
           {returnsSuffix ? (

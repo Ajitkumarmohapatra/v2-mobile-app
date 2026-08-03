@@ -95,13 +95,11 @@ export function useSignupName(): UseSignupName {
           investmentOrderId: gate.investmentOrderId,
           productInterestNeeded: gate.productInterestNeeded,
           productInterest: gate.productInterest,
-          hasInvestmentOrder: gate.hasInvestmentOrder,
         }),
       );
     },
     [
       gate.bankAccountCount,
-      gate.hasInvestmentOrder,
       gate.investmentOrderId,
       gate.productInterest,
       gate.productInterestNeeded,

@@ -9,39 +9,6 @@ import type { SignupProductInterest } from '@/lib/signup/intent';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import type { Href } from 'expo-router';
 
-/**
- * The post-login / onboarding gate.
- *
- * One rule, evaluated in order, for every screen after mobile OTP:
- *
- *   no first name                      → name
- *   product interest needed, unset     → intent
- *   product interest needed, invest,
- *     no investment order yet          → amount
- *   no verified PAN                    → PAN
- *   no verified email                  → email
- *   no bank account                    → bank
- *   otherwise                          → home
- *
- * Intent and amount are required only when `productInterestNeeded` says so —
- * that flag is decided from the lead (`productInterest === null` means the user
- * has never answered) and then travels with the flow, so it survives a refetch
- * that cannot read the lead back. A user whose lead already carries an interest
- * never sees either screen again; both still exist and are entered on demand.
- * When the amount screen has created an investment order, that order's ID rides
- * along through the steps below (see `ORDER_SCOPED_STEPS`) so one continuous run
- * ends at bank selection rather than the dashboard.
- *
- * Everything it reads is server truth (the user, the user's bank accounts),
- * because local stores go stale the moment a user switches device or
- * reinstalls — and a stale answer here sends someone back through steps they
- * have already finished.
- *
- * Steps beyond bank setup (mandate, KYC gate, invest confirmation) depend on
- * per-order state, so they stay with the flows that already query it —
- * `useMandateFlow` owns the KYC gate.
- */
-
 const hasText = (value: string | null | undefined): boolean =>
   Boolean(value?.trim());
 
@@ -67,8 +34,6 @@ export interface OnboardingContext {
   productInterestNeeded?: boolean;
   /** The interest the user has picked, from the lead or the local store. */
   productInterest?: SignupProductInterest | null;
-  /** True once the amount screen has created an investment order. */
-  hasInvestmentOrder?: boolean;
 }
 
 export type OnboardingStep =
@@ -81,7 +46,7 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
     bankAccountCount,
     productInterestNeeded,
     productInterest,
-    hasInvestmentOrder,
+    investmentOrderId,
   } = ctx;
   const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
 
@@ -91,10 +56,18 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
   // straight from intent to PAN.
   if (productInterestNeeded) {
     if (!productInterest) return 'intent';
-    if (productInterest === 'invest' && !hasInvestmentOrder) return 'amount';
+    // The order's own id is the evidence the amount step is behind them: it is
+    // the thing that step produces, the thing every step after it is scoped to,
+    // and the thing a caller can hand back the moment the server returns it.
+    if (productInterest === 'invest' && !hasText(investmentOrderId)) {
+      return 'amount';
+    }
   }
-  if (!panVerified) return 'pan';
+  // Email before PAN: the amount screen hands off to the email OTP, and PAN and
+  // the basic details that follow it come after. Resolving PAN first sent a
+  // brand-new user straight past the OTP they had not completed.
   if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
+  if (!panVerified) return 'pan';
   if (bankAccountCount <= 0) return 'bank';
   return 'done';
 }
@@ -235,4 +208,20 @@ export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
     investmentOrderId: ctx.investmentOrderId,
     productInterestNeeded: ctx.productInterestNeeded,
   });
+}
+
+/**
+ * The route for a context the caller is about to make true.
+ *
+ * A screen that has just written something the gate reads — created the
+ * investment order, verified the email — knows the answer before any query
+ * does. Resolving with that fact folded in keeps the destination decided by the
+ * same rule as everywhere else, instead of the caller hardcoding a next screen
+ * that then disagrees with the gate and bounces the user back.
+ */
+export function resolveOnboardingRouteWith(
+  ctx: OnboardingContext,
+  overrides: Partial<OnboardingContext>,
+): Href {
+  return resolveOnboardingRoute({ ...ctx, ...overrides });
 }

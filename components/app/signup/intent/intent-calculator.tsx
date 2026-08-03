@@ -89,8 +89,7 @@ export function IntentCalculator({
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-b-large-card border-2 bg-bg-elevated',
-        selected ? 'border-border-accent' : 'border-border-input',
+        'w-full overflow-hidden rounded-b-large-card bg-bg-surface-alt',
         className,
       )}
     >
@@ -98,21 +97,23 @@ export function IntentCalculator({
         accessibilityLabel={INTENT_CALCULATOR_LABEL[flow]}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className="flex-row items-center justify-between gap-space-8 px-space-16 pb-space-16 pt-space-24"
+        className="flex-row items-center justify-between gap-2 p-4 py-6 pt-10"
         onPress={toggle}
       >
-        <View className="flex-row items-center gap-space-8">
-          <NativeWindLucideIcon
-            className="text-brand-icons"
-            icon={Calculator}
-            size={16}
-          />
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+        <View className="flex-row items-center justify-center gap-space-8">
+          <View className="h-6 w-6 items-center justify-center rounded bg-bg-elevated">
+            <NativeWindLucideIcon
+              className="text-text-link"
+              icon={Calculator}
+              size={16}
+            />
+          </View>
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline underline-offset-2">
             {INTENT_CALCULATOR_LABEL[flow]}
           </Text>
         </View>
         <NativeWindLucideIcon
-          className="text-text-secondary"
+          className="text-text-link"
           icon={expanded ? ChevronUp : ChevronDown}
           size={16}
         />

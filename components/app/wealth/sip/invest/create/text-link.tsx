@@ -45,7 +45,11 @@ export function InlineTextLink({
   return (
     <Text
       accessibilityRole="link"
-      className={cn(textLinkClassName, className)}
+      className={cn(
+        textLinkClassName,
+        className,
+        ' items-center justify-center',
+      )}
       onPress={onPress}
     >
       {children}

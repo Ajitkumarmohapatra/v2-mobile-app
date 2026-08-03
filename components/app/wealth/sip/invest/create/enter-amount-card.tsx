@@ -7,8 +7,19 @@ import { useHaptics } from '@/lib/haptics';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 export interface AmountPreset {
   value: number;
@@ -31,6 +42,8 @@ export interface EnterAmountCardProps {
   /** Highest amount the fund accepts. */
   max?: number;
   presets?: AmountPreset[];
+  /** Range message for the typed amount, shown under the field. */
+  error?: string;
   dailyAmountLabel: string;
   projectionTotal: string;
   projectionYears: number;
@@ -49,14 +62,36 @@ const defaultPresets: AmountPreset[] = [
 /** Longest amount we let someone type, so the field can never overflow. */
 const MAX_AMOUNT_DIGITS = 9;
 
+/** `mobile-h1-nos-only`, the size the amount is drawn at when it fits. */
+const BASE_FONT_SIZE = 32;
+
+/** Below this the amount stops being the headline of the card. */
+const MIN_FONT_SIZE = 16;
+
 /**
- * Approximate width of one glyph at the display font size.
+ * Glyph widths as a fraction of the font size, for the bold display face.
  *
  * `TextInput` does not size to its content, and stretching it to fill the row
- * would run the underline the full width of the card. Sizing from the
- * character count keeps the underline hugging the amount, as designed.
+ * would run the underline the full width of the card, so the width is
+ * predicted from the string instead — that keeps the underline hugging the
+ * amount and lets us shrink the type before it can overflow the row.
  */
-const DIGIT_WIDTH = 24;
+const DIGIT_RATIO = 0.62;
+const COMMA_RATIO = 0.3;
+const RUPEE_RATIO = 0.6;
+
+/** Cursor + the padding the field needs beyond the glyphs themselves. */
+const CARET_SLACK = 4;
+
+function measureRatio(text: string) {
+  let ratio = 0;
+  for (const char of text) {
+    ratio += char === ',' ? COMMA_RATIO : DIGIT_RATIO;
+  }
+  return ratio;
+}
+
+const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
 /** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
@@ -66,6 +101,7 @@ export function EnterAmountCard({
   min = 1,
   max = Number.POSITIVE_INFINITY,
   presets = defaultPresets,
+  error,
   dailyAmountLabel,
   projectionTotal,
   projectionYears,
@@ -89,8 +125,52 @@ export function EnterAmountCard({
   const [editing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState('');
 
-  const amountText = amount > 0 ? amount.toLocaleString('en-IN') : '';
-  const displayText = editing ? draftText : amountText;
+  // Width the amount may take before it starts pushing the steppers around,
+  // measured from the row so the shrink matches the actual device width.
+  const [availableWidth, setAvailableWidth] = useState(0);
+
+  const format = (digits: string) =>
+    digits ? Number(digits).toLocaleString('en-IN') : '';
+
+  // Grouped in both states: dropping the separators on focus made the amount
+  // jump the moment the field was tapped.
+  const displayText = editing
+    ? format(draftText)
+    : format(amount > 0 ? String(amount) : '');
+
+  const fontSize = useSharedValue(BASE_FONT_SIZE);
+  const fieldWidth = useSharedValue(BASE_FONT_SIZE * DIGIT_RATIO + CARET_SLACK);
+
+  useEffect(() => {
+    const textRatio = Math.max(measureRatio(displayText), DIGIT_RATIO);
+    // The rupee sign scales with the amount, so it comes out of the same
+    // budget rather than being subtracted at a fixed size.
+    const totalRatio = textRatio + RUPEE_RATIO;
+    const fitted =
+      availableWidth > 0
+        ? Math.min(BASE_FONT_SIZE, (availableWidth - CARET_SLACK) / totalRatio)
+        : BASE_FONT_SIZE;
+    const nextSize = Math.max(MIN_FONT_SIZE, fitted);
+
+    const config = { duration: 140 };
+    fontSize.value = withTiming(nextSize, config);
+    fieldWidth.value = withTiming(nextSize * textRatio + CARET_SLACK, config);
+  }, [availableWidth, displayText, fieldWidth, fontSize]);
+
+  const fieldStyle = useAnimatedStyle(() => ({
+    fontSize: fontSize.value,
+    lineHeight: fontSize.value * 1.2,
+    width: fieldWidth.value,
+  }));
+
+  const rupeeStyle = useAnimatedStyle(() => ({
+    fontSize: fontSize.value,
+    lineHeight: fontSize.value * 1.2,
+  }));
+
+  const onAmountRowLayout = useCallback((event: LayoutChangeEvent) => {
+    setAvailableWidth(event.nativeEvent.layout.width);
+  }, []);
 
   const handleChangeText = useCallback(
     (next: string) => {
@@ -150,69 +230,80 @@ export function EnterAmountCard({
     >
       <View className="z-[2] -mb-3 w-full rounded-2xl  border border-border-input bg-bg-card px-4 py-4">
         <View className="items-center gap-6 px-space-8">
-          <View className="w-full flex-row items-center justify-between">
-            <Pressable
-              accessibilityLabel="Decrease amount"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: atMin }}
-              className={cn(
-                'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
-                atMin && 'opacity-40',
-              )}
-              disabled={atMin}
-              onPress={() => stepBy(-step)}
-            >
-              <NativeWindLucideIcon
-                className="text-text-secondary"
-                icon={Minus}
-                size={24}
-              />
-            </Pressable>
+          <View className="w-full items-center gap-space-8">
+            <View className="w-full flex-row items-center justify-between">
+              <Pressable
+                accessibilityLabel="Decrease amount"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: atMin }}
+                className={cn(
+                  'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                  atMin && 'opacity-40',
+                )}
+                disabled={atMin}
+                onPress={() => stepBy(-step)}
+              >
+                <NativeWindLucideIcon
+                  className="text-text-secondary"
+                  icon={Minus}
+                  size={24}
+                />
+              </Pressable>
 
-            <View className="flex-row items-end border-b-2 border-text-primary">
-              <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
-                ₹
-              </Text>
-              <TextInput
-                accessibilityLabel="Investment amount"
-                className="font-mulish-bold p-0 text-mobile-h1-nos-only leading-[120%] text-text-primary"
-                inputMode="numeric"
-                keyboardType="number-pad"
-                maxLength={MAX_AMOUNT_DIGITS}
-                selectTextOnFocus
-                style={{
-                  minWidth: DIGIT_WIDTH,
-                  width: Math.max(1, displayText.length) * DIGIT_WIDTH,
-                }}
-                value={displayText}
-                onBlur={() => setEditing(false)}
-                onChangeText={handleChangeText}
-                onFocus={() => {
-                  // Plain digits while editing: grouping separators are hostile
-                  // to cursor movement and backspacing mid-number.
-                  setDraftText(amount > 0 ? String(amount) : '');
-                  setEditing(true);
-                }}
-              />
+              <View
+                className="mx-space-8 min-w-0 flex-1 flex-row items-end justify-center"
+                onLayout={onAmountRowLayout}
+              >
+                <View className="flex-row items-end border-b-2 border-text-primary">
+                  <Animated.Text
+                    className="font-mulish-bold text-text-primary"
+                    style={rupeeStyle}
+                  >
+                    ₹
+                  </Animated.Text>
+                  <AnimatedTextInput
+                    accessibilityLabel="Investment amount"
+                    className="p-0 text-center font-mulish-bold text-text-primary"
+                    inputMode="numeric"
+                    keyboardType="number-pad"
+                    maxLength={MAX_AMOUNT_DIGITS + 3}
+                    selectTextOnFocus
+                    style={fieldStyle}
+                    textAlign="center"
+                    value={displayText}
+                    onBlur={() => setEditing(false)}
+                    onChangeText={handleChangeText}
+                    onFocus={() => {
+                      setDraftText(amount > 0 ? String(amount) : '');
+                      setEditing(true);
+                    }}
+                  />
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityLabel="Increase amount"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: atMax }}
+                className={cn(
+                  'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                  atMax && 'opacity-40',
+                )}
+                disabled={atMax}
+                onPress={() => stepBy(step)}
+              >
+                <NativeWindLucideIcon
+                  className="text-text-secondary"
+                  icon={Plus}
+                  size={24}
+                />
+              </Pressable>
             </View>
-
-            <Pressable
-              accessibilityLabel="Increase amount"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: atMax }}
-              className={cn(
-                'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
-                atMax && 'opacity-40',
-              )}
-              disabled={atMax}
-              onPress={() => stepBy(step)}
-            >
-              <NativeWindLucideIcon
-                className="text-text-secondary"
-                icon={Plus}
-                size={24}
-              />
-            </Pressable>
+            {error ? (
+              <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+                <Numerals>{error}</Numerals>
+              </Text>
+            ) : null}
           </View>
 
           {/* No presets means the fund has no usable range for this
@@ -228,7 +319,7 @@ export function EnterAmountCard({
                 className="absolute left-0 right-0 top-1 z-10 items-center"
                 pointerEvents="none"
               >
-                <BestForYouTag height={12} width={70} />
+                <BestForYouTag height={16} width={96} />
               </View>
             ) : null}
             {presets.map((preset) => (
@@ -248,74 +339,71 @@ export function EnterAmountCard({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className="z-[1] overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-space-16 pt-space-24"
+        className="z-[1] items-start justify-center overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-space-16 pt-space-24"
         onPress={() => setExpanded(!expanded)}
       >
-        <View className="flex-row flex-wrap items-center">
-          <Text>
-            <Text
-              className={cn(
-                'font-mulish-bold',
-                'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
-              )}
-            >
-              <Numerals className="font-mulish-bold">{displayLabel}</Numerals>
-            </Text>
-            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
-              {` could grow to `}
-            </Text>
-            <Text
-              className={cn(
-                'font-mulish-bold',
-                'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
-              )}
-            >
-              {projectionTotal}
-            </Text>
-            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
-              {` in `}
-            </Text>
+        <View className="flex-row flex-wrap items-center justify-center">
+          <Text
+            className={cn(
+              'font-mulish-bold',
+              'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+            )}
+          >
+            <Numerals className="gap-0 font-mulish-bold">
+              {displayLabel}
+            </Numerals>
           </Text>
-          <View className="flex-row items-center gap-2">
-            <InlineTextLink
-              className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link"
-              onPress={() => setExpanded(!expanded)}
-            >
-              <Numerals className="font-mulish-bold">
-                {`${projectionYears} years`}
-              </Numerals>
-            </InlineTextLink>
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+            {` could grow to `}
+          </Text>
+          <Text
+            className={cn(
+              'font-mulish-bold',
+              'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+            )}
+          >
+            {projectionTotal}
+          </Text>
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+            {` in `}
+          </Text>
+
+          <InlineTextLink
+            className="flex-row items-center justify-center font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link"
+            onPress={() => setExpanded(!expanded)}
+          >
+            <Numerals className="font-mulish-bold">
+              {`${projectionYears} years`}
+            </Numerals>
             <NativeWindLucideIcon
-              className="text-text-link"
+              className="items-center justify-center text-text-link"
               icon={expanded ? ChevronUp : ChevronDown}
               size={16}
             />
-          </View>
+          </InlineTextLink>
         </View>
 
         {expanded ? (
           <View className="mt-space-16 flex-row items-center justify-between">
             {horizons.map((horizon, index) => (
-              <>
-                <View
-                  key={horizon.label}
-                  className="min-w-0 flex-1 flex-row items-center"
-                >
-                  {index > 0 ? (
-                    <View className="mx-1 h-8 w-px bg-border-focus" />
-                  ) : null}
-                  <View className="min-w-0 flex-1 items-center gap-1">
-                    <View className="rounded-pill bg-brand-accent px-2">
-                      <Text className="font-mulish text-mobile-secondary-text  leading-[150%] text-text-primary">
-                        <Numerals>{horizon.label}</Numerals>
-                      </Text>
-                    </View>
-                    <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
-                      {horizon.value}
+              <View
+                key={horizon.label}
+                className="min-w-0 flex-1 flex-row items-center"
+              >
+                {index > 0 ? (
+                  <View className="mx-1 h-8 w-px bg-border-focus" />
+                ) : null}
+                <View className="min-w-0 flex-1 items-center gap-1">
+                  <View className="rounded-pill bg-brand-accent px-2">
+                    <Text className="font-mulish text-mobile-secondary-text  leading-[150%] text-text-primary">
+                      <Numerals>{horizon.label}</Numerals>
                     </Text>
                   </View>
+                  <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
+                    {horizon.value}
+                  </Text>
                 </View>
-              </>
+              </View>
             ))}
           </View>
         ) : null}

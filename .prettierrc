@@ -1,47 +1,5 @@
 {
   "singleQuote": true,
   "trailingComma": "all",
-  "plugins": [
-    "prettier-plugin-organize-imports",
-    "prettier-plugin-tailwindcss"
-  ],
-  "tailwindConfig": "./tailwind.config.ts",
-  "tailwindFunctions": ["cn", "cva", "clsx", "twMerge"],
-  "tailwindAttributes": [
-    "accentClassName",
-    "addonClassName",
-    "backdropClassName",
-    "backgroundClassName",
-    "blurClassName",
-    "borderClassName",
-    "boxClassName",
-    "checkIconClassName",
-    "colorClassName",
-    "contentClassName",
-    "contentContainerClassName",
-    "controlClassName",
-    "descriptionClassName",
-    "dropdownClassName",
-    "errorClassName",
-    "fieldClassName",
-    "fillClassName",
-    "helperClassName",
-    "iconClassName",
-    "indicatorClassName",
-    "innerClassName",
-    "inputClassName",
-    "itemClassName",
-    "labelClassName",
-    "loaderClassName",
-    "optionClassName",
-    "optionsClassName",
-    "overrideClassName",
-    "selectedLabelClassName",
-    "textClassName",
-    "thumbClassName",
-    "tintClassName",
-    "trackClassName",
-    "triggerClassName",
-    "valueClassName"
-  ]
+  "plugins": ["prettier-plugin-organize-imports", "prettier-plugin-tailwindcss"]
 }

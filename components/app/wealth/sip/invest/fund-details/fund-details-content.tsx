@@ -11,7 +11,7 @@ export interface FundDetailsContentProps {
 }
 
 const SEBI_DISCLAIMER =
-  'SEBI registered. Distributed by Capline Ventures Pvt Ltd (ARN319535).';
+  'SEBI registered. Distributed by Capline Ventures Pvt Ltd (ARN330047).';
 
 function DetailRow({ label, value }: FundFact) {
   return (

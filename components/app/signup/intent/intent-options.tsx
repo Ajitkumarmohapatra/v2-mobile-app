@@ -4,6 +4,7 @@ import {
   type IntentFlow,
 } from '@/components/app/signup/intent/intent-card';
 import { AmcLogo } from '@/lib/assets';
+import { cn } from '@/lib/utils';
 import { View } from 'react-native';
 
 export interface IntentOption {
@@ -48,12 +49,18 @@ export function IntentOptions({ selected, onSelect }: IntentOptionsProps) {
   return (
     <View accessibilityRole="radiogroup" className="w-full gap-space-24">
       {SIGNUP_INTENT_OPTIONS.map((option) => (
-        <View key={option.flow} className="w-full">
-          {/* The card sits over the calculator so the panel reads as a
-              backdrop dropping out from under it. */}
+        <View
+          key={option.flow}
+          className={cn(
+            'w-full rounded-3xl border-2',
+            selected === option.flow
+              ? 'border-border-accent'
+              : 'border-transparent',
+          )}
+        >
           <IntentCard
             badges={option.badges}
-            className="z-[2] -mb-space-16"
+            className="z-[2] -mb-5"
             description={option.description}
             flow={option.flow}
             poweredBy={option.poweredBy}

@@ -112,7 +112,7 @@ export function MobileInputScreen({
             error={error}
             disabled={loading}
             className="w-full"
-            inputClassName="font-mulish text-left"
+            inputClassName="text-left font-mulish"
             inputMode="numeric"
             keyboardType="phone-pad"
             maxLength={10}
@@ -121,7 +121,7 @@ export function MobileInputScreen({
             placeholder="Aadhaar-linked mobile"
             prefix={
               <View className="flex-row items-center justify-center gap-2">
-                <Text className="font-mulish text-center text-mobile-body-text font-light leading-[150%] text-text-primary">
+                <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-primary">
                   🇮🇳 +91
                 </Text>
                 <View className="h-8 w-[1px] bg-border-input"></View>
@@ -129,7 +129,7 @@ export function MobileInputScreen({
             }
             prefixPosition="inside"
             suffix={
-              <Text className="font-mulish text-center text-mobile-body-text font-light leading-[150%] text-text-secondary">
+              <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }

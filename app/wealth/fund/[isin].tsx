@@ -24,7 +24,7 @@ import { AppRoute, sipDetailsRoute } from '@/lib/routes';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 const HEADING_CLASS =
   'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
@@ -105,15 +105,13 @@ export default function FundDetailsScreen() {
     <>
       <Page contentClassName="gap-space-24 pb-space-16">
         <PageHeader
+          pageName="Fund Details"
           leftContent={<IconButton variant="back" onPress={goBack} />}
           rightContent={
             <IconButton variant="help" onPress={() => setHelpVisible(true)} />
           }
         />
-        <Text className={HEADING_CLASS}>
-          <Text className="font-mulish-bold text-brand-secondary">Fund </Text>
-          <Text className="font-mulish-bold text-text-primary">Details</Text>
-        </Text>
+
         {renderBody({
           state,
           allocation,

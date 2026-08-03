@@ -86,13 +86,6 @@ export function InvestDayRow({
         className="w-full flex-row items-center justify-between rounded-small-card bg-bg-card p-space-16"
         onPress={() => setOpen(true)}
       >
-        <View className="mr-space-12 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-          <NativeWindLucideIcon
-            className="text-brand-secondary"
-            icon={CalendarDays}
-            size={18}
-          />
-        </View>
         <View className="min-w-0 flex-1 gap-1">
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
             Invest on day <Text className="font-mulish">{selectedDay}</Text> of
@@ -103,9 +96,13 @@ export function InvestDayRow({
             <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
-        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-link underline">
-          Change
-        </Text>
+        <View className="mr-space-12 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+          <NativeWindLucideIcon
+            className="text-brand-secondary"
+            icon={CalendarDays}
+            size={18}
+          />
+        </View>
       </Pressable>
 
       <DrawerSheet

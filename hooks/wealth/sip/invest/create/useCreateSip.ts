@@ -64,6 +64,15 @@ export const SIP_FREQUENCY_OPTIONS = [
   { value: 'monthly' as const, label: 'Monthly' },
 ];
 
+/**
+ * How far one −/+ press moves the amount. Monthly figures are ~30× daily
+ * ones, so a ₹10 step there would take a hundred presses to be felt.
+ */
+const FREQUENCY_STEP: Record<SipFrequency, number> = {
+  daily: 10,
+  monthly: 500,
+};
+
 const FREQUENCY_CTA: Record<SipFrequency, (amount: string) => string> = {
   daily: (amount) => `Set-up ${amount} daily savings`,
   monthly: (amount) => `Set-up ${amount} monthly savings`,
@@ -97,6 +106,8 @@ export interface UseCreateSip {
   amountMin: number;
   /** Highest amount the selected fund accepts. `Infinity` when uncapped. */
   amountMax: number;
+  /** How much one −/+ press moves the amount, per frequency. */
+  amountStep: number;
   frequency: SipFrequency;
   setFrequency: (value: SipFrequency) => void;
   /** Fact sheet for the selected fund. Undefined when it publishes none. */
@@ -406,7 +417,18 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     `₹${amount.toLocaleString('en-IN')}`,
   );
   const submitting = upsertOrder.isPending || retrying || checkingDuplicate;
-  const canSubmit =
+
+  /**
+   * Whether this screen holds a submittable order — the domain facts only.
+   *
+   * Deliberately excludes `submitting`. That flag exists to disable the button
+   * while work is in flight, and folding it in here made the submit path check
+   * its own "is a submission running?" state on the way in: the same-day check
+   * sets `checkingDuplicate` before calling submit, so by the time submit ran
+   * the very flag it was gating on had already been flipped by its own caller,
+   * and the tap silently did nothing.
+   */
+  const submissionReady =
     !draftOrderLocked &&
     !resumeFundUnavailable &&
     // An edit cannot be submitted until we have read the order back. Submitting
@@ -420,11 +442,13 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     Boolean(selectedFund?.fundId?.trim() || selectedFund?.isin?.trim()) &&
     limits.supported &&
     amount > 0 &&
-    !amountError &&
-    !submitting;
+    !amountError;
+
+  /** What the CTA reads: submittable, and nothing already running. */
+  const canSubmit = submissionReady && !submitting;
 
   const runSubmit = useCallback(async () => {
-    if (!selectedFund || !canSubmit) return;
+    if (!selectedFund || !submissionReady) return;
 
     setSubmitError(undefined);
     // The day the user actually picked, pushed out far enough for the mandate
@@ -471,14 +495,33 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
         is_default_goal: goal === 'freedom',
       });
       navigated.current = true;
-      router.replace(
-        sipInvestmentOrderRoute(
-          gate.step === 'done'
-            ? AppRoute.SipBankAccountSelect
-            : AppRoute.SignupPanDetails,
-          response.investmentOrderId,
-        ),
+      /**
+       * Where this user belongs now that the order exists — decided by the same
+       * rule every other screen uses, with the one fact only this screen knows
+       * folded in.
+       *
+       * It used to hardcode "PAN unless the gate says done", which was a second
+       * opinion about onboarding: the gate had not seen the new order yet, so
+       * the PAN screen it navigated to asked the gate, was told the user still
+       * owed the amount step, and replaced straight back here. The user landed
+       * on the screen they had just completed, with the order already created.
+       */
+      // The id is the whole answer: it proves the amount step is done and
+      // names the order every step after it is scoped to.
+      const overrides = { investmentOrderId: response.investmentOrderId };
+      const nextStep = gate.resolveStepWith(overrides);
+      // A user who owes onboarding nothing is not "done" here — they are
+      // mid-SIP, and their next step is this order's bank selection, never
+      // Home. Onboarding steps carry the same order id into themselves.
+      const bankSelection = sipInvestmentOrderRoute(
+        AppRoute.SipBankAccountSelect,
+        response.investmentOrderId,
       );
+      const next =
+        nextStep && nextStep !== 'done'
+          ? (gate.resolveRouteWith(overrides) ?? bankSelection)
+          : bankSelection;
+      router.replace(next);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order',
@@ -500,11 +543,11 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     }
   }, [
     amount,
-    canSubmit,
+    submissionReady,
     draft?.bankId,
     editingOrderId,
     frequency,
-    gate.step,
+    gate,
     goal,
     limits.allowedDates,
     patchDraft,
@@ -658,6 +701,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     /** Bounds for the −/+ stepper, so it cannot step outside the range. */
     amountMin: limits.supported ? limits.min : 0,
     amountMax: limits.max,
+    amountStep: FREQUENCY_STEP[frequency],
     selectedFundDetails,
     annualReturn,
     sipDay,

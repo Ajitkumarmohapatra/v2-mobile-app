@@ -33,9 +33,9 @@ const WIDTH = 300;
 const HEIGHT = 172;
 const CENTRE_X = WIDTH / 2;
 const CENTRE_Y = 150;
-const RADIUS = 112;
+const RADIUS = 140;
 const STROKE = 16;
-const TICK_RADIUS = 78;
+const TICK_RADIUS = 120;
 const TICK_COUNT = 21;
 
 /** Point on the gauge arc. `fraction` runs 0 (left/low) → 1 (right/high). */
@@ -140,16 +140,16 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
         </View>
       </View>
 
-      <View className="w-full flex-row items-center justify-between">
-        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <View className="-mt-2 w-full flex-row items-center justify-center gap-[240px]">
+        <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
           Low Risk
         </Text>
-        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
           High Risk
         </Text>
       </View>
 
-      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
         SEBI standardized riskometer
       </Text>
     </View>

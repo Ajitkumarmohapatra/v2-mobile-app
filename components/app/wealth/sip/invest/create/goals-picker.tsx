@@ -33,7 +33,7 @@ export function GoalsPicker({
     <View className={cn('w-full', className)}>
       <ScrollView
         horizontal
-        contentContainerClassName="gap-1 px-space-8"
+        contentContainerClassName="gap-1"
         showsHorizontalScrollIndicator={false}
       >
         {showAddGoal ? (

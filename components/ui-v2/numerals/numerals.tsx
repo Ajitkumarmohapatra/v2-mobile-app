@@ -18,7 +18,6 @@ export function splitNumerals(
 
 export interface NumeralsProps {
   children: string;
-  /** Mono face for the digits — pass a weight that matches the surrounding text. */
   className?: string;
 }
 

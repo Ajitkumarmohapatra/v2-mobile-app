@@ -87,8 +87,15 @@ const itemVariants = cva('relative flex w-full flex-col', {
       ghost: '',
       custom: '',
     },
+    // Expanded items highlight their edge (BM Design: open FAQ card).
+    open: { true: '', false: '' },
   },
-  defaultVariants: { variant: 'default' },
+  compoundVariants: [
+    { variant: 'default', open: true, class: 'border-border-focus' },
+    { variant: 'bordered', open: true, class: 'border-border-focus' },
+    { variant: 'card', open: true, class: 'border-border-focus' },
+  ],
+  defaultVariants: { variant: 'default', open: false },
 });
 
 const triggerVariants = cva(
@@ -138,6 +145,7 @@ interface AccordionContextValue {
   keepMounted: boolean;
   isRtl: boolean;
   itemClassName?: string;
+  openItemClassName?: string;
   triggerClassName?: string;
   contentClassName?: string;
 }
@@ -196,6 +204,8 @@ export interface AccordionProps extends VariantProps<typeof rootVariants> {
   dir?: AccordionDir;
   className?: string;
   itemClassName?: string;
+  /** Extra classes applied to an item while it is expanded. */
+  openItemClassName?: string;
   triggerClassName?: string;
   contentClassName?: string;
   children: ReactNode;
@@ -217,6 +227,7 @@ export function Accordion({
   dir = 'auto',
   className,
   itemClassName,
+  openItemClassName,
   triggerClassName,
   contentClassName,
   children,
@@ -291,6 +302,7 @@ export function Accordion({
     keepMounted,
     isRtl,
     itemClassName,
+    openItemClassName,
     triggerClassName,
     contentClassName,
   };
@@ -316,6 +328,8 @@ export interface AccordionItemProps {
   disabled?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  /** Extra classes applied while this item is expanded. */
+  openClassName?: string;
   children: ReactNode;
   testID?: string;
 }
@@ -325,6 +339,7 @@ export function AccordionItem({
   disabled = false,
   onOpenChange,
   className,
+  openClassName,
   children,
   testID,
 }: AccordionItemProps) {
@@ -333,6 +348,7 @@ export function AccordionItem({
     disabled: rootDisabled,
     variant,
     itemClassName,
+    openItemClassName,
   } = useAccordion();
   const open = isOpen(value);
   const itemDisabled = rootDisabled || disabled;
@@ -355,7 +371,12 @@ export function AccordionItem({
   return (
     <AccordionItemContext.Provider value={itemCtx}>
       <View
-        className={cn(itemVariants({ variant }), itemClassName, className)}
+        className={cn(
+          itemVariants({ variant, open }),
+          itemClassName,
+          className,
+          open && (openClassName ?? openItemClassName),
+        )}
         testID={testID}
       >
         {children}

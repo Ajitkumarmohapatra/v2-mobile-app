@@ -138,11 +138,11 @@ export function HelpDrawer({
       visible={visible}
       onClose={onClose}
     >
-      <View className="gap-2 py-2">
+      <View className="gap-6 py-2">
         <Accordion
           collapsible
           contentClassName="px-space-16 pb-space-16 pt-0"
-          itemClassName="border-border-default rounded-small-card"
+          itemClassName="rounded-small-card"
           triggerClassName="p-space-16"
           variant="card"
         >
@@ -157,33 +157,32 @@ export function HelpDrawer({
             </AccordionItem>
           ))}
         </Accordion>
-
         <View className="flex-row gap-space-8">
           <Button
             accessibilityLabel="Email support"
-            className="min-w-0 flex-1 border-2 border-semantic-error bg-neutrals-white"
-            variant="custom"
+            className="min-w-0 flex-1 border border-border-strong"
+            variant="secondary"
             size="lg"
             onPress={() => openSupportEmail(context)}
           >
-            <Ionicons color={colors.semantic.error} name="mail" size={18} />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-neutrals-black">
+            <Ionicons color={colors.brand.icons} name="mail" size={18} />
+            <Text className="text-icon font-mulish-bold leading-[150%] text-neutrals-black">
               Email
             </Text>
           </Button>
           <Button
             accessibilityLabel="WhatsApp support"
-            className="min-w-0 flex-1 border-2 border-neutrals-white bg-semantic-success"
-            variant="custom"
+            className="min-w-0 flex-1"
+            variant="default"
             size="lg"
             onPress={() => openSupportWhatsApp(context)}
           >
             <Ionicons
-              color={colors.neutrals.white}
+              color={colors.text.onAccent}
               name="logo-whatsapp"
               size={18}
             />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-neutrals-white">
+            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-on-accent">
               WhatsApp
             </Text>
           </Button>

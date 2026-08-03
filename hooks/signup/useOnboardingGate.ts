@@ -15,6 +15,7 @@ import {
 import {
   parseProductInterestNeededParam,
   PRODUCT_INTEREST_NEEDED_PARAM,
+  resolveOnboardingRouteWith,
   resolveOnboardingStep,
   stepToRoute,
   type OnboardingStep,
@@ -46,13 +47,41 @@ export interface UseOnboardingGate {
    */
   productInterestNeeded: boolean | undefined;
   bankAccountCount: number;
-  /** True once this user has an investment order on the server. */
-  hasInvestmentOrder: boolean;
   /**
    * The exact order the post-amount invest steps belong to, from server truth.
    * Null when there is none, or when more than one is still in setup.
    */
   investmentOrderId: string | null;
+  /**
+   * Where a caller belongs once something it just did becomes true.
+   *
+   * The screen that creates the investment order knows the amount step is done
+   * before any query does. Rather than hardcode its own next screen — which is
+   * how it ended up sending users to a step the gate then bounced them out of —
+   * it asks here, and the same rule decides.
+   */
+  resolveRouteWith: (overrides: OnboardingRouteOverrides) => Href | null;
+  /**
+   * The step behind {@link resolveRouteWith}.
+   *
+   * The invest flow needs it as well as the route: `done` means "owes us
+   * nothing", which for onboarding is Home but for a user who just created a
+   * SIP is that SIP's bank selection. Only the caller knows which it is in.
+   */
+  resolveStepWith: (
+    overrides: OnboardingRouteOverrides,
+  ) => OnboardingStep | null;
+}
+
+export interface OnboardingRouteOverrides {
+  /**
+   * The order the caller has just created, before any query has seen it.
+   *
+   * One field rather than a boolean beside it: the id both proves the amount
+   * step is done and names the order every step after it is scoped to, so the
+   * two can never disagree.
+   */
+  investmentOrderId?: string | null;
 }
 
 /**
@@ -148,21 +177,19 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
    * the SIP themselves.
    */
   const resolvedInvestmentOrderId = useMemo<string | null>(() => {
-    const inSetup = (ordersQuery.data?.data ?? []).filter(
-      (order) => order.id?.trim() && isSetupIncompleteSipStatus(order.status),
+    const rows = (ordersQuery.data?.data ?? []).filter((order) =>
+      order.id?.trim(),
     );
-    return inSetup.length === 1 ? inSetup[0].id.trim() : null;
+    const inSetup = rows.filter((order) =>
+      isSetupIncompleteSipStatus(order.status),
+    );
+    // The one order still being set up is unambiguously the one this run
+    // belongs to. Past that, any order answers the only other question asked of
+    // this id — whether the amount step is behind the user — and the newest is
+    // the one they were last working on.
+    if (inSetup.length === 1) return inSetup[0].id.trim();
+    return rows[0]?.id.trim() ?? null;
   }, [ordersQuery.data?.data]);
-
-  /**
-   * Whether the amount step is already behind this user.
-   *
-   * Any order counts, not just one still in setup: the question here is "has
-   * this user ever been through the amount screen", and a finished SIP answers
-   * it. Refetched by the upsert mutation, so the step it satisfies is never
-   * resolved from a list that predates the order.
-   */
-  const hasInvestmentOrder = (ordersQuery.data?.data?.length ?? 0) > 0;
 
   /**
    * Pin the requirement the first time it is known, so it outlives both the
@@ -200,14 +227,14 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       bankAccountCount: bankQuery.data?.length ?? 0,
       productInterestNeeded,
       productInterest,
-      hasInvestmentOrder,
+      investmentOrderId: resolvedInvestmentOrderId,
     });
   }, [
     bankQuery.data,
     blockingError,
     enabled,
-    hasInvestmentOrder,
     loading,
+    resolvedInvestmentOrderId,
     productInterest,
     productInterestNeeded,
     resolvedUser,
@@ -297,7 +324,46 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     });
   }, [localProductInterest, serverProductInterest]);
 
+  /**
+   * Resolved with the caller's own fact folded in, and never from `step` — that
+   * is computed from whatever the queries held at the last render, which is
+   * exactly the stale answer this exists to avoid.
+   */
+  const contextWith = useCallback(
+    (overrides: OnboardingRouteOverrides) => ({
+      user: resolvedUser,
+      bankAccountCount: bankQuery.data?.length ?? 0,
+      productInterestNeeded,
+      productInterest,
+      investmentOrderId: resolvedInvestmentOrderId,
+      ...overrides,
+    }),
+    [
+      bankQuery.data?.length,
+      productInterest,
+      productInterestNeeded,
+      resolvedInvestmentOrderId,
+      resolvedUser,
+    ],
+  );
+
+  const resolveStepWith = useCallback(
+    (overrides: OnboardingRouteOverrides): OnboardingStep | null =>
+      userId ? resolveOnboardingStep(contextWith(overrides)) : null,
+    [contextWith, userId],
+  );
+
+  const resolveRouteWith = useCallback(
+    (overrides: OnboardingRouteOverrides): Href | null => {
+      if (!userId) return null;
+      return resolveOnboardingRouteWith(contextWith(overrides), {});
+    },
+    [contextWith, userId],
+  );
+
   return {
+    resolveRouteWith,
+    resolveStepWith,
     route: step
       ? stepToRoute(step, {
           investmentOrderId: resolvedInvestmentOrderId,
@@ -317,6 +383,5 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     productInterest,
     productInterestNeeded,
     bankAccountCount: bankQuery.data?.length ?? 0,
-    hasInvestmentOrder,
   };
 }

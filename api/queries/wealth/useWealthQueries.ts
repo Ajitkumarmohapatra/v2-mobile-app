@@ -45,6 +45,8 @@ import {
 import { getTransactionsApi } from '@/api/services/wealth/transaction.service';
 import type {
   CancelInvestmentOrderPayload,
+  InvestmentOrderListItem,
+  InvestmentOrderListResponse,
   MandateStatusResponse,
   NomineeItem,
   PauseSipConfirmPayload,
@@ -58,6 +60,7 @@ import type {
   WealthKycStatusResponse,
   WealthPreVerificationResponse,
 } from '@/api/types/wealth';
+import { WealthOrderStatus } from '@/api/types/wealth';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -584,6 +587,47 @@ export function useUpsertInvestmentOrderMutation() {
           has_bank: true,
         });
       }
+      /**
+       * Write the order into the list cache *before* invalidating.
+       *
+       * Invalidation alone only marks the list stale — it keeps serving the
+       * previous data until the refetch lands. The onboarding gate reads that
+       * list to answer "has this user been through the amount screen?", so for
+       * the moments between creating an order and the refetch arriving it kept
+       * answering no, sent the user back to the amount screen, and stranded
+       * them there. Seeding first makes the answer true the instant the server
+       * confirms it.
+       */
+      queryClient.setQueryData<InvestmentOrderListResponse>(
+        WEALTH_QUERY_KEYS.orders,
+        (previous) => {
+          const rows = previous?.data ?? [];
+          const existing = rows.find(
+            (row) => row.id === data.investmentOrderId,
+          );
+          // Only what the upsert response actually carries. Everything else is
+          // kept from the row already in the list, or left blank until the
+          // refetch fills it in — this seed exists to answer "does an order
+          // exist?", not to stand in for the server's own record.
+          const seeded: InvestmentOrderListItem = {
+            id: data.investmentOrderId,
+            fundId: data.fundId ?? payload.fundId ?? existing?.fundId ?? null,
+            isin: existing?.isin ?? null,
+            // core-server creates every order at `amount_selected`; an existing
+            // row keeps whatever status it already progressed to.
+            status: existing?.status ?? WealthOrderStatus.AMOUNT_SELECTED,
+            fundName: existing?.fundName ?? '',
+            sipAmount: data.amount,
+            frequency: data.frequency,
+            createdAt: existing?.createdAt ?? new Date().toISOString(),
+          };
+          // An update replaces its own row rather than adding a second one.
+          const next = existing
+            ? rows.map((row) => (row.id === seeded.id ? seeded : row))
+            : [seeded, ...rows];
+          return { ...(previous ?? { total: next.length }), data: next };
+        },
+      );
       invalidateInvestmentOrderState(queryClient, data.investmentOrderId);
     },
   });

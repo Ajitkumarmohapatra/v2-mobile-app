@@ -225,11 +225,10 @@ function CreateSipScreenBody() {
           />
           <EnterAmountCard
             amount={sip.amount}
-            dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')} /${sip.frequency === 'monthly' ? 'month' : 'day'}`}
+            dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')}/${sip.frequency === 'monthly' ? 'month' : 'day'}`}
+            error={sip.amountError}
             expanded={sip.amountExpanded}
             horizons={projectionHorizons}
-            // Chips and stepper bounds come from the selected fund, so no
-            // offered value can contradict the minimum shown below the field.
             max={sip.amountMax}
             min={sip.amountMin}
             onAmountChange={sip.setAmount}
@@ -237,16 +236,8 @@ function CreateSipScreenBody() {
             presets={sip.amountPresets}
             projectionTotal={projectionTotal}
             projectionYears={FEATURED_PROJECTION_YEARS}
+            step={sip.amountStep}
           />
-          {sip.amountError ? (
-            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
-              <Numerals>{sip.amountError}</Numerals>
-            </Text>
-          ) : null}
-          {/* Monthly money leaves the account on a day the user picks, not one
-              the screen chose for them. Gated on the fund supporting monthly
-              (`amountMin > 0`) rather than on the amount being valid, so
-              typing an out-of-range figure does not make the row disappear. */}
           {sip.frequency === 'monthly' && sip.amountMin > 0 ? (
             <InvestDayRow
               allowedDates={sip.allowedSipDates}

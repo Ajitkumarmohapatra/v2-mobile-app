@@ -1,4 +1,3 @@
-import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,23 +20,12 @@ export function TopSelection<T extends string>({
   onValueChange,
   className,
 }: TopSelectionProps<T>) {
-  // A fixed pale shadow reads as a glow on a dark canvas; the subtle border
-  // colour is the shadow the current theme actually wants.
-  const shadowColour = useThemeColors().border.subtle;
-
   return (
     <View
       className={cn(
-        'h-12 w-full flex-row items-center justify-between overflow-hidden rounded-[48px] border border-border-input bg-bg-card p-1 shadow-sm',
+        'h-full max-h-12 w-full flex-1 flex-row items-center justify-between overflow-hidden rounded-[48px] border border-border-input bg-bg-card p-1 shadow-sm',
         className,
       )}
-      style={{
-        shadowColor: shadowColour,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 1,
-        shadowRadius: 8,
-        elevation: 2,
-      }}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -48,7 +36,7 @@ export function TopSelection<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             className={cn(
-              'h-full min-w-0 flex-1 items-center justify-center rounded-[48px]',
+              'h-full min-h-10 min-w-0 flex-1 items-center justify-center rounded-[48px]',
               selected ? 'bg-brand-secondary' : 'bg-transparent',
             )}
             onPress={() => onValueChange(option.value)}

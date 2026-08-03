@@ -120,12 +120,14 @@ export function FundBasketCard({
         onPress={onPress}
       >
         <View className="w-full flex-row items-center gap-space-8">
-          <FundLogo fundName={fundName} size="xl" />
+          <View className="rounded-full border border-text-highlighted-text p-1">
+            <FundLogo fundName={fundName} size="lg" />
+          </View>
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center gap-3">
               <Text
                 className={cn(
-                  'font-mulish-bold min-w-0 shrink text-mobile-body-text leading-[150%] text-brand-secondary underline',
+                  'min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary underline',
                 )}
               >
                 {fundName}
@@ -142,7 +144,7 @@ export function FundBasketCard({
           </View>
         </View>
 
-        <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-space-8">
+        <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-3 py-4">
           <Text
             className={cn(
               'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
@@ -152,7 +154,7 @@ export function FundBasketCard({
           </Text>
           <Text
             className={cn(
-              'font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text',
+              'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
             )}
           >
             {returnsLabel}

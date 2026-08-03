@@ -112,8 +112,8 @@ export function IntentCard({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ selected }}
       className={cn(
-        'w-full gap-space-16 rounded-large-card border-2 bg-bg-card p-space-16',
-        selected ? 'border-border-accent' : 'border-transparent',
+        'w-full gap-space-16 rounded-large-card bg-bg-card p-space-16',
+
         className,
       )}
       onPress={handlePress}
