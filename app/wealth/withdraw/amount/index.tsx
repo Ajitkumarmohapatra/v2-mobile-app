@@ -263,8 +263,14 @@ function WithdrawAmountFlow() {
 
         <View className="w-full items-center gap-space-8">
           <View className="w-full flex-row items-center justify-center">
+            {/*
+              No leading utility: the size here is an inline style, and a class
+              line height resolves against the *class* font size, not this one.
+              The platform owns the line box so the ₹ stays on the field's
+              baseline at every fitted size.
+            */}
             <Text
-              className="font-mono-bold leading-100 text-text-primary"
+              className="font-mono-bold text-text-primary"
               style={{ fontSize: amountFontSize }}
             >
               ₹

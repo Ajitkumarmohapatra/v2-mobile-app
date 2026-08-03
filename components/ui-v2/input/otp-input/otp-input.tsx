@@ -58,8 +58,7 @@ const textClass = {
     'font-helvetica text-mobile-secondary-text leading-150',
     'font-helvetica-bold text-text-primary',
   ),
-  digit:
-    'font-mono-medium text-mobile-heading-3 leading-150 text-text-primary',
+  digit: 'font-mono-medium text-mobile-heading-3 leading-150 text-text-primary',
   helper: cn(
     'font-helvetica text-mobile-tertiary-text leading-150',
     'text-text-secondary',

@@ -54,8 +54,7 @@ const textClass = {
     'font-helvetica text-mobile-secondary-text leading-150',
     'font-helvetica-bold text-text-primary',
   ),
-  value:
-    'font-helvetica text-mobile-heading-3 leading-150 text-text-primary',
+  value: 'font-helvetica text-mobile-heading-3 leading-150 text-text-primary',
   placeholder:
     'font-helvetica text-mobile-heading-3 leading-150 text-text-placeholder',
   description: cn(
