@@ -1,5 +1,10 @@
 import { useTransactionsQuery } from '@/api/queries/wealth/useWealthQueries';
 import type { WealthTransactionItem } from '@/api/types/wealth';
+import {
+  getTransactionFundLabel,
+  getTransactionIdentity,
+  getTransactionOrderId,
+} from '@/lib/wealth/transaction-identity';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export type WealthTransactionTypeFilter = 'all' | 'sip' | 'withdrawal';
@@ -47,11 +52,7 @@ function normalizeFundName(value: string): string {
   return normalizeText(value).replace(/\s+/g, ' ');
 }
 
-export function getTransactionFundLabel(
-  transaction: WealthTransactionItem,
-): string {
-  return transaction.fundName?.trim() || transaction.schemeName?.trim() || '';
-}
+export { getTransactionFundLabel, getTransactionOrderId };
 
 export function isSipTransaction(transaction: WealthTransactionItem): boolean {
   const type = normalizeText(transaction.type);
@@ -77,24 +78,6 @@ function isWithdrawalTransaction(transaction: WealthTransactionItem): boolean {
 function getTransactionTimestamp(transaction: WealthTransactionItem): number {
   const timestamp = Date.parse(transaction.date);
   return Number.isFinite(timestamp) ? timestamp : Number.NEGATIVE_INFINITY;
-}
-
-export function getTransactionOrderId(
-  transaction: WealthTransactionItem,
-): string {
-  return transaction.investmentOrderId?.trim() || transaction.id?.trim() || '';
-}
-
-function getTransactionIdentity(transaction: WealthTransactionItem): string {
-  // API reuses the same `id` across distinct dated instalments, so the id
-  // alone is not unique — key on the full row signature instead.
-  return [
-    transaction.id ?? '',
-    transaction.date,
-    transaction.type,
-    transaction.amount,
-    getTransactionFundLabel(transaction),
-  ].join('|');
 }
 
 function dedupeTransactions(

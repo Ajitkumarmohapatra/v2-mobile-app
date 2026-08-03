@@ -94,16 +94,16 @@ export function InvestDayRow({
           />
         </View>
         <View className="min-w-0 flex-1 gap-1">
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
             Invest on day <Text className="font-mono">{selectedDay}</Text> of
             every month
           </Text>
-          <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
             First instalment{' '}
             <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
-        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-link underline">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-link underline">
           Change
         </Text>
       </Pressable>
@@ -143,7 +143,7 @@ export function InvestDayRow({
                   disabled={!selectable}
                   onPress={() => setDraftDay(day)}
                 >
-                  <Text className="font-mono text-mobile-body-text leading-150 text-text-primary">
+                  <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
                     {day}
                   </Text>
                 </Pressable>
@@ -154,7 +154,7 @@ export function InvestDayRow({
         <Text
           className={cn(
             'pt-space-8',
-            'font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary',
+            'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary',
           )}
         >
           First instalment{' '}

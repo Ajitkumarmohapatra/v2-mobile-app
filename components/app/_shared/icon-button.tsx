@@ -69,7 +69,7 @@ export function IconButton({
       {...pressableProps}
     >
       {icon ?? defaultIcon}
-      <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         {text}
       </Text>
     </Pressable>

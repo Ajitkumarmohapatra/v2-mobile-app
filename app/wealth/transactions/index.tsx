@@ -51,15 +51,15 @@ function TransactionsHeader({
       className="mb-space-8 rounded-small-card"
       contentClassName="gap-space-8 p-space-16"
     >
-      <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
         Wealth transactions
       </Text>
-      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         <Numerals>{label}</Numerals> across SIP instalments and withdrawals.
       </Text>
       {activeFilterCount > 0 ? (
         <View className="self-start rounded-full bg-brand-tint-light px-space-12 py-1">
-          <Text className="font-helvetica-bold text-mobile-tertiary-text leading-150 text-brand-secondary">
+          <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-brand-secondary">
             <Text className="font-mono-bold">{activeFilterCount}</Text> active
             filter{activeFilterCount === 1 ? '' : 's'}
           </Text>
@@ -94,10 +94,10 @@ function EmptyTransactionsState({
             size={20}
           />
         </View>
-        <Text className="text-center font-helvetica-bold text-mobile-heading-2 leading-130 text-text-primary">
+        <Text className="text-center font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
           {hasFilters ? 'No matching transactions' : 'No transactions yet'}
         </Text>
-        <Text className="text-center font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           {hasFilters
             ? 'Clear the current filters to return to your full wealth transactions.'
             : 'Start a SIP and each successful instalment will appear here.'}
@@ -200,7 +200,7 @@ function WealthTransactionsFlow() {
               />
               {transactions.activeFilterCount > 0 ? (
                 <View className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-accent px-1 py-0.5">
-                  <Text className="text-center font-mono-bold text-mobile-chip-text leading-120 text-brand-secondary">
+                  <Text className="text-center font-mono-bold text-mobile-chip-text leading-[120%] text-brand-secondary">
                     {transactions.activeFilterCount}
                   </Text>
                 </View>

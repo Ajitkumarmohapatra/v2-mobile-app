@@ -8,10 +8,10 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { logError, recordCrashError } from '@/lib/observability';
 
 const headingClass =
-  'font-helvetica-medium text-mobile-heading-2 leading-130 text-text-heading';
+  'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-heading';
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;

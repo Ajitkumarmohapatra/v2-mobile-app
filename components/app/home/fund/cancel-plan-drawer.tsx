@@ -15,7 +15,7 @@ function Divider() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         <Numerals>{label}</Numerals>
       </Text>
       {children}
@@ -90,25 +90,25 @@ export function CancelPlanDrawer({
       </Pressable>
 
       <View className="mt-space-8 w-full gap-space-16">
-        <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
           Cancel this{' '}
-          <Text className="font-helvetica-regular-italic text-semantic-error">
+          <Text className="font-mulish-regular-italic text-semantic-error">
             plan?
           </Text>
         </Text>
 
-        <Text className="text-center font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Your daily <Text className="font-mono">{dailyAmount}</Text>{' '}
           auto-payment stops permanently. Units you already own stay safe.
         </Text>
 
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
             What gets cancelled
           </Text>
           <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
             <Row label="Daily amount">
-              <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+              <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
                 {dailyAmount}
               </Text>
             </Row>
@@ -120,7 +120,7 @@ export function CancelPlanDrawer({
                   icon={Car}
                   size={12}
                 />
-                <Text className="text-mobile-secondary-text leading-150 text-text-primary">
+                <Text className="text-mobile-secondary-text leading-[150%] text-text-primary">
                   {goal}
                 </Text>
               </View>
@@ -133,7 +133,7 @@ export function CancelPlanDrawer({
                   icon={Frown}
                   size={14}
                 />
-                <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-semantic-error">
+                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-semantic-error">
                   Zero
                 </Text>
               </View>
@@ -141,7 +141,7 @@ export function CancelPlanDrawer({
             <Divider />
             <Row label={`Units you own (${unitsValue})`}>
               <View className="rounded-pill bg-semantic-succ-bg px-space-8 py-0.5">
-                <Text className="text-mobile-tertiary-text leading-150 text-semantic-success">
+                <Text className="text-mobile-tertiary-text leading-[150%] text-semantic-success">
                   Safe &amp; intact
                 </Text>
               </View>
@@ -149,7 +149,7 @@ export function CancelPlanDrawer({
           </View>
         </View>
 
-        <Text className="text-center font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           One final payment will still be deducted on{' '}
           <Text className="font-mono">{nextDate}</Text>
         </Text>
@@ -161,7 +161,7 @@ export function CancelPlanDrawer({
         >
           <Text
             className={cn(
-              'font-helvetica-bold text-mobile-button-text leading-150',
+              'font-mulish-bold text-mobile-button-text leading-[150%]',
               'text-text-on-accent',
             )}
           >
@@ -176,7 +176,7 @@ export function CancelPlanDrawer({
         >
           <Text
             className={cn(
-              'font-helvetica-bold text-mobile-button-text leading-150',
+              'font-mulish-bold text-mobile-button-text leading-[150%]',
               'text-semantic-error',
             )}
           >

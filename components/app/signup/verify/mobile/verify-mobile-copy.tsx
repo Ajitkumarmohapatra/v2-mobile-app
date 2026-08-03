@@ -4,13 +4,13 @@ import { Text, View } from 'react-native';
 import { cn } from '@/lib/utils';
 
 const headingClass =
-  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
+  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 
 const accentHeadingClass =
-  'font-helvetica-bold text-mobile-heading-1 leading-120 text-brand-secondary';
+  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-brand-secondary';
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 interface SplitHeadingProps {
   firstLine: string;

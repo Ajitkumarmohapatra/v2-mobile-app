@@ -6,10 +6,10 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { Page } from '@/components/ui-v2/page';
 
 const labelClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 const valueClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-primary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -34,7 +34,7 @@ export function MandateSuccessScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
             <Text className="text-text-primary">AutoPay is </Text>
             <Text className="text-brand-secondary">active</Text>
           </Text>

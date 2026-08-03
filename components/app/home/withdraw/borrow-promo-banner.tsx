@@ -19,10 +19,10 @@ export function BorrowPromoBanner() {
         size={24}
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-bg-card">
+        <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-bg-card">
           Withdraw in <Text className="font-mono-bold">10</Text>mins
         </Text>
-        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-brand-accent">
+        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-brand-accent">
           Your <Text className="font-mono-bold">₹26,000</Text> stays invested
           and keeps growing. No units sold, no taxes paid.
         </Text>

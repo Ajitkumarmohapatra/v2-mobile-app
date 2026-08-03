@@ -14,7 +14,7 @@ export function DigilockerVerifiedScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
             <Text className="text-text-primary">Digilocker identity </Text>
             <Text className="text-brand-secondary">verified</Text>
           </Text>

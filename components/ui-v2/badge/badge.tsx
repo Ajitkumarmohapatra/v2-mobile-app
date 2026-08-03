@@ -143,7 +143,7 @@ const badgeRootVariants = cva(
   },
 );
 
-const badgeTextVariants = cva('font-helvetica-bold', {
+const badgeTextVariants = cva('font-mulish-bold', {
   variants: {
     variant: {
       default: 'text-text-on-accent',
@@ -158,10 +158,10 @@ const badgeTextVariants = cva('font-helvetica-bold', {
       custom: '',
     },
     size: {
-      xs: 'text-mobile-tertiary-text leading-150',
-      sm: 'text-mobile-secondary-text leading-150',
-      md: 'text-mobile-body-text leading-150',
-      lg: 'text-mobile-heading-3 leading-150',
+      xs: 'text-mobile-tertiary-text leading-[150%]',
+      sm: 'text-mobile-secondary-text leading-[150%]',
+      md: 'text-mobile-body-text leading-[150%]',
+      lg: 'text-mobile-heading-3 leading-[150%]',
       'icon-xs': '',
       'icon-sm': '',
       'icon-md': '',

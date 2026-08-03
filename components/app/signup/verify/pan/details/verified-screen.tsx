@@ -6,11 +6,11 @@ import { VerifiedPage } from '@/components/ui-v2/page';
 import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 
 const labelClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 /** PAN and date of birth are both figures, so the value column is mono. */
 const valueClass =
-  'font-mono text-mobile-body-text leading-150 text-text-primary';
+  'font-mono text-mobile-body-text leading-[150%] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (

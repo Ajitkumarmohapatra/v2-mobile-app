@@ -51,27 +51,27 @@ export interface SelectInputProps {
 
 const textClass = {
   label: cn(
-    'font-helvetica text-mobile-secondary-text leading-150',
-    'font-helvetica-bold text-text-primary',
+    'font-mulish text-mobile-secondary-text leading-[150%]',
+    'font-mulish-bold text-text-primary',
   ),
-  value: 'font-helvetica text-mobile-heading-3 leading-150 text-text-primary',
+  value: 'font-mulish text-mobile-heading-3 leading-[150%] text-text-primary',
   placeholder:
-    'font-helvetica text-mobile-heading-3 leading-150 text-text-placeholder',
+    'font-mulish text-mobile-heading-3 leading-[150%] text-text-placeholder',
   description: cn(
-    'font-helvetica text-mobile-tertiary-text leading-150',
+    'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
   ),
   helper: cn(
-    'font-helvetica text-mobile-tertiary-text leading-150',
+    'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
   ),
   error: cn(
-    'font-helvetica text-mobile-tertiary-text leading-150',
-    'font-helvetica-bold text-semantic-error',
+    'font-mulish text-mobile-tertiary-text leading-[150%]',
+    'font-mulish-bold text-semantic-error',
   ),
   required: cn(
-    'font-helvetica text-mobile-tertiary-text leading-150',
-    'font-helvetica-bold text-semantic-error',
+    'font-mulish text-mobile-tertiary-text leading-[150%]',
+    'font-mulish-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',
 };

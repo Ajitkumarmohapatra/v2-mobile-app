@@ -11,11 +11,11 @@ const NOTES = [
 function NoteItem({ children }: { children: string }) {
   return (
     <View className="w-full flex-row gap-space-8">
-      <Text className="font-helvetica text-mobile-body-text leading-150 text-text-highlighted-text">
+      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-highlighted-text">
         ✦
       </Text>
       <Text
-        className={`flex-1 ${'font-helvetica text-mobile-body-text leading-150 text-text-secondary'}`}
+        className={`flex-1 ${'font-mulish text-mobile-body-text leading-[150%] text-text-secondary'}`}
       >
         <Numerals>{children}</Numerals>
       </Text>
@@ -27,7 +27,7 @@ function NoteItem({ children }: { children: string }) {
 export function ImportantNotesCard() {
   return (
     <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Important
       </Text>
       <View className="w-full gap-space-8">

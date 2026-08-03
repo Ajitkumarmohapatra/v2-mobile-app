@@ -115,12 +115,12 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
             />
           </View>
         </View>
-        <Text className="font-helvetica-bold text-mobile-button-text leading-150 text-text-tertiary">
+        <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-tertiary">
           {holding.label}
         </Text>
       </View>
       <Text
-        className="font-mono-bold text-mobile-button-text leading-150 text-text-primary"
+        className="font-mono-bold text-mobile-button-text leading-[150%] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {holding.amount}
@@ -184,7 +184,7 @@ export function BasketCard({
                 <Text
                   className={cn(
                     'underline',
-                    'font-helvetica text-mobile-body-text leading-150 text-brand-secondary',
+                    'font-mulish text-mobile-body-text leading-[150%] text-brand-secondary',
                   )}
                   style={{ fontWeight: '700' }}
                 >
@@ -196,7 +196,7 @@ export function BasketCard({
                   size={12}
                 />
               </View>
-              <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-heading">
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-heading">
                 {subtitle}
               </Text>
             </View>
@@ -205,19 +205,19 @@ export function BasketCard({
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-1">
           <Text
-            className="font-helvetica-bold text-mobile-button-text leading-150 text-text-primary"
+            className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary"
             style={{ fontWeight: '500' }}
           >
             Historical Returns
           </Text>
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
             {returns}
           </Text>
         </View>
 
         <View className="w-full gap-space-8 px-1">
           <Text
-            className="font-helvetica text-mobile-body-text leading-150 text-text-secondary"
+            className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
             style={{ fontWeight: '700' }}
           >
             <Numerals className="font-mono-bold">{amountLabel}</Numerals>
@@ -239,13 +239,13 @@ export function BasketCard({
           />
           <View className="min-w-0 flex-1">
             <Text
-              className="font-helvetica-bold text-mobile-button-text leading-150 text-text-secondary"
+              className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-secondary"
               style={{ fontWeight: '700' }}
             >
               {managerName}
             </Text>
             <Text
-              className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary"
+              className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
               style={{ fontWeight: '600' }}
             >
               <Numerals>{managerBio}</Numerals>
@@ -259,7 +259,7 @@ export function BasketCard({
               key={tag}
               className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-space-8 py-0.5"
             >
-              <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-primary">
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
                 {tag}
               </Text>
             </View>
@@ -292,28 +292,28 @@ export function BasketCard({
         <View className="min-w-0 flex-1">
           <Text
             className={cn(
-              'font-helvetica-bold text-mobile-heading-3 leading-150 text-text-heading',
+              'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading',
               variant === 'featured' && 'underline',
             )}
           >
             {title}
           </Text>
           {subtitle && !isCompact ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
           {isCompact && subtitle ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
         </View>
         <View className="items-end">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
             {returns}
           </Text>
-          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             {returnsSuffix}
           </Text>
         </View>
@@ -336,7 +336,7 @@ export function BasketCard({
                   item.tintClassName,
                 )}
               >
-                <Text className="font-helvetica text-mobile-body-text leading-150 text-text-primary">
+                <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
                   <Numerals>{item.label}</Numerals>
                 </Text>
               </View>
@@ -346,7 +346,7 @@ export function BasketCard({
       ) : null}
 
       {!isCompact && disclaimer ? (
-        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           <Numerals>{disclaimer}</Numerals>
         </Text>
       ) : null}
@@ -358,7 +358,7 @@ export function BasketCard({
           onPress={onExplorePress}
         >
           <View className="flex-row items-center gap-1">
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-primary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
               {exploreLabel}
             </Text>
             <NativeWindLucideIcon

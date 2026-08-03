@@ -15,7 +15,11 @@ export interface SipOrderCardProps {
   frequency: string;
   /** Null until the first instalment has actually been debited. */
   currentValue: number | null;
-  investedValue: number | null;
+  /**
+   * Everything this order has debited — its own instalments summed, allotted and
+   * awaiting allotment alike. Null until the first one is debited.
+   */
+  accumulatedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
   nextPayment: string;
@@ -46,10 +50,10 @@ function StatColumn({
             : 'items-start',
       )}
     >
-      <Text className="font-helvetica-bold text-mobile-chip-text uppercase leading-120 text-text-secondary">
+      <Text className="font-mulish-bold text-mobile-chip-text uppercase leading-[120%] text-text-secondary">
         {label}
       </Text>
-      <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+      <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
         {value}
       </Text>
     </View>
@@ -68,7 +72,7 @@ export function SipOrderCard({
   amount,
   frequency,
   currentValue,
-  investedValue,
+  accumulatedValue,
   gainAmount,
   gainPercentage,
   nextPayment,
@@ -84,11 +88,11 @@ export function SipOrderCard({
     <View className="w-full overflow-hidden rounded-2xl bg-bg-card">
       <View className="z-[2] w-full gap-4 overflow-hidden rounded-2xl border-2 border-text-highlighted-text bg-bg-card py-4">
         <View className="w-full flex-row items-start justify-between px-space-16">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Your SIP
           </Text>
           <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
-            <Text className="font-helvetica-bold text-mobile-secondary-text leading-150 text-text-link">
+            <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link">
               {frequency.toUpperCase()}
             </Text>
           </View>
@@ -102,20 +106,20 @@ export function SipOrderCard({
         {setupStage ? (
           <View className="w-full gap-space-12 px-space-16">
             <View className="flex-row items-center justify-between">
-              <Text className="font-helvetica-bold text-mobile-tertiary-text uppercase leading-150 text-text-secondary">
+              <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
                 Step <Text className="font-mono-bold">{setupStage.step}</Text>{' '}
                 of <Text className="font-mono-bold">{SIP_SETUP_STEPS}</Text>
               </Text>
               {checkingMandate ? (
-                <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                   Checking mandate…
                 </Text>
               ) : null}
             </View>
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               {setupStage.label}
             </Text>
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               <Numerals>{setupStage.subtext}</Numerals>
             </Text>
             {setupStage.ctaLabel && setupStage.route && onContinueSetup ? (
@@ -126,25 +130,23 @@ export function SipOrderCard({
           </View>
         ) : (
           <View className="w-full gap-0.5 px-space-16">
-            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
-              CURRENT VALUE
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+              CURRENT FUND VALUE
             </Text>
             {currentValue == null ? (
-              // A SIP that has not been debited has no value. An invented
-              // figure here would read as the user's real money.
-              <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-secondary">
+              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
                 Awaiting first instalment
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
-                <Text className="font-mono-bold text-mobile-heading-1 leading-120 text-text-primary">
+                <Text className="font-mono-bold text-mobile-heading-1 leading-[120%] text-text-primary">
                   {formatSipAmount(currentValue)}
                 </Text>
                 {gainAmount != null && gainPercentage != null ? (
                   <View className="flex-row items-center gap-1">
                     <Text
                       className={cn(
-                        'font-mono-bold text-mobile-secondary-text leading-150',
+                        'font-mono-bold text-mobile-secondary-text leading-[150%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -162,7 +164,7 @@ export function SipOrderCard({
                     />
                     <Text
                       className={cn(
-                        'font-mono text-mobile-secondary-text leading-150',
+                        'font-mono text-mobile-secondary-text leading-[150%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -181,8 +183,10 @@ export function SipOrderCard({
 
         <View className="w-full flex-row items-center justify-between px-space-16">
           <StatColumn
-            label="Invested value"
-            value={investedValue == null ? '—' : formatSipAmount(investedValue)}
+            label="SIP value"
+            value={
+              accumulatedValue == null ? '—' : formatSipAmount(accumulatedValue)
+            }
           />
           <StatColumn
             align="center"
@@ -198,7 +202,7 @@ export function SipOrderCard({
       </View>
 
       <View className="z-[1] -mt-4 w-full items-center justify-center border border-text-highlighted-text bg-text-highlighted-text px-6 py-2 pt-6">
-        <Text className="font-helvetica text-mobile-body-text leading-150 text-bg-card">
+        <Text className="font-mulish w-full text-center text-mobile-body-text leading-[150%] text-bg-card">
           <Numerals>
             {setupStage
               ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`

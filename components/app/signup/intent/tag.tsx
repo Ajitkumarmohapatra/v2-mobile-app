@@ -23,7 +23,7 @@ export function Tag({ children, icon, className, style }: TagProps) {
       {icon ? (
         <View className="size-4 items-center justify-center">{icon}</View>
       ) : null}
-      <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-primary">
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
         <Numerals>{children}</Numerals>
       </Text>
     </View>

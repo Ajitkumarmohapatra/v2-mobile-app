@@ -88,7 +88,7 @@ export function TagPopular({
           <Path d="M3 0H59L62 5H0L3 0Z" fill={`url(#${compactGradId})`} />
         </Svg>
         <View className="w-fit max-w-14 items-center overflow-hidden rounded-bl-[8px] rounded-br-[8px] bg-brand-secondary px-1 shadow-sm">
-          <Text className="font-helvetica-medium text-mobile-chip-text leading-120 text-bg-card">
+          <Text className="font-mulish-medium text-mobile-chip-text leading-[120%] text-bg-card">
             {children}
           </Text>
         </View>
@@ -133,7 +133,7 @@ export function TagPopular({
             elevation: 2,
           }}
         >
-          <Text className="text-mobile-chip-text leading-120 text-neutrals-white">
+          <Text className="text-mobile-chip-text leading-[120%] text-neutrals-white">
             {children}
           </Text>
         </View>
@@ -213,7 +213,7 @@ export function TagPopular({
             </Svg>
           ) : null}
 
-          <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-on-accent">
+          <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-on-accent">
             {children}
           </Text>
         </View>

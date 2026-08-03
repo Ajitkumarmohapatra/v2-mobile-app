@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
 
 const HEADING_CLASS =
-  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
+  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 
 /**
  * State-driven heading for the consolidated PAN details screen.

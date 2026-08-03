@@ -107,7 +107,7 @@ function WealthDashboardFlow() {
 
         {dashboard.hasError ? (
           <View className="gap-2 rounded-small-card bg-semantic-error-bg p-space-12">
-            <Text className="text-mobile-body-text leading-150 text-semantic-error">
+            <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
               Some dashboard data couldn&apos;t be refreshed.
             </Text>
             <Button
@@ -126,7 +126,7 @@ function WealthDashboardFlow() {
 
         {dashboard.pending.length ? (
           <View className="w-full gap-space-8">
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Pending SIP
             </Text>
             {dashboard.pending.map((item) => (
@@ -142,7 +142,7 @@ function WealthDashboardFlow() {
         ) : null}
 
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Your SIP
           </Text>
           <View className="w-full gap-space-8">
@@ -157,7 +157,7 @@ function WealthDashboardFlow() {
             ))}
             {!dashboard.active.length && !dashboard.ordersUnavailable ? (
               <View className="rounded-small-card bg-bg-card p-space-16">
-                <Text className="text-mobile-body-text leading-150 text-text-secondary">
+                <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
                   No active SIPs yet.
                 </Text>
                 <Button

@@ -44,7 +44,7 @@ function SectionTitle({ children }: { children: string }) {
     <Text
       className={cn(
         'w-full',
-        'font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary',
+        'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary',
       )}
     >
       {children}
@@ -57,7 +57,7 @@ function EmptyLine({ children }: { children: string }) {
     <Text
       className={cn(
         'w-full',
-        'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
+        'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
       )}
     >
       {children}
@@ -73,13 +73,13 @@ function AllocationLegendItem({
   return (
     <View className="items-center">
       <Text
-        className="font-helvetica text-mobile-secondary-text leading-150 text-text-primary"
+        className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
         style={{ color, fontWeight: '700', marginBottom: -4 }}
       >
         {label}
       </Text>
       <Text
-        className="font-mono-bold text-mobile-heading-3 leading-150 text-text-primary"
+        className="font-mono-bold text-mobile-heading-3 leading-[150%] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}%
@@ -94,13 +94,13 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
       <Text
         className={cn(
           'min-w-0 flex-1',
-          'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
+          'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
         )}
       >
         {name}
       </Text>
       <Text
-        className="font-mono text-mobile-body-text leading-150 text-text-primary"
+        className="font-mono text-mobile-body-text leading-[150%] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}

@@ -69,21 +69,21 @@ export function WithdrawStatusScreen() {
         ) : null}
 
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Withdrawal requested
           </Text>
           <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
             {amount != null && amount > 0 ? (
               <View className="w-full flex-row items-center justify-between">
-                <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+                <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
                   Amount
                 </Text>
-                <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+                <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
                   {formatRupees(amount)}
                 </Text>
               </View>
             ) : null}
-            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
               Your fund house processes the redemption at the applicable NAV and
               credits your registered bank account. You can track it under
               transactions.

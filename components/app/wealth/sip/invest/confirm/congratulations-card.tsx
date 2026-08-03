@@ -3,10 +3,10 @@ import { Text, View } from 'react-native';
 import InvestmentSuccessBadge from '@/assets/images/wealth/investment-success-badge.svg';
 
 const bodySecondary =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 const bodyPrimary =
-  'font-helvetica text-mobile-body-text leading-150 text-text-primary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-primary';
 
 export interface CongratulationsCardProps {
   amount: string;
@@ -26,16 +26,16 @@ export function CongratulationsCard({
     <View className="w-full overflow-hidden rounded-[12px] bg-brand-accent">
       <View className="relative gap-4 bg-bg-card px-4 py-6">
         <View className="min-w-0 flex-1 gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-highlighted-text">
             Congratulations!
           </Text>
 
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-120 text-text-primary">
+            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {amount}
             </Text>
             <View className="size-2.5 rounded-[100%] bg-text-highlighted-text" />
-            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-120 text-text-primary">
+            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {frequency}
             </Text>
           </View>
@@ -50,9 +50,7 @@ export function CongratulationsCard({
         <View className="w-full flex-row items-start justify-between gap-4">
           <Text className={bodySecondary}>Invested in</Text>
           <View className="flex-1 flex-row items-start justify-end">
-            <Text
-              className={`text-right font-helvetica-bold text-text-secondary`}
-            >
+            <Text className={`font-mulish-bold text-right text-text-secondary`}>
               {fundName}
             </Text>
           </View>
@@ -62,7 +60,7 @@ export function CongratulationsCard({
       {nextPaymentDate ? (
         <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
           <Text className={bodyPrimary}>Next payment date</Text>
-          <Text className="font-mono text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
             {nextPaymentDate}
           </Text>
         </View>

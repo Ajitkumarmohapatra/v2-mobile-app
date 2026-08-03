@@ -4,6 +4,7 @@ import {
   useFundsQuery,
   useHoldingsQuery,
   useInvestmentOrderQuery,
+  useTransactionsQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type {
@@ -11,6 +12,7 @@ import type {
   InvestmentOrderDetailsResponse,
   WealthHolding,
 } from '@/api/types/wealth';
+import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
 
 /**
  * Resolves everything the SIP detail screen renders for one investment order.
@@ -52,6 +54,12 @@ export interface SipFundDetailsData {
   /** Null when this SIP has no holding yet — a new SIP has not been debited. */
   holding: WealthHolding | null;
   investedValue: number | null;
+  /**
+   * What this order alone has debited, summed off its own transactions.
+   * Null until it has a debited instalment. See `resolveAccumulatedValue` for
+   * why the holding's invested amount cannot answer this.
+   */
+  accumulatedValue: number | null;
   currentValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
@@ -87,6 +95,28 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
 
   const fundsQuery = useFundsQuery({ enabled: enabled && Boolean(isin) });
   const holdingsQuery = useHoldingsQuery({ enabled: enabled && Boolean(isin) });
+  // Per-order money. Not gated on the ISIN: an order's own debits are readable
+  // before its fund has been resolved.
+  const transactionsQuery = useTransactionsQuery({ enabled });
+
+  /**
+   * This order's own contributions.
+   *
+   * Matched on the backend's order id first, then on the route's. The details
+   * response and the orders list have been seen to carry different ids for the
+   * same order, and transactions are stamped with whichever the provider used.
+   */
+  const accumulatedValue = useMemo(() => {
+    const rows = transactionsQuery.data?.data;
+    return (
+      resolveAccumulatedValue(rows, orderQuery.data?.investmentOrderId) ??
+      resolveAccumulatedValue(rows, orderId)
+    );
+  }, [
+    transactionsQuery.data?.data,
+    orderQuery.data?.investmentOrderId,
+    orderId,
+  ]);
 
   const fund = useMemo(
     () => fundsQuery.data?.find((row) => normalizeIsin(row.isin) === isin),
@@ -161,6 +191,7 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
           'Your fund',
         holding,
         investedValue,
+        accumulatedValue,
         currentValue,
         gainAmount,
         gainPercentage,
@@ -178,17 +209,20 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     fundsQuery.isError,
     fund,
     holding,
+    accumulatedValue,
   ]);
 
   const refreshing =
     (orderQuery.isFetching && !orderQuery.isLoading) ||
     (fundsQuery.isFetching && !fundsQuery.isLoading) ||
-    (holdingsQuery.isFetching && !holdingsQuery.isLoading);
+    (holdingsQuery.isFetching && !holdingsQuery.isLoading) ||
+    (transactionsQuery.isFetching && !transactionsQuery.isLoading);
 
   const refetch = async (): Promise<void> => {
     await Promise.all([
       orderQuery.refetch(),
       ordersQuery.refetch(),
+      transactionsQuery.refetch(),
       isin ? fundsQuery.refetch() : Promise.resolve(),
       isin ? holdingsQuery.refetch() : Promise.resolve(),
     ]);

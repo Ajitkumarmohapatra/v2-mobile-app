@@ -22,10 +22,10 @@ const BOX_CLASS: Record<FundLogoSize, string> = {
 
 /** Initial is drawn at half the box, with the box height as its line box. */
 const INITIAL_CLASS: Record<FundLogoSize, string> = {
-  sm: 'text-mobile-chip-text leading-120',
-  md: 'text-mobile-tertiary-text leading-150',
-  lg: 'text-mobile-body-text leading-150',
-  xl: 'text-mobile-heading-3 leading-150',
+  sm: 'text-mobile-chip-text leading-[120%]',
+  md: 'text-mobile-tertiary-text leading-[150%]',
+  lg: 'text-mobile-body-text leading-[150%]',
+  xl: 'text-mobile-heading-3 leading-[150%]',
 };
 
 /**
@@ -64,7 +64,7 @@ export function FundLogo({
       {initial ? (
         <Text
           className={cn(
-            'font-helvetica-bold text-text-secondary',
+            'font-mulish-bold text-text-secondary',
             INITIAL_CLASS[size],
           )}
         >

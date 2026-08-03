@@ -100,7 +100,7 @@ function ActionRow({
               size={16}
             />
           </View>
-          <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
             {label}
           </Text>
         </View>
@@ -228,6 +228,7 @@ function FundDetailFlow() {
   const amount = details.amount;
   const currentValue = data.currentValue;
   const investedValue = data.investedValue;
+  const accumulatedValue = data.accumulatedValue;
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
   const frequency = details.frequency?.trim() || 'daily';
@@ -319,24 +320,30 @@ function FundDetailFlow() {
       />
 
       <SipOrderCard
+        accumulatedValue={accumulatedValue}
         amount={amount}
         checkingMandate={mandateStatusQuery.isLoading}
         currentValue={currentValue}
         frequency={frequency}
         gainAmount={gain}
         gainPercentage={gainPercentage}
-        investedValue={investedValue}
         nextPayment={nextPayment}
         setupStage={setupStage}
         onContinueSetup={continueSetup}
       />
+      {/*
+        Split against what this order has actually debited, not the holding's
+        scheme-wide invested amount: the two disagree whenever a debit is still
+        awaiting allotment, and a basket that adds up to a different figure than
+        the card above it reads as one of them being wrong.
+      */}
       <FundBasketCard
         allocation={data.fund.allocation}
-        amount={investedValue ?? amount}
+        amount={accumulatedValue ?? amount}
         amountLabel={
-          investedValue == null
+          accumulatedValue == null
             ? `Where your ${money(amount)} will go`
-            : `Where your ${money(investedValue)} is invested`
+            : `Where your ${money(accumulatedValue)} is invested`
         }
         fundName={fundName}
         manager={fundSheet.data?.manager ?? null}
@@ -370,7 +377,7 @@ function FundDetailFlow() {
 
       {isActive ? (
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Quick actions
           </Text>
           <View className="w-full flex-row gap-space-8">
@@ -407,7 +414,7 @@ function FundDetailFlow() {
                       size={16}
                     />
                   </View>
-                  <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+                  <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
                     {action.label}
                   </Text>
                 </View>

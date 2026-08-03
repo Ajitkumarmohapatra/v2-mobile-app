@@ -41,10 +41,10 @@ export function FundDetailsTabs({
           >
             <Text
               className={cn(
-                'w-full text-center text-mobile-heading-3 leading-150',
+                'w-full text-center text-mobile-heading-3 leading-[150%]',
                 selected
-                  ? 'font-helvetica-bold text-text-primary'
-                  : 'font-helvetica text-text-secondary',
+                  ? 'font-mulish-bold text-text-primary'
+                  : 'font-mulish text-text-secondary',
               )}
             >
               {tab.label}

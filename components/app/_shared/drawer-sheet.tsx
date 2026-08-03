@@ -67,12 +67,12 @@ export function DrawerSheet({
       {title || subtitle ? (
         <View className="gap-space-8">
           {title ? (
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               {title}
             </Text>
           ) : null}
           {subtitle ? (
-            <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
@@ -150,7 +150,7 @@ export function HelpDrawer({
             <AccordionItem key={item.question} value={item.question}>
               <AccordionTrigger>{item.question}</AccordionTrigger>
               <AccordionContent>
-                <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                   <Numerals>{item.answer}</Numerals>
                 </Text>
               </AccordionContent>
@@ -167,7 +167,7 @@ export function HelpDrawer({
             onPress={() => openSupportEmail(context)}
           >
             <Ionicons color={colors.semantic.error} name="mail" size={18} />
-            <Text className="font-helvetica-bold text-mobile-button-text leading-150 text-neutrals-black">
+            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-neutrals-black">
               Email
             </Text>
           </Button>
@@ -183,7 +183,7 @@ export function HelpDrawer({
               name="logo-whatsapp"
               size={18}
             />
-            <Text className="font-helvetica-bold text-mobile-button-text leading-150 text-neutrals-white">
+            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-neutrals-white">
               WhatsApp
             </Text>
           </Button>

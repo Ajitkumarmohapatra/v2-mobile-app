@@ -20,7 +20,7 @@ export interface PageHeaderProps {
 }
 
 const headingClass =
-  'font-helvetica-bold text-mobile-heading-3 leading-150 text-text-heading';
+  'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading';
 
 export function PageHeader({
   leftContent = null,

@@ -37,7 +37,7 @@ function SignatureFrame() {
     >
       <View className="gap-space-24 rounded-small-card border border-white/60 bg-black/10 px-space-16 py-space-24">
         <View className="h-px w-full bg-white/60" />
-        <Text className="text-center font-helvetica-bold text-mobile-tertiary-text leading-150 text-neutrals-white">
+        <Text className="text-center font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white">
           Sign on a clean white sheet
         </Text>
         <View className="h-px w-full bg-white/60" />
@@ -177,10 +177,10 @@ function SignatureFlow() {
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-2 leading-130 text-text-primary">
+        <Text className="font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary">
           Capture your signature
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Sign on plain white paper and capture it clearly in good light.
         </Text>
       </View>
@@ -204,7 +204,7 @@ function SignatureFlow() {
         )
       ) : (
         <View className="items-center gap-space-16 rounded-small-card bg-bg-card p-space-24">
-          <Text className="text-center text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="text-center text-mobile-body-text leading-[150%] text-text-secondary">
             {permissionBlocked
               ? 'Camera access is turned off for BlinkMoney. Enable it in Settings to capture your signature.'
               : 'Camera access is needed only to capture your signature.'}
@@ -221,7 +221,7 @@ function SignatureFlow() {
       )}
 
       {error ? (
-        <Text className="text-mobile-body-text leading-150 text-semantic-error">
+        <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
           {error}
         </Text>
       ) : null}

@@ -41,7 +41,7 @@ function ComparisonRow({
     <View className="w-full flex-row items-center gap-space-16">
       <Text
         className={cn(
-          'flex-1 font-helvetica text-mobile-secondary-text leading-150',
+          'flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
           row.highlighted ? 'text-text-primary' : 'text-text-secondary',
         )}
         numberOfLines={1}
@@ -61,7 +61,7 @@ function ComparisonRow({
       </View>
       <Text
         className={cn(
-          'w-12 text-right text-mobile-secondary-text leading-150',
+          'w-12 text-right text-mobile-secondary-text leading-[150%]',
           row.highlighted
             ? 'font-mono-bold text-text-link'
             : 'font-mono text-text-secondary',
@@ -102,7 +102,7 @@ export function ReturnsComparisonCard({
         className,
       )}
     >
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         {title ??
           (subject && comparison
             ? `${subject.label} vs ${comparison.label.toLowerCase()}`
@@ -115,7 +115,7 @@ export function ReturnsComparisonCard({
         ))}
       </View>
 
-      <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
         <Numerals>
           {disclosure ? `${disclosure} ${BASE_DISCLOSURE}` : BASE_DISCLOSURE}
         </Numerals>

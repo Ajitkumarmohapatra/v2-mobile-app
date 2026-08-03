@@ -20,11 +20,11 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 const FLOW = 'wealth_sip_consent';
 
 const resendClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 const resendLinkClass = cn(
-  'font-helvetica text-mobile-body-text leading-150',
-  'font-helvetica-bold text-brand-secondary underline',
+  'font-mulish text-mobile-body-text leading-[150%]',
+  'font-mulish-bold text-brand-secondary underline',
 );
 
 export interface InvestmentOtpScreenProps {
@@ -85,17 +85,17 @@ export function InvestmentOtpScreen({
         <Stepper currentStep={7} totalSteps={7} />
 
         <View className="gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
-            <Text className="font-helvetica-bold text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
+            <Text className="font-mulish-bold text-text-primary">
               Confirm your{' '}
             </Text>
-            <Text className="font-helvetica-bold text-brand-secondary">
+            <Text className="font-mulish-bold text-brand-secondary">
               investment
             </Text>
           </Text>
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text className="font-mono text-mobile-body-text leading-150 text-text-primary">
+            <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>
@@ -126,7 +126,7 @@ export function InvestmentOtpScreen({
             </Text>
           </Text>
           {error ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {error}
             </Text>
           ) : null}
@@ -162,7 +162,7 @@ export function InvestmentOtpScreen({
                 size={16}
                 strokeWidth={1.8}
               />
-              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 <Text className="font-mono">100%</Text> Secure payment
               </Text>
             </View>

@@ -10,10 +10,10 @@ import { cn } from '@/lib/utils';
 import { Page } from './page';
 
 const headingClass =
-  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
+  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 const accentClass = cn(headingClass, 'text-brand-secondary');
 const descriptionClass =
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 export interface VerifiedPageProps {
   /** Heading / page name. Renders in the primary color. */

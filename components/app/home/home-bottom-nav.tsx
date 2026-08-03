@@ -62,7 +62,7 @@ export function HomeBottomNav({
                 size={28}
               />
               <Text
-                className={`text-center ${isActive ? 'text-mobile-body-text font-bold leading-150 text-brand-decorative' : 'text-mobile-secondary-text leading-150 text-brand-icons'}`}
+                className={`text-center ${isActive ? 'text-mobile-body-text font-bold leading-[150%] text-brand-decorative' : 'text-mobile-secondary-text leading-[150%] text-brand-icons'}`}
               >
                 {tab.label}
               </Text>

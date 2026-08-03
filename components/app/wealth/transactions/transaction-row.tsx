@@ -107,7 +107,7 @@ function StatusChip({ status }: { status: string }) {
     >
       <Text
         className={cn(
-          'font-helvetica-bold text-mobile-chip-text leading-120',
+          'font-mulish-bold text-mobile-chip-text leading-[120%]',
           STATUS_TEXT_CLASS[tone],
         )}
       >
@@ -144,17 +144,17 @@ export function TransactionRow({
         <TransactionDirectionIcon type={transaction.type} />
         <View className="min-w-0 flex-1 gap-1">
           <Text
-            className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary"
+            className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
             numberOfLines={2}
           >
             {title}
           </Text>
-          <Text className="font-mono text-mobile-secondary-text leading-150 text-text-secondary">
+          <Text className="font-mono text-mobile-secondary-text leading-[150%] text-text-secondary">
             {formatTransactionDate(transaction.date)}
           </Text>
           {subtitle ? (
             <Text
-              className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary"
+              className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
               numberOfLines={1}
             >
               <Numerals>{subtitle}</Numerals>
@@ -162,17 +162,15 @@ export function TransactionRow({
           ) : null}
         </View>
         <View className="items-end gap-1">
-          <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
             {formatAmount(transaction.amount)}
           </Text>
           <StatusChip status={transaction.status} />
         </View>
       </View>
       {transaction.description ? (
-        <Text className="w-full font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
-          <Text className="font-helvetica-bold text-text-primary">
-            Remarks:{' '}
-          </Text>
+        <Text className="w-full font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+          <Text className="font-mulish-bold text-text-primary">Remarks: </Text>
           <Numerals>{transaction.description}</Numerals>
         </Text>
       ) : null}

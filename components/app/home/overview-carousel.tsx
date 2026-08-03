@@ -51,10 +51,10 @@ function CreditLineCard() {
           />
         </View>
         <View className="min-w-0 flex-1 gap-1">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Get a credit line
           </Text>
-          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             {progress.unlocked ? (
               'Borrow against your funds'
             ) : (
@@ -71,7 +71,7 @@ function CreditLineCard() {
             icon={progress.unlocked ? LockKeyholeOpen : LockKeyhole}
             size={10}
           />
-          <Text className="text-mobile-tertiary-text leading-150 text-text-primary">
+          <Text className="text-mobile-tertiary-text leading-[150%] text-text-primary">
             {progress.unlocked ? 'Unlocked' : 'Locked'}
           </Text>
         </View>
@@ -81,8 +81,8 @@ function CreditLineCard() {
         <View className="w-full gap-space-8">
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
-              <Text className="font-mono-bold text-mobile-heading-3 leading-150 text-text-primary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+              <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-text-primary">
                 {rupees(progress.holdingsValue)}
               </Text>
               <Text>
@@ -90,7 +90,7 @@ function CreditLineCard() {
                 <Text className="font-mono">{rupees(progress.threshold)}</Text>
               </Text>
             </Text>
-            <Text className="font-mono-bold text-mobile-secondary-text leading-150 text-text-link">
+            <Text className="font-mono-bold text-mobile-secondary-text leading-[150%] text-text-link">
               {progress.percent}%
             </Text>
           </View>
@@ -123,7 +123,7 @@ function CreditLineCard() {
       ) : (
         <View className="w-full gap-space-8">
           <View className="h-2 w-full rounded-pill bg-bg-icon-bg" />
-          <Text className="text-mobile-secondary-text leading-150 text-text-secondary">
+          <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
             {summaryQuery.isError
               ? "We couldn't load your progress."
               : 'Loading your progress…'}
@@ -132,9 +132,9 @@ function CreditLineCard() {
       )}
 
       <View className="rounded-[8px] bg-brand-tint-border p-space-8">
-        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
           {!known ? (
-            <Text className="font-helvetica-bold text-neutrals-white">
+            <Text className="font-mulish-bold text-neutrals-white">
               Invest{' '}
               <Text className="font-mono-bold">
                 {rupees(progress.threshold)}
@@ -142,19 +142,19 @@ function CreditLineCard() {
               in funds to unlock your credit line
             </Text>
           ) : progress.unlocked ? (
-            <Text className="font-helvetica-bold text-neutrals-white">
+            <Text className="font-mulish-bold text-neutrals-white">
               Your credit line is unlocked — borrow against your funds without
               selling them
             </Text>
           ) : (
             <>
-              <Text className="font-helvetica-bold text-neutrals-white">
+              <Text className="font-mulish-bold text-neutrals-white">
                 Invest{' '}
               </Text>
               <Text className="font-mono-bold text-brand-accent">
                 {rupees(progress.remaining)}{' '}
               </Text>
-              <Text className="font-helvetica-bold text-neutrals-white">
+              <Text className="font-mulish-bold text-neutrals-white">
                 more to unlock your credit line
               </Text>
             </>
@@ -176,26 +176,26 @@ function DailyAutoInvestCard() {
 
   return (
     <View className="w-full grow justify-between rounded-small-card bg-bg-card p-space-16">
-      <Text className="font-helvetica-bold text-mobile-tertiary-text uppercase leading-150 tracking-[2.5px] text-text-secondary">
+      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-text-secondary">
         Daily auto invest
       </Text>
 
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-[7px]">
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-text-highlighted-text">
+          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-secondary">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
             every day
           </Text>
         </View>
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-mono-bold text-mobile-heading-3 leading-150 text-brand-accent">
+            <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
             </Text>
-            <Text className="font-helvetica-bold text-mobile-tertiary-text uppercase leading-150 tracking-[2.5px] text-brand-accent">
+            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-brand-accent">
               ACTIVE
             </Text>
           </View>
@@ -209,7 +209,7 @@ function DailyAutoInvestCard() {
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <Text className="font-helvetica-regular-italic text-mobile-secondary-text leading-150 text-text-secondary">
+      <Text className="font-mulish-regular-italic text-mobile-secondary-text leading-[150%] text-text-secondary">
         This is what you invest daily & doesn&apos;t include monthly & one-time
         investments.
       </Text>
@@ -226,7 +226,7 @@ const OVERVIEW_SLIDES = [
 export function OverviewCarousel() {
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Overview
       </Text>
 

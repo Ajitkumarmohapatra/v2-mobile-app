@@ -16,12 +16,12 @@ function DetailRow({
   return (
     <>
       <View className="w-full flex-row items-center justify-between">
-        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           {label}
         </Text>
         <Text
           className={cn(
-            'font-helvetica-bold text-mobile-body-text leading-150 text-text-primary',
+            'font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary',
             valueClassName,
           )}
         >
@@ -39,7 +39,7 @@ export function WithdrawDetailsCard() {
 
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Details
       </Text>
 
@@ -47,10 +47,10 @@ export function WithdrawDetailsCard() {
         <DetailRow label="Fund" value={details.fund} />
 
         <View className="w-full flex-row items-center justify-between">
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Status
           </Text>
-          <Text className="font-helvetica-bold text-mobile-secondary-text leading-150 text-semantic-warning">
+          <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-semantic-warning">
             {details.status}
           </Text>
         </View>
@@ -60,14 +60,14 @@ export function WithdrawDetailsCard() {
         <DetailRow label="Transaction ID" value={details.transactionId} />
 
         <View className="w-full flex-row items-center justify-between">
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Initiated
           </Text>
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+            <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
               {details.initiatedDate}
             </Text>
-            <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+            <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
               {details.initiatedTime}
             </Text>
           </View>

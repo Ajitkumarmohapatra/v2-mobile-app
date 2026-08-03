@@ -227,7 +227,7 @@ function CreateSipScreenBody() {
             projectionYears={FEATURED_PROJECTION_YEARS}
           />
           {sip.amountError ? (
-            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-semantic-error">
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
               <Numerals>{sip.amountError}</Numerals>
             </Text>
           ) : null}
@@ -246,7 +246,7 @@ function CreateSipScreenBody() {
         </View>
 
         <View className="gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-heading">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
             Pick a goal
           </Text>
           <GoalsPicker
@@ -259,11 +259,11 @@ function CreateSipScreenBody() {
 
         <View className="gap-space-8">
           <View className="flex-row items-center justify-between">
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Saving in
             </Text>
             {sip.refreshing ? (
-              <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 Refreshing…
               </Text>
             ) : (
@@ -275,7 +275,7 @@ function CreateSipScreenBody() {
                 <Text
                   className={cn(
                     'underline',
-                    'font-helvetica-bold text-mobile-heading-3 leading-150 text-brand-secondary',
+                    'font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-secondary',
                   )}
                 >
                   Explore more funds
@@ -322,7 +322,7 @@ function CreateSipScreenBody() {
           bars={comparisonBars}
           inflationValue={inflationValue}
         />
-        <Text className="h-fit w-full text-left text-mobile-secondary-text leading-150 text-text-tertiary">
+        <Text className="h-fit w-full text-left text-mobile-secondary-text leading-[150%] text-text-tertiary">
           *T&amp;C apply
         </Text>
         <PageFooter>
@@ -343,7 +343,7 @@ function CreateSipScreenBody() {
             {sip.ctaLabel}
           </Button>
           {sip.submitError ? (
-            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-semantic-error">
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
               <Numerals>{sip.submitError}</Numerals>
             </Text>
           ) : null}
@@ -417,7 +417,7 @@ function CreateSipScreenBody() {
           </View>
         }
       >
-        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           Your existing SIP is unaffected either way.
         </Text>
       </DrawerSheet>

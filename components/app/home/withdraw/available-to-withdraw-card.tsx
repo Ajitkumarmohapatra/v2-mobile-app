@@ -28,17 +28,17 @@ export function AvailableToWithdrawCard({
       </View>
 
       <View className="w-full">
-        <Text className="font-helvetica-heavy text-mobile-chip-text uppercase leading-120 tracking-[2.5px] text-bg-card">
+        <Text className="font-mulish-heavy text-mobile-chip-text uppercase leading-[120%] tracking-[2.5px] text-bg-card">
           Available to withdraw
         </Text>
-        <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-bg-card">
+        <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-bg-card">
           ₹{Math.round(amount).toLocaleString('en-IN')}
         </Text>
       </View>
 
       <View className="w-full flex-row items-center gap-space-8">
         <NativeWindLucideIcon className="text-bg-card" icon={Info} size={16} />
-        <Text className="flex-1 font-helvetica-bold text-mobile-tertiary-text leading-150 text-bg-card">
+        <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-bg-card">
           <Numerals className="font-mono-bold">{infoMessage}</Numerals>
         </Text>
       </View>

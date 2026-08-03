@@ -118,11 +118,11 @@ function AdditionalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+        <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Required by SEBI to create your account
         </Text>
       </View>
@@ -179,7 +179,7 @@ function AdditionalDetailsFlow() {
             checked={flow.pepDeclarationAccepted}
             disabled={flow.actionLoading}
             label={
-              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-primary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
                 I confirm the above information is accurate, I am an Indian
                 Resident and I am not a politically exposed person (PEP) or
                 related to one.
@@ -189,7 +189,7 @@ function AdditionalDetailsFlow() {
             onCheckedChange={flow.setPepDeclarationAccepted}
           />
           {flow.error ? (
-            <Text className="text-mobile-body-text leading-150 text-semantic-error">
+            <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
               {flow.error}
             </Text>
           ) : null}

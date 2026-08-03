@@ -37,8 +37,8 @@ export function FolioSelectRow({
           <View className="w-full flex-row items-center justify-between gap-space-8">
             <Text
               className={cn(
-                'min-w-0 flex-1 font-helvetica-bold',
-                'font-helvetica text-mobile-body-text leading-150 text-text-primary',
+                'min-w-0 flex-1 font-mulish-bold',
+                'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
               )}
               numberOfLines={1}
             >
@@ -47,7 +47,7 @@ export function FolioSelectRow({
             <Text
               className={cn(
                 'font-mono',
-                'text-mobile-body-text leading-150 text-text-primary',
+                'text-mobile-body-text leading-[150%] text-text-primary',
               )}
             >
               {folio.amount}
@@ -56,7 +56,7 @@ export function FolioSelectRow({
 
           <View className="w-full flex-row items-center justify-between gap-space-8">
             <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
-              <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-primary">
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
                 {folio.fundName}
               </Text>
             </View>
@@ -66,7 +66,7 @@ export function FolioSelectRow({
                 icon={TrendingUp}
                 size={10}
               />
-              <Text className="font-mono text-mobile-tertiary-text leading-150 text-brand-decorative">
+              <Text className="font-mono text-mobile-tertiary-text leading-[150%] text-brand-decorative">
                 {folio.returns}
               </Text>
             </View>

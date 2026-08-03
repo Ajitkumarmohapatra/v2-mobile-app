@@ -61,17 +61,17 @@ export function FundOptionCard({
 
         <View className="min-w-0 flex-1 gap-1">
           <Text
-            className="font-helvetica text-mobile-body-text leading-150 text-text-primary"
+            className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
             style={{ fontWeight: '700' }}
           >
             {title}
           </Text>
-          <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
             {subtitle}
           </Text>
           <Text
             className={cn(
-              'font-helvetica text-mobile-tertiary-text leading-150',
+              'font-mulish text-mobile-tertiary-text leading-[150%]',
               supported ? 'text-text-secondary' : 'text-semantic-error',
             )}
           >
@@ -82,7 +82,7 @@ export function FundOptionCard({
             )}
           </Text>
           {facts.length ? (
-            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
               <Numerals>{facts.join(' · ')}</Numerals>
             </Text>
           ) : null}
@@ -94,7 +94,7 @@ export function FundOptionCard({
         className="self-end px-space-8 py-1"
         onPress={onDetails}
       >
-        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-link underline">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-link underline">
           View details
         </Text>
       </Pressable>

@@ -70,7 +70,7 @@ function LegendItem({
           style={{ backgroundColor: swatchColor, height: 8, width: 8 }}
         />
       )}
-      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
       </Text>
     </View>
@@ -130,7 +130,7 @@ export function ComparisonChart({
           topLabelComponent: () => (
             <Text
               adjustsFontSizeToFit
-              className="font-mono text-mobile-secondary-text leading-150 text-text-primary"
+              className="font-mono text-mobile-secondary-text leading-[150%] text-text-primary"
               minimumFontScale={0.65}
               numberOfLines={1}
             >
@@ -158,9 +158,9 @@ export function ComparisonChart({
 
   const axisLabelClass = (highlighted?: boolean) =>
     cn(
-      'text-center font-helvetica-bold',
+      'text-center font-mulish-bold',
       highlighted && 'capitalize',
-      'font-helvetica text-mobile-secondary-text leading-150',
+      'font-mulish text-mobile-secondary-text leading-[150%]',
       !highlighted && 'text-text-primary',
     );
 
@@ -185,7 +185,7 @@ export function ComparisonChart({
         className,
       )}
     >
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-heading">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
         {title}
       </Text>
 

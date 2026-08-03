@@ -37,8 +37,8 @@ const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
 
 const linkClass = cn(
-  'font-helvetica text-mobile-body-text leading-150',
-  'font-helvetica-bold text-brand-secondary underline',
+  'font-mulish text-mobile-body-text leading-[150%]',
+  'font-mulish-bold text-brand-secondary underline',
 );
 
 export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
@@ -194,10 +194,10 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
     return (
       <Page>
         <View className="flex-1 justify-center gap-space-16">
-          <Text className="font-helvetica-bold text-mobile-heading-2 leading-130 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Withdrawal session expired
           </Text>
-          <Text className="text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
             Go back and enter the withdrawal amount again.
           </Text>
           <Button
@@ -226,11 +226,11 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         />
 
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
             <Text className="text-text-primary">Enter </Text>
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Code sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
             <Text
               className={linkClass}
@@ -254,24 +254,24 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             }}
           />
           {error ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               <Numerals>{error}</Numerals>
             </Text>
           ) : null}
           {attemptLimit.isLocked ? (
-            <Text className="text-mobile-secondary-text leading-150 text-semantic-error">
+            <Text className="text-mobile-secondary-text leading-[150%] text-semantic-error">
               Too many wrong tries. Request a new code.
             </Text>
           ) : null}
           {canResend ? (
             <Pressable accessibilityRole="button" onPress={() => void resend()}>
-              <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+              <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
                 Didn&apos;t get it?{' '}
                 <Text className={linkClass}>Resend OTP</Text>
               </Text>
             </Pressable>
           ) : (
-            <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               Resend OTP in{' '}
               <Text className="font-mono">{secondsRemaining}s</Text>
             </Text>
@@ -283,7 +283,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text
               className={cn(
                 'text-center',
-                'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
+                'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
               )}
             >
               By entering this OTP, I authorise Capline Ventures Pvt Ltd to

@@ -66,7 +66,7 @@ export function AddBankChoiceDrawer({
       >
         <View className="items-center gap-space-8">
           <BankIllustration />
-          <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-120 text-text-primary">
+          <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
             <Text className="text-text-primary">Add your{'\n'}</Text>
             <Text
               className="text-brand-secondary"

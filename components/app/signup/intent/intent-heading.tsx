@@ -5,9 +5,9 @@ import { Text, View } from 'react-native';
 export function IntentHeading({ className }: { className?: string }) {
   return (
     <View className={cn('w-full', className)}>
-      <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
         Pick your{' '}
-        <Text className="font-helvetica-bold text-brand-secondary">
+        <Text className="font-mulish-bold text-brand-secondary">
           starting point
         </Text>
       </Text>

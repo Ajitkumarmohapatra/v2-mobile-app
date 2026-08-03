@@ -6,16 +6,16 @@ import { Pressable, Text, View } from 'react-native';
 import AntDesign from '@expo/vector-icons/AntDesign';
 
 const titleClass = cn(
-  'min-w-0 flex-1 font-helvetica-bold',
-  'font-helvetica text-mobile-body-text leading-150 text-text-primary',
+  'min-w-0 flex-1 font-mulish-bold',
+  'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
 );
 
 const noteTextClass =
-  'font-helvetica text-mobile-secondary-text leading-150 text-text-secondary';
+  'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
 
 const footerClass = cn(
   'w-full text-center',
-  'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
 );
 
 export interface ProjectionCardProps {
@@ -58,17 +58,17 @@ export function ProjectionCard({
           onPress={() => {}}
         >
           <AntDesign color={colors.text.primary} name="calculator" size={24} />
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-primary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
             Calculator
           </Text>
         </Pressable>
       </View>
 
       <View className="w-full flex-row items-end gap-space-8">
-        <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-text-highlighted-text">
+        <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
           {futureValueLabel}
         </Text>
-        <Text className="font-helvetica-heavy text-mobile-tertiary-text leading-150 text-text-secondary">
+        <Text className="font-mulish-heavy text-mobile-tertiary-text leading-[150%] text-text-secondary">
           in <Text className="font-mono-extrabold">{years}</Text> years
         </Text>
       </View>

@@ -41,13 +41,13 @@ export function FundSummaryHeader({
           ) : null}
           <View className="min-w-0 flex-1 gap-0.5">
             <Text
-              className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary"
+              className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
               numberOfLines={2}
             >
               {title}
             </Text>
             <View className="flex-row items-center gap-space-8">
-              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 <Numerals>{category}</Numerals>
               </Text>
             </View>
@@ -59,11 +59,11 @@ export function FundSummaryHeader({
             The `~15% p.a.` returns headline stays Helvetica — the app's one
             figure that is set as display type rather than as a numeral.
           */}
-          <Text className="font-helvetica-bold text-mobile-heading-2 leading-130 text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text">
             {returns}
           </Text>
           {returnsSuffix ? (
-            <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               {returnsSuffix}
             </Text>
           ) : null}

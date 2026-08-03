@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 
 const FLOW = 'wealth_mandate';
 const HEADING_CLASS =
-  'text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
+  'text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 /** Big enough to be the thing the eye lands on, per the empty-ish layout. */
 const STATE_ICON_SIZE = 72;
 
@@ -159,10 +159,10 @@ function Mandate() {
       />
 
       <Text className={HEADING_CLASS}>
-        <Text className="font-helvetica-bold text-text-primary">
+        <Text className="font-mulish-bold text-text-primary">
           {view.headingLead}
         </Text>
-        <Text className="font-helvetica-bold text-brand-secondary">
+        <Text className="font-mulish-bold text-brand-secondary">
           {view.headingAccent}
         </Text>
       </Text>
@@ -192,12 +192,12 @@ function Mandate() {
           )}
         </View>
 
-        <Text className="w-full text-center font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="w-full text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           {body}
         </Text>
 
         {flow.error ? (
-          <Text className="w-full text-center font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
+          <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
             {flow.error}
           </Text>
         ) : null}

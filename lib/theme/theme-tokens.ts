@@ -225,27 +225,23 @@ export const radius = {
 } as const;
 
 /**
- * The app ships exactly two families: Helvetica Neue LT W1G for everything, and
- * JetBrains Mono for numerals, inputs and any tabular / code surface.
+ * The app ships exactly two families: Mulish for everything, and JetBrains Mono
+ * for numerals, inputs and any tabular / code surface.
  *
  * Every name here is the key registered with `expo-font` in `useAppFonts` and
- * must stay in sync with the files under `assets/fonts`.
+ * must stay in sync with the files under `assets/fonts`. Mulish ships as five
+ * upright cuts only — there are no italic, condensed or extended files, so the
+ * width/italic axes Helvetica Neue exposed no longer exist.
  */
-export const helveticaWeights = {
-  ultralight: 'HelveticaNeue-UltraLight',
-  thin: 'HelveticaNeue-Thin',
-  light: 'HelveticaNeue-Light',
-  regular: 'HelveticaNeue-Regular',
-  medium: 'HelveticaNeue-Medium',
-  bold: 'HelveticaNeue-Bold',
-  heavy: 'HelveticaNeue-Heavy',
-  black: 'HelveticaNeue-Black',
+export const mulishWeights = {
+  regular: 'Mulish-Regular',
+  medium: 'Mulish-Medium',
+  semibold: 'Mulish-SemiBold',
+  bold: 'Mulish-Bold',
+  extrabold: 'Mulish-ExtraBold',
 } as const;
 
-export type HelveticaWeight = keyof typeof helveticaWeights;
-
-/** Helvetica widths. `extrablack` exists in the condensed cut only. */
-export const helveticaWidths = ['', 'Condensed', 'Extended'] as const;
+export type MulishWeight = keyof typeof mulishWeights;
 
 export const monoWeights = {
   thin: 'JetBrainsMono-Thin',
@@ -261,9 +257,9 @@ export const monoWeights = {
 export type MonoWeight = keyof typeof monoWeights;
 
 export const fontFamilies = {
-  sans: helveticaWeights.regular,
+  sans: mulishWeights.regular,
   mono: monoWeights.regular,
-  helvetica: helveticaWeights,
+  mulish: mulishWeights,
   jetbrains: monoWeights,
 } as const;
 
@@ -320,7 +316,7 @@ type WithLineHeight<T extends Record<string, TextStyleDef>> = {
  * token's Figma `lineHeightPercent`, so a line height can only ever be stated
  * once — here.
  *
- * The class is `leading-150`, never a bracketed percentage. NativeWind's CSS-to-RN
+ * The class is `leading-[150%]`, never a bracketed percentage. NativeWind's CSS-to-RN
  * parser drops a percentage line height on the floor — `parseLineHeight` warns
  * and returns `undefined` for `percentage`, because RN's `lineHeight` takes a
  * number of points. Only a unitless ratio survives: it parses as `em` and
@@ -345,40 +341,40 @@ function withLineHeight<T extends Record<string, TextStyleDef>>(
 export const textStyles = withLineHeight({
   'mobile-body-text': {
     figmaName: 'Mobile/Body Text',
-    fontFamily: fontFamilies.helvetica.regular,
+    fontFamily: fontFamilies.mulish.regular,
     fontSize: 14,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica',
+    fontClassName: 'font-mulish',
     sizeClassName: 'text-mobile-body-text',
   },
   'mobile-button-text': {
     figmaName: 'Mobile/Button Text',
-    fontFamily: fontFamilies.helvetica.bold,
+    fontFamily: fontFamilies.mulish.bold,
     fontSize: 16,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica-bold',
+    fontClassName: 'font-mulish-bold',
     sizeClassName: 'text-mobile-button-text',
   },
   'mobile-chip-text': {
     figmaName: 'Mobile/Chip Text',
-    fontFamily: fontFamilies.helvetica.regular,
+    fontFamily: fontFamilies.mulish.regular,
     fontSize: 8,
-    // Figma states "Auto" — Helvetica Neue's auto line box is ~120%.
+    // Figma states "Auto" — Mulish's auto line box is ~120%.
     lineHeightPercent: 120,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica',
+    fontClassName: 'font-mulish',
     sizeClassName: 'text-mobile-chip-text',
   },
   'mobile-eyebrow-text': {
     figmaName: 'Mobile/Eyebrow text',
-    fontFamily: fontFamilies.helvetica.heavy,
+    fontFamily: fontFamilies.mulish.extrabold,
     fontSize: 10,
     lineHeightPercent: 150,
     letterSpacing: 2.5,
     textTransform: 'uppercase',
-    fontClassName: 'font-helvetica-heavy',
+    fontClassName: 'font-mulish-extrabold',
     sizeClassName: 'text-mobile-eyebrow-text',
   },
   'mobile-h1-nos-only': {
@@ -392,39 +388,39 @@ export const textStyles = withLineHeight({
   },
   'mobile-heading-1': {
     figmaName: 'Mobile/Heading 1',
-    fontFamily: fontFamilies.helvetica.medium,
+    fontFamily: fontFamilies.mulish.medium,
     fontSize: 32,
     lineHeightPercent: 120,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica-medium',
+    fontClassName: 'font-mulish-medium',
     sizeClassName: 'text-mobile-heading-1',
   },
   'mobile-heading-2': {
     figmaName: 'Mobile/Heading 2',
-    fontFamily: fontFamilies.helvetica.medium,
+    fontFamily: fontFamilies.mulish.medium,
     fontSize: 24,
     lineHeightPercent: 130,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica-medium',
+    fontClassName: 'font-mulish-medium',
     sizeClassName: 'text-mobile-heading-2',
   },
   'mobile-heading-3': {
     figmaName: 'Mobile/Heading 3',
-    fontFamily: fontFamilies.helvetica.bold,
+    fontFamily: fontFamilies.mulish.bold,
     fontSize: 16,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica-bold',
+    fontClassName: 'font-mulish-bold',
     sizeClassName: 'text-mobile-heading-3',
   },
   'mobile-hyperlinks': {
     figmaName: 'Mobile/Hyperlinks',
-    fontFamily: fontFamilies.helvetica.bold,
+    fontFamily: fontFamilies.mulish.bold,
     fontSize: 14,
     lineHeightPercent: 150,
     letterSpacing: 0,
     textDecorationLine: 'underline',
-    fontClassName: 'font-helvetica-bold',
+    fontClassName: 'font-mulish-bold',
     sizeClassName: 'text-mobile-hyperlinks',
   },
   'mobile-large-nos': {
@@ -438,20 +434,20 @@ export const textStyles = withLineHeight({
   },
   'mobile-secondary-text': {
     figmaName: 'Mobile/Secondary text',
-    fontFamily: fontFamilies.helvetica.regular,
+    fontFamily: fontFamilies.mulish.regular,
     fontSize: 12,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica',
+    fontClassName: 'font-mulish',
     sizeClassName: 'text-mobile-secondary-text',
   },
   'mobile-tertiary-text': {
     figmaName: 'Mobile/Tertiary text',
-    fontFamily: fontFamilies.helvetica.regular,
+    fontFamily: fontFamilies.mulish.regular,
     fontSize: 10,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-helvetica',
+    fontClassName: 'font-mulish',
     sizeClassName: 'text-mobile-tertiary-text',
   },
 } as const satisfies Record<string, TextStyleDef>);
@@ -461,10 +457,10 @@ export const textStyles = withLineHeight({
  * each entry into a `text-*` utility. Components write those utilities
  * directly:
  *
- *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-150
- *   Mobile/Heading 2      font-helvetica-medium text-mobile-heading-2 leading-130
- *   Mobile/Heading 1      font-helvetica-medium text-mobile-heading-1 leading-120
- *   Mobile/Eyebrow text   font-helvetica-heavy text-mobile-eyebrow-text leading-150 uppercase
+ *   Mobile/Body Text      font-mulish text-mobile-body-text leading-[150%]
+ *   Mobile/Heading 2      font-mulish-medium text-mobile-heading-2 leading-[130%]
+ *   Mobile/Heading 1      font-mulish-medium text-mobile-heading-1 leading-[120%]
+ *   Mobile/Eyebrow text   font-mulish-extrabold text-mobile-eyebrow-text leading-[150%] uppercase
  *
  * The `leading-*` half is not optional, and its value is the token's own
  * `lineHeightPercent` — 120% for the two 32px headings, 130% for Heading 2,
@@ -591,63 +587,53 @@ export const fontScale = Object.fromEntries(
   ]),
 ) as Record<TextStyleTokenName, FontScaleEntry>;
 
-/**
- * Tailwind `lineHeight` scale, keyed by the Figma percentage and valued as the
- * unitless ratio it stands for: `leading-150` → `line-height: 1.5` → 1.5 × the
- * element's own font size, at runtime.
- *
- * Unitless is not a style choice. NativeWind parses a percentage line height to
- * `undefined` (RN wants points, not a percentage), so a bracketed `%` compiles
- * away to nothing and the text silently renders at the platform default. A
- * unitless ratio parses as `em` and resolves against `fontSize`, which is what
- * a percentage was meant to do in the first place.
- *
- * This *replaces* tailwind's `lineHeight` theme rather than extending it, so
- * `leading-none`, `leading-tight` and the rem-valued numeric scale are gone
- * along with every other off-system default.
- */
 export const lineHeights = Object.fromEntries(
   [...new Set(Object.values(textStyles).map((t) => t.lineHeightPercent))]
     .sort((a, b) => a - b)
     .map((percent) => [String(percent), String(percent / 100)]),
 ) as Record<string, string>;
 
-/**
- * Tailwind `fontFamily` map. Primary families come from {@link fontFamilies};
- * the trailing entries are platform fallbacks for web/SSR rendering.
- */
-const HELVETICA_FALLBACK = ['Helvetica Neue', 'Helvetica', 'sans-serif'];
+const SANS_FALLBACK = ['Mulish', 'system-ui', 'sans-serif'];
 const MONO_FALLBACK = ['SFMono-Regular', 'Menlo', 'monospace'];
+
+const LEGACY_HELVETICA_WEIGHTS: Record<string, MulishWeight> = {
+  ultralight: 'regular',
+  thin: 'regular',
+  light: 'regular',
+  regular: 'regular',
+  medium: 'medium',
+  bold: 'bold',
+  heavy: 'extrabold',
+  black: 'extrabold',
+  extrablack: 'extrabold',
+};
+
+/** Width axes Helvetica Neue shipped; Mulish has none, so they all collapse. */
+const LEGACY_HELVETICA_WIDTHS = ['', '-condensed', '-extended'] as const;
 
 function buildFontFamilyMap(): Record<string, string[]> {
   const map: Record<string, string[]> = {
-    sans: [fontFamilies.sans, ...HELVETICA_FALLBACK],
+    sans: [fontFamilies.sans, ...SANS_FALLBACK],
     mono: [fontFamilies.mono, ...MONO_FALLBACK],
-    helvetica: [fontFamilies.sans, ...HELVETICA_FALLBACK],
+    mulish: [fontFamilies.sans, ...SANS_FALLBACK],
   };
 
-  // `font-helvetica-<weight>[-condensed|-extended][-italic]`
-  for (const [weight, family] of Object.entries(helveticaWeights)) {
-    for (const width of helveticaWidths) {
-      for (const italic of [false, true]) {
-        const suffix = `${width ? `-${width.toLowerCase()}` : ''}${italic ? '-italic' : ''}`;
-        map[`helvetica-${weight}${suffix}`] = [
-          `${family}${width}${italic ? 'Italic' : ''}`,
-          ...HELVETICA_FALLBACK,
+  // `font-mulish-<weight>`
+  for (const [weight, family] of Object.entries(mulishWeights)) {
+    map[`mulish-${weight}`] = [family, ...SANS_FALLBACK];
+  }
+
+  map.helvetica = [fontFamilies.sans, ...SANS_FALLBACK];
+  for (const [legacy, weight] of Object.entries(LEGACY_HELVETICA_WEIGHTS)) {
+    for (const width of LEGACY_HELVETICA_WIDTHS) {
+      for (const italic of ['', '-italic']) {
+        map[`helvetica-${legacy}${width}${italic}`] = [
+          mulishWeights[weight],
+          ...SANS_FALLBACK,
         ];
       }
     }
   }
-
-  // Extra Black ships in the condensed cut only.
-  map['helvetica-extrablack-condensed'] = [
-    'HelveticaNeue-ExtraBlackCondensed',
-    ...HELVETICA_FALLBACK,
-  ];
-  map['helvetica-extrablack-condensed-italic'] = [
-    'HelveticaNeue-ExtraBlackCondensedItalic',
-    ...HELVETICA_FALLBACK,
-  ];
 
   // `font-mono-<weight>[-italic]`
   for (const [weight, family] of Object.entries(monoWeights)) {

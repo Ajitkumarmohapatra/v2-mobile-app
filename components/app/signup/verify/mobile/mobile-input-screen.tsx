@@ -119,13 +119,13 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-150 text-text-primary">
+              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-[150%] text-text-primary">
                 🇮🇳 +91
               </Text>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-150 text-text-secondary">
+              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-[150%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
@@ -143,7 +143,7 @@ export function MobileInputScreen({
               disabled={loading}
               onPress={onReferralToggle}
             >
-              <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-brand-secondary underline underline-offset-2">
+              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary underline underline-offset-2">
                 Have a referral code?
               </Text>
             </Pressable>
@@ -156,7 +156,7 @@ export function MobileInputScreen({
                     ? "This referral code isn't valid."
                     : undefined
                 }
-                inputClassName="font-mono text-mobile-heading-3 leading-150 tracking-[0.08em]"
+                inputClassName="font-mono text-mobile-heading-3 leading-[150%] tracking-[0.08em]"
                 helperText={referralResolving ? 'Checking code…' : undefined}
                 maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}
@@ -165,10 +165,10 @@ export function MobileInputScreen({
               />
             ) : null}
             {referralOpen && referralUnavailable && !referralResolving ? (
-              <Text className="text-mobile-secondary-text leading-150 text-text-secondary">
+              <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
                 Couldn&apos;t check this code.{' '}
                 <Text
-                  className="font-helvetica-bold text-brand-secondary underline"
+                  className="font-mulish-bold text-brand-secondary underline"
                   onPress={onReferralRetry}
                 >
                   Retry
@@ -188,11 +188,11 @@ export function MobileInputScreen({
           checked={consent}
           disabled={loading}
           label={
-            <Text className="font-helvetica-regular text-mobile-secondary-text leading-150 text-text-primary">
+            <Text className="font-mulish-regular text-mobile-secondary-text leading-[150%] text-text-primary">
               I agree to the{' '}
               <Text
                 accessibilityRole="link"
-                className={`font-helvetica-bold text-mobile-secondary-text leading-150 text-brand-secondary underline`}
+                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-brand-secondary underline`}
                 suppressHighlighting={false}
                 onPress={openLegalDoc(TERMS_DOC)}
               >
@@ -201,7 +201,7 @@ export function MobileInputScreen({
               and{' '}
               <Text
                 accessibilityRole="link"
-                className={`text-mobile-secondary-text font-bold leading-150 text-brand-secondary underline`}
+                className={`text-mobile-secondary-text font-bold leading-[150%] text-brand-secondary underline`}
                 suppressHighlighting={false}
                 onPress={openLegalDoc(PRIVACY_DOC)}
               >

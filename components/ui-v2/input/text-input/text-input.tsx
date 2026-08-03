@@ -87,16 +87,16 @@ type BlurEvent = Parameters<NonNullable<RNTextInputProps['onBlur']>>[0];
  */
 const textClass = {
   label:
-    'font-helvetica-bold text-mobile-secondary-text text-text-primary leading-150',
-  input: 'text-mobile-heading-3 leading-150 text-text-primary',
+    'font-mulish-bold text-mobile-secondary-text text-text-primary leading-[150%]',
+  input: 'text-mobile-heading-3 leading-[150%] text-text-primary',
   /** Prefix / suffix adornments read as part of the value, so they match it. */
-  addon: 'text-mobile-heading-3 leading-150 text-text-secondary',
+  addon: 'text-mobile-heading-3 leading-[150%] text-text-secondary',
   helper:
-    'font-helvetica text-mobile-tertiary-text text-text-secondary leading-150',
+    'font-mulish text-mobile-tertiary-text text-text-secondary leading-[150%]',
   error:
-    'font-helvetica-bold text-mobile-tertiary-text text-semantic-error leading-150',
+    'font-mulish-bold text-mobile-tertiary-text text-semantic-error leading-[150%]',
   required:
-    'font-helvetica-bold text-mobile-tertiary-text text-semantic-error leading-150',
+    'font-mulish-bold text-mobile-tertiary-text text-semantic-error leading-[150%]',
 };
 
 const NUMERIC_KEYBOARD_TYPES = new Set([
@@ -110,7 +110,7 @@ const NUMERIC_KEYBOARD_TYPES = new Set([
 function getValueFontClass(keyboardType: RNTextInputProps['keyboardType']) {
   return keyboardType && NUMERIC_KEYBOARD_TYPES.has(keyboardType)
     ? 'font-mono'
-    : 'font-helvetica';
+    : 'font-mulish';
 }
 
 function isTextLike(node: ReactNode) {

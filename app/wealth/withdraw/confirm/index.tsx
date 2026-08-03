@@ -41,11 +41,11 @@ const ALREADY_PROCESSING_COPY =
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="w-full flex-row items-center justify-between gap-space-12">
-      <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         {label}
       </Text>
       <Text
-        className="min-w-0 shrink font-mono-bold text-mobile-body-text leading-150 text-text-primary"
+        className="min-w-0 shrink font-mono-bold text-mobile-body-text leading-[150%] text-text-primary"
         numberOfLines={2}
       >
         {value}
@@ -195,10 +195,10 @@ function WithdrawConfirmFlow() {
         />
 
         <View className="w-full items-center gap-space-8">
-          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             You are withdrawing
           </Text>
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-text-primary">
+          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
             {formatRupees(amount)}
           </Text>
         </View>
@@ -214,14 +214,14 @@ function WithdrawConfirmFlow() {
           ))}
         </View>
 
-        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
           We will send an OTP to your registered mobile number to confirm this
           withdrawal. Units are redeemed at the applicable NAV, so the final
           credited amount is confirmed by your fund house.
         </Text>
 
         {error ? (
-          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
             {error}
           </Text>
         ) : null}

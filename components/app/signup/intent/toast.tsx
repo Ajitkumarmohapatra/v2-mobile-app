@@ -79,14 +79,14 @@ export function Toast({
         <Text
           className={cn(
             'min-w-0 flex-1',
-            'font-helvetica text-mobile-tertiary-text leading-150',
+            'font-mulish text-mobile-tertiary-text leading-[150%]',
             variant === 'info' ? 'text-text-primary' : textVariants[variant],
           )}
         >
           {highlight ? (
             <>
               {title}
-              <Text className="font-helvetica-bold">{highlight}</Text>
+              <Text className="font-mulish-bold">{highlight}</Text>
             </>
           ) : (
             title
@@ -118,9 +118,9 @@ export function Toast({
       <View className="min-w-0 flex-1 gap-space-4">
         <Text
           className={cn(
-            'font-helvetica text-mobile-secondary-text leading-150',
+            'font-mulish text-mobile-secondary-text leading-[150%]',
             textVariants[variant],
-            'font-helvetica-bold',
+            'font-mulish-bold',
           )}
         >
           {title}
@@ -128,7 +128,7 @@ export function Toast({
         {description ? (
           <Text
             className={cn(
-              'font-helvetica text-mobile-tertiary-text leading-150',
+              'font-mulish text-mobile-tertiary-text leading-[150%]',
               textVariants[variant],
             )}
           >

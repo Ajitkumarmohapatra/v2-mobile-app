@@ -27,14 +27,14 @@ export function PanErrorScreen({
       <View className="flex-1 items-center justify-center gap-space-8">
         <Text
           className={
-            'text-center font-helvetica-medium text-mobile-heading-2 leading-130 text-text-primary'
+            'text-center font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'
           }
         >
           PAN details unavailable
         </Text>
         <Text
           className={
-            'text-center font-helvetica text-mobile-body-text leading-150 text-text-secondary'
+            'text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary'
           }
         >
           {message}

@@ -35,7 +35,7 @@ export function InvestedFundsCard({
         className,
       )}
     >
-      <Text className="font-helvetica-heavy text-mobile-tertiary-text uppercase leading-150 tracking-[2.5px] text-text-secondary">
+      <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-text-secondary">
         Across <Text className="font-mono-bold">{funds.length}</Text>{' '}
         {funds.length === 1 ? 'fund' : 'funds'}
       </Text>
@@ -49,7 +49,7 @@ export function InvestedFundsCard({
             <View className="w-full flex-row items-start justify-between gap-4">
               <Text
                 className={cn(
-                  'min-w-0 flex-1 font-helvetica text-mobile-heading-3 leading-150',
+                  'min-w-0 flex-1 font-mulish text-mobile-heading-3 leading-[150%]',
                   fund.redeemableAmount > 0
                     ? 'text-text-primary'
                     : 'text-text-secondary',
@@ -59,7 +59,7 @@ export function InvestedFundsCard({
               </Text>
               <Text
                 className={cn(
-                  'font-mono-bold text-mobile-heading-3 leading-150',
+                  'font-mono-bold text-mobile-heading-3 leading-[150%]',
                   fund.redeemableAmount > 0
                     ? 'text-text-primary'
                     : 'text-text-secondary',

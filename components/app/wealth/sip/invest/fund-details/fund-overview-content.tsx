@@ -66,7 +66,7 @@ function InfoCard({
 
 function CardHeading({ children }: { children: ReactNode }) {
   return (
-    <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
+    <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
       {children}
     </Text>
   );
@@ -75,10 +75,10 @@ function CardHeading({ children }: { children: ReactNode }) {
 function StatCard({ label, value }: FundFact) {
   return (
     <View className="w-full gap-1 rounded-small-card border border-border bg-bg-card p-space-16">
-      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
       </Text>
-      <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
+      <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         <Numerals className="font-mono-bold">{value}</Numerals>
       </Text>
     </View>
@@ -99,7 +99,7 @@ export function FundOverviewContent({
     <View className="w-full gap-space-16">
       <InfoCard>
         <CardHeading>About this fund</CardHeading>
-        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
+        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           <Numerals>{about}</Numerals>
         </Text>
       </InfoCard>
@@ -116,13 +116,13 @@ export function FundOverviewContent({
             />
             <View className="min-w-0 flex-1 gap-0.5">
               <Text
-                className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary"
+                className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
                 numberOfLines={1}
               >
                 {manager.name}
               </Text>
               <Text
-                className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary"
+                className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
                 numberOfLines={2}
               >
                 <Numerals>{manager.bio}</Numerals>
@@ -132,10 +132,10 @@ export function FundOverviewContent({
                 inferred from prose in the bio. */}
             {manager.yearsExp != null ? (
               <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-space-12 py-space-8">
-                <Text className="font-mono-bold text-mobile-heading-3 leading-150 text-text-highlighted-text">
+                <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
                   {manager.yearsExp}+
                 </Text>
-                <Text className="font-helvetica-bold text-mobile-tertiary-text leading-150 text-text-primary">
+                <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
                   YRS EXP.
                 </Text>
               </View>

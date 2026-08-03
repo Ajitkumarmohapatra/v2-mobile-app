@@ -70,16 +70,16 @@ function ReturnsSlide({
 }) {
   return (
     <>
-      <Text className="max-w-[194px] font-helvetica-medium text-mobile-heading-3 leading-150 text-[#FFFFFF]">
+      <Text className="max-w-[194px] font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
         {slide.title}
-        <Text className="font-helvetica-medium italic text-[#9FE470]">
+        <Text className="font-mulish-medium italic text-[#9FE470]">
           {slide.titleAccent}
         </Text>
         {slide.titleSuffix}
       </Text>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text className="font-helvetica-medium text-mobile-heading-1 leading-120 text-brand-accent">
+          <Text className="font-mulish-medium text-mobile-heading-1 leading-[120%] text-brand-accent">
             ~
           </Text>
           {/*
@@ -87,14 +87,14 @@ function ReturnsSlide({
             `~15% p.a.` returns headline is set as display type, not as a
             number the reader is meant to read off.
           */}
-          <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-brand-accent">
+          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text className="text-mobile-secondary-text leading-150 text-brand-accent">
+            <Text className="text-mobile-secondary-text leading-[150%] text-brand-accent">
               % p.a.*
             </Text>
-            <Text className="text-mobile-secondary-text leading-150 text-brand-accent">
+            <Text className="text-mobile-secondary-text leading-[150%] text-brand-accent">
               Returns
             </Text>
           </View>
@@ -112,31 +112,31 @@ function BorrowSlide({
   return (
     <View className="w-full flex-row items-center justify-between">
       <View className="max-w-[151px] gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-3 leading-150 text-[#FFFFFF]">
+        <Text className="font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
           {slide.title}
-          <Text className="font-helvetica-medium italic text-[#296700]">
+          <Text className="font-mulish-medium italic text-[#296700]">
             {slide.titleAccent}
           </Text>
         </Text>
         <View className="self-start rounded-pill bg-brand-accent/10 px-1 py-0.5">
-          <Text className="font-helvetica-bold text-mobile-chip-text leading-120 text-brand-accent">
+          <Text className="font-mulish-bold text-mobile-chip-text leading-[120%] text-brand-accent">
             SIP STILL EARNS ~15% p.a.*
           </Text>
         </View>
       </View>
       <View className="items-end">
         <View className="flex-row items-end">
-          <Text className="text-mobile-body-text leading-150 text-brand-accent">
+          <Text className="text-mobile-body-text leading-[150%] text-brand-accent">
             @
           </Text>
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-brand-accent">
+          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
-            <Text className="text-mobile-secondary-text leading-150 text-brand-accent">
+            <Text className="text-mobile-secondary-text leading-[150%] text-brand-accent">
               % p.a.*
             </Text>
-            <Text className="text-mobile-secondary-text leading-150 text-brand-accent">
+            <Text className="text-mobile-secondary-text leading-[150%] text-brand-accent">
               Interest
             </Text>
           </View>
@@ -154,9 +154,9 @@ function FundsSlide({
   return (
     <View className="w-full flex-row items-center justify-between">
       <FundPartnerLogos size={35} />
-      <Text className="max-w-[198px] font-helvetica-medium text-mobile-heading-3 leading-150 text-[#FFFFFF]">
+      <Text className="max-w-[198px] font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
         {slide.title}
-        <Text className="font-helvetica-medium italic text-[#9FE870]">
+        <Text className="font-mulish-medium italic text-[#9FE870]">
           {slide.titleAccent}
         </Text>
       </Text>
@@ -199,7 +199,7 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
           copy, so it has to add to the banner's height rather than float over
           whatever happens to be beneath it.
         */}
-        <Text className="font-helvetica text-mobile-chip-text leading-120 text-[#808080]">
+        <Text className="font-mulish text-mobile-chip-text leading-[120%] text-[#808080]">
           <Numerals>{slide.footnote}</Numerals>
         </Text>
       </LinearGradient>

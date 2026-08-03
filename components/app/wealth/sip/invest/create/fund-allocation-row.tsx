@@ -27,7 +27,7 @@ export function FundAllocationRow({
 
   return (
     <View className="w-full gap-space-12 rounded-small-card bg-bg-card p-space-16">
-      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         Where each instalment goes
       </Text>
 
@@ -50,14 +50,14 @@ export function FundAllocationRow({
               className="size-2 rounded-full"
               style={{ backgroundColor: slice.color }}
             />
-            <Text className="font-helvetica text-mobile-body-text leading-150 text-text-primary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
               {slice.label}
             </Text>
-            <Text className="font-mono text-mobile-tertiary-text leading-150 text-text-secondary">
+            <Text className="font-mono text-mobile-tertiary-text leading-[150%] text-text-secondary">
               {slice.percent}%
             </Text>
             <View className="flex-1" />
-            <Text className="font-mono text-mobile-body-text leading-150 text-text-primary">
+            <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
               {formatSipAmount(values[index])}
             </Text>
           </View>

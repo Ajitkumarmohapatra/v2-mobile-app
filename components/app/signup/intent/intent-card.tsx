@@ -20,7 +20,7 @@ export type IntentFlow = 'save' | 'borrow';
 function PoweredByRow() {
   return (
     <View className="flex-row items-center gap-space-8">
-      <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-tertiary">
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-tertiary">
         Powered by
       </Text>
       <View className="h-5 w-[52px]">
@@ -102,15 +102,15 @@ export function IntentCard({
       </View>
 
       <View className="gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-2 leading-130 text-text-primary">
+        <Text className="font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary">
           {title}
         </Text>
         <View className="gap-space-4">
-          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             <Numerals>{description}</Numerals>
           </Text>
           {detailLine ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               <Numerals>{detailLine}</Numerals>
             </Text>
           ) : null}

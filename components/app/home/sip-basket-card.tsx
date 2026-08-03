@@ -77,11 +77,11 @@ export function SipBasketCard({
 
         <View className="min-w-0 flex-1 gap-2">
           <View className="w-full flex-row items-start justify-between gap-8">
-            <Text className="min-w-0 flex-1 font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
+            <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {item.name}
             </Text>
             {item.value ? (
-              <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
+              <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
                 {item.value}
               </Text>
             ) : null}
@@ -89,11 +89,11 @@ export function SipBasketCard({
 
           <View className="w-full flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
-              <Text className="font-mono text-mobile-tertiary-text leading-150 text-text-secondary">
+              <Text className="font-mono text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 {item.amount}
               </Text>
               <MetaDivider />
-              <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 <Numerals>{item.cadence}</Numerals>
               </Text>
               {setup && setupTone ? (
@@ -105,7 +105,7 @@ export function SipBasketCard({
                     />
                     <Text
                       className={cn(
-                        'font-helvetica-bold text-mobile-tertiary-text leading-150',
+                        'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
                         setupTone.text,
                       )}
                       numberOfLines={1}
@@ -123,7 +123,7 @@ export function SipBasketCard({
                   >
                     <Text
                       className={cn(
-                        'text-mobile-chip-text leading-120',
+                        'text-mobile-chip-text leading-[120%]',
                         chip.text,
                       )}
                     >

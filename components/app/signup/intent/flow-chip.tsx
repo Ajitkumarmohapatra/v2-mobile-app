@@ -38,7 +38,7 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
       ) : null}
       <Text
         className={cn(
-          'font-helvetica text-mobile-tertiary-text leading-150',
+          'font-mulish text-mobile-tertiary-text leading-[150%]',
           active ? 'text-text-on-accent' : 'text-text-tertiary',
         )}
       >

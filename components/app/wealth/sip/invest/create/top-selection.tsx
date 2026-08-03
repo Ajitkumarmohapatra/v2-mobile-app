@@ -55,7 +55,7 @@ export function TopSelection<T extends string>({
           >
             <Text
               className={cn(
-                'font-helvetica-bold text-mobile-heading-3 leading-150',
+                'font-mulish-bold text-mobile-heading-3 leading-[150%]',
                 selected ? 'text-neutrals-white' : 'text-text-primary',
               )}
             >
