@@ -39,7 +39,7 @@ const FIREBASE_WEB_PROD: FirebaseWebConfig = {
 
 const DEFAULTS: Record<AppEnv, AppSecrets> = {
   dev: {
-    apiUrl: 'http://10.0.2.2:8080', //android studio emulator ? '' : 'http://localhost:8080'
+    apiUrl: 'http://10.0.2.2:8080', //android studio emulator ? 'http://10.0.2.2:8080' : 'http://localhost:8080'
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {},
     firebaseWeb: null,
@@ -50,7 +50,7 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapRegion: '',
   },
   uat: {
-    apiUrl: 'https://prod.blinkmoney.in',
+    apiUrl: 'http://10.0.2.2:8080',
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {},
     firebaseWeb: null,

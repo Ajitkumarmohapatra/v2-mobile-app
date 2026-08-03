@@ -152,7 +152,7 @@ export function EmailVerificationView({
           }
           textContentType="emailAddress"
           value={email}
-          variant="email"
+          type="email"
         />
 
         {otpSent ? (

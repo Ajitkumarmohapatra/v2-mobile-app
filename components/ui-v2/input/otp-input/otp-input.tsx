@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react-native';
 import {
   forwardRef,
   useImperativeHandle,
@@ -8,6 +9,7 @@ import {
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { useErrorShake } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
@@ -59,13 +61,13 @@ const textClass = {
     'font-mulish-bold text-text-primary',
   ),
   digit:
-    'font-mulish-medium text-mobile-heading-3 leading-[150%] text-text-primary',
+    'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary',
   helper: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
   ),
   error: cn(
-    'font-mulish text-mobile-tertiary-text leading-[150%]',
+    'font-mulish text-mobile-secondary-text leading-[150%]',
     'font-mulish-bold text-semantic-error',
   ),
 };
@@ -202,7 +204,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
               })}
               autoFocus={autoFocus}
               caretHidden
-              className="font-mulish absolute z-10 h-full w-full opacity-0"
+              className="font-mulish-bold absolute z-10 h-full w-full text-mobile-heading-3 opacity-0"
               editable={!isBlocked}
               keyboardType="number-pad"
               maxLength={safeLength}
@@ -229,7 +231,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                 <View
                   key={index}
                   className={cn(
-                    'font-mulish aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
+                    'font-mulish-bold aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-2xl border',
                     getBoxClass({
                       disabled,
                       hasValue,
@@ -257,7 +259,16 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
           <View
             accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
             accessibilityRole={isInvalid ? 'alert' : undefined}
+            className="flex-row items-center gap-space-4"
           >
+            {isInvalid ? (
+              <NativeWindLucideIcon
+                className="text-semantic-error"
+                icon={CircleAlert}
+                size={16}
+                strokeWidth={2}
+              />
+            ) : null}
             {helper}
           </View>
         ) : null}

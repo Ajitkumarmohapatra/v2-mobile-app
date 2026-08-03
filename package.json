@@ -6,7 +6,11 @@
   "scripts": {
     "start": "expo start --dev-client",
     "android": "expo run:android",
+    "android:clean": "rimraf android/app/build android/build android/.cxx android/.gradle && cd android && ./gradlew clean",
+    "android:rebuild": "npm run android:clean && expo run:android",
     "ios": "expo run:ios",
+    "ios:clean": "cd ios && xcodebuild clean -workspace BlinkMoney.xcworkspace -scheme BlinkMoney -quiet && cd .. && rimraf ios/build",
+    "ios:rebuild": "npm run ios:clean && expo run:ios",
     "web": "expo start --web",
     "web:export": "expo export --platform web",
     "config:dev": "node scripts/eas-profile-command.cjs config dev",

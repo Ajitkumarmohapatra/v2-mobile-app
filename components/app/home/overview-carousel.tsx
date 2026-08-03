@@ -180,7 +180,7 @@ function DailyAutoInvestCard() {
 
   return (
     <View className="w-full grow justify-between rounded-small-card bg-bg-card p-space-16">
-      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-text-secondary">
+      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
         Daily auto invest
       </Text>
 
@@ -199,7 +199,7 @@ function DailyAutoInvestCard() {
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
             </Text>
-            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-brand-accent">
+            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%]    text-brand-accent">
               ACTIVE
             </Text>
           </View>

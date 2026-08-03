@@ -24,6 +24,7 @@ import {
   getTextInputKeyboardType,
   getTextInputTextContentType,
   sanitizeTextInputValue,
+  type TextInputType,
   type TextInputVariant,
 } from './text-input-utils';
 
@@ -41,11 +42,20 @@ export interface TextInputProps extends Omit<
   | 'readOnly'
   | 'style'
   | 'textContentType'
+  | 'type'
   | 'value'
 > {
   value?: string;
   defaultValue?: string;
   onChangeText?: (value: string) => void;
+  /** What the field collects: keyboard, autofill and sanitization. */
+  type?: TextInputType;
+  /**
+   * How the field reads. Left unset the field derives it — `error` when an
+   * `error` message is present, `default` otherwise — so passing a message is
+   * enough for the common case. Set it to hold a state the message doesn't
+   * imply (a `success` tick, a `warning` the user can proceed past).
+   */
   variant?: TextInputVariant;
   label?: ReactNode;
   helperText?: ReactNode;
@@ -95,8 +105,28 @@ const textClass = {
     'font-mulish text-mobile-tertiary-text text-text-secondary leading-[150%]',
   error:
     'font-mulish-bold text-mobile-tertiary-text text-semantic-error leading-[150%]',
+  success:
+    'font-mulish-bold text-mobile-tertiary-text text-semantic-success leading-[150%]',
+  warning:
+    'font-mulish-bold text-mobile-tertiary-text text-semantic-warning leading-[150%]',
   required:
     'font-mulish-bold text-mobile-tertiary-text text-semantic-error leading-[150%]',
+};
+
+/** The box's resting border/background per state; focus wins over `default`. */
+const fieldVariantClass: Record<TextInputVariant, string> = {
+  default: 'border-border-input',
+  success: 'border-semantic-success bg-semantic-succ-bg',
+  error: 'border-semantic-error bg-semantic-error-bg',
+  warning: 'border-semantic-warning bg-semantic-warn-bg',
+};
+
+/** The message below the box takes the field's tone. */
+const messageVariantClass: Record<TextInputVariant, string> = {
+  default: textClass.helper,
+  success: textClass.success,
+  error: textClass.error,
+  warning: textClass.warning,
 };
 
 const NUMERIC_KEYBOARD_TYPES = new Set([
@@ -167,7 +197,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
       value,
       defaultValue = '',
       onChangeText,
-      variant = 'text',
+      type = 'text',
+      variant,
       label,
       helperText,
       error,
@@ -203,11 +234,16 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     const themeColors = useThemeColors();
     const isControlled = value !== undefined;
     const [internalValue, setInternalValue] = useState(
-      sanitizeTextInputValue(variant, value ?? defaultValue),
+      sanitizeTextInputValue(type, value ?? defaultValue),
     );
     const [isFocused, setIsFocused] = useState(false);
     const isBlocked = disabled || readOnly;
-    const isInvalid = hasContent(error);
+    // An error message is enough to put the field in its error state; an
+    // explicit `variant` outranks it, so a screen can show a message under a
+    // field it does not want painted red.
+    const resolvedVariant: TextInputVariant =
+      variant ?? (hasContent(error) ? 'error' : 'default');
+    const isInvalid = resolvedVariant === 'error';
     const activeValue = isControlled ? value : internalValue;
     // Wobbles the box and its addons, not the label or the message below it.
     // Edge-triggered, so a field that validates as the user types shakes once
@@ -218,12 +254,12 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
     useEffect(() => {
       if (isControlled) {
-        setInternalValue(sanitizeTextInputValue(variant, value ?? ''));
+        setInternalValue(sanitizeTextInputValue(type, value ?? ''));
       }
-    }, [isControlled, value, variant]);
+    }, [isControlled, value, type]);
 
     const commitText = (nextText: string) => {
-      const sanitized = sanitizeTextInputValue(variant, nextText);
+      const sanitized = sanitizeTextInputValue(type, nextText);
       if (!isControlled) setInternalValue(sanitized);
       onChangeText?.(sanitized);
     };
@@ -239,22 +275,30 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     };
 
     const labelText = renderText(label, textClass.label, labelClassName);
-    const helper = isInvalid
-      ? renderText(error, textClass.error, errorClassName)
-      : renderText(helperText, textClass.helper, helperClassName);
+    // The error message wins the slot whenever there is one, whatever state
+    // the field is painted in; its tone follows the variant.
+    const helper = hasContent(error)
+      ? renderText(
+          error,
+          messageVariantClass[resolvedVariant],
+          isInvalid ? errorClassName : helperClassName,
+        )
+      : renderText(
+          helperText,
+          messageVariantClass[resolvedVariant],
+          helperClassName,
+        );
     const readableLabel = isTextLike(label) ? String(label) : undefined;
-    const resolvedKeyboardType =
-      keyboardType ?? getTextInputKeyboardType(variant);
+    const resolvedKeyboardType = keyboardType ?? getTextInputKeyboardType(type);
     const resolvedAutoCapitalize =
-      autoCapitalize ?? getTextInputAutoCapitalize(variant, undefined);
+      autoCapitalize ?? getTextInputAutoCapitalize(type, undefined);
     const resolvedTextContentType =
-      textContentType ?? getTextInputTextContentType(variant);
-    const resolvedAutoComplete =
-      autoComplete ?? getTextInputAutoComplete(variant);
+      textContentType ?? getTextInputTextContentType(type);
+    const resolvedAutoComplete = autoComplete ?? getTextInputAutoComplete(type);
     const valueFontClass = getValueFontClass(resolvedKeyboardType);
 
     return (
-      <View className={cn('w-full gap-2', className)}>
+      <View className={cn('w-full gap-2 ', className)}>
         {labelText || (required && showRequiredIndicator) ? (
           <View className="flex-row items-center gap-1">
             {labelText}
@@ -280,9 +324,11 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           <View
             className={cn(
-              'min-h-space-48 min-w-0 flex-1 flex-row items-center gap-2 rounded-input border bg-bg-input-field px-3 py-4',
-              isFocused ? 'border-border-focus' : 'border-border-input',
-              isInvalid && 'border-semantic-error bg-semantic-error-bg',
+              'min-h-space-48 min-w-0 flex-1 flex-row items-center gap-2 rounded-xl border bg-bg-input-field px-3 py-4',
+              fieldVariantClass[resolvedVariant],
+              isFocused &&
+                resolvedVariant === 'default' &&
+                'border-border-focus',
               disabled && 'opacity-50',
               fieldClassName,
             )}
@@ -303,7 +349,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
               autoCapitalize={resolvedAutoCapitalize}
               autoComplete={resolvedAutoComplete}
               className={cn(
-                'min-w-0 flex-1 p-0 outline-none',
+                'min-w-0 flex-1 rounded-xl p-0 outline-none',
                 valueFontClass,
                 textClass.input,
                 inputClassName,

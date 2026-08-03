@@ -14,12 +14,12 @@ const AXIS = amcLogoSource(AmcLogo.Axis);
 
 function AmcLogoMark({ source }: { source: { uri: string } }) {
   return (
-    <View className="overflow-hidden rounded-full border border-border-subtle bg-neutrals-white">
+    <View className="overflow-hidden rounded-full border border-brand-secondary bg-neutrals-white p-1">
       <Image
         accessibilityIgnoresInvertColors
         contentFit="contain"
         source={source}
-        style={{ width: 18, height: 18 }}
+        style={{ width: 16, height: 16, borderRadius: 100 }}
         onError={({ error }) =>
           logWarn('AMC logo failed to load', source.uri, error)
         }
@@ -51,14 +51,14 @@ export function TrustFooter() {
         'relative flex w-full flex-row items-start justify-start gap-3',
       )}
     >
-      <View className="relative flex shrink-0 flex-row items-center justify-center -space-x-1">
-        <View className="z-[3]">
+      <View className="relative flex shrink-0 flex-row items-center justify-center">
+        <View className="z-[3] -mr-1.5">
           <AmcLogoMark source={ICICI} />
         </View>
-        <View className="z-[2]">
+        <View className="z-[2] -mr-1.5">
           <AmcLogoMark source={SBI} />
         </View>
-        <View className="z-[1]">
+        <View className="z-[1] -mr-1.5">
           <AmcLogoMark source={AXIS} />
         </View>
       </View>

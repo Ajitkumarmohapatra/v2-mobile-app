@@ -35,7 +35,7 @@ export function InvestedFundsCard({
         className,
       )}
     >
-      <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-text-secondary">
+      <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
         Across <Text className="font-mulish-bold">{funds.length}</Text>{' '}
         {funds.length === 1 ? 'fund' : 'funds'}
       </Text>

@@ -89,7 +89,7 @@ function PanDetailsScreenBody() {
           label="PAN"
           required
           disabled={pan.submitting}
-          variant="pan"
+          type="pan"
           value={pan.pan}
           onBlur={pan.onPanBlur}
           onChangeText={pan.setPanValue}

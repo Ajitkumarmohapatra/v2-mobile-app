@@ -1,4 +1,14 @@
-export type TextInputVariant = 'text' | 'numeric' | 'phone' | 'pan' | 'email';
+/**
+ * What the field collects. Drives sanitization, keyboard, autofill and
+ * capitalization — never the look of the field.
+ */
+export type TextInputType = 'text' | 'numeric' | 'phone' | 'pan' | 'email';
+
+/**
+ * How the field reads. Drives border, background and the tone of the message
+ * below it — never what the field accepts.
+ */
+export type TextInputVariant = 'default' | 'success' | 'error' | 'warning';
 
 export type TextInputKeyboardType =
   'default' | 'numeric' | 'phone-pad' | 'email-address';
@@ -25,43 +35,40 @@ function sanitizePan(value: string) {
     .slice(0, 10);
 }
 
-export function sanitizeTextInputValue(
-  variant: TextInputVariant,
-  value: string,
-) {
-  if (variant === 'phone') return sanitizePhone(value);
-  if (variant === 'numeric') return digitsOnly(value);
-  if (variant === 'pan') return sanitizePan(value);
+export function sanitizeTextInputValue(type: TextInputType, value: string) {
+  if (type === 'phone') return sanitizePhone(value);
+  if (type === 'numeric') return digitsOnly(value);
+  if (type === 'pan') return sanitizePan(value);
   return value;
 }
 
 export function getTextInputKeyboardType(
-  variant: TextInputVariant,
+  type: TextInputType,
 ): TextInputKeyboardType {
-  if (variant === 'phone') return 'phone-pad';
-  if (variant === 'numeric') return 'numeric';
-  if (variant === 'email') return 'email-address';
+  if (type === 'phone') return 'phone-pad';
+  if (type === 'numeric') return 'numeric';
+  if (type === 'email') return 'email-address';
   return 'default';
 }
 
 export function getTextInputAutoCapitalize(
-  variant: TextInputVariant,
+  type: TextInputType,
   autoCapitalize: TextInputAutoCapitalize | undefined,
 ): TextInputAutoCapitalize {
   if (autoCapitalize) return autoCapitalize;
-  if (variant === 'pan') return 'characters';
-  if (variant === 'email') return 'none';
+  if (type === 'pan') return 'characters';
+  if (type === 'email') return 'none';
   return 'sentences';
 }
 
-export function getTextInputTextContentType(variant: TextInputVariant) {
-  if (variant === 'phone') return 'telephoneNumber';
-  if (variant === 'email') return 'emailAddress';
+export function getTextInputTextContentType(type: TextInputType) {
+  if (type === 'phone') return 'telephoneNumber';
+  if (type === 'email') return 'emailAddress';
   return undefined;
 }
 
-export function getTextInputAutoComplete(variant: TextInputVariant) {
-  if (variant === 'phone') return 'tel';
-  if (variant === 'email') return 'email';
+export function getTextInputAutoComplete(type: TextInputType) {
+  if (type === 'phone') return 'tel';
+  if (type === 'email') return 'email';
   return undefined;
 }

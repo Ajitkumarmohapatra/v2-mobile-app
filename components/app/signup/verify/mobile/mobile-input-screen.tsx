@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, CircleCheck } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
   Modal,
@@ -12,6 +12,7 @@ import { REFERRAL_CODE_MAX_LENGTH } from '@/api/services/rewards';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 
@@ -119,20 +120,23 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <Text className="font-mulish-light text-center text-mobile-heading-3 font-light leading-[150%] text-text-primary">
-                🇮🇳 +91
-              </Text>
+              <View className="flex-row items-center justify-center gap-2">
+                <Text className="font-mulish text-center text-mobile-body-text font-light leading-[150%] text-text-primary">
+                  🇮🇳 +91
+                </Text>
+                <View className="h-8 w-[1px] bg-border-input"></View>
+              </View>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="font-mulish-light text-center text-mobile-heading-3 font-light leading-[150%] text-text-secondary">
+              <Text className="font-mulish text-center text-mobile-body-text font-light leading-[150%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
             textAlign="left"
             textContentType="telephoneNumber"
             value={mobile}
-            variant="phone"
+            type="phone"
           />
           <SocialProofStrip />
         </View>
@@ -156,7 +160,18 @@ export function MobileInputScreen({
                     ? "This referral code isn't valid."
                     : undefined
                 }
-                inputClassName="font-mulish text-mobile-heading-3 leading-[150%] tracking-[0.08em]"
+                variant={detectedReferral ? 'success' : 'default'}
+                suffix={
+                  detectedReferral ? (
+                    <NativeWindLucideIcon
+                      className="text-semantic-success"
+                      icon={CircleCheck}
+                      size={16}
+                      strokeWidth={1}
+                    />
+                  ) : null
+                }
+                inputClassName="font-mulish text-mobile-body-text leading-[150%]"
                 helperText={referralResolving ? 'Checking code…' : undefined}
                 maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}
@@ -188,7 +203,7 @@ export function MobileInputScreen({
           checked={consent}
           disabled={loading}
           label={
-            <Text className="font-mulish-regular text-mobile-secondary-text leading-[150%] text-text-primary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
               I agree to the{' '}
               <Text
                 accessibilityRole="link"
@@ -211,7 +226,7 @@ export function MobileInputScreen({
               communications via WhatsApp, RCS, SMS, &amp; email.
             </Text>
           }
-          size="sm"
+          size="md"
           onCheckedChange={onConsentChange}
         />
         <Button
