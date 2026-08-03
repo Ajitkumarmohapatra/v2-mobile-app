@@ -6,12 +6,6 @@ export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
 const HEADING_CLASS =
   'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 
-/**
- * State-driven heading for the consolidated PAN details screen.
- * - `enter`: fresh signup manual entry (`4960:23046`).
- * - `manual`: auto-fetch failed, enter details manually (`5674:21451`).
- * - `confirm`: fetched details, confirm/fix them (`4960:23046`).
- */
 export function PanDetailsHeading({
   variant,
   className,
@@ -21,27 +15,10 @@ export function PanDetailsHeading({
 }) {
   return (
     <View className={cn('gap-space-8', className)}>
-      {variant === 'enter' ? (
-        <Text className={HEADING_CLASS}>
-          <Text className="text-text-primary">Enter your </Text>
-          <Text
-            className="text-brand-secondary"
-            style={{ fontStyle: 'italic' }}
-          >
-            PAN
-          </Text>
-        </Text>
-      ) : variant === 'manual' ? (
-        <Text className={HEADING_CLASS}>
-          <Text className="text-text-primary">Enter details </Text>
-          <Text className="text-brand-secondary">manually</Text>
-        </Text>
-      ) : (
-        <Text className={HEADING_CLASS}>
-          <Text className="text-text-primary">Confirm your </Text>
-          <Text className="text-brand-secondary">details</Text>
-        </Text>
-      )}
+      <Text className={HEADING_CLASS}>
+        <Text className="text-text-primary">Enter your </Text>
+        <Text className="text-brand-secondary">PAN details</Text>
+      </Text>
     </View>
   );
 }

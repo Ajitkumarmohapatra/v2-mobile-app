@@ -120,7 +120,7 @@ export function getNameMismatchMessage(
   const reason = result.name?.reason?.trim();
   if (reason) return reason;
 
-  return 'Name mismatch found, please enter your full name as per aadhar';
+  return 'Name mismatch found, please enter your full name as per aadhaar';
 }
 
 function isFieldUnverified(

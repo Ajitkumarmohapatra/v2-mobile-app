@@ -1,4 +1,4 @@
-import { TrendingUp, Zap, type LucideIcon } from 'lucide-react-native';
+import { HandCoins, TrendingUp, type LucideIcon } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -13,7 +13,7 @@ const labels: Record<FlowChipVariant, string> = {
 
 const chipIcons: Record<FlowChipVariant, LucideIcon> = {
   save: TrendingUp,
-  borrow: Zap,
+  borrow: HandCoins,
 };
 
 /** BM Design `Flow chip` — Grow / Borrow label on intent cards. */
@@ -38,7 +38,7 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
       ) : null}
       <Text
         className={cn(
-          'font-mulish text-mobile-tertiary-text leading-[150%]',
+          'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
           active ? 'text-text-on-accent' : 'text-text-tertiary',
         )}
       >

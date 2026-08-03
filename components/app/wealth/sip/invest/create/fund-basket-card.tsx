@@ -1,4 +1,5 @@
 import type { AllocationItem, FundManager } from '@/api/types/wealth';
+import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -103,12 +104,11 @@ export function FundBasketCard({
   return (
     <View className={cn('w-full', recommended && 'pt-space-8', className)}>
       {recommended ? (
-        <View className="absolute left-0 right-0 top-0 z-10 items-center">
-          <View className="rounded-b-[8px] rounded-t-[4px] bg-brand-secondary px-space-12 py-0.5">
-            <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-neutrals-white">
-              Best for you
-            </Text>
-          </View>
+        <View
+          className="absolute left-0 right-0 top-0 z-10 items-center"
+          pointerEvents="none"
+        >
+          <BestForYouTag height={20} width={120} />
         </View>
       ) : null}
 
@@ -150,10 +150,6 @@ export function FundBasketCard({
           >
             Historical Returns
           </Text>
-          {/*
-            `returnsLabel` is the `~15% p.a.*` headline — the one figure the
-            app keeps in Helvetica, so it is not wrapped in `Numerals`.
-          */}
           <Text
             className={cn(
               'font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text',

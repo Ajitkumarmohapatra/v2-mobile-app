@@ -13,6 +13,8 @@ import {
   type SignupProductInterest,
 } from '@/lib/signup/intent';
 import {
+  parseProductInterestNeededParam,
+  PRODUCT_INTEREST_NEEDED_PARAM,
   resolveOnboardingStep,
   stepToRoute,
   type OnboardingStep,
@@ -20,7 +22,7 @@ import {
 import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import type { Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 
 const FLOW = 'onboarding_gate';
 
@@ -38,7 +40,14 @@ export interface UseOnboardingGate {
    * waiting for the gate's query to refetch.
    */
   productInterest: SignupProductInterest | null | undefined;
+  /**
+   * Whether this user still owes us the intent → amount portion of onboarding.
+   * Undefined only while it is still unknown.
+   */
+  productInterestNeeded: boolean | undefined;
   bankAccountCount: number;
+  /** True once this user has an investment order on the server. */
+  hasInvestmentOrder: boolean;
   /**
    * The exact order the post-amount invest steps belong to, from server truth.
    * Null when there is none, or when more than one is still in setup.
@@ -61,6 +70,19 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const userId = storedUser?.id;
   const leadId = useLeadStore((s) => s.currentLead?.id);
   const localProductInterest = useOnboardingStore((s) => s.productInterest);
+  const storedInterestNeeded = useOnboardingStore(
+    (s) => s.productInterestNeeded,
+  );
+  const setStoredInterestNeeded = useOnboardingStore(
+    (s) => s.setProductInterestNeeded,
+  );
+  // The route the user is on is the source of truth for the requirement: it is
+  // stamped once, from the lead, and then carried forward. Screens outside
+  // onboarding simply carry no such parameter.
+  const routeParams = useLocalSearchParams();
+  const routeInterestNeeded = parseProductInterestNeededParam(
+    routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as string | string[] | undefined,
+  );
 
   const userQuery = useGetUserQuery(enabled ? userId : undefined);
   const leadMobile = userQuery.data?.mobile || storedUser?.mobile;
@@ -80,6 +102,18 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   const productInterest = isSignupProductInterest(serverProductInterest)
     ? serverProductInterest
     : (localProductInterest ?? undefined);
+  /**
+   * What the lead says about the requirement, and only what it says.
+   *
+   * Undefined when the lead could not be read at all — never `true`, because a
+   * failed lookup must not push a user who has already answered back through
+   * intent. A local interest counts as an answer for the same reason.
+   */
+  const leadInterestNeeded = leadQuery.data
+    ? !isSignupProductInterest(serverProductInterest) && !localProductInterest
+    : undefined;
+  const productInterestNeeded =
+    routeInterestNeeded ?? storedInterestNeeded ?? leadInterestNeeded;
   const resolvedUser = userQuery.data ?? storedUser;
   // The steps after the amount screen (PAN, email, bank) belong to one exact
   // investment order, and this list is the only place its ID can be resolved
@@ -120,6 +154,40 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     return inSetup.length === 1 ? inSetup[0].id.trim() : null;
   }, [ordersQuery.data?.data]);
 
+  /**
+   * Whether the amount step is already behind this user.
+   *
+   * Any order counts, not just one still in setup: the question here is "has
+   * this user ever been through the amount screen", and a finished SIP answers
+   * it. Refetched by the upsert mutation, so the step it satisfies is never
+   * resolved from a list that predates the order.
+   */
+  const hasInvestmentOrder = (ordersQuery.data?.data?.length ?? 0) > 0;
+
+  /**
+   * Pin the requirement the first time it is known, so it outlives both the
+   * route that carried it and the lead answer that produced it — the moment
+   * intent is saved the lead would start saying "not needed", which is exactly
+   * how the amount screen got skipped on a restart.
+   */
+  useEffect(() => {
+    if (!enabled || !userId) return;
+    const decided = routeInterestNeeded ?? leadInterestNeeded;
+    if (decided === undefined || decided === storedInterestNeeded) return;
+    // Only the route may overturn a stored answer; the lead may only fill in a
+    // blank one.
+    if (storedInterestNeeded !== null && routeInterestNeeded === undefined)
+      return;
+    setStoredInterestNeeded(decided);
+  }, [
+    enabled,
+    leadInterestNeeded,
+    routeInterestNeeded,
+    setStoredInterestNeeded,
+    storedInterestNeeded,
+    userId,
+  ]);
+
   const step = useMemo<OnboardingStep | null>(() => {
     if (!enabled || loading) return null;
     // No session at all — the caller decides where an anonymous user goes;
@@ -130,8 +198,21 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
     return resolveOnboardingStep({
       user: resolvedUser,
       bankAccountCount: bankQuery.data?.length ?? 0,
+      productInterestNeeded,
+      productInterest,
+      hasInvestmentOrder,
     });
-  }, [bankQuery.data, blockingError, enabled, loading, resolvedUser, userId]);
+  }, [
+    bankQuery.data,
+    blockingError,
+    enabled,
+    hasInvestmentOrder,
+    loading,
+    productInterest,
+    productInterestNeeded,
+    resolvedUser,
+    userId,
+  ]);
 
   const retry = useCallback(async () => {
     await Promise.all([
@@ -217,7 +298,12 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   }, [localProductInterest, serverProductInterest]);
 
   return {
-    route: step ? stepToRoute(step, resolvedInvestmentOrderId) : null,
+    route: step
+      ? stepToRoute(step, {
+          investmentOrderId: resolvedInvestmentOrderId,
+          productInterestNeeded,
+        })
+      : null,
     step,
     investmentOrderId: resolvedInvestmentOrderId,
     loading,
@@ -229,6 +315,8 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       : undefined,
     retry,
     productInterest,
+    productInterestNeeded,
     bankAccountCount: bankQuery.data?.length ?? 0,
+    hasInvestmentOrder,
   };
 }

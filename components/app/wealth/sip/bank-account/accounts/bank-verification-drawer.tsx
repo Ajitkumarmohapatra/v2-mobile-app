@@ -75,7 +75,7 @@ export function BankVerificationDrawer({
 
           {phase === 'verifying' ? (
             <>
-              <Text className="font-mulish-medium text-center text-mobile-heading-1 leading-[120%] text-text-primary">
+              <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
                 <Text className="text-text-primary">Verifying your{'\n'}</Text>
                 <Text
                   className="text-brand-secondary"
@@ -97,7 +97,7 @@ export function BankVerificationDrawer({
             </>
           ) : (
             <>
-              <Text className="font-mulish-medium text-center text-mobile-heading-1 leading-[120%] text-text-primary">
+              <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
                 <Text className="text-text-primary">Bank account{'\n'}</Text>
                 <Text
                   className="text-brand-secondary"

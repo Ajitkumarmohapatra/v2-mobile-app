@@ -37,7 +37,7 @@ function SignupNameForm() {
       <View className="w-full gap-6">
         <View className="gap-space-8">
           <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="leading-[150%] text-text-primary">
               What&apos;s your{' '}
             </Text>
             <Text className="text-brand-secondary">name?</Text>

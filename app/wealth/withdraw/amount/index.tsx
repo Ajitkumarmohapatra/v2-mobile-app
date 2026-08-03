@@ -253,7 +253,7 @@ function WithdrawAmountFlow() {
           </Text>
           {selected.name ? (
             <Text
-              className="font-mulish mt-1 text-mobile-secondary-text leading-[150%] text-text-secondary"
+              className="mt-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
               numberOfLines={1}
             >
               {selected.name}
@@ -294,7 +294,7 @@ function WithdrawAmountFlow() {
           </View>
 
           {amountError ? (
-            <Text className="font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error">
+            <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {amountError}
             </Text>
           ) : null}
@@ -328,7 +328,7 @@ function WithdrawAmountFlow() {
                   }}
                 >
                   <Text
-                    className="font-mulish min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-primary"
+                    className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary"
                     numberOfLines={1}
                   >
                     {fund.name ?? fund.fundId}

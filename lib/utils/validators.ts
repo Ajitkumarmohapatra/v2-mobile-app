@@ -7,6 +7,9 @@ import { z } from 'zod';
 
 const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+/** Every prefix of a valid PAN: letters → digits → letter, positionally. */
+const PAN_PREFIX_REGEX =
+  /^([A-Z]{0,5}|[A-Z]{5}[0-9]{0,4}|[A-Z]{5}[0-9]{4}[A-Z])$/;
 
 export const phoneSchema = z
   .string()
@@ -27,6 +30,14 @@ export function validateEmailAddress(value: string): boolean {
 /** Indian PAN: 5 letters + 4 digits + 1 letter (e.g. ABCDE1234F). */
 export function validatePan(value: string): boolean {
   return PAN_REGEX.test(value.trim().toUpperCase());
+}
+
+/**
+ * True while the partially-typed value can still become a valid PAN. Use for
+ * per-keystroke feedback; `validatePan` only passes on the complete 10 chars.
+ */
+export function isPartialPan(value: string): boolean {
+  return PAN_PREFIX_REGEX.test(value.trim().toUpperCase());
 }
 
 export function sanitizePan(value: string): string {

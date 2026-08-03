@@ -1,7 +1,14 @@
 import { IconButton, IconButtonSpacer } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
+import {
+  PanDetailsHeading,
+  type PanDetailsHeadingVariant,
+} from '@/components/app/signup/pan/pan-details-heading';
 import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
+import { PanErrorScreen } from '@/components/app/signup/verify/pan/details/error-screen';
+import { PanFetchingScreen } from '@/components/app/signup/verify/pan/details/fetching-screen';
+import { PanVerifiedScreen } from '@/components/app/signup/verify/pan/details/verified-screen';
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -12,15 +19,6 @@ import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-
-import {
-  PanDetailsHeading,
-  type PanDetailsHeadingVariant,
-} from '@/components/app/signup/pan/pan-details-heading';
-
-import { PanErrorScreen } from '@/components/app/signup/verify/pan/details/error-screen';
-import { PanFetchingScreen } from '@/components/app/signup/verify/pan/details/fetching-screen';
-import { PanVerifiedScreen } from '@/components/app/signup/verify/pan/details/verified-screen';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
   enter: 'We need a few details to verify your KYC',
@@ -44,11 +42,6 @@ export default function PanDetailsScreen() {
 
 function PanDetailsScreenBody() {
   const pan = usePanDetails();
-  // No back destination: the gate only lands a user here when PAN is the step
-  // they still owe us, and every screen behind it — intent, the amount screen,
-  // Home — bounces straight back to this one. A Back control here could only
-  // flicker through a redirect. Registered above the sub-state returns so the
-  // hardware button behaves the same on every one of them.
   useScreenBack(null);
 
   if (pan.step === 'fetching') return <PanFetchingScreen />;
@@ -69,7 +62,7 @@ function PanDetailsScreenBody() {
     <>
       <Page contentClassName="gap-space-24">
         <PageHeader
-          pageName={pan.variant === 'confirm' ? 'Verify' : 'Enter PAN'}
+          pageName={'Verify Identity'}
           leftContent={<IconButtonSpacer />}
           rightContent={<IconButton variant="help" onPress={pan.openHelp} />}
         />
@@ -93,6 +86,7 @@ function PanDetailsScreenBody() {
           value={pan.pan}
           onBlur={pan.onPanBlur}
           onChangeText={pan.setPanValue}
+          placeholder="ABCDE1234F"
         />
 
         <TextInput
@@ -102,6 +96,7 @@ function PanDetailsScreenBody() {
           disabled={pan.submitting}
           value={pan.fullName}
           onChangeText={pan.setNameValue}
+          placeholder="Name as per aadhaar card"
         />
 
         <View className="gap-space-4">

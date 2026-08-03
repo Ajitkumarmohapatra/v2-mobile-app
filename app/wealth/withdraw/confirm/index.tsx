@@ -45,7 +45,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
         {label}
       </Text>
       <Text
-        className="font-mulish-bold min-w-0 shrink text-mobile-body-text leading-[150%] text-text-primary"
+        className="min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
         numberOfLines={2}
       >
         {value}

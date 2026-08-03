@@ -38,7 +38,7 @@ export function AvailableToWithdrawCard({
 
       <View className="w-full flex-row items-center gap-space-8">
         <NativeWindLucideIcon className="text-bg-card" icon={Info} size={16} />
-        <Text className="font-mulish-bold flex-1 text-mobile-tertiary-text leading-[150%] text-bg-card">
+        <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-bg-card">
           <Numerals className="font-mulish-bold">{infoMessage}</Numerals>
         </Text>
       </View>

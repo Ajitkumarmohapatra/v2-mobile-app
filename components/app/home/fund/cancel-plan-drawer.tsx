@@ -90,14 +90,14 @@ export function CancelPlanDrawer({
       </Pressable>
 
       <View className="mt-space-8 w-full gap-space-16">
-        <Text className="font-mulish-bold text-center text-mobile-heading-1 leading-[120%] text-text-primary">
+        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
           Cancel this{' '}
           <Text className="font-mulish-regular-italic text-semantic-error">
             plan?
           </Text>
         </Text>
 
-        <Text className="font-mulish text-center text-mobile-body-text leading-[150%] text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Your daily <Text className="font-mulish">{dailyAmount}</Text>{' '}
           auto-payment stops permanently. Units you already own stay safe.
         </Text>
@@ -149,7 +149,7 @@ export function CancelPlanDrawer({
           </View>
         </View>
 
-        <Text className="font-mulish text-center text-mobile-body-text leading-[150%] text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           One final payment will still be deducted on{' '}
           <Text className="font-mulish">{nextDate}</Text>
         </Text>

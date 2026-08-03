@@ -298,7 +298,7 @@ function ContextRowView({
       onPress={content.onPress}
     >
       <Text
-        className="font-mulish-bold min-w-0 flex-1 text-mobile-tertiary-text leading-[150%] text-neutrals-white/75"
+        className="min-w-0 flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white/75"
         numberOfLines={1}
       >
         <Numerals className="font-mulish-bold">{content.text}</Numerals>

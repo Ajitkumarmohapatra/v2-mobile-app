@@ -158,7 +158,7 @@ export function ComparisonChart({
 
   const axisLabelClass = (highlighted?: boolean) =>
     cn(
-      'font-mulish-bold text-center',
+      'text-center font-mulish-bold',
       highlighted && 'capitalize',
       'font-mulish text-mobile-secondary-text leading-[150%]',
       !highlighted && 'text-text-primary',

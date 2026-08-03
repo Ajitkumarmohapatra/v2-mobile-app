@@ -32,7 +32,7 @@ export function EnterMobileHeading({ className }: { className?: string }) {
     <SplitHeading
       accentLine="mobile number"
       className={className}
-      firstLine="Enter aadhar-linked"
+      firstLine="Enter aadhaar-linked"
     />
   );
 }

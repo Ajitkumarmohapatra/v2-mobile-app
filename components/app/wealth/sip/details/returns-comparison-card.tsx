@@ -41,7 +41,7 @@ function ComparisonRow({
     <View className="w-full flex-row items-center gap-space-16">
       <Text
         className={cn(
-          'font-mulish flex-1 text-mobile-secondary-text leading-[150%]',
+          'flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
           row.highlighted ? 'text-text-primary' : 'text-text-secondary',
         )}
         numberOfLines={1}

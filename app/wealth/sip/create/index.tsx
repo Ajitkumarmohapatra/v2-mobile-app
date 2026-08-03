@@ -1,14 +1,5 @@
-import { router } from 'expo-router';
-import {
-  ArrowRight,
-  Car,
-  ChevronRight,
-  CircleAlert,
-  Plane,
-  Rocket,
-  Smartphone,
-  Target,
-} from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowRight, ChevronRight } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -36,6 +27,13 @@ import {
 } from '@/hooks/wealth/sip/invest/create';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, fundDetailsRoute, href } from '@/lib/routes';
+import {
+  intentRouteFromAmount,
+  parseProductInterestNeededParam,
+  parseSignupEntryParam,
+  PRODUCT_INTEREST_NEEDED_PARAM,
+  SIGNUP_ENTRY_PARAM,
+} from '@/lib/signup/onboarding-flow';
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import {
@@ -58,12 +56,12 @@ import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/creat
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 
 const GOALS: GoalOption[] = [
-  { id: 'freedom', label: 'Freedom', icon: Target },
-  { id: 'startup', label: 'Startup', icon: Rocket },
-  { id: 'gadgets', label: 'Gadgets', icon: Smartphone },
-  { id: 'emergencies', label: 'Emergencies', icon: CircleAlert },
-  { id: 'car', label: 'Car', icon: Car },
-  { id: 'vacation', label: 'Vacation', icon: Plane },
+  { id: 'freedom', label: '⛓️‍💥 Freedom' },
+  { id: 'startup', label: '🚀 Startup' },
+  { id: 'gadgets', label: '💻 Gadgets' },
+  { id: 'emergencies', label: '🚨 Emergencies' },
+  { id: 'car', label: '🚗 Car' },
+  { id: 'vacation', label: '🌴 Vacation' },
 ];
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
@@ -94,10 +92,24 @@ function CreateSipScreenBody() {
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const sip = useCreateSip(investmentOrderId);
-  // The amount screen is where a SIP begins: whether it was entered from the
-  // dashboard, from signup, or resumed against an existing order, the step
-  // behind it is not part of this flow.
-  const { onBack } = useScreenBack(href(AppRoute.Home));
+  const routeParams = useLocalSearchParams();
+  // The amount screen is where a SIP begins, so its Back is the dashboard —
+  // except on the one entry that does have a step behind it, signup intent,
+  // which says so in the route because these screens `replace` rather than push.
+  const fromIntent =
+    parseSignupEntryParam(
+      routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
+    ) === 'intent';
+  const { onBack } = useScreenBack(
+    fromIntent
+      ? intentRouteFromAmount(
+          parseProductInterestNeededParam(
+            routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as
+              string | string[] | undefined,
+          ),
+        )
+      : href(AppRoute.Home),
+  );
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);
 
@@ -259,7 +271,7 @@ function CreateSipScreenBody() {
 
         <View className="gap-space-8">
           <View className="flex-row items-center justify-between">
-            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
               Saving in
             </Text>
             {sip.refreshing ? (
@@ -275,7 +287,7 @@ function CreateSipScreenBody() {
                 <Text
                   className={cn(
                     'underline',
-                    'font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-secondary',
+                    'font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary',
                   )}
                 >
                   Explore more funds
@@ -307,8 +319,6 @@ function CreateSipScreenBody() {
               amount={sip.amount}
               fundName={sip.selectedFund.schemeName}
               manager={sip.selectedFundDetails?.manager}
-              // The list is served in recommendation order, so the first fund
-              // is the house pick. Nothing else in the payload ranks funds.
               recommended={sip.selectedFund.fundId === sip.funds[0]?.fundId}
               returnsLabel={returnsLabel}
               onPress={() =>

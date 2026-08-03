@@ -49,7 +49,7 @@ export function InvestedFundsCard({
             <View className="w-full flex-row items-start justify-between gap-4">
               <Text
                 className={cn(
-                  'font-mulish min-w-0 flex-1 text-mobile-heading-3 leading-[150%]',
+                  'min-w-0 flex-1 font-mulish text-mobile-heading-3 leading-[150%]',
                   fund.redeemableAmount > 0
                     ? 'text-text-primary'
                     : 'text-text-secondary',

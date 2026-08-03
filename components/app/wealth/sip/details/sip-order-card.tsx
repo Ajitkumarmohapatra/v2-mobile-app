@@ -202,7 +202,7 @@ export function SipOrderCard({
       </View>
 
       <View className="z-[1] -mt-4 w-full items-center justify-center border border-text-highlighted-text bg-text-highlighted-text px-6 py-2 pt-6">
-        <Text className="font-mulish w-full text-center text-mobile-body-text leading-[150%] text-bg-card">
+        <Text className="w-full text-center font-mulish text-mobile-body-text leading-[150%] text-bg-card">
           <Numerals>
             {setupStage
               ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`

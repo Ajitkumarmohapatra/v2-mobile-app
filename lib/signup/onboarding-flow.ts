@@ -1,5 +1,11 @@
 import type { User } from '@/api/types/user.types';
-import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
+import {
+  AppRoute,
+  href,
+  routeWithSearchParams,
+  verifyEmailRoute,
+} from '@/lib/routes';
+import type { SignupProductInterest } from '@/lib/signup/intent';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import type { Href } from 'expo-router';
 
@@ -8,19 +14,23 @@ import type { Href } from 'expo-router';
  *
  * One rule, evaluated in order, for every screen after mobile OTP:
  *
- *   no first name          → name
- *   no verified PAN        → PAN
- *   no verified email      → email
- *   no bank account        → bank
- *   otherwise              → home
+ *   no first name                      → name
+ *   product interest needed, unset     → intent
+ *   product interest needed, invest,
+ *     no investment order yet          → amount
+ *   no verified PAN                    → PAN
+ *   no verified email                  → email
+ *   no bank account                    → bank
+ *   otherwise                          → home
  *
- * Intent and amount are deliberately absent: neither is mandatory to finish
- * onboarding. A user who drops out after the name step resumes at PAN and ends
- * on the dashboard, where they pick a fund when they are ready. Both screens
- * still exist and are entered on demand; when the amount screen *has* created
- * an investment order, that order's ID rides along through the steps below
- * (see `ORDER_SCOPED_STEPS`) so one continuous run ends at bank selection
- * rather than the dashboard.
+ * Intent and amount are required only when `productInterestNeeded` says so —
+ * that flag is decided from the lead (`productInterest === null` means the user
+ * has never answered) and then travels with the flow, so it survives a refetch
+ * that cannot read the lead back. A user whose lead already carries an interest
+ * never sees either screen again; both still exist and are entered on demand.
+ * When the amount screen has created an investment order, that order's ID rides
+ * along through the steps below (see `ORDER_SCOPED_STEPS`) so one continuous run
+ * ends at bank selection rather than the dashboard.
  *
  * Everything it reads is server truth (the user, the user's bank accounts),
  * because local stores go stale the moment a user switches device or
@@ -48,16 +58,41 @@ export interface OnboardingContext {
    * gate therefore cannot say which one this user is mid-way through.
    */
   investmentOrderId?: string | null;
+  /**
+   * Whether this user still owes us the intent → amount portion of onboarding.
+   * True for a lead whose `productInterest` is null; false once the lead has
+   * one. Undefined means "not known", which is treated as not needed so an
+   * unreadable lead can never re-ask a user who has already answered.
+   */
+  productInterestNeeded?: boolean;
+  /** The interest the user has picked, from the lead or the local store. */
+  productInterest?: SignupProductInterest | null;
+  /** True once the amount screen has created an investment order. */
+  hasInvestmentOrder?: boolean;
 }
 
-export type OnboardingStep = 'name' | 'pan' | 'email' | 'bank' | 'done';
+export type OnboardingStep =
+  'name' | 'intent' | 'amount' | 'pan' | 'email' | 'bank' | 'done';
 
 /** Which step the user still owes us, by the rule above. */
 export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
-  const { user, bankAccountCount } = ctx;
+  const {
+    user,
+    bankAccountCount,
+    productInterestNeeded,
+    productInterest,
+    hasInvestmentOrder,
+  } = ctx;
   const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
 
   if (!hasText(user?.firstName)) return 'name';
+  // Both screens are mandatory for a user who has never declared an interest,
+  // and only for them. Borrow users skip the amount screen: their flow goes
+  // straight from intent to PAN.
+  if (productInterestNeeded) {
+    if (!productInterest) return 'intent';
+    if (productInterest === 'invest' && !hasInvestmentOrder) return 'amount';
+  }
   if (!panVerified) return 'pan';
   if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
   if (bankAccountCount <= 0) return 'bank';
@@ -66,6 +101,8 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
 
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
   name: href(AppRoute.SignupName),
+  intent: href(AppRoute.SignupIntent),
+  amount: href(AppRoute.SipCreate),
   pan: href(AppRoute.SignupPanDetails),
   // Email hands off to bank setup, the next step for both product interests.
   email: verifyEmailRoute({ redirect: href(AppRoute.WealthBankAccountAdd) }),
@@ -85,11 +122,91 @@ const STEP_ROUTES: Record<OnboardingStep, Href> = {
  */
 const ORDER_SCOPED_STEPS = new Set<OnboardingStep>(['pan', 'email', 'bank']);
 
+/** The query parameter that carries the intent/amount requirement. */
+export const PRODUCT_INTEREST_NEEDED_PARAM = 'productInterestNeeded';
+
+/**
+ * Steps before PAN, where the requirement is still live and therefore has to
+ * travel in the route. Past PAN it decides nothing, so it is left off rather
+ * than threaded through the order-scoped routes below.
+ */
+const PRODUCT_INTEREST_SCOPED_STEPS = new Set<OnboardingStep>([
+  'name',
+  'intent',
+  'amount',
+]);
+
+/** Read the requirement back off a route. Undefined when the route omits it. */
+export function parseProductInterestNeededParam(
+  value: string | string[] | undefined,
+): boolean | undefined {
+  const raw = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return undefined;
+}
+
+/**
+ * Which screen a step was entered from.
+ *
+ * Onboarding steps `replace` into each other, so there is no stack to pop and a
+ * screen cannot tell how it was reached. The amount screen is entered both from
+ * the dashboard and from intent, and Back has to land in a different place for
+ * each — so the step that navigates says where it came from, and Back reads it.
+ */
+export const SIGNUP_ENTRY_PARAM = 'from';
+
+export type SignupEntry = 'intent' | 'amount';
+
+export function parseSignupEntryParam(
+  value: string | string[] | undefined,
+): SignupEntry | undefined {
+  const raw = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
+  if (raw === 'intent' || raw === 'amount') return raw;
+  return undefined;
+}
+
+/** Intent → amount. The requirement rides along as it already did. */
+export function amountRouteFromIntent(productInterestNeeded = true): Href {
+  return routeWithSearchParams(href(AppRoute.SipCreate), {
+    [SIGNUP_ENTRY_PARAM]: 'intent' satisfies SignupEntry,
+    [PRODUCT_INTEREST_NEEDED_PARAM]: String(productInterestNeeded),
+  });
+}
+
+/**
+ * Amount → intent, for Back only.
+ *
+ * The `from` marker is what stops the intent screen bouncing the user straight
+ * back here: by then the interest is answered, so the gate resolves to `amount`
+ * and would otherwise redirect on mount.
+ */
+export function intentRouteFromAmount(productInterestNeeded?: boolean): Href {
+  return routeWithSearchParams(href(AppRoute.SignupIntent), {
+    [SIGNUP_ENTRY_PARAM]: 'amount' satisfies SignupEntry,
+    [PRODUCT_INTEREST_NEEDED_PARAM]:
+      productInterestNeeded === undefined
+        ? undefined
+        : String(productInterestNeeded),
+  });
+}
+
+export interface StepRouteOptions {
+  investmentOrderId?: string | null;
+  productInterestNeeded?: boolean;
+}
+
 export function stepToRoute(
   step: OnboardingStep,
-  investmentOrderId?: string | null,
+  options?: StepRouteOptions,
 ): Href {
-  const route = STEP_ROUTES[step];
+  const { investmentOrderId, productInterestNeeded } = options ?? {};
+  const base = STEP_ROUTES[step];
+  const route =
+    productInterestNeeded !== undefined &&
+    PRODUCT_INTEREST_SCOPED_STEPS.has(step)
+      ? (`${String(base)}${String(base).includes('?') ? '&' : '?'}${PRODUCT_INTEREST_NEEDED_PARAM}=${productInterestNeeded}` as Href)
+      : base;
   const orderId = investmentOrderId?.trim();
   if (!orderId || !ORDER_SCOPED_STEPS.has(step)) return route;
 
@@ -114,5 +231,8 @@ export function stepToRoute(
 
 /** Convenience: resolve straight to the route the user belongs on. */
 export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
-  return stepToRoute(resolveOnboardingStep(ctx), ctx.investmentOrderId);
+  return stepToRoute(resolveOnboardingStep(ctx), {
+    investmentOrderId: ctx.investmentOrderId,
+    productInterestNeeded: ctx.productInterestNeeded,
+  });
 }

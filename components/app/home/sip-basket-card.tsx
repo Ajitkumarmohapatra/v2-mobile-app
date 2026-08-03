@@ -77,7 +77,7 @@ export function SipBasketCard({
 
         <View className="min-w-0 flex-1 gap-2">
           <View className="w-full flex-row items-start justify-between gap-8">
-            <Text className="font-mulish-bold min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {item.name}
             </Text>
             {item.value ? (

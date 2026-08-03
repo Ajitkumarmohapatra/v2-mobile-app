@@ -16,7 +16,7 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
-import { sanitizePan, validatePan } from '@/lib/utils';
+import { isPartialPan, sanitizePan, validatePan } from '@/lib/utils';
 import {
   normalizeInvestmentOrderIdParam,
   sipInvestmentOrderRoute,
@@ -391,8 +391,18 @@ export function usePanDetails(): UsePanDetails {
 
   const panValidationError = useMemo(() => {
     if (serverPanError) return serverPanError;
-    if (!panTouched || pan.length === 0) return undefined;
-    return validatePan(pan) ? undefined : 'Enter a valid PAN number';
+    if (pan.length === 0) return undefined;
+    // Per-keystroke: a character that can never sit at that position is wrong
+    // now. Incompleteness only reads as an error once the field is left.
+    if (!isPartialPan(pan)) {
+      return pan.length <= 5
+        ? 'PAN starts with 5 letters'
+        : pan.length <= 9
+          ? 'Characters 6-9 must be digits'
+          : 'PAN ends with a letter';
+    }
+    if (!panTouched) return undefined;
+    return validatePan(pan) ? undefined : 'Enter all 10 characters of your PAN';
   }, [pan, panTouched, serverPanError]);
 
   const nameValidationError = useMemo(() => {

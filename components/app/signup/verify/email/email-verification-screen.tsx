@@ -195,7 +195,7 @@ export function EmailVerificationView({
         {actionError ? (
           <Text
             className={
-              'font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error'
+              'text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error'
             }
           >
             {actionError}

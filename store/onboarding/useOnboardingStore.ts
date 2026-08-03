@@ -16,6 +16,18 @@ interface OnboardingState {
   setProductInterest: (productInterest: SignupProductInterest) => void;
   clearProductInterest: () => void;
 
+  /**
+   * Whether this user still owes us the intent → amount portion of onboarding,
+   * as first decided from their lead. Persisted because the requirement has to
+   * outlive the route that carried it: an app restart lands on the launch route
+   * with no query parameters, and re-deriving it from the lead would say "no"
+   * the moment intent is saved — skipping the amount screen.
+   *
+   * Null means "not decided yet".
+   */
+  productInterestNeeded: boolean | null;
+  setProductInterestNeeded: (needed: boolean) => void;
+
   _hasHydrated: boolean;
   setHasHydrated: (v: boolean) => void;
 }
@@ -28,7 +40,14 @@ export const useOnboardingStore = create<OnboardingState>()(
 
       productInterest: null,
       setProductInterest: (productInterest) => set({ productInterest }),
-      clearProductInterest: () => set({ productInterest: null }),
+      // Clears the whole product-interest answer, requirement included, so the
+      // next user on this device is decided from their own lead.
+      clearProductInterest: () =>
+        set({ productInterest: null, productInterestNeeded: null }),
+
+      productInterestNeeded: null,
+      setProductInterestNeeded: (needed) =>
+        set({ productInterestNeeded: needed }),
 
       _hasHydrated: false,
       setHasHydrated: (v) => set({ _hasHydrated: v }),
@@ -39,6 +58,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       partialize: (state) => ({
         hasCompletedWelcome: state.hasCompletedWelcome,
         productInterest: state.productInterest,
+        productInterestNeeded: state.productInterestNeeded,
       }),
       version: 1,
       migrate: (persistedState, version) => {

@@ -1,4 +1,4 @@
-import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
+import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -7,7 +7,7 @@ import { useHaptics } from '@/lib/haptics';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 export interface AmountPreset {
@@ -175,9 +175,6 @@ export function EnterAmountCard({
               </Text>
               <TextInput
                 accessibilityLabel="Investment amount"
-                // The display token's 100% leading belongs to `<Text>`; on an
-                // editable line it would crop the digits, so the field takes the
-                // font and colour only and leaves leading to the platform.
                 className="font-mulish-bold p-0 text-mobile-h1-nos-only leading-[120%] text-text-primary"
                 inputMode="numeric"
                 keyboardType="number-pad"
@@ -228,11 +225,10 @@ export function EnterAmountCard({
           >
             {showPopularBadge ? (
               <View
-                className="absolute left-0 right-0 z-10 items-center"
+                className="absolute left-0 right-0 top-1 z-10 items-center"
                 pointerEvents="none"
-                style={{ top: 3 }}
               >
-                <TagPopular variant="basket" />
+                <BestForYouTag height={12} width={70} />
               </View>
             ) : null}
             {presets.map((preset) => (
@@ -280,7 +276,7 @@ export function EnterAmountCard({
               {` in `}
             </Text>
           </Text>
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-center gap-2">
             <InlineTextLink
               className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link"
               onPress={() => setExpanded(!expanded)}
@@ -292,7 +288,7 @@ export function EnterAmountCard({
             <NativeWindLucideIcon
               className="text-text-link"
               icon={expanded ? ChevronUp : ChevronDown}
-              size={8}
+              size={16}
             />
           </View>
         </View>
@@ -300,24 +296,26 @@ export function EnterAmountCard({
         {expanded ? (
           <View className="mt-space-16 flex-row items-center justify-between">
             {horizons.map((horizon, index) => (
-              <View
-                key={horizon.label}
-                className="min-w-0 flex-1 flex-row items-center"
-              >
-                {index > 0 ? (
-                  <View className="bg-border-default mx-1 h-6 w-px" />
-                ) : null}
-                <View className="min-w-0 flex-1 items-center gap-1">
-                  <View className="rounded-pill bg-brand-accent px-2">
-                    <Text className="font-mulish text-mobile-secondary-text  leading-[150%] text-text-primary">
-                      <Numerals>{horizon.label}</Numerals>
+              <>
+                <View
+                  key={horizon.label}
+                  className="min-w-0 flex-1 flex-row items-center"
+                >
+                  {index > 0 ? (
+                    <View className="mx-1 h-8 w-px bg-border-focus" />
+                  ) : null}
+                  <View className="min-w-0 flex-1 items-center gap-1">
+                    <View className="rounded-pill bg-brand-accent px-2">
+                      <Text className="font-mulish text-mobile-secondary-text  leading-[150%] text-text-primary">
+                        <Numerals>{horizon.label}</Numerals>
+                      </Text>
+                    </View>
+                    <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
+                      {horizon.value}
                     </Text>
                   </View>
-                  <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
-                    {horizon.value}
-                  </Text>
                 </View>
-              </View>
+              </>
             ))}
           </View>
         ) : null}

@@ -93,10 +93,19 @@ export function useSignupName(): UseSignupName {
           user: freshUser ?? useUserStore.getState().user,
           bankAccountCount: gate.bankAccountCount,
           investmentOrderId: gate.investmentOrderId,
+          productInterestNeeded: gate.productInterestNeeded,
+          productInterest: gate.productInterest,
+          hasInvestmentOrder: gate.hasInvestmentOrder,
         }),
       );
     },
-    [gate.bankAccountCount, gate.investmentOrderId],
+    [
+      gate.bankAccountCount,
+      gate.hasInvestmentOrder,
+      gate.investmentOrderId,
+      gate.productInterest,
+      gate.productInterestNeeded,
+    ],
   );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is

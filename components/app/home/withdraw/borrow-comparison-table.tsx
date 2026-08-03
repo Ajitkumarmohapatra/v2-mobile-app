@@ -60,10 +60,10 @@ export function BorrowComparisonTable() {
         }}
       >
         <View className="w-full flex-row items-center border-b-[0.5px] border-text-tertiary bg-bg-chip p-space-16">
-          <Text className="font-mulish-bold flex-1 text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
+          <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Feature
           </Text>
-          <Text className="font-mulish-bold w-[110px] text-right text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
+          <Text className="w-[110px] text-right font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Withdraw
           </Text>
           <Text className="font-mulish-heavy w-[110px] text-right text-mobile-tertiary-text uppercase leading-[150%] text-brand-secondary">
@@ -77,7 +77,7 @@ export function BorrowComparisonTable() {
               <View className="w-full flex-row items-center px-space-8 py-[14px]">
                 <Text
                   className={cn(
-                    'font-mulish-medium flex-1 text-mobile-secondary-text leading-[150%]',
+                    'flex-1 font-mulish-medium text-mobile-secondary-text leading-[150%]',
                     row.featureTone === 'primary'
                       ? 'text-text-primary'
                       : 'text-text-secondary',

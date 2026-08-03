@@ -17,7 +17,7 @@ export function SelectedFundCard({
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <Text
             className={cn(
-              'font-mulish-bold min-w-0 flex-1',
+              'min-w-0 flex-1 font-mulish-bold',
               'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
             )}
             numberOfLines={1}

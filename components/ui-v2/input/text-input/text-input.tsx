@@ -99,7 +99,6 @@ const textClass = {
   label:
     'font-mulish-bold text-mobile-secondary-text text-text-primary leading-[150%]',
   input: 'text-mobile-heading-3 leading-[150%] text-text-primary',
-  /** Prefix / suffix adornments read as part of the value, so they match it. */
   addon: 'text-mobile-heading-3 leading-[150%] text-text-secondary',
   helper:
     'font-mulish text-mobile-tertiary-text text-text-secondary leading-[150%]',

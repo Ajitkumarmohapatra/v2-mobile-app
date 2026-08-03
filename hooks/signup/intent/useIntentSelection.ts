@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
@@ -17,6 +17,11 @@ import {
   productInterestToIntent,
   type SignupProductInterest,
 } from '@/lib/signup/intent';
+import {
+  amountRouteFromIntent,
+  parseSignupEntryParam,
+  SIGNUP_ENTRY_PARAM,
+} from '@/lib/signup/onboarding-flow';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 
@@ -60,6 +65,14 @@ export function useIntentSelection(
   const updateProductInterest = useUpdateLeadProductInterest();
   const gate = useOnboardingGate();
   const navigated = useRef(false);
+  const routeParams = useLocalSearchParams();
+  // Back from the amount screen. The interest is answered by then, so the gate
+  // resolves to `amount` — without this the redirect below would bounce the
+  // user straight back and Back would look broken.
+  const revisiting =
+    parseSignupEntryParam(
+      routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
+    ) === 'amount';
 
   const hydrating = !onboardingHydrated || !userHydrated || gate.loading;
 
@@ -71,10 +84,13 @@ export function useIntentSelection(
 
   useEffect(() => {
     if (hydrating || gate.error || !userId || navigated.current) return;
-    if (!gate.step || !gate.route) return;
+    if (!gate.step || !gate.route || revisiting) return;
+    // This *is* the step the gate is asking for — staying put is the whole
+    // point. Redirecting unconditionally is what sent new users past intent.
+    if (gate.step === 'intent') return;
     navigated.current = true;
     router.replace(gate.route);
-  }, [gate.error, gate.route, gate.step, hydrating, userId]);
+  }, [gate.error, gate.route, gate.step, hydrating, revisiting, userId]);
 
   const setIntent = useCallback(
     (flow: IntentFlow) => {
@@ -136,7 +152,13 @@ export function useIntentSelection(
 
     navigated.current = true;
     persistProductInterest(productInterest);
-    router.replace(getIntentNextRoute(productInterest));
+    const next = getIntentNextRoute(productInterest);
+    router.replace(
+      // Invest continues to the amount screen, which is still part of the
+      // required run — carry the requirement so a refresh there cannot drop it,
+      // and the entry marker so that screen's Back returns here.
+      productInterest === 'invest' ? amountRouteFromIntent() : next,
+    );
   }, [
     gate.error,
     hydrating,

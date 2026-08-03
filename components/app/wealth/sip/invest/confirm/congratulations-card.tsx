@@ -50,7 +50,7 @@ export function CongratulationsCard({
         <View className="w-full flex-row items-start justify-between gap-4">
           <Text className={bodySecondary}>Invested in</Text>
           <View className="flex-1 flex-row items-start justify-end">
-            <Text className={`font-mulish-bold text-right text-text-secondary`}>
+            <Text className={`text-right font-mulish-bold text-text-secondary`}>
               {fundName}
             </Text>
           </View>

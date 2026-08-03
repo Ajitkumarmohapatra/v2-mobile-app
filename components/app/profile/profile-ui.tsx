@@ -112,7 +112,7 @@ export function ProfileRow({
       </View>
       <Text
         className={cn(
-          'font-mulish-medium min-w-0 flex-1',
+          'min-w-0 flex-1 font-mulish-medium',
           'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
         )}
         numberOfLines={1}
@@ -178,7 +178,7 @@ export function DetailCard({
         </Text>
         <Text
           className={cn(
-            'font-mulish-medium mt-0.5',
+            'mt-0.5 font-mulish-medium',
             'text-mobile-body-text leading-[150%] text-text-primary',
           )}
           numberOfLines={1}
@@ -193,14 +193,14 @@ export function DetailCard({
 export function RegulatoryFooter() {
   return (
     <View className="w-full items-center gap-space-8 py-space-8">
-      <Text className="font-mulish-bold text-center text-mobile-body-text leading-[150%] text-text-primary">
+      <Text className="text-center font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         Designed to help your savings grow regularly
       </Text>
       <View className="items-center gap-space-4">
-        <Text className="font-mulish text-center text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           AMFI registered Mutual Fund Distributor
         </Text>
-        <Text className="font-mulish text-center text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           Capline ventures private limited ARN:{' '}
           <Text className="font-mulish">330047</Text>
         </Text>
@@ -211,7 +211,7 @@ export function RegulatoryFooter() {
           icon={Globe}
           size={16}
         />
-        <Text className="font-mulish text-center text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           Certified to ISO/IEC <Text className="font-mulish">27001:2022</Text>
         </Text>
       </View>

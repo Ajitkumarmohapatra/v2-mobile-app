@@ -169,7 +169,7 @@ export function TransactionRow({
         </View>
       </View>
       {transaction.description ? (
-        <Text className="font-mulish w-full text-mobile-tertiary-text leading-[150%] text-text-secondary">
+        <Text className="w-full font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
           <Text className="font-mulish-bold text-text-primary">Remarks: </Text>
           <Numerals>{transaction.description}</Numerals>
         </Text>
