@@ -144,7 +144,7 @@ function UserDetailsFlow() {
 
   if (profileQuery.isPending || bankQuery.isPending) {
     return (
-      <Page contentClassName="gap-space-12">
+      <Page contentClassName="gap-3">
         <CardSkeleton height={5} />
         <CardSkeleton height={22} />
       </Page>
@@ -167,7 +167,7 @@ function UserDetailsFlow() {
   }
 
   return (
-    <Page contentClassName="gap-space-24 pb-space-24">
+    <Page contentClassName="gap-6 pb-6">
       <PageHeader
         leftContent={
           <IconButton
@@ -181,17 +181,17 @@ function UserDetailsFlow() {
       <View className="w-full items-center">
         <ProfileAvatar initials={userDisplayInitials(user)} />
         <Text
-          className={`mt-space-24 text-center font-mulish-bold ${'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'}`}
+          className={`mt-6 text-center font-mulish-bold ${'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'}`}
         >
           {fullNameFromUser(user)}
         </Text>
       </View>
 
-      <View className="w-full gap-space-12">
+      <View className="w-full gap-3">
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
           Basic info
         </Text>
-        <View className="gap-space-8">
+        <View className="gap-2">
           {details.map((detail) => (
             <DetailCard key={detail.label} {...detail} />
           ))}

@@ -55,7 +55,7 @@ function InfoCard({
   return (
     <View
       className={cn(
-        'w-full gap-space-8 rounded-small-card border border-border bg-bg-card p-space-16',
+        'w-full gap-2 rounded-small-card border border-border bg-bg-card p-4',
         className,
       )}
     >
@@ -74,7 +74,7 @@ function CardHeading({ children }: { children: ReactNode }) {
 
 function StatCard({ label, value }: FundFact) {
   return (
-    <View className="w-full gap-1 rounded-small-card border border-border bg-bg-card p-space-16">
+    <View className="w-full gap-1 rounded-small-card border border-border bg-bg-card p-4">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
       </Text>
@@ -96,7 +96,7 @@ export function FundOverviewContent({
   const facts = gridFacts(details, stats);
 
   return (
-    <View className="w-full gap-space-16">
+    <View className="w-full gap-4">
       <InfoCard>
         <CardHeading>About this fund</CardHeading>
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
@@ -107,7 +107,7 @@ export function FundOverviewContent({
       {manager ? (
         <InfoCard>
           <CardHeading>Fund manager</CardHeading>
-          <View className="w-full flex-row items-center gap-space-8">
+          <View className="w-full flex-row items-center gap-2">
             <Image
               accessibilityIgnoresInvertColors
               contentFit="cover"
@@ -131,7 +131,7 @@ export function FundOverviewContent({
             {/* Only when the sheet states the figure — the badge is not
                 inferred from prose in the bio. */}
             {manager.yearsExp != null ? (
-              <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-space-12 py-space-8">
+              <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-3 py-2">
                 <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
                   {manager.yearsExp}+
                 </Text>
@@ -147,7 +147,7 @@ export function FundOverviewContent({
       {riskProfile ? <RiskMeterCard riskProfile={riskProfile} /> : null}
 
       {facts.length > 0 ? (
-        <View className="w-full flex-row flex-wrap gap-space-8">
+        <View className="w-full flex-row flex-wrap gap-2">
           {facts.map((fact, index) => (
             <View key={`${fact.label}-${index}`} className="w-[48%]">
               <StatCard {...fact} />

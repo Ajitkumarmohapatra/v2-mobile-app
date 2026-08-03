@@ -56,7 +56,7 @@ export function PopupNotification({
     >
       <View
         className={cn(
-          'w-full max-w-[358px] flex-1 gap-space-24 rounded-large-card border-2 border-brand-accent bg-bg-page px-space-24 pb-space-24 pt-space-48',
+          'pt-18 w-full max-w-[358px] flex-1 gap-6 rounded-large-card border-2 border-brand-accent bg-bg-page px-6 pb-6',
           className,
         )}
       >
@@ -66,12 +66,12 @@ export function PopupNotification({
           </View>
         ) : null}
 
-        <View className="w-full flex-1 gap-space-4">
+        <View className="w-full flex-1 gap-1">
           <Text className={titleClass}>{title}</Text>
           <Text className={descriptionClass}>{description}</Text>
         </View>
 
-        <View className="w-full flex-1 gap-space-8">
+        <View className="w-full flex-1 gap-2">
           {actionLabel && onAction ? (
             <Button widthStyle="fill" onPress={onAction}>
               {actionLabel}

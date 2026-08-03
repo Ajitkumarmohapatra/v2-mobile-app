@@ -86,7 +86,7 @@ function AdditionalDetailsFlow() {
 
   if (flow.loading)
     return (
-      <Page contentClassName="gap-space-16">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={5} />
         <CardSkeleton height={9} />
         <CardSkeleton height={9} />
@@ -111,7 +111,7 @@ function AdditionalDetailsFlow() {
     );
 
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName="Your details"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
@@ -122,7 +122,7 @@ function AdditionalDetailsFlow() {
 
       <Stepper currentStep={5} totalSteps={7} />
 
-      <View className="gap-space-8">
+      <View className="gap-2">
         <PageHeading highlightedText="details" leadingText="A few last " />
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Required by SEBI to create your account
@@ -131,7 +131,7 @@ function AdditionalDetailsFlow() {
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <View className="w-full gap-space-24 rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
+      <View className="w-full gap-6 rounded-small-card border border-border bg-bg-card px-4 py-6">
         {flow.shows.maritalStatus ? (
           <McqFieldGroup
             label="Marital status"
@@ -175,7 +175,7 @@ function AdditionalDetailsFlow() {
       </View>
 
       <PageFooter>
-        <View className="w-full gap-space-16">
+        <View className="w-full gap-4">
           <CheckboxInput
             accessibilityLabel="I confirm the above information is accurate, I am an Indian Resident and I am not a politically exposed person or related to one"
             checked={flow.pepDeclarationAccepted}

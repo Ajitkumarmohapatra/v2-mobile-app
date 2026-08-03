@@ -5,7 +5,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 /** Initial email-profile skeleton. */
 export function EmailOtpLoadingScreen() {
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader logo />
       <Stepper currentStep={2} totalSteps={7} />
       <CardSkeleton height={6} />

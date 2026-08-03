@@ -85,14 +85,14 @@ const badgeRootVariants = cva(
         custom: '',
       },
       size: {
-        xs: 'gap-space-4 px-space-8 py-space-4',
-        sm: 'gap-space-4 px-space-8 py-space-4',
-        md: 'gap-space-4 px-space-12 py-space-8',
-        lg: 'gap-space-8 px-space-16 py-space-8',
-        'icon-xs': 'p-space-4',
-        'icon-sm': 'p-space-4',
-        'icon-md': 'p-space-8',
-        'icon-lg': 'p-space-12',
+        xs: 'gap-1 px-2 py-1',
+        sm: 'gap-1 px-2 py-1',
+        md: 'gap-1 px-3 py-2',
+        lg: 'gap-2 px-4 py-2',
+        'icon-xs': 'p-1',
+        'icon-sm': 'p-1',
+        'icon-md': 'p-2',
+        'icon-lg': 'p-3',
         custom: '',
       },
       shape: {
@@ -119,7 +119,7 @@ const badgeRootVariants = cva(
       {
         variant: 'link',
         size: ['xs', 'sm', 'md', 'lg'],
-        className: 'px-space-4 py-space-4',
+        className: 'px-1 py-1',
       },
       {
         status: 'loading',
@@ -208,14 +208,14 @@ const dotClass: Record<BadgeVariant, string> = {
 };
 
 const iconSlotSizeClass: Record<BadgeSize, string> = {
-  xs: 'h-space-12 w-space-12',
-  sm: 'h-space-12 w-space-12',
-  md: 'h-space-16 w-space-16',
-  lg: 'h-space-16 w-space-16',
-  'icon-xs': 'h-space-12 w-space-12',
-  'icon-sm': 'h-space-16 w-space-16',
-  'icon-md': 'h-space-24 w-space-24',
-  'icon-lg': 'h-space-32 w-space-32',
+  xs: 'h-3 w-3',
+  sm: 'h-3 w-3',
+  md: 'h-4 w-4',
+  lg: 'h-4 w-4',
+  'icon-xs': 'h-3 w-3',
+  'icon-sm': 'h-4 w-4',
+  'icon-md': 'h-6 w-6',
+  'icon-lg': 'h-8 w-8',
   custom: '',
 };
 
@@ -350,7 +350,7 @@ function BadgeComponent({
 
   const dotSlot = shouldRenderDot ? (
     <View
-      className={cn('h-space-8 w-space-8 rounded-full', dotClass[variant])}
+      className={cn('h-2 w-2 rounded-full', dotClass[variant])}
       pointerEvents="none"
     />
   ) : null;

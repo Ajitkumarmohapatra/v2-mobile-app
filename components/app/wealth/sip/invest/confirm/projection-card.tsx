@@ -46,15 +46,15 @@ export function ProjectionCard({
   const colors = useThemeColors();
 
   return (
-    <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
-      <View className="w-full flex-row items-center gap-space-8">
+    <View className="w-full gap-4 rounded-small-card border border-border-accent bg-bg-card p-4">
+      <View className="w-full flex-row items-center gap-2">
         <Text className={titleClass}>
           <Numerals className="font-mulish-bold">{contributionLabel}</Numerals>{' '}
           could grow to
         </Text>
         <Pressable
           accessibilityRole="button"
-          className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-space-8 py-1"
+          className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-2 py-1"
           onPress={() => {}}
         >
           <AntDesign color={colors.text.primary} name="calculator" size={24} />
@@ -64,7 +64,7 @@ export function ProjectionCard({
         </Pressable>
       </View>
 
-      <View className="w-full flex-row items-end gap-space-8">
+      <View className="w-full flex-row items-end gap-2">
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
           {futureValueLabel}
         </Text>

@@ -42,7 +42,7 @@ export function ProfileSection({
   children: ReactNode;
 }) {
   return (
-    <View className="w-full gap-space-12">
+    <View className="w-full gap-3">
       <Text
         className={cn(
           'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary',
@@ -51,7 +51,7 @@ export function ProfileSection({
       >
         {title}
       </Text>
-      <View className="w-full gap-space-8">{children}</View>
+      <View className="w-full gap-2">{children}</View>
     </View>
   );
 }
@@ -97,13 +97,13 @@ export function ProfileRow({
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ busy: loading, disabled: loading }}
       className={cn(
-        'w-full flex-row items-center rounded-large-card border border-border bg-bg-card px-space-12 py-space-8',
+        'w-full flex-row items-center rounded-large-card border border-border bg-bg-card px-3 py-2',
         loading && 'opacity-60',
       )}
       disabled={!onPress || loading}
       onPress={onPress}
     >
-      <View className="mr-space-12 size-11 items-center justify-center rounded-full border border-border-strong bg-bg-page">
+      <View className="mr-3 size-11 items-center justify-center rounded-full border border-border-strong bg-bg-page">
         <NativeWindLucideIcon
           className="text-text-primary"
           icon={icon}
@@ -119,7 +119,7 @@ export function ProfileRow({
       >
         {label}
       </Text>
-      <View className="ml-space-8 flex-row items-center gap-space-8">
+      <View className="ml-2 flex-row items-center gap-2">
         {rightContent}
         {value ? (
           <Text
@@ -153,14 +153,10 @@ export function DetailCard({
   emphasized?: boolean;
 }) {
   return (
-    <Card
-      bg="card"
-      border
-      contentClassName="flex-row items-center px-space-12 py-space-12"
-    >
+    <Card bg="card" border contentClassName="flex-row items-center px-3 py-3">
       <View
         className={cn(
-          'mr-space-12 size-11 items-center justify-center rounded-full border',
+          'mr-3 size-11 items-center justify-center rounded-full border',
           emphasized
             ? 'border-brand-secondary bg-brand-secondary'
             : 'border-border bg-bg-page',
@@ -192,11 +188,11 @@ export function DetailCard({
 
 export function RegulatoryFooter() {
   return (
-    <View className="w-full items-center gap-space-8 py-space-8">
+    <View className="w-full items-center gap-2 py-2">
       <Text className="text-center font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         Designed to help your savings grow regularly
       </Text>
-      <View className="items-center gap-space-4">
+      <View className="items-center gap-1">
         <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           AMFI registered Mutual Fund Distributor
         </Text>
@@ -205,7 +201,7 @@ export function RegulatoryFooter() {
           <Text className="font-mulish">330047</Text>
         </Text>
       </View>
-      <View className="flex-row items-center gap-space-4">
+      <View className="flex-row items-center gap-1">
         <NativeWindLucideIcon
           className="text-text-primary"
           icon={Globe}
@@ -215,7 +211,7 @@ export function RegulatoryFooter() {
           Certified to ISO/IEC <Text className="font-mulish">27001:2022</Text>
         </Text>
       </View>
-      <View className="flex-row items-center gap-space-4">
+      <View className="flex-row items-center gap-1">
         <Text className="font-mulish-medium text-mobile-secondary-text leading-[150%] text-text-primary">
           Made in India ❤️
         </Text>

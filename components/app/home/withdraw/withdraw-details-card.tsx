@@ -38,12 +38,12 @@ export function WithdrawDetailsCard() {
   const details = WITHDRAW_TRACK_DETAILS;
 
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Details
       </Text>
 
-      <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
+      <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
         <DetailRow label="Fund" value={details.fund} />
 
         <View className="w-full flex-row items-center justify-between">
@@ -63,7 +63,7 @@ export function WithdrawDetailsCard() {
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Initiated
           </Text>
-          <View className="flex-row items-center gap-space-8">
+          <View className="flex-row items-center gap-2">
             <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {details.initiatedDate}
             </Text>

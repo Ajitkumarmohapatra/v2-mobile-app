@@ -45,9 +45,9 @@ export interface EmailVerificationViewProps {
 
 function EmailHeader() {
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <PageHeading highlightedText="email" leadingText="Verify your " />
-      <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text className="text-mobile-primary-text leading-[150%] text-text-secondary">
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
@@ -71,7 +71,7 @@ function HelpButton({ onPress }: { onPress: () => void }) {
 
 function SecureFooterText() {
   return (
-    <View className="flex-row items-center justify-center gap-space-8">
+    <View className="flex-row items-center justify-center gap-2">
       <NativeWindLucideIcon
         className="text-brand-secondary"
         icon={ShieldCheck}
@@ -197,7 +197,7 @@ export function EmailVerificationView({
         {actionError ? (
           <Text
             className={
-              'font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error'
+              'text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error'
             }
           >
             {actionError}

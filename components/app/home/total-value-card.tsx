@@ -93,7 +93,7 @@ function InvestedCell({
   compact: boolean;
 }) {
   return (
-    <View className="min-w-0 flex-1 gap-space-8 pr-space-16">
+    <View className="min-w-0 flex-1 gap-2 pr-4">
       <SectionLabel>INVESTED</SectionLabel>
       <Text
         className={cn(
@@ -126,7 +126,7 @@ function ReturnsCell({
 }) {
   if (returns.kind !== 'figures') {
     return (
-      <View className="min-w-0 flex-1 gap-space-8 pl-space-16">
+      <View className="min-w-0 flex-1 gap-2 pl-4">
         <SectionLabel>RETURNS</SectionLabel>
         <Text
           className={cn(
@@ -164,9 +164,9 @@ function ReturnsCell({
   const percentSign = isFlat || amountCarriesSign ? '' : isPositive ? '+' : '−';
 
   return (
-    <View className="min-w-0 flex-1 gap-space-8 pl-space-16">
+    <View className="min-w-0 flex-1 gap-2 pl-4">
       <SectionLabel>RETURNS</SectionLabel>
-      <View className="flex-row items-baseline gap-space-8">
+      <View className="flex-row items-baseline gap-2">
         <Text
           className={cn(
             'font-mulish-bold',
@@ -294,7 +294,7 @@ function ContextRowView({
   return (
     <Pressable
       accessibilityRole="button"
-      className="w-full flex-row items-center justify-between gap-space-8"
+      className="w-full flex-row items-center justify-between gap-2"
       onPress={content.onPress}
     >
       <Text
@@ -340,7 +340,7 @@ export function TotalValueCard({
   const heroDimmed = model.hero.kind !== 'amount';
 
   return (
-    <View className="relative w-full gap-space-16 overflow-hidden rounded-small-card bg-brand-secondary p-space-16">
+    <View className="relative w-full gap-4 overflow-hidden rounded-small-card bg-brand-secondary p-4">
       {/*
         The watermark sits behind the figures, so it stays quiet enough that a
         stroke crossing the returns cell never competes with the number printed
@@ -359,8 +359,8 @@ export function TotalValueCard({
         />
       </View>
 
-      <View className="w-full gap-space-8">
-        <View className="w-full flex-row items-center justify-between gap-space-8">
+      <View className="w-full gap-2">
+        <View className="w-full flex-row items-center justify-between gap-2">
           <SectionLabel>TOTAL VALUE</SectionLabel>
           {model.streakDays == null ? null : (
             <StreakChip days={model.streakDays} />

@@ -51,7 +51,7 @@ export function FundDetailsTabs({
             </Text>
             {selected ? (
               <>
-                <View className="h-space-8 w-full" />
+                <View className="h-2 w-full" />
                 <View className="-mb-px h-[2px] w-full rounded-t-[4px] bg-brand-decorative" />
               </>
             ) : (

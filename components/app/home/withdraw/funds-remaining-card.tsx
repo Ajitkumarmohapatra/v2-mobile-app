@@ -6,7 +6,7 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 /** Green funds remaining card (`5723:22030`). */
 export function FundsRemainingCard({ amount }: { amount: string }) {
   return (
-    <View className="relative w-full overflow-hidden rounded-small-card bg-brand-secondary px-space-12 py-space-16">
+    <View className="relative w-full overflow-hidden rounded-small-card bg-brand-secondary px-3 py-4">
       <View
         className="absolute bottom-0 top-0 justify-center opacity-15"
         pointerEvents="none"

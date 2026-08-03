@@ -54,7 +54,7 @@ export function CancelPlanDrawer({
       // edge, and the sheet's default clipping would cut it in half.
       className="mx-auto max-w-[390px] overflow-visible rounded-t-[24px] border-t-2 border-border-strong bg-bg-card"
       closeOnBackdropPress={false}
-      contentClassName="px-space-16 pb-space-32 pt-space-16"
+      contentClassName="px-4 pb-8 pt-4"
       maxHeight="fit"
       open={visible}
       padding="custom"
@@ -78,7 +78,7 @@ export function CancelPlanDrawer({
       <Pressable
         accessibilityLabel="Close"
         accessibilityRole="button"
-        className="absolute right-space-16 top-space-16 z-10 rounded-full bg-bg-icon-bg p-1"
+        className="absolute right-4 top-4 z-10 rounded-full bg-bg-icon-bg p-1"
         hitSlop={8}
         onPress={onClose}
       >
@@ -89,7 +89,7 @@ export function CancelPlanDrawer({
         />
       </Pressable>
 
-      <View className="mt-space-8 w-full gap-space-16">
+      <View className="mt-2 w-full gap-4">
         <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
           Cancel this{' '}
           <Text className="font-mulish-regular-italic text-semantic-error">
@@ -102,11 +102,11 @@ export function CancelPlanDrawer({
           auto-payment stops permanently. Units you already own stay safe.
         </Text>
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
             What gets cancelled
           </Text>
-          <View className="w-full gap-space-12 rounded-[16px] bg-bg-surface-alt p-space-16">
+          <View className="w-full gap-3 rounded-[16px] bg-bg-surface-alt p-4">
             <Row label="Daily amount">
               <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
                 {dailyAmount}
@@ -114,7 +114,7 @@ export function CancelPlanDrawer({
             </Row>
             <Divider />
             <Row label="Investment goal">
-              <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-card px-space-12 py-1">
+              <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-card px-3 py-1">
                 <NativeWindLucideIcon
                   className="text-text-primary"
                   icon={Car}
@@ -140,7 +140,7 @@ export function CancelPlanDrawer({
             </Row>
             <Divider />
             <Row label={`Units you own (${unitsValue})`}>
-              <View className="rounded-pill bg-semantic-succ-bg px-space-8 py-0.5">
+              <View className="rounded-pill bg-semantic-succ-bg px-2 py-0.5">
                 <Text className="text-mobile-tertiary-text leading-[150%] text-semantic-success">
                   Safe &amp; intact
                 </Text>
@@ -156,7 +156,7 @@ export function CancelPlanDrawer({
 
         <Pressable
           accessibilityRole="button"
-          className="w-full items-center rounded-button bg-buttons-primary px-space-24 py-space-16"
+          className="w-full items-center rounded-button bg-buttons-primary px-6 py-4"
           onPress={onGoHome}
         >
           <Text
@@ -171,7 +171,7 @@ export function CancelPlanDrawer({
 
         <Pressable
           accessibilityRole="button"
-          className="w-full items-center rounded-button border border-semantic-error bg-semantic-error-bg px-space-24 py-space-16"
+          className="w-full items-center rounded-button border border-semantic-error bg-semantic-error-bg px-6 py-4"
           onPress={onContinueCancel}
         >
           <Text

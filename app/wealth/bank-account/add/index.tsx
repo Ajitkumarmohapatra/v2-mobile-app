@@ -48,7 +48,7 @@ function AddBankForm() {
 
   if (flow.fetching) {
     return (
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader pageName="Add bank" />
         <Stepper currentStep={3} totalSteps={7} />
         <FeedbackState
@@ -62,13 +62,13 @@ function AddBankForm() {
   }
 
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName={flow.isEditing ? 'Edit bank' : 'Add bank'}
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
-      <View className="gap-space-8">
+      <View className="gap-2">
         <Text className="text-mobilleading-[120%] font-mulish-bold leading-120 text-text-primary">
           {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
@@ -98,7 +98,7 @@ function AddBankForm() {
           </View>
         </>
       )}
-      <View className="gap-space-16 rounded-small-card bg-bg-card p-space-16">
+      <View className="gap-4 rounded-small-card bg-bg-card p-4">
         <TextInput
           label="Account holder name"
           required
@@ -134,7 +134,7 @@ function AddBankForm() {
           onChangeText={flow.setIfsc}
         />
         {flow.resolvedBank ? (
-          <View className="flex-row items-center gap-space-8">
+          <View className="flex-row items-center gap-2">
             <BankLogoBadge logo={flow.resolvedBank.logo} size={28} />
             <View className="min-w-0 flex-1">
               <Text

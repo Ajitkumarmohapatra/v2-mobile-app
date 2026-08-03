@@ -24,13 +24,10 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
 export function SocialProofStrip({ className }: { className?: string }) {
   return (
     <View
-      className={cn(
-        'w-full flex-row items-center gap-space-8 px-[10px]',
-        className,
-      )}
+      className={cn('w-full flex-row items-center gap-2 px-[10px]', className)}
     >
       <View className="flex-row items-center">
-        <View className="-mr-space-8">
+        <View className="-mr-2">
           <AvatarInitial bg={AVATARS[0].bg} initial={AVATARS[0].initial} />
         </View>
         <AvatarInitial bg={AVATARS[1].bg} initial={AVATARS[1].initial} />

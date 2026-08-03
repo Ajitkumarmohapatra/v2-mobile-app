@@ -44,7 +44,7 @@ export function BorrowComparisonTable() {
   // Follow the theme: a fixed grey shadow glows on the dark canvas.
   const shadowColour = useThemeColors().border.strong;
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Borrow gives you an upper-edge
       </Text>
@@ -59,7 +59,7 @@ export function BorrowComparisonTable() {
           elevation: 4,
         }}
       >
-        <View className="w-full flex-row items-center border-b-[0.5px] border-text-tertiary bg-bg-chip p-space-16">
+        <View className="w-full flex-row items-center border-b-[0.5px] border-text-tertiary bg-bg-chip p-4">
           <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Feature
           </Text>
@@ -71,10 +71,10 @@ export function BorrowComparisonTable() {
           </Text>
         </View>
 
-        <View className="w-full gap-0.5 px-space-16 pb-space-16">
+        <View className="w-full gap-0.5 px-4 pb-4">
           {WITHDRAW_COMPARISON_ROWS.map((row, index) => (
             <View key={row.id}>
-              <View className="w-full flex-row items-center px-space-8 py-[14px]">
+              <View className="w-full flex-row items-center px-2 py-[14px]">
                 <Text
                   className={cn(
                     'flex-1 font-mulish-medium text-mobile-secondary-text leading-[150%]',

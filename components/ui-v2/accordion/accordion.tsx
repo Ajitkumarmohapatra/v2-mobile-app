@@ -70,7 +70,7 @@ const rootVariants = cva('relative flex w-full flex-col', {
     variant: {
       default: '',
       bordered: 'overflow-hidden rounded-large-card border border-border',
-      card: 'gap-space-8',
+      card: 'gap-2',
       ghost: '',
       custom: '',
     },
@@ -99,13 +99,13 @@ const itemVariants = cva('relative flex w-full flex-col', {
 });
 
 const triggerVariants = cva(
-  'relative flex w-full flex-row items-center justify-between gap-space-8',
+  'relative flex w-full flex-row items-center justify-between gap-2',
   {
     variants: {
       size: {
-        sm: 'px-space-12 py-space-8',
-        md: 'px-space-16 py-space-12',
-        lg: 'px-space-16 py-space-16',
+        sm: 'px-3 py-2',
+        md: 'px-4 py-3',
+        lg: 'px-4 py-4',
         custom: '',
       },
     },
@@ -124,9 +124,9 @@ const triggerTextClass: Record<AccordionSize, string> = {
 };
 
 const contentPadClass: Record<AccordionSize, string> = {
-  sm: 'px-space-12 pb-space-8',
-  md: 'px-space-16 pb-space-12',
-  lg: 'px-space-16 pb-space-16',
+  sm: 'px-3 pb-2',
+  md: 'px-4 pb-3',
+  lg: 'px-4 pb-4',
   custom: '',
 };
 

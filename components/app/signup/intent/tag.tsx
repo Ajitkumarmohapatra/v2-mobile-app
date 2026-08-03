@@ -15,7 +15,7 @@ export function Tag({ children, icon, className, style }: TagProps) {
   return (
     <View
       className={cn(
-        'flex-row items-center gap-space-4 rounded-pill border-[0.5px] border-brand-accent bg-brand-tint-light px-space-8 py-space-4',
+        'flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-tint-light px-2 py-1',
         className,
       )}
       style={style}

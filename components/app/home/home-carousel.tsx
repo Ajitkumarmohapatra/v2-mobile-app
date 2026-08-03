@@ -42,7 +42,7 @@ export function HomeCarousel({
   );
 
   return (
-    <View className="w-full gap-space-12" onLayout={onLayout}>
+    <View className="w-full gap-3" onLayout={onLayout}>
       <ScrollView
         contentContainerStyle={stretch ? { alignItems: 'stretch' } : undefined}
         decelerationRate="fast"
@@ -70,7 +70,7 @@ export function HomeCarousel({
       </ScrollView>
 
       {slides.length > 1 ? (
-        <View className="flex-row items-center justify-center gap-space-8">
+        <View className="flex-row items-center justify-center gap-2">
           {slides.map((slide, index) => (
             <View
               key={slide.id}

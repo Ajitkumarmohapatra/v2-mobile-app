@@ -64,7 +64,7 @@ export interface SliderInputProps extends Omit<
 const THUMB_SIZE = 24;
 
 const fixedWidthClass: Record<SliderInputFixedWidth, string> = {
-  'space-64': 'w-space-64',
+  'space-64': 'w-16',
   'space-96': 'w-space-96',
 };
 
@@ -283,7 +283,7 @@ export function SliderInput({
       accessibilityState={{ disabled }}
       accessibilityValue={{ text: String(selectedValue) }}
       className={cn(
-        'relative flex gap-space-8',
+        'relative flex gap-2',
         rootWidthClass,
         disabled && 'opacity-50',
         className,
@@ -292,7 +292,7 @@ export function SliderInput({
       {...viewProps}
     >
       {label || showValue ? (
-        <View className="flex flex-row items-center justify-between gap-space-12">
+        <View className="flex flex-row items-center justify-between gap-3">
           {renderText(label, labelTextClass, labelClassName)}
           {showValue
             ? renderText(renderedValue, helperTextClass, valueClassName)
@@ -302,31 +302,23 @@ export function SliderInput({
 
       <View
         className={cn(
-          'relative flex h-space-32 justify-center',
+          'relative flex h-8 justify-center',
           trackWidthClass[widthStyle],
         )}
         onLayout={onTrackLayout}
         pointerEvents={disabled ? 'none' : 'auto'}
         {...panResponder.panHandlers}
       >
-        <View
-          className={cn(
-            'h-space-8 rounded-pill bg-bg-elevated',
-            trackClassName,
-          )}
-        >
+        <View className={cn('h-2 rounded-pill bg-bg-elevated', trackClassName)}>
           <Animated.View
-            className={cn(
-              'h-space-8 rounded-pill bg-brand-accent',
-              fillClassName,
-            )}
+            className={cn('h-2 rounded-pill bg-brand-accent', fillClassName)}
             style={fillStyle}
           />
         </View>
 
         <Animated.View
           className={cn(
-            'absolute h-space-24 w-space-24 rounded-full bg-brand-secondary shadow-card',
+            'absolute h-6 w-6 rounded-full bg-brand-secondary shadow-card',
             disabled && 'bg-bg-elevated',
             thumbClassName,
           )}
@@ -335,7 +327,7 @@ export function SliderInput({
       </View>
 
       {minLabel || maxLabel ? (
-        <View className="flex flex-row items-center justify-between gap-space-12">
+        <View className="flex flex-row items-center justify-between gap-3">
           {renderText(minLabel ?? resolvedMin, helperTextClass)}
           {renderText(maxLabel ?? resolvedMax, helperTextClass)}
         </View>

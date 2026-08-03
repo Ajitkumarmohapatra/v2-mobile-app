@@ -63,7 +63,7 @@ export function Toast({
     return (
       <View
         accessibilityRole="text"
-        className={cn('w-full flex-row items-center gap-space-12', className)}
+        className={cn('w-full flex-row items-center gap-3', className)}
       >
         <View className="size-6 items-center justify-center rounded-md bg-text-primary/10">
           {icon ?? (
@@ -100,7 +100,7 @@ export function Toast({
   return (
     <View
       className={cn(
-        'w-full flex-row items-center gap-space-12 rounded-input border px-space-12 py-space-8',
+        'w-full flex-row items-center gap-3 rounded-input border px-3 py-2',
         containerVariants[variant],
         className,
       )}
@@ -115,7 +115,7 @@ export function Toast({
           />
         )}
       </View>
-      <View className="min-w-0 flex-1 gap-space-4">
+      <View className="min-w-0 flex-1 gap-1">
         <Text
           className={cn(
             'font-mulish text-mobile-secondary-text leading-[150%]',

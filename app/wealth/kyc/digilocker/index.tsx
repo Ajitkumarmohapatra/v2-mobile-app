@@ -48,7 +48,7 @@ function DigilockerFlow() {
   }
   if (flow.loading) {
     return (
-      <Page contentClassName="gap-space-16">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={5} />
         <CardSkeleton height={14} />
       </Page>

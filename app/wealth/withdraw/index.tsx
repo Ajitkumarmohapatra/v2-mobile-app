@@ -145,7 +145,7 @@ function WithdrawFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page contentClassName="gap-space-16">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={14} />
@@ -190,7 +190,7 @@ function WithdrawFlow() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
@@ -209,7 +209,7 @@ function WithdrawFlow() {
         <BorrowComparisonTable />
         <BorrowPromoBanner />
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Questions you might have
           </Text>

@@ -72,7 +72,7 @@ const MONTH_LABELS = [
   'December',
 ];
 
-const rootVariants = cva('relative w-full gap-space-8', {
+const rootVariants = cva('relative w-full gap-2', {
   variants: {
     disabled: {
       true: 'opacity-50',
@@ -83,9 +83,7 @@ const rootVariants = cva('relative w-full gap-space-8', {
 });
 
 const inputBoxVariants = cva(
-  // min-w-0 lets cells shrink below the web <input> intrinsic width so the
-  // 22/22/44/12% basis split holds on narrow viewports.
-  'h-space-48 min-w-0 shrink rounded-input border bg-bg-input-field px-space-12 text-center text-text-primary',
+  'h-12 min-w-0 shrink rounded-input border bg-bg-input-field px-3 text-center text-text-primary',
   {
     variants: {
       invalid: {
@@ -102,7 +100,7 @@ const inputBoxVariants = cva(
 );
 
 const iconButtonVariants = cva(
-  'h-space-48 shrink items-center justify-center rounded-input border bg-bg-input-field',
+  'h-12 shrink items-center justify-center rounded-input border bg-bg-input-field',
   {
     variants: {
       invalid: {
@@ -123,11 +121,11 @@ const iconButtonVariants = cva(
 );
 
 const dropdownVariants = cva(
-  'w-full gap-space-12 rounded-large-card border border-border-subtle bg-bg-input-field p-space-16 shadow-card',
+  'w-full gap-3 rounded-large-card border border-border-subtle bg-bg-input-field p-4 shadow-card',
 );
 
 const calendarDayCellVariants = cva(
-  'h-space-32 items-center justify-center rounded-input',
+  'h-8 items-center justify-center rounded-input',
   {
     variants: {
       selected: {
@@ -522,7 +520,7 @@ export function DateInput({
 
   return (
     <View className={cn(rootVariants({ disabled }), className)} testID={testID}>
-      <View className="flex w-full flex-row gap-space-4">
+      <View className="flex w-full flex-row gap-1">
         <TextInput
           ref={dayRef}
           accessibilityLabel="Day"
@@ -606,7 +604,7 @@ export function DateInput({
               accessibilityLabel="Previous month"
               accessibilityRole="button"
               accessibilityState={{ disabled: previousDisabled }}
-              className="h-space-32 w-space-32 items-center justify-center rounded-input bg-bg-chip"
+              className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
               disabled={previousDisabled}
               onPress={() => moveMonth(-1)}
             >
@@ -627,7 +625,7 @@ export function DateInput({
               accessibilityLabel="Next month"
               accessibilityRole="button"
               accessibilityState={{ disabled: nextDisabled }}
-              className="h-space-32 w-space-32 items-center justify-center rounded-input bg-bg-chip"
+              className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
               disabled={nextDisabled}
               onPress={() => moveMonth(1)}
             >
@@ -646,7 +644,7 @@ export function DateInput({
             {WEEKDAYS.map((weekday) => (
               <View
                 key={weekday}
-                className="basis-[14.285%] items-center justify-center py-space-4"
+                className="basis-[14.285%] items-center justify-center py-1"
               >
                 <Text className={calendarMutedTextClass}>{weekday}</Text>
               </View>
@@ -675,7 +673,7 @@ export function DateInput({
                     disabled: cellDisabled,
                     selected,
                   }}
-                  className="basis-[14.285%] p-space-4"
+                  className="basis-[14.285%] p-1"
                   disabled={cellDisabled}
                   onPress={() => {
                     if (cellDate) selectDate(cellDate);

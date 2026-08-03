@@ -8,7 +8,7 @@ export function TransactionSectionHeader({
   count: number;
 }) {
   return (
-    <View className="w-full flex-row items-center justify-between bg-bg-page pb-space-8 pt-space-16">
+    <View className="w-full flex-row items-center justify-between bg-bg-page pb-2 pt-4">
       <View>
         <Text className="font-mulish-heavy text-mobile-heading-3 leading-[150%] text-text-primary">
           {title}

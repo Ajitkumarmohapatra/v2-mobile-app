@@ -163,7 +163,7 @@ export function BasketCard({
       <Pressable
         accessibilityRole="button"
         className={cn(
-          'w-full gap-space-16 overflow-hidden rounded-small-card border border-brand-secondary bg-bg-card px-space-8 py-space-16',
+          'w-full gap-4 overflow-hidden rounded-small-card border border-brand-secondary bg-bg-card px-2 py-4',
           className,
         )}
         onPress={onPress}
@@ -177,7 +177,7 @@ export function BasketCard({
         {...pressableProps}
       >
         <View className="w-full flex-row items-center">
-          <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
+          <View className="min-w-0 flex-1 flex-row items-center gap-2">
             {leading ?? <FundLogo fundName={title} size="lg" />}
             <View className="min-w-0 flex-1">
               <View className="flex-row items-center gap-1">
@@ -203,7 +203,7 @@ export function BasketCard({
           </View>
         </View>
 
-        <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-1">
+        <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-3 py-1">
           <Text
             className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary"
             style={{ fontWeight: '500' }}
@@ -215,7 +215,7 @@ export function BasketCard({
           </Text>
         </View>
 
-        <View className="w-full gap-space-8 px-1">
+        <View className="w-full gap-2 px-1">
           <Text
             className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
             style={{ fontWeight: '700' }}
@@ -223,14 +223,14 @@ export function BasketCard({
             <Numerals className="font-mulish-bold">{amountLabel}</Numerals>
           </Text>
 
-          <View className="gap-space-8 px-space-8">
+          <View className="gap-2 px-2">
             {holdings.map((holding) => (
               <HoldingRow key={holding.label} holding={holding} />
             ))}
           </View>
         </View>
 
-        <View className="w-full flex-row items-center gap-space-8 px-space-8">
+        <View className="w-full flex-row items-center gap-2 px-2">
           <Image
             accessibilityIgnoresInvertColors
             contentFit="cover"
@@ -257,7 +257,7 @@ export function BasketCard({
           {tags.map((tag) => (
             <View
               key={tag}
-              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-space-8 py-0.5"
+              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-2 py-0.5"
             >
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
                 {tag}
@@ -274,8 +274,8 @@ export function BasketCard({
       accessibilityRole="button"
       className={cn(
         'border-border-default relative w-full overflow-visible rounded-small-card border bg-bg-card',
-        isCompact ? 'p-space-12' : 'gap-space-16 p-space-16',
-        showPopularTag && 'pt-space-20',
+        isCompact ? 'p-3' : 'gap-4 p-4',
+        showPopularTag && 'pt-5',
         className,
       )}
       onPress={onPress}
@@ -287,7 +287,7 @@ export function BasketCard({
         </View>
       ) : null}
 
-      <View className="flex-row items-center gap-space-16">
+      <View className="flex-row items-center gap-4">
         {leading ?? <FundLogo fundName={title} size="lg" />}
         <View className="min-w-0 flex-1">
           <Text
@@ -327,12 +327,12 @@ export function BasketCard({
       {!isCompact && allocations.length > 0 ? (
         <>
           <View className="bg-border-default h-px" />
-          <View className="flex-row gap-space-8">
+          <View className="flex-row gap-2">
             {allocations.map((item) => (
               <View
                 key={item.label}
                 className={cn(
-                  'min-w-0 flex-1 items-center rounded-small-card bg-bg-input-field p-space-8 opacity-80',
+                  'min-w-0 flex-1 items-center rounded-small-card bg-bg-input-field p-2 opacity-80',
                   item.tintClassName,
                 )}
               >
@@ -354,7 +354,7 @@ export function BasketCard({
       {!isCompact && onExplorePress ? (
         <Pressable
           accessibilityRole="button"
-          className="self-center rounded-small-card border border-text-tertiary bg-buttons-secondary px-space-8 py-1"
+          className="self-center rounded-small-card border border-text-tertiary bg-buttons-secondary px-2 py-1"
           onPress={onExplorePress}
         >
           <View className="flex-row items-center gap-1">

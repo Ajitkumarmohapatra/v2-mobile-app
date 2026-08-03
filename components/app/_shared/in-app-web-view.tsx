@@ -279,7 +279,7 @@ export function InAppWebView({
           </View>
         ) : null}
         {notice ? (
-          <Text className="bg-semantic-error-bg px-space-16 py-space-8 text-center text-mobile-body-text leading-[150%] text-semantic-error">
+          <Text className="bg-semantic-error-bg px-4 py-2 text-center text-mobile-body-text leading-[150%] text-semantic-error">
             {notice}
           </Text>
         ) : null}
@@ -309,8 +309,8 @@ export function InAppWebView({
         open={noExternalAppVisible}
         onClose={() => setNoExternalAppVisible(false)}
       >
-        <View className="gap-space-16">
-          <View className="gap-space-8">
+        <View className="gap-4">
+          <View className="gap-2">
             <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
               No app opened
             </Text>
@@ -319,7 +319,7 @@ export function InAppWebView({
               instead.
             </Text>
           </View>
-          <View className="flex-row gap-space-8">
+          <View className="flex-row gap-2">
             <Pressable
               accessibilityRole="button"
               className="flex-1 items-center justify-center rounded-xl border border-border-subtle bg-bg-card px-4 py-4"

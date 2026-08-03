@@ -10,7 +10,7 @@ export function BorrowFundsBanner() {
   return (
     <Pressable
       accessibilityRole="button"
-      className="w-full flex-row items-center gap-space-8 rounded-small-card bg-brand-secondary p-space-8"
+      className="w-full flex-row items-center gap-2 rounded-small-card bg-brand-secondary p-2"
       onPress={() => router.push(href(AppRoute.BorrowUnlock))}
     >
       <NativeWindLucideIcon

@@ -47,7 +47,7 @@ export interface IntentOptionsProps {
 /** App component — maps signup intent config onto app `IntentCard`. */
 export function IntentOptions({ selected, onSelect }: IntentOptionsProps) {
   return (
-    <View accessibilityRole="radiogroup" className="w-full gap-space-24">
+    <View accessibilityRole="radiogroup" className="w-full gap-6">
       {SIGNUP_INTENT_OPTIONS.map((option) => (
         <View
           key={option.flow}

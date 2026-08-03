@@ -24,7 +24,7 @@ export function PanErrorScreen({
   return (
     <Page>
       <PageHeader />
-      <View className="flex-1 items-center justify-center gap-space-8">
+      <View className="flex-1 items-center justify-center gap-2">
         <Text
           className={
             'text-center font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'

@@ -152,7 +152,7 @@ export function BankAccountCard({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       className={cn(
-        'w-full items-start rounded-small-card bg-bg-card p-space-16',
+        'w-full items-start rounded-small-card bg-bg-card p-4',
         selected && 'border border-border-accent',
       )}
       onPress={onPress}

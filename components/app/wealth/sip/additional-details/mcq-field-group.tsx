@@ -27,7 +27,7 @@ export function McqFieldGroup<T extends string>({
           <Text className="font-mulish-bold text-semantic-error"> *</Text>
         ) : null}
       </Text>
-      <View className="w-full flex-row flex-wrap gap-space-8 py-1">
+      <View className="w-full flex-row flex-wrap gap-2 py-1">
         {options.map((option) => (
           <McqButton
             key={option.value}

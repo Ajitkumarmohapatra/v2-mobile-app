@@ -48,8 +48,8 @@ function TransactionsHeader({
     <Card
       bg="card"
       border
-      className="mb-space-8 rounded-small-card"
-      contentClassName="gap-space-8 p-space-16"
+      className="mb-2 rounded-small-card"
+      contentClassName="gap-2 p-4"
     >
       <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
         Wealth transactions
@@ -58,7 +58,7 @@ function TransactionsHeader({
         <Numerals>{label}</Numerals> across SIP instalments and withdrawals.
       </Text>
       {activeFilterCount > 0 ? (
-        <View className="self-start rounded-full bg-brand-tint-light px-space-12 py-1">
+        <View className="self-start rounded-full bg-brand-tint-light px-3 py-1">
           <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-brand-secondary">
             <Text className="font-mulish-bold">{activeFilterCount}</Text> active
             filter{activeFilterCount === 1 ? '' : 's'}
@@ -79,13 +79,13 @@ function EmptyTransactionsState({
   onStartSip: () => void;
 }) {
   return (
-    <View className="flex-1 items-center justify-center py-space-24">
+    <View className="flex-1 items-center justify-center py-6">
       <Card
         align="center"
         bg="card"
         border
         className="rounded-small-card"
-        contentClassName="gap-space-12 p-space-24"
+        contentClassName="gap-3 p-6"
       >
         <View className="size-12 items-center justify-center rounded-full bg-brand-tint-light">
           <NativeWindLucideIcon
@@ -209,7 +209,7 @@ function WealthTransactionsFlow() {
         />
 
         {transactions.isLoading ? (
-          <View className="gap-space-8">
+          <View className="gap-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <View
                 key={index}
@@ -253,7 +253,7 @@ function WealthTransactionsFlow() {
             }
             refreshing={transactions.isRefetching}
             renderItem={({ item }) => (
-              <View className="pb-space-8">
+              <View className="pb-2">
                 <TransactionRow transaction={item} />
               </View>
             )}

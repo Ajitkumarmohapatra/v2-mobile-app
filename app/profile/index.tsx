@@ -258,7 +258,7 @@ function ProfileFlow() {
   }
 
   return (
-    <Page contentClassName="gap-space-24 pb-space-24">
+    <Page contentClassName="gap-6 pb-6">
       <PageHeader
         leftContent={
           <IconButton
@@ -291,7 +291,7 @@ function ProfileFlow() {
         <ProfileAvatar initials={userDisplayInitials(displayedUser)} />
         <Text
           className={cn(
-            'mt-space-24 text-center font-mulish-bold',
+            'mt-6 text-center font-mulish-bold',
             'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary',
           )}
         >
@@ -299,7 +299,7 @@ function ProfileFlow() {
         </Text>
         <Text
           className={cn(
-            'mt-space-8 text-center',
+            'mt-2 text-center',
             'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
           )}
         >
@@ -389,11 +389,11 @@ function ProfileFlow() {
       <RegulatoryFooter />
 
       <Drawer open={themeOpen} onClose={() => setThemeOpen(false)}>
-        <View className="gap-space-16 pb-space-8">
+        <View className="gap-4 pb-2">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Theme
           </Text>
-          <View accessibilityRole="radiogroup" className="gap-space-8">
+          <View accessibilityRole="radiogroup" className="gap-2">
             {THEME_OPTIONS.map((option) => {
               const selected = option.value === themePreference;
               return (
@@ -402,7 +402,7 @@ function ProfileFlow() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   className={cn(
-                    'w-full flex-row items-center gap-space-12 rounded-large-card border p-space-16',
+                    'w-full flex-row items-center gap-3 rounded-large-card border p-4',
                     selected
                       ? 'border-brand-accent bg-bg-icon-bg'
                       : 'border-border bg-bg-card',
@@ -449,7 +449,7 @@ function ProfileFlow() {
           if (!isLoggingOut) setLogoutOpen(false);
         }}
       >
-        <View className="gap-space-16">
+        <View className="gap-4">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Log out now?
           </Text>
@@ -462,7 +462,7 @@ function ProfileFlow() {
               {logoutError}
             </Text>
           ) : null}
-          <View className="flex-row gap-space-8">
+          <View className="flex-row gap-2">
             <Button
               className="flex-1"
               status={isLoggingOut ? 'disabled' : 'default'}

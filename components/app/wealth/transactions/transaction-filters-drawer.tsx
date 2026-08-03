@@ -55,7 +55,7 @@ function FilterSection({
   children: ReactNode;
 }) {
   return (
-    <View className="gap-space-8 rounded-small-card border border-border-subtle bg-bg-page p-space-12">
+    <View className="gap-2 rounded-small-card border border-border-subtle bg-bg-page p-3">
       <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
         {title}
       </Text>
@@ -109,7 +109,7 @@ export function TransactionFiltersDrawer({
 
   return (
     <Drawer open={open} scrollable onClose={onClose}>
-      <View className="gap-space-16 pb-space-8">
+      <View className="gap-4 pb-2">
         <View className="gap-1">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Filter transactions
@@ -159,7 +159,7 @@ export function TransactionFiltersDrawer({
           />
         </FilterSection>
 
-        <View className="flex-row gap-space-8">
+        <View className="flex-row gap-2">
           <Button
             className="flex-1"
             size="lg"

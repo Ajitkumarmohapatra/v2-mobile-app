@@ -89,10 +89,10 @@ function SupportCard({
   return (
     <Pressable
       accessibilityRole="button"
-      className="w-full flex-row items-center rounded-large-card border border-border-strong bg-bg-card p-space-16"
+      className="w-full flex-row items-center rounded-large-card border border-border-strong bg-bg-card p-4"
       onPress={onPress}
     >
-      <View className="mr-space-12 size-12 items-center justify-center rounded-full border border-border-strong bg-bg-page">
+      <View className="mr-3 size-12 items-center justify-center rounded-full border border-border-strong bg-bg-page">
         {icon}
       </View>
       <View className="min-w-0 flex-1">
@@ -149,7 +149,7 @@ function HelpCenterFlow() {
   const openSupportLink = useSubmitGuard(openLink);
 
   return (
-    <Page contentClassName="gap-space-32 pb-space-24">
+    <Page contentClassName="gap-8 pb-6">
       <PageHeader
         leftContent={
           <IconButton
@@ -168,7 +168,7 @@ function HelpCenterFlow() {
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
           Support Service
         </Text>
-        <View className="gap-space-12">
+        <View className="gap-3">
           <SupportCard
             icon={
               <Ionicons

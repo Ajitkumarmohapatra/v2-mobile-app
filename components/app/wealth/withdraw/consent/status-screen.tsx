@@ -54,7 +54,7 @@ export function WithdrawStatusScreen() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Withdraw funds"
           leftContent={<IconButtonSpacer />}
@@ -68,11 +68,11 @@ export function WithdrawStatusScreen() {
           <FundsRemainingCard amount={formatRupees(remaining)} />
         ) : null}
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Withdrawal requested
           </Text>
-          <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
+          <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
             {amount != null && amount > 0 ? (
               <View className="w-full flex-row items-center justify-between">
                 <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">

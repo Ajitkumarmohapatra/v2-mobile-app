@@ -26,7 +26,7 @@ export function FundAllocationRow({
   const values = apportionAmount(slices, amount);
 
   return (
-    <View className="w-full gap-space-12 rounded-small-card bg-bg-card p-space-16">
+    <View className="w-full gap-3 rounded-small-card bg-bg-card p-4">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         Where each instalment goes
       </Text>
@@ -40,12 +40,9 @@ export function FundAllocationRow({
         ))}
       </View>
 
-      <View className="gap-space-8">
+      <View className="gap-2">
         {slices.map((slice, index) => (
-          <View
-            key={slice.key}
-            className="w-full flex-row items-center gap-space-8"
-          >
+          <View key={slice.key} className="w-full flex-row items-center gap-2">
             <View
               className="size-2 rounded-full"
               style={{ backgroundColor: slice.color }}

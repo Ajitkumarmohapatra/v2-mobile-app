@@ -184,7 +184,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       : renderText(helperText, textClass.helper, helperClassName);
 
     return (
-      <View className={cn('w-full gap-space-8', className)} testID={testID}>
+      <View className={cn('w-full gap-2', className)} testID={testID}>
         {renderText(label, textClass.label)}
 
         <Animated.View className="w-full" style={shakeStyle}>
@@ -192,7 +192,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
             accessibilityLabel={accessibilityLabel ?? readableLabel ?? 'OTP'}
             accessibilityRole="button"
             accessibilityState={{ disabled }}
-            className="relative w-full flex-row justify-between gap-space-8 font-mulish"
+            className="relative w-full flex-row justify-between gap-2 font-mulish"
             disabled={isBlocked}
             onPress={focusInput}
           >
@@ -247,7 +247,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                       {secureTextEntry ? '•' : char}
                     </Text>
                   ) : isActive ? (
-                    <View className="h-space-24 w-[1.5px] rounded-full bg-border-focus" />
+                    <View className="h-6 w-[1.5px] rounded-full bg-border-focus" />
                   ) : null}
                 </View>
               );
@@ -259,7 +259,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
           <View
             accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
             accessibilityRole={isInvalid ? 'alert' : undefined}
-            className="flex-row items-center gap-space-4"
+            className="flex-row items-center gap-1"
           >
             {isInvalid ? (
               <NativeWindLucideIcon

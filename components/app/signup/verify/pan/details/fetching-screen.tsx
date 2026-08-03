@@ -12,15 +12,11 @@ const bodyClass =
 /** Fetching PAN details interstitial view (`5174:235762`). */
 export function PanFetchingScreen() {
   return (
-    <Page
-      className="bg-bg-page"
-      contentClassName="px-space-16"
-      scrollable={false}
-    >
+    <Page className="bg-bg-page" contentClassName="px-4" scrollable={false}>
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">
-        <View className="w-full items-center gap-space-8">
+        <View className="w-full items-center gap-2">
           <PanLoadingSpinner />
 
           <PageHeading
@@ -33,7 +29,7 @@ export function PanFetchingScreen() {
             This usually takes a few seconds. Please don&apos;t{'\n'}close this
             screen.
           </Text>
-          <View className="mt-space-24 w-full gap-space-8">
+          <View className="mt-6 w-full gap-2">
             <CardSkeleton height={3.5} />
             <CardSkeleton height={3.5} />
             <CardSkeleton height={3.5} />

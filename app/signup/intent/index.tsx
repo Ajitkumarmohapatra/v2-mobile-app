@@ -50,7 +50,7 @@ function IntentScreenBody() {
   }
 
   return (
-    <Page contentClassName="gap-space-24 pb-space-24">
+    <Page contentClassName="gap-6 pb-6">
       <PageHeader
         leftContent={<BmHeaderLogo size="mark" />}
         rightContent={
@@ -71,7 +71,7 @@ function IntentScreenBody() {
       <IntentHeading />
       <IntentOptions selected={intent} onSelect={setIntent} />
 
-      <PageFooter className="w-full gap-space-16">
+      <PageFooter className="w-full gap-4">
         <>
           {error ? (
             <Toast title={error} tone="inline" variant="error" />

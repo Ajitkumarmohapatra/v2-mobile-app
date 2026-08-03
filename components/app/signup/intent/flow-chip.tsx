@@ -23,7 +23,7 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
   return (
     <View
       className={cn(
-        'flex-row items-center gap-1 rounded-pill px-space-8 py-space-4',
+        'flex-row items-center gap-1 rounded-pill px-2 py-1',
         active ? 'bg-brand-accent' : 'bg-bg-elevated',
         className,
       )}

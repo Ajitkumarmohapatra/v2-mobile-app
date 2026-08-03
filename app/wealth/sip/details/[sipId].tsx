@@ -88,11 +88,11 @@ function ActionRow({
     <>
       <Pressable
         accessibilityRole="button"
-        className="w-full flex-row items-center justify-between py-space-16"
+        className="w-full flex-row items-center justify-between py-4"
         disabled={!onPress}
         onPress={onPress}
       >
-        <View className="min-w-0 flex-1 flex-row items-center gap-space-16">
+        <View className="min-w-0 flex-1 flex-row items-center gap-4">
           <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
             <NativeWindLucideIcon
               className="text-brand-secondary"
@@ -184,7 +184,7 @@ function FundDetailFlow() {
   // loaded screen would have to invent the numbers it is missing.
   if (state.kind === 'loading') {
     return (
-      <Page className="bg-bg-page" contentClassName="gap-space-16">
+      <Page className="bg-bg-page" contentClassName="gap-4">
         <CardSkeleton height={4} />
         <CardSkeleton height={16} />
         <CardSkeleton height={10} />
@@ -310,7 +310,7 @@ function FundDetailFlow() {
   };
 
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-24 py-space-8">
+    <Page className="bg-bg-page" contentClassName="gap-6 py-2">
       <PageHeader
         pageName="SIP details"
         leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -376,11 +376,11 @@ function FundDetailFlow() {
       />
 
       {isActive ? (
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Quick actions
           </Text>
-          <View className="w-full flex-row gap-space-8">
+          <View className="w-full flex-row gap-2">
             {[
               {
                 label: canEditThisOrdersAmount
@@ -403,10 +403,10 @@ function FundDetailFlow() {
               <Pressable
                 key={action.label}
                 accessibilityRole="button"
-                className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-space-16"
+                className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-4"
                 onPress={action.onPress}
               >
-                <View className="flex-row items-center gap-space-8">
+                <View className="flex-row items-center gap-2">
                   <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
                     <NativeWindLucideIcon
                       className="text-brand-secondary"
@@ -425,7 +425,7 @@ function FundDetailFlow() {
       ) : null}
 
       {isActive ? (
-        <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-space-16">
+        <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-4">
           <ActionRow
             Icon={List}
             label="View all transactions"

@@ -138,9 +138,9 @@ export function TransactionRow({
       bg="card"
       border
       className="rounded-small-card"
-      contentClassName="gap-space-12 p-space-12"
+      contentClassName="gap-3 p-3"
     >
-      <View className="w-full flex-row items-center gap-space-12">
+      <View className="w-full flex-row items-center gap-3">
         <TransactionDirectionIcon type={transaction.type} />
         <View className="min-w-0 flex-1 gap-1">
           <Text

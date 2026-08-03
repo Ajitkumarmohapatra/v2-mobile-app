@@ -10,7 +10,7 @@ const NOTES = [
 
 function NoteItem({ children }: { children: string }) {
   return (
-    <View className="w-full flex-row gap-space-8">
+    <View className="w-full flex-row gap-2">
       <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-highlighted-text">
         ✦
       </Text>
@@ -26,11 +26,11 @@ function NoteItem({ children }: { children: string }) {
 /** Important notes card (`5723:20442`). */
 export function ImportantNotesCard() {
   return (
-    <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
+    <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Important
       </Text>
-      <View className="w-full gap-space-8">
+      <View className="w-full gap-2">
         {NOTES.map((note) => (
           <NoteItem key={note}>{note}</NoteItem>
         ))}

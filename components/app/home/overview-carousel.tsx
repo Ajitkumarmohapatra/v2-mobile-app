@@ -41,8 +41,8 @@ function CreditLineCard() {
   const known = holdingsValue != null;
 
   return (
-    <View className="w-full grow justify-between gap-space-16 rounded-small-card bg-bg-card p-space-16">
-      <View className="w-full flex-row items-center gap-space-16">
+    <View className="w-full grow justify-between gap-4 rounded-small-card bg-bg-card p-4">
+      <View className="w-full flex-row items-center gap-4">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon
             className="text-brand-secondary"
@@ -80,7 +80,7 @@ function CreditLineCard() {
       </View>
 
       {known ? (
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
@@ -125,7 +125,7 @@ function CreditLineCard() {
           </View>
         </View>
       ) : (
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <View className="h-2 w-full rounded-pill bg-bg-icon-bg" />
           <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
             {summaryQuery.isError
@@ -135,7 +135,7 @@ function CreditLineCard() {
         </View>
       )}
 
-      <View className="rounded-[8px] bg-brand-tint-border p-space-8">
+      <View className="rounded-[8px] bg-brand-tint-border p-2">
         <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
           {!known ? (
             <Text className="font-mulish-bold text-neutrals-white">
@@ -179,7 +179,7 @@ function DailyAutoInvestCard() {
   const activeCount = activeOrders.length;
 
   return (
-    <View className="w-full grow justify-between rounded-small-card bg-bg-card p-space-16">
+    <View className="w-full grow justify-between rounded-small-card bg-bg-card p-4">
       <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
         Daily auto invest
       </Text>
@@ -194,7 +194,7 @@ function DailyAutoInvestCard() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-space-8">
+        <View className="flex-row items-center gap-2">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
@@ -229,7 +229,7 @@ const OVERVIEW_SLIDES = [
 /** Overview horizontal carousel (`5723:20931`). */
 export function OverviewCarousel() {
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Overview
       </Text>

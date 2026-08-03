@@ -63,7 +63,7 @@ export function VerifiedPage({
 
   return (
     <Page
-      contentClassName="items-center justify-center gap-6 px-space-16"
+      contentClassName="items-center justify-center gap-6 px-4"
       scrollable={false}
     >
       <NativeWindLucideIcon
@@ -73,7 +73,7 @@ export function VerifiedPage({
         strokeWidth={1.6}
       />
 
-      <View className="items-center gap-space-8">
+      <View className="items-center gap-2">
         {accent ? (
           <PageHeading
             className="text-center"

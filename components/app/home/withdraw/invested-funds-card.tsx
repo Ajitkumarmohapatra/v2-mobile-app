@@ -31,7 +31,7 @@ export function InvestedFundsCard({
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-small-card bg-bg-card p-space-24',
+        'w-full overflow-hidden rounded-small-card bg-bg-card p-6',
         className,
       )}
     >
@@ -40,11 +40,11 @@ export function InvestedFundsCard({
         {funds.length === 1 ? 'fund' : 'funds'}
       </Text>
 
-      <View className="mt-space-16 w-full">
+      <View className="mt-4 w-full">
         {funds.map((fund, index) => (
           <View key={fund.key} className="w-full">
             {index > 0 ? (
-              <View className="my-space-16 h-px w-full bg-border-subtle" />
+              <View className="my-4 h-px w-full bg-border-subtle" />
             ) : null}
             <View className="w-full flex-row items-start justify-between gap-4">
               <Text

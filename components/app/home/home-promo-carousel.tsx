@@ -111,7 +111,7 @@ function BorrowSlide({
 }) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <View className="max-w-[151px] gap-space-8">
+      <View className="max-w-[151px] gap-2">
         <Text className="font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
           {slide.title}
           <Text className="font-mulish-medium italic text-[#296700]">

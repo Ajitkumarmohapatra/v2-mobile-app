@@ -40,7 +40,7 @@ function SignupNameForm() {
       <PageHeader logo />
 
       <View className="w-full gap-6">
-        <View className="gap-space-8">
+        <View className="gap-2">
           <PageHeading highlightedText="name?" leadingText="What's your " />
           <Text className={subtitleClass}>
             Enter it exactly as it appears on your Aadhaar card.

@@ -102,7 +102,7 @@ export function FundBasketCard({
   const values = apportionAmount(slices, amount);
 
   return (
-    <View className={cn('w-full', recommended && 'pt-space-8', className)}>
+    <View className={cn('w-full', recommended && 'pt-2', className)}>
       {recommended ? (
         <View
           className="absolute left-0 right-0 top-0 z-10 items-center"
@@ -115,11 +115,11 @@ export function FundBasketCard({
       <Pressable
         accessibilityHint="Opens this fund's details"
         accessibilityRole="button"
-        className="w-full gap-space-16 rounded-small-card border border-brand-secondary bg-bg-card p-space-16"
+        className="w-full gap-4 rounded-small-card border border-brand-secondary bg-bg-card p-4"
         disabled={!onPress}
         onPress={onPress}
       >
-        <View className="w-full flex-row items-center gap-space-8">
+        <View className="w-full flex-row items-center gap-2">
           <View className="rounded-full border border-text-highlighted-text p-1">
             <FundLogo fundName={fundName} size="lg" />
           </View>
@@ -161,13 +161,13 @@ export function FundBasketCard({
           </Text>
         </View>
         {slices.length ? (
-          <View className="w-full gap-space-12">
+          <View className="w-full gap-3">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
               <Numerals className="font-mulish-bold">
                 {amountLabel ?? `Where your ${formatSipAmount(amount)} goes`}
               </Numerals>
             </Text>
-            <View className="gap-space-12">
+            <View className="gap-3">
               {slices.map((slice, index) => (
                 <HoldingRow
                   key={slice.key}
@@ -180,7 +180,7 @@ export function FundBasketCard({
         ) : null}
 
         {manager?.name ? (
-          <View className="w-full flex-row items-center gap-space-8">
+          <View className="w-full flex-row items-center gap-2">
             <Image
               accessibilityIgnoresInvertColors
               contentFit="cover"
@@ -210,7 +210,7 @@ export function FundBasketCard({
           {TAGS.map((tag) => (
             <View
               key={tag}
-              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-space-8 py-1"
+              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-2 py-1"
             >
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
                 {tag}

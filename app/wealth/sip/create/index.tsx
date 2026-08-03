@@ -217,7 +217,7 @@ function CreateSipScreenBody() {
           />
         ) : null}
 
-        <View className="gap-space-8">
+        <View className="gap-2">
           <TopSelection
             options={SIP_FREQUENCY_OPTIONS}
             value={sip.frequency}
@@ -248,7 +248,7 @@ function CreateSipScreenBody() {
           ) : null}
         </View>
 
-        <View className="gap-space-8">
+        <View className="gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
             Pick a goal
           </Text>
@@ -260,7 +260,7 @@ function CreateSipScreenBody() {
           />
         </View>
 
-        <View className="gap-space-8">
+        <View className="gap-2">
           <View className="flex-row items-center justify-between">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
               Saving in
@@ -363,7 +363,7 @@ function CreateSipScreenBody() {
         visible={fundPickerOpen}
         onClose={() => setFundPickerOpen(false)}
       >
-        <View accessibilityRole="radiogroup" className="gap-space-8">
+        <View accessibilityRole="radiogroup" className="gap-2">
           {sip.fundOptions.map(({ fund, minimum, supported, facts }) => (
             <FundOptionCard
               key={fund.fundId}
@@ -398,7 +398,7 @@ function CreateSipScreenBody() {
         visible={sip.duplicateWarningOpen}
         onClose={sip.dismissDuplicateWarning}
         footer={
-          <View className="w-full gap-space-8">
+          <View className="w-full gap-2">
             <Button
               size="lg"
               status={sip.submitting ? 'loading' : 'default'}

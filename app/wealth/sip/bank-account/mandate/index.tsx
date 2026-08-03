@@ -156,7 +156,7 @@ function Mandate() {
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         leftContent={<IconButton variant="back" onPress={flow.leave} />}
       />
@@ -173,7 +173,7 @@ function Mandate() {
         in a card at the top of an otherwise empty page, which read as a stray
         notification rather than the step the user is on.
       */}
-      <View className="w-full flex-1 items-center justify-center gap-space-24">
+      <View className="w-full flex-1 items-center justify-center gap-6">
         <View
           className={cn(
             'size-[120px] items-center justify-center rounded-full',
@@ -209,7 +209,7 @@ function Mandate() {
         mandate — and there is always a way back out of the step.
       */}
       <PageFooter>
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           {/*
             A declined mandate takes its investment order with it server-side,
             so "Retry" here could only ever 404 against a cancelled order. The

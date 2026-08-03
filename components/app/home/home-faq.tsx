@@ -17,7 +17,7 @@ import { useRouter } from 'expo-router';
 export function HomeFaq() {
   const router = useRouter();
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Questions you might have
       </Text>

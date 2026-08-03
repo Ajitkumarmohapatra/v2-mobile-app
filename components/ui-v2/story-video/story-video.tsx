@@ -288,7 +288,7 @@ export default function StoryVideo({
         )}
         <Button
           accessibilityLabel="Skip"
-          className="px-space-24"
+          className="px-6"
           size="sm"
           variant="default"
           onPress={onSkip}

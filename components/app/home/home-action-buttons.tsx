@@ -16,7 +16,7 @@ function startNewSip(): void {
 /** Invest more + Refer CTAs (`5723:20730`). */
 export function HomeActionButtons() {
   return (
-    <View className="w-full flex-[3] flex-row gap-space-8">
+    <View className="w-full flex-[3] flex-row gap-2">
       <Button
         className="flex-[2]"
         icon={Plus}

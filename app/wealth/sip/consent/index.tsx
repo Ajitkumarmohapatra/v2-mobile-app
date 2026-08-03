@@ -20,7 +20,7 @@ function ConfirmInvestment() {
   // Sending the consent OTP before the entry field is ready.
   if (!flow.requestId && flow.loading)
     return (
-      <Page contentClassName="gap-space-16">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={5} />
         <CardSkeleton height={12} />
       </Page>

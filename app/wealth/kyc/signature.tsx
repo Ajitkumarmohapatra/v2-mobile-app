@@ -31,11 +31,11 @@ const FLOW = 'wealth_kyc';
 function SignatureFrame() {
   return (
     <View
-      className="justify-center px-space-24"
+      className="justify-center px-6"
       pointerEvents="none"
       style={StyleSheet.absoluteFillObject}
     >
-      <View className="gap-space-24 rounded-small-card border border-white/60 bg-black/10 px-space-16 py-space-24">
+      <View className="gap-6 rounded-small-card border border-white/60 bg-black/10 px-4 py-6">
         <View className="h-px w-full bg-white/60" />
         <Text className="text-center font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white">
           Sign on a clean white sheet
@@ -168,7 +168,7 @@ function SignatureFlow() {
   }, []);
 
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName="Signature"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
@@ -176,7 +176,7 @@ function SignatureFlow() {
       />
       <Stepper currentStep={6} totalSteps={7} />
 
-      <View className="gap-space-8">
+      <View className="gap-2">
         <Text className="font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary">
           Capture your signature
         </Text>
@@ -203,7 +203,7 @@ function SignatureFlow() {
           </View>
         )
       ) : (
-        <View className="items-center gap-space-16 rounded-small-card bg-bg-card p-space-24">
+        <View className="items-center gap-4 rounded-small-card bg-bg-card p-6">
           <Text className="text-center text-mobile-body-text leading-[150%] text-text-secondary">
             {permissionBlocked
               ? 'Camera access is turned off for BlinkMoney. Enable it in Settings to capture your signature.'
@@ -228,7 +228,7 @@ function SignatureFlow() {
 
       <PageFooter>
         {captured ? (
-          <View className="w-full flex-row gap-space-8">
+          <View className="w-full flex-row gap-2">
             <Button
               className="flex-1"
               status={upload.isPending ? 'loading' : 'default'}

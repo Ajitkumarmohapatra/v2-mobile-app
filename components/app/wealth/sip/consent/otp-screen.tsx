@@ -78,7 +78,7 @@ export function InvestmentOtpScreen({
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
@@ -89,7 +89,7 @@ export function InvestmentOtpScreen({
 
         <Stepper currentStep={7} totalSteps={7} />
 
-        <View className="gap-space-8">
+        <View className="gap-2">
           <PageHeading
             highlightedText="investment"
             leadingText="Confirm your "
@@ -102,7 +102,7 @@ export function InvestmentOtpScreen({
           </Text>
         </View>
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <InvestmentOtpInput
             autoFocus
             key={`sip-otp-${errorNonce}`}
@@ -147,7 +147,7 @@ export function InvestmentOtpScreen({
         )}
 
         <PageFooter>
-          <View className="w-full gap-space-16">
+          <View className="w-full gap-4">
             <Button
               size="lg"
               status={canVerify && !loading ? 'default' : 'disabled'}

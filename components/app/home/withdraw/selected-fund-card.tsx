@@ -12,9 +12,9 @@ export function SelectedFundCard({
   deduction: number;
 }) {
   return (
-    <View className="w-full rounded-small-card border border-brand-accent bg-bg-card p-space-16">
+    <View className="w-full rounded-small-card border border-brand-accent bg-bg-card p-4">
       <View className="w-full gap-0.5">
-        <View className="w-full flex-row items-center justify-between gap-space-8">
+        <View className="w-full flex-row items-center justify-between gap-2">
           <Text
             className={cn(
               'min-w-0 flex-1 font-mulish-bold',
@@ -34,13 +34,13 @@ export function SelectedFundCard({
           </Text>
         </View>
 
-        <View className="w-full flex-row items-center justify-between gap-space-8">
-          <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
+        <View className="w-full flex-row items-center justify-between gap-2">
+          <View className="rounded-[20px] bg-bg-elevated px-2 py-0.5">
             <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
               {folio.fundName}
             </Text>
           </View>
-          <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
+          <View className="rounded-[20px] bg-semantic-error-bg px-2 py-0.5">
             <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
               - {formatRupees(deduction)}
             </Text>

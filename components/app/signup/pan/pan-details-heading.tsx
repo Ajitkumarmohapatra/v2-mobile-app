@@ -12,7 +12,7 @@ export function PanDetailsHeading({
   className?: string;
 }) {
   return (
-    <View className={cn('gap-space-8', className)}>
+    <View className={cn('gap-2', className)}>
       <PageHeading highlightedText="PAN details" leadingText="Enter your " />
     </View>
   );

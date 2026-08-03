@@ -105,7 +105,7 @@ export const InvestmentOtpInput = forwardRef<
           accessibilityLabel={accessibilityLabel ?? 'OTP'}
           accessibilityRole="button"
           accessibilityState={{ disabled }}
-          className="relative w-full flex-row gap-space-8"
+          className="relative w-full flex-row gap-2"
           disabled={isBlocked}
           onPress={focusInput}
         >

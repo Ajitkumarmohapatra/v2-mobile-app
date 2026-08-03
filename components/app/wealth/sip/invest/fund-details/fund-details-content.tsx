@@ -38,7 +38,7 @@ function SebiInfoBanner() {
   return (
     <View
       accessibilityRole="text"
-      className="w-full flex-row items-center gap-space-12 rounded-input border border-semantic-info bg-semantic-info-bg px-space-12 py-space-8"
+      className="w-full flex-row items-center gap-3 rounded-input border border-semantic-info bg-semantic-info-bg px-3 py-2"
     >
       <View className="size-6 items-center justify-center rounded-md bg-semantic-info/10">
         <Ionicons
@@ -64,14 +64,11 @@ export function FundDetailsContent({
   details = [],
 }: FundDetailsContentProps = {}) {
   return (
-    <View className="w-full gap-space-16">
-      <View className="w-full gap-space-16 rounded-small-card bg-bg-card px-space-16 py-space-24">
+    <View className="w-full gap-4">
+      <View className="w-full gap-4 rounded-small-card bg-bg-card px-4 py-6">
         {details.length > 0 ? (
           details.map((item, index) => (
-            <View
-              key={`${item.label}-${index}`}
-              className="w-full gap-space-16"
-            >
+            <View key={`${item.label}-${index}`} className="w-full gap-4">
               <DetailRow {...item} />
               {index < details.length - 1 ? (
                 <View className="bg-border-default h-px w-full" />

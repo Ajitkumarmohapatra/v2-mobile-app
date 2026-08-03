@@ -69,7 +69,7 @@ export function SipBasketCard({
     <View className={cn('w-full bg-bg-card', className)}>
       <Pressable
         accessibilityRole="button"
-        className="w-full flex-row items-center gap-4 p-space-12"
+        className="w-full flex-row items-center gap-4 p-3"
         disabled={!onPress}
         onPress={onPress}
       >
@@ -88,7 +88,7 @@ export function SipBasketCard({
           </View>
 
           <View className="w-full flex-row items-center justify-between">
-            <View className="min-w-0 flex-1 flex-row items-center gap-space-8">
+            <View className="min-w-0 flex-1 flex-row items-center gap-2">
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 {item.amount}
               </Text>
@@ -118,9 +118,7 @@ export function SipBasketCard({
               {item.status && chip ? (
                 <>
                   <MetaDivider />
-                  <View
-                    className={cn('rounded-small-card px-space-8', chip.box)}
-                  >
+                  <View className={cn('rounded-small-card px-2', chip.box)}>
                     <Text
                       className={cn(
                         'text-mobile-chip-text leading-[120%]',

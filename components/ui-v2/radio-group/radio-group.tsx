@@ -143,9 +143,9 @@ const rootVariants = cva('relative flex w-full', {
     },
     gap: {
       none: 'gap-0',
-      sm: 'gap-space-4',
-      md: 'gap-space-8',
-      lg: 'gap-space-12',
+      sm: 'gap-1',
+      md: 'gap-2',
+      lg: 'gap-3',
       custom: '',
     },
   },
@@ -175,9 +175,9 @@ const itemVariants = cva('relative flex w-full overflow-hidden', {
       false: '',
     },
     size: {
-      sm: 'gap-space-8 rounded-input px-space-8 py-space-8',
-      md: 'gap-space-8 rounded-button px-space-12 py-space-12',
-      lg: 'gap-space-12 rounded-large-card px-space-16 py-space-16',
+      sm: 'gap-2 rounded-input px-2 py-2',
+      md: 'gap-2 rounded-button px-3 py-3',
+      lg: 'gap-3 rounded-large-card px-4 py-4',
       custom: '',
     },
     radioPosition: {
@@ -238,9 +238,9 @@ const controlVariants = cva(
         false: '',
       },
       size: {
-        sm: 'h-space-16 w-space-16',
-        md: 'h-space-24 w-space-24',
-        lg: 'h-space-32 w-space-32',
+        sm: 'h-4 w-4',
+        md: 'h-6 w-6',
+        lg: 'h-8 w-8',
         custom: '',
       },
     },
@@ -254,30 +254,30 @@ const controlVariants = cva(
 );
 
 const dotClass: Record<RadioGroupSize, string> = {
-  sm: 'h-space-4 w-space-4 rounded-full bg-brand-accent',
-  md: 'h-space-8 w-space-8 rounded-full bg-brand-accent',
-  lg: 'h-space-12 w-space-12 rounded-full bg-brand-accent',
+  sm: 'h-1 w-1 rounded-full bg-brand-accent',
+  md: 'h-2 w-2 rounded-full bg-brand-accent',
+  lg: 'h-3 w-3 rounded-full bg-brand-accent',
   custom: '',
 };
 
 const ringClass: Record<RadioGroupSize, string> = {
-  sm: 'h-space-8 w-space-8 rounded-full border border-brand-accent',
-  md: 'h-space-12 w-space-12 rounded-full border border-brand-accent',
-  lg: 'h-space-16 w-space-16 rounded-full border border-brand-accent',
+  sm: 'h-2 w-2 rounded-full border border-brand-accent',
+  md: 'h-3 w-3 rounded-full border border-brand-accent',
+  lg: 'h-4 w-4 rounded-full border border-brand-accent',
   custom: '',
 };
 
 const checkIconClass: Record<RadioGroupSize, string> = {
-  sm: 'h-space-12 w-space-12',
-  md: 'h-space-16 w-space-16',
-  lg: 'h-space-24 w-space-24',
+  sm: 'h-3 w-3',
+  md: 'h-4 w-4',
+  lg: 'h-6 w-6',
   custom: '',
 };
 
 const contentClass: Record<RadioGroupSize, string> = {
-  sm: 'gap-space-4',
-  md: 'gap-space-4',
-  lg: 'gap-space-8',
+  sm: 'gap-1',
+  md: 'gap-1',
+  lg: 'gap-2',
   custom: '',
 };
 

@@ -34,9 +34,9 @@ function StepConnector() {
 /** Three-step DigiLocker timeline card (`4960:25951`). */
 export function DigilockerStepsCard() {
   return (
-    <View className="w-full rounded-small-card border border-border bg-bg-card px-space-16 py-space-24">
+    <View className="w-full rounded-small-card border border-border bg-bg-card px-4 py-6">
       {STEPS.map((step, index) => (
-        <View key={step.title} className="w-full flex-row gap-space-8">
+        <View key={step.title} className="w-full flex-row gap-2">
           <View className="w-[29px] items-center">
             <StepNumber value={index + 1} />
             {index < STEPS.length - 1 ? <StepConnector /> : null}

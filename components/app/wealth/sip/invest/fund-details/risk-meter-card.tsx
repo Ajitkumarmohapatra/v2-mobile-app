@@ -83,7 +83,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
   const knobColour = colourAt(band.position);
 
   return (
-    <View className="w-full gap-space-12 rounded-small-card border border-border bg-bg-card p-space-16">
+    <View className="w-full gap-3 rounded-small-card border border-border bg-bg-card p-4">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Risk meter
       </Text>

@@ -31,7 +31,7 @@ export function MandateSuccessScreen() {
       <Stepper currentStep={4} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">
-        <View className="w-full items-center gap-space-24">
+        <View className="w-full items-center gap-6">
           <PanVerifiedBadge />
 
           <PageHeading
@@ -40,7 +40,7 @@ export function MandateSuccessScreen() {
             leadingText="AutoPay is "
           />
 
-          <View className="w-full gap-space-16 rounded-large-card bg-bg-card p-space-16">
+          <View className="w-full gap-4 rounded-large-card bg-bg-card p-4">
             <DetailRow label="Mandate limit" value="₹100 / day" />
             <View className="h-px w-full bg-border-subtle" />
             <DetailRow label="₹1 verification" value="Refunded within 2 days" />

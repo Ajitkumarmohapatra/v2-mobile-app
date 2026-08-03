@@ -60,7 +60,7 @@ function PanDetailsScreenBody() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName={'Verify Identity'}
           leftContent={<IconButtonSpacer />}
@@ -69,7 +69,7 @@ function PanDetailsScreenBody() {
 
         <Stepper currentStep={1} totalSteps={7} />
 
-        <View className="gap-space-8">
+        <View className="gap-2">
           <PanDetailsHeading variant={pan.variant} />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             {SUBTITLE[pan.variant]}
@@ -99,7 +99,7 @@ function PanDetailsScreenBody() {
           placeholder="Name as per aadhaar card"
         />
 
-        <View className="gap-space-4">
+        <View className="gap-1">
           <Text className={fieldLabelClass}>
             Date of birth <Text className={requiredMarkClass}>*</Text>
           </Text>
@@ -112,7 +112,7 @@ function PanDetailsScreenBody() {
         </View>
 
         <PageFooter>
-          <View className="w-full gap-space-16">
+          <View className="w-full gap-4">
             {pan.submitError ? (
               <Text
                 className={
@@ -137,7 +137,7 @@ function PanDetailsScreenBody() {
             >
               Verify PAN
             </Button>
-            <View className="flex-row items-center justify-center gap-space-4">
+            <View className="flex-row items-center justify-center gap-1">
               <NativeWindLucideIcon
                 className="text-brand-secondary"
                 icon={ShieldCheck}

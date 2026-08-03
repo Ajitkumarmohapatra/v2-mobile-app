@@ -163,12 +163,9 @@ export function SelectInput({
     : renderText(placeholder, textClass.placeholder);
 
   return (
-    <View
-      className={cn('relative w-full gap-space-8', className)}
-      testID={testID}
-    >
+    <View className={cn('relative w-full gap-2', className)} testID={testID}>
       {labelText || (required && showRequiredIndicator) ? (
-        <View className="flex-row items-center gap-space-4">
+        <View className="flex-row items-center gap-1">
           {labelText}
           {required && showRequiredIndicator ? (
             <Text className={textClass.required}>*</Text>
@@ -183,7 +180,7 @@ export function SelectInput({
           accessibilityRole="button"
           accessibilityState={{ disabled, expanded: open }}
           className={cn(
-            'h-space-48 w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-space-12',
+            'h-12 w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-3',
             open ? 'border-border-focus' : 'border-border-input',
             isInvalid && 'border-semantic-error bg-semantic-error-bg',
             disabled && 'opacity-50',
@@ -195,7 +192,7 @@ export function SelectInput({
           <View className="min-w-0 flex-1">{valueText}</View>
           <NativeWindLucideIcon
             className={cn(
-              'h-space-16 w-space-16 text-text-secondary',
+              'h-4 w-4 text-text-secondary',
               open && 'rotate-180 text-text-primary',
               iconClassName,
             )}
@@ -228,7 +225,7 @@ export function SelectInput({
                   accessibilityRole="button"
                   accessibilityState={{ selected, disabled: optionDisabled }}
                   className={cn(
-                    'min-h-space-48 w-full flex-row items-center justify-between gap-space-12 border-b border-border-subtle px-space-12 py-space-12',
+                    'min-h-12 w-full flex-row items-center justify-between gap-3 border-b border-border-subtle px-3 py-3',
                     selected && 'bg-brand-tint-light',
                     optionDisabled && 'opacity-50',
                     optionClassName,
@@ -237,7 +234,7 @@ export function SelectInput({
                   disabled={optionDisabled}
                   onPress={() => selectOption(option)}
                 >
-                  <View className="min-w-0 flex-1 gap-space-4">
+                  <View className="min-w-0 flex-1 gap-1">
                     {renderText(
                       option.label,
                       cn(textClass.value, optionDisabled && textClass.disabled),
@@ -254,7 +251,7 @@ export function SelectInput({
                   </View>
                   {selected ? (
                     <NativeWindLucideIcon
-                      className="h-space-16 w-space-16 text-brand-secondary"
+                      className="h-4 w-4 text-brand-secondary"
                       icon={Check}
                       strokeWidth={3}
                     />

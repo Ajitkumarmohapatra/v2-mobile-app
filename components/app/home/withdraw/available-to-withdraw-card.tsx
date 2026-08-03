@@ -13,7 +13,7 @@ export function AvailableToWithdrawCard({
   infoMessage?: string;
 }) {
   return (
-    <View className="relative w-full gap-space-8 overflow-hidden rounded-small-card bg-semantic-warning px-space-12 py-space-16">
+    <View className="relative w-full gap-2 overflow-hidden rounded-small-card bg-semantic-warning px-3 py-4">
       <View
         className="absolute bottom-0 top-0 justify-center opacity-15"
         pointerEvents="none"
@@ -36,7 +36,7 @@ export function AvailableToWithdrawCard({
         </Text>
       </View>
 
-      <View className="w-full flex-row items-center gap-space-8">
+      <View className="w-full flex-row items-center gap-2">
         <NativeWindLucideIcon className="text-bg-card" icon={Info} size={16} />
         <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-bg-card">
           <Numerals className="font-mulish-bold">{infoMessage}</Numerals>

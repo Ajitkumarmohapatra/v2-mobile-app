@@ -21,7 +21,7 @@ function BorrowUnlockScreenBody() {
     return (
       <Page>
         <PageHeader logo={true} />
-        <View className="w-full flex-1 justify-center gap-space-16 px-6">
+        <View className="w-full flex-1 justify-center gap-4 px-6">
           <CardSkeleton height={8} />
           <CardSkeleton height={5} />
         </View>

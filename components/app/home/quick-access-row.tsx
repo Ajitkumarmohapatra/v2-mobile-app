@@ -45,12 +45,12 @@ function handleAction(id: QuickAction['id']): void {
 /** Quick access icon row (`5723:20912`). */
 export function QuickAccessRow() {
   return (
-    <View className="w-full gap-space-8">
+    <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Quick access
       </Text>
 
-      <View className="flex-row items-start justify-between px-space-24">
+      <View className="flex-row items-start justify-between px-6">
         {QUICK_ACTIONS.map(({ id, label, Icon }) => (
           <Pressable
             key={id}

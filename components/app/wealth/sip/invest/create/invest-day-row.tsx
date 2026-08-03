@@ -83,7 +83,7 @@ export function InvestDayRow({
     <>
       <Pressable
         accessibilityRole="button"
-        className="w-full flex-row items-center justify-between rounded-small-card bg-bg-card p-space-16"
+        className="w-full flex-row items-center justify-between rounded-small-card bg-bg-card p-4"
         onPress={() => setOpen(true)}
       >
         <View className="min-w-0 flex-1 gap-1">
@@ -96,7 +96,7 @@ export function InvestDayRow({
             <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
-        <View className="mr-space-12 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+        <View className="mr-3 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
           <NativeWindLucideIcon
             className="text-brand-secondary"
             icon={CalendarDays}
@@ -120,7 +120,7 @@ export function InvestDayRow({
           </Button>
         }
       >
-        <View className="flex-row flex-wrap gap-space-8">
+        <View className="flex-row flex-wrap gap-2">
           {Array.from({ length: DAYS_IN_PICKER }, (_, index) => index + 1).map(
             (day) => {
               const selectable = isAllowed(day);
@@ -150,7 +150,7 @@ export function InvestDayRow({
         </View>
         <Text
           className={cn(
-            'pt-space-8',
+            'pt-2',
             'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary',
           )}
         >

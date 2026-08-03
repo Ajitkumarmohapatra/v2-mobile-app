@@ -10,8 +10,8 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 export type IconButtonVariant = 'back' | 'help';
 
 const containerClasses: Record<IconButtonVariant, string> = {
-  back: 'h-10 w-[71px] flex-row items-center justify-center gap-space-4 rounded-pill bg-bg-page px-space-12',
-  help: 'h-10 flex-row items-center justify-center gap-space-8 rounded-pill border border-brand-tint-border bg-buttons-secondary px-space-12',
+  back: 'h-10 w-[71px] flex-row items-center justify-center gap-1 rounded-pill bg-bg-page px-3',
+  help: 'h-10 flex-row items-center justify-center gap-2 rounded-pill border border-brand-tint-border bg-buttons-secondary px-3',
 };
 
 /** Lucide glyphs, for the variants that use one. */

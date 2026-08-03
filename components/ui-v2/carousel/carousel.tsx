@@ -241,7 +241,7 @@ export function CarouselDots({ className }: CarouselControlProps) {
   return (
     <View
       className={cn(
-        'flex w-full flex-row items-center justify-center gap-space-8',
+        'flex w-full flex-row items-center justify-center gap-2',
         className,
       )}
     >
@@ -250,10 +250,10 @@ export function CarouselDots({ className }: CarouselControlProps) {
           key={index}
           accessibilityRole="button"
           className={cn(
-            'h-space-8 rounded-pill',
+            'h-2 rounded-pill',
             index === selectedIndex
-              ? 'w-space-24 bg-brand-accent'
-              : 'w-space-8 bg-border-strong',
+              ? 'w-6 bg-brand-accent'
+              : 'w-2 bg-border-strong',
           )}
           onPress={() =>
             carouselRef.current?.scrollTo({ index, animated: true })

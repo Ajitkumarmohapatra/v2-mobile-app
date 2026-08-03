@@ -42,14 +42,14 @@ function KycRedirectWebFlow() {
         leftContent={<IconButton variant="back" onPress={flow.cancel} />}
       />
       {!loaded ? (
-        <View className="items-center p-space-16">
+        <View className="items-center p-4">
           <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
             Loading verification…
           </Text>
         </View>
       ) : null}
       {flow.statusError ? (
-        <Text className="bg-semantic-error-bg px-space-16 py-space-8 text-center text-mobile-body-text leading-[150%] text-semantic-error">
+        <Text className="bg-semantic-error-bg px-4 py-2 text-center text-mobile-body-text leading-[150%] text-semantic-error">
           {flow.statusError}
         </Text>
       ) : null}

@@ -198,7 +198,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   if (!draft.requestId || !draft.fundId || !draft.amount) {
     return (
       <Page>
-        <View className="flex-1 justify-center gap-space-16">
+        <View className="flex-1 justify-center gap-4">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Withdrawal session expired
           </Text>
@@ -221,7 +221,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Verify OTP"
           leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -230,7 +230,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           }
         />
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <PageHeading highlightedText="OTP" leadingText="Enter " />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Code sent to <Text className="font-mulish">{mobileDisplay}</Text> -{' '}
@@ -245,7 +245,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           </Text>
         </View>
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <InvestmentOtpInput
             autoFocus
             disabled={attemptLimit.isLocked || verify.isPending}
@@ -281,7 +281,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         </View>
 
         <PageFooter>
-          <View className="w-full gap-space-16">
+          <View className="w-full gap-4">
             <Text
               className={cn(
                 'text-center',

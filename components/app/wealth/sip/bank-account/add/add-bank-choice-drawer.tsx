@@ -49,7 +49,7 @@ export function AddBankChoiceDrawer({
       // in yet, so there is nothing behind it worth blurring into view.
       blurIntensity={0}
       className="border-t-2 border-border-strong bg-bg-card"
-      contentClassName="px-space-16 pt-space-16"
+      contentClassName="px-4 pt-4"
       // No exit but the two buttons — dismissing would leave the form behind it
       // with no way to choose how the account gets added.
       dismissable={false}
@@ -61,10 +61,10 @@ export function AddBankChoiceDrawer({
       variant="custom"
     >
       <View
-        className="items-center gap-space-24 px-space-16 pt-space-16"
+        className="items-center gap-6 px-4 pt-4"
         style={{ paddingBottom: Math.max(insets.bottom, 32) }}
       >
-        <View className="items-center gap-space-8">
+        <View className="items-center gap-2">
           <BankIllustration />
           <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
             <Text className="text-text-primary">Add your{'\n'}</Text>
@@ -81,7 +81,7 @@ export function AddBankChoiceDrawer({
           Two ways to reach the same screen, not a commitment — so both pick the
           Selection tick over the Impact buzz a confirm CTA would carry.
         */}
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Button
             haptic="selection"
             size="lg"

@@ -47,20 +47,20 @@ function BannerBackground() {
 /** “Your investment is Live / NOW WHAT?” banner (`5723:20426`). */
 export function InvestmentLiveBanner() {
   return (
-    <View className="w-full items-center gap-space-8">
+    <View className="w-full items-center gap-2">
       <View
         className="w-full overflow-hidden rounded-small-card"
         style={{ height: BANNER_HEIGHT }}
       >
         <BannerBackground />
 
-        <View className="absolute left-[15.9px] top-1/2 w-[156px] -translate-y-1/2 gap-space-12">
-          <View className="gap-space-8">
+        <View className="absolute left-[15.9px] top-1/2 w-[156px] -translate-y-1/2 gap-3">
+          <View className="gap-2">
             <Text className="font-mulish-bold text-mobile-heading-2 italic leading-[130%] text-brand-accent">
               Your investment Is Live
             </Text>
 
-            <View className="w-full rounded-[8px] bg-brand-secondary px-space-8 py-0.5">
+            <View className="w-full rounded-[8px] bg-brand-secondary px-2 py-0.5">
               <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-neutrals-white">
                 NOW WHAT?
               </Text>
@@ -107,7 +107,7 @@ export function InvestmentLiveBanner() {
         />
       </View>
 
-      <View className="flex-row items-center justify-center gap-space-8">
+      <View className="flex-row items-center justify-center gap-2">
         <View className="h-2 w-6 overflow-hidden rounded-[200px]">
           <View className="h-full w-full bg-brand-accent" />
         </View>

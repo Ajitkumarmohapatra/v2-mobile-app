@@ -36,7 +36,7 @@ export function FeedbackState({
       align="center"
       border
       className={className}
-      contentClassName="gap-space-8 py-space-24"
+      contentClassName="gap-2 py-6"
       justify="center"
       width="fill"
     >
@@ -53,7 +53,7 @@ export function FeedbackState({
       ) : null}
 
       {actionLabel && onAction ? (
-        <View className="pt-space-8">
+        <View className="pt-2">
           <Button
             icon={RefreshCw}
             iconPosition="left"

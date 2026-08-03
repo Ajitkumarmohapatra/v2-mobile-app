@@ -11,7 +11,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
  */
 export function CreateSipLoadingScreen({ onBack }: { onBack: () => void }) {
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         leftContent={<IconButton variant="back" onPress={onBack} />}
         rightContent={<IconButton variant="help" onPress={() => {}} />}

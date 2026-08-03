@@ -30,23 +30,23 @@ export function ReadyToWithdrawCard({
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-small-card bg-bg-card p-space-24',
+        'w-full overflow-hidden rounded-small-card bg-bg-card p-6',
         className,
       )}
     >
       <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
         Ready to withdraw
       </Text>
-      <Text className="mt-space-8 font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
+      <Text className="mt-2 font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
         {formatRupees(amount)}
       </Text>
 
       {showSettling ? (
         <>
-          <View className="my-space-16 h-px w-full bg-border-subtle" />
+          <View className="my-4 h-px w-full bg-border-subtle" />
           <Pressable
             accessibilityRole={onPressSettling ? 'button' : undefined}
-            className="w-full flex-row items-center justify-between gap-space-8"
+            className="w-full flex-row items-center justify-between gap-2"
             disabled={!onPressSettling}
             onPress={onPressSettling}
           >

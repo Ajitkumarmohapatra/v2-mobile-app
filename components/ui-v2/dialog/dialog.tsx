@@ -27,12 +27,12 @@ import { cn } from '@/lib/utils';
 /* -------------------------------------------------------------------------- */
 
 /** Full-screen positioning layer — places the content box. */
-const positionVariants = cva('absolute inset-0 flex flex-col px-space-16', {
+const positionVariants = cva('absolute inset-0 flex flex-col px-4', {
   variants: {
     position: {
       center: 'items-center justify-center',
-      top: 'items-center justify-start py-space-48',
-      bottom: 'items-center justify-end py-space-48',
+      top: 'items-center justify-start py-18',
+      bottom: 'items-center justify-end py-18',
     },
   },
   defaultVariants: { position: 'center' },
@@ -97,9 +97,9 @@ type ContentVariantProps = VariantProps<typeof contentVariants>;
 export type DialogPadding = 'none' | 'sm' | 'md' | 'lg' | 'custom';
 const paddingClass: Record<DialogPadding, string> = {
   none: '',
-  sm: 'p-space-12',
-  md: 'p-space-16',
-  lg: 'p-space-24',
+  sm: 'p-3',
+  md: 'p-4',
+  lg: 'p-6',
   custom: '',
 };
 

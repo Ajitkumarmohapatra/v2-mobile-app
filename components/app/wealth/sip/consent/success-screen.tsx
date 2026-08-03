@@ -74,7 +74,7 @@ export function InvestmentSuccessScreen({
   if (summary.loading) {
     return (
       <>
-        <Page contentClassName="gap-space-24">
+        <Page contentClassName="gap-6">
           {header}
           <CardSkeleton height={12} />
           <CardSkeleton height={8} />
@@ -91,7 +91,7 @@ export function InvestmentSuccessScreen({
   if (summary.error) {
     return (
       <>
-        <Page contentClassName="gap-space-24">
+        <Page contentClassName="gap-6">
           {header}
           <FeedbackState
             actionLabel="Retry"
@@ -108,7 +108,7 @@ export function InvestmentSuccessScreen({
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         {header}
 
         <CongratulationsCard

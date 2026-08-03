@@ -16,7 +16,7 @@ export function InviteCard({ referredByName }: InviteCardProps) {
     <Card
       bg="elevated"
       className="flex flex-row rounded-lg"
-      contentClassName="flex flex-row items-center justify-start gap-space-12 p-space-12"
+      contentClassName="flex flex-row items-center justify-start gap-3 p-3"
     >
       <View className="h-8 w-8 items-center justify-center rounded bg-semantic-warn-bg">
         <Text className="text-mobile-body-text leading-[150%] text-text-primary">

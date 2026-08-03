@@ -229,8 +229,8 @@ export function EnterAmountCard({
       }}
     >
       <View className="z-[2] -mb-3 w-full rounded-2xl  border border-border-input bg-bg-card px-4 py-4">
-        <View className="items-center gap-6 px-space-8">
-          <View className="w-full items-center gap-space-8">
+        <View className="items-center gap-6 px-2">
+          <View className="w-full items-center gap-2">
             <View className="w-full flex-row items-center justify-between">
               <Pressable
                 accessibilityLabel="Decrease amount"
@@ -251,7 +251,7 @@ export function EnterAmountCard({
               </Pressable>
 
               <View
-                className="mx-space-8 min-w-0 flex-1 flex-row items-end justify-center"
+                className="mx-2 min-w-0 flex-1 flex-row items-end justify-center"
                 onLayout={onAmountRowLayout}
               >
                 <View className="flex-row items-end border-b-2 border-text-primary">
@@ -310,7 +310,7 @@ export function EnterAmountCard({
               frequency — an empty chip row would just be dead space. */}
           <View
             className={cn(
-              'relative w-full flex-row gap-space-8 py-space-8',
+              'relative w-full flex-row gap-2 py-2',
               presets.length === 0 && 'hidden',
             )}
           >
@@ -339,7 +339,7 @@ export function EnterAmountCard({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        className="z-[1] items-start justify-center overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-space-16 pt-space-24"
+        className="z-[1] items-start justify-center overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-4 pt-6"
         onPress={() => setExpanded(!expanded)}
       >
         <View className="flex-row flex-wrap items-center justify-center">
@@ -384,7 +384,7 @@ export function EnterAmountCard({
         </View>
 
         {expanded ? (
-          <View className="mt-space-16 flex-row items-center justify-between">
+          <View className="mt-4 flex-row items-center justify-between">
             {horizons.map((horizon, index) => (
               <View
                 key={horizon.label}

@@ -55,7 +55,7 @@ function LegendItem({
   star?: string;
 }) {
   return (
-    <View className="flex-row items-center gap-space-4">
+    <View className="flex-row items-center gap-1">
       {star ? (
         <NativeWindLucideIcon
           color={star}
@@ -181,7 +181,7 @@ export function ComparisonChart({
   return (
     <View
       className={cn(
-        'w-full gap-space-8 rounded-small-card border border-border-input bg-bg-card p-space-16',
+        'w-full gap-2 rounded-small-card border border-border-input bg-bg-card p-4',
         className,
       )}
     >

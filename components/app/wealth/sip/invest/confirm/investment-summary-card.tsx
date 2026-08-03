@@ -47,7 +47,7 @@ export function InvestmentSummaryCard({
 }: InvestmentSummaryCardProps) {
   return (
     <View className="w-full rounded-[16px] bg-bg-card px-4 py-5">
-      <View className="w-full gap-space-12">
+      <View className="w-full gap-3">
         <SummaryRow label="Saving amount" value={amount} />
         <SummaryDivider />
         <SummaryRow label="Frequency" value={frequency} />

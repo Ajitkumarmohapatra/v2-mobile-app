@@ -139,7 +139,7 @@ function CancelPlanFlow() {
   }
 
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-24">
+    <Page className="bg-bg-page" contentClassName="gap-6">
       <PageHeader
         pageName="Cancel my plan"
         leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -148,12 +148,12 @@ function CancelPlanFlow() {
         }
       />
 
-      <View className="w-full gap-space-8">
+      <View className="w-full gap-2">
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
           This action is permanant
         </Text>
 
-        <View className="w-full gap-space-8 rounded-small-card border border-border bg-bg-card p-space-16">
+        <View className="w-full gap-2 rounded-small-card border border-border bg-bg-card p-4">
           <ConsequenceItem
             subtitle="Cannot be undone - new investments needed to restart"
             title={`Daily ${dailyAmount} payment stops forever`}
@@ -177,8 +177,8 @@ function CancelPlanFlow() {
         </View>
       </View>
 
-      <PageFooter className="gap-space-16 px-space-16 pb-space-32 pt-space-16">
-        <View className="w-full gap-space-16">
+      <PageFooter className="gap-4 px-4 pb-8 pt-4">
+        <View className="w-full gap-4">
           <CheckboxInput
             boxClassName="h-5 w-5 rounded-[4px]"
             checked={acknowledged}
@@ -192,7 +192,7 @@ function CancelPlanFlow() {
             onCheckedChange={setAcknowledged}
           />
 
-          <View className="w-full gap-space-8">
+          <View className="w-full gap-2">
             {/*
               This is the "don't cancel" escape, not a pause: it calls no pause
               API and never did. Labelled for what it actually does — leaves the
@@ -212,7 +212,7 @@ function CancelPlanFlow() {
             <Pressable
               accessibilityRole="button"
               className={cn(
-                'w-full items-center rounded-button border px-space-24 py-space-16',
+                'w-full items-center rounded-button border px-6 py-4',
                 acknowledged
                   ? 'border-semantic-error bg-semantic-error-bg'
                   : 'border-border-input bg-bg-elevated',

@@ -87,11 +87,11 @@ export function SipOrderCard({
   return (
     <View className="w-full overflow-hidden rounded-2xl bg-bg-card">
       <View className="z-[2] w-full gap-4 overflow-hidden rounded-2xl border-2 border-text-highlighted-text bg-bg-card py-4">
-        <View className="w-full flex-row items-start justify-between px-space-16">
+        <View className="w-full flex-row items-start justify-between px-4">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Your SIP
           </Text>
-          <View className="rounded-pill bg-brand-accent/10 px-space-8 py-1">
+          <View className="rounded-pill bg-brand-accent/10 px-2 py-1">
             <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link">
               {frequency.toUpperCase()}
             </Text>
@@ -104,7 +104,7 @@ export function SipOrderCard({
           investment that is already working.
         */}
         {setupStage ? (
-          <View className="w-full gap-space-12 px-space-16">
+          <View className="w-full gap-3 px-4">
             <View className="flex-row items-center justify-between">
               <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
                 Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
@@ -129,7 +129,7 @@ export function SipOrderCard({
             ) : null}
           </View>
         ) : (
-          <View className="w-full gap-0.5 px-space-16">
+          <View className="w-full gap-0.5 px-4">
             <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
               CURRENT FUND VALUE
             </Text>
@@ -181,7 +181,7 @@ export function SipOrderCard({
 
         <View className="h-px w-full bg-border-subtle" />
 
-        <View className="w-full flex-row items-center justify-between px-space-16">
+        <View className="w-full flex-row items-center justify-between px-4">
           <StatColumn
             label="SIP value"
             value={

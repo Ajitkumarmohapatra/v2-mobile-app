@@ -40,7 +40,7 @@ const ALREADY_PROCESSING_COPY =
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-space-12">
+    <View className="w-full flex-row items-center justify-between gap-3">
       <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         {label}
       </Text>
@@ -185,7 +185,7 @@ function WithdrawConfirmFlow() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Confirm withdrawal"
           leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -194,7 +194,7 @@ function WithdrawConfirmFlow() {
           }
         />
 
-        <View className="w-full items-center gap-space-8">
+        <View className="w-full items-center gap-2">
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             You are withdrawing
           </Text>
@@ -203,9 +203,9 @@ function WithdrawConfirmFlow() {
           </Text>
         </View>
 
-        <View className="w-full gap-space-16 rounded-small-card bg-bg-card p-space-16">
+        <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
           {rows.map((row, index) => (
-            <View key={row.label} className="w-full gap-space-16">
+            <View key={row.label} className="w-full gap-4">
               <DetailRow label={row.label} value={row.value} />
               {index < rows.length - 1 ? (
                 <View className="h-px w-full bg-border-subtle" />

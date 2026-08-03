@@ -103,7 +103,7 @@ export default function FundDetailsScreen() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24 pb-space-16">
+      <Page contentClassName="gap-6 pb-4">
         <PageHeader
           pageName="Fund Details"
           leftContent={<IconButton variant="back" onPress={goBack} />}
@@ -164,7 +164,7 @@ function renderBody({
 }) {
   if (state.kind === 'loading') {
     return (
-      <View className="w-full gap-space-16 px-space-16">
+      <View className="w-full gap-4 px-4">
         <CardSkeleton height={11} />
         <CardSkeleton height={7} />
         <CardSkeleton height={9} />
@@ -177,7 +177,7 @@ function renderBody({
     return (
       <FeedbackState
         actionLabel={copy.retryable ? 'Retry' : 'View funds'}
-        className="mx-space-16"
+        className="mx-4"
         description={copy.description}
         loading={refreshing}
         title={copy.title}

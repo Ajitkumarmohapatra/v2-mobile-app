@@ -23,7 +23,7 @@ export function Stepper({
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: safeTotal, now: filledThrough }}
-      className={cn('w-full flex-row gap-space-4', className)}
+      className={cn('w-full flex-row gap-1', className)}
     >
       {Array.from({ length: safeTotal }, (_, index) => (
         <View

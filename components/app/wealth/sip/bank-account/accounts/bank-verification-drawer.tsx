@@ -55,7 +55,7 @@ export function BankVerificationDrawer({
       backdropClassName="bg-black/50"
       blurIntensity={0}
       className="border-t-2 border-border-strong bg-bg-card"
-      contentClassName="px-space-16 pt-space-16"
+      contentClassName="px-4 pt-4"
       // Verification is in flight and the result decides what happens next, so
       // nothing here dismisses: not the scrim, not hardware back.
       dismissable={false}
@@ -67,10 +67,10 @@ export function BankVerificationDrawer({
       variant="custom"
     >
       <View
-        className="items-center gap-space-24 px-space-16 pt-space-16"
+        className="items-center gap-6 px-4 pt-4"
         style={{ paddingBottom: Math.max(insets.bottom, 32) }}
       >
-        <View className="items-center gap-space-8">
+        <View className="items-center gap-2">
           <BankIllustration />
 
           {phase === 'verifying' ? (

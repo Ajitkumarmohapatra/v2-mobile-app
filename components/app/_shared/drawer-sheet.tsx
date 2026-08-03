@@ -49,7 +49,7 @@ export function DrawerSheet({
       // sheet owns its own ScrollView rather than using `scrollable`.
       backdropClassName="bg-black/40"
       className={cn('max-h-[90%] bg-bg-page', className)}
-      contentClassName="min-h-0 shrink gap-space-16 p-space-16"
+      contentClassName="min-h-0 shrink gap-4 p-4"
       maxHeight="custom"
       // This sheet has always drawn its own slimmer handle, and has never been
       // swipe-dismissable — the scrim and the close button are its exits.
@@ -65,7 +65,7 @@ export function DrawerSheet({
       </View>
 
       {title || subtitle ? (
-        <View className="gap-space-8">
+        <View className="gap-2">
           {title ? (
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               {title}
@@ -82,7 +82,7 @@ export function DrawerSheet({
       <Pressable
         accessibilityLabel="Close"
         accessibilityRole="button"
-        className="absolute right-space-16 top-space-16 z-10 rounded-pill bg-bg-icon-bg p-1"
+        className="absolute right-4 top-4 z-10 rounded-pill bg-bg-icon-bg p-1"
         hitSlop={8}
         onPress={onClose}
       >
@@ -141,9 +141,9 @@ export function HelpDrawer({
       <View className="gap-6 py-2">
         <Accordion
           collapsible
-          contentClassName="px-space-16 pb-space-16 pt-0"
+          contentClassName="px-4 pb-4 pt-0"
           itemClassName="rounded-small-card"
-          triggerClassName="p-space-16"
+          triggerClassName="p-4"
           variant="card"
         >
           {items.map((item) => (
@@ -157,7 +157,7 @@ export function HelpDrawer({
             </AccordionItem>
           ))}
         </Accordion>
-        <View className="flex-row gap-space-8">
+        <View className="flex-row gap-2">
           <Button
             accessibilityLabel="Email support"
             className="min-w-0 flex-1 border border-border-strong"

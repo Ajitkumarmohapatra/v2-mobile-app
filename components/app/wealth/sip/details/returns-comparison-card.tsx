@@ -38,7 +38,7 @@ function ComparisonRow({
   const fill = maxRate > 0 ? Math.min(row.rate / maxRate, 1) : 0;
 
   return (
-    <View className="w-full flex-row items-center gap-space-16">
+    <View className="w-full flex-row items-center gap-4">
       <Text
         className={cn(
           'flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
@@ -98,7 +98,7 @@ export function ReturnsComparisonCard({
   return (
     <View
       className={cn(
-        'w-full gap-space-16 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-space-24',
+        'w-full gap-4 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-6',
         className,
       )}
     >
@@ -109,7 +109,7 @@ export function ReturnsComparisonCard({
             : 'How this compares')}
       </Text>
 
-      <View className="w-full gap-space-8">
+      <View className="w-full gap-2">
         {usable.map((row) => (
           <ComparisonRow key={row.key} maxRate={maxRate} row={row} />
         ))}

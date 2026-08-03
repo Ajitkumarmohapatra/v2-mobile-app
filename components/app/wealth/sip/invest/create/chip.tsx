@@ -26,7 +26,7 @@ export function Chip({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ selected }}
       className={cn(
-        'flex-row items-center justify-center gap-1 rounded-pill border px-space-12 py-space-8',
+        'flex-row items-center justify-center gap-1 rounded-pill border px-3 py-2',
         placeholder
           ? 'border-border-input bg-bg-input-field'
           : selected

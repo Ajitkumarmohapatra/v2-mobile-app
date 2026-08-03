@@ -114,7 +114,7 @@ function SelectLinkedBankAccounts() {
   const footerMessage = flow.verificationMessage ?? flow.actionError;
 
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName=""
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
@@ -125,7 +125,7 @@ function SelectLinkedBankAccounts() {
         Your linked bank accounts
       </Text>
       {flow.loading || flow.awaitingRow ? (
-        <View className="gap-space-8">
+        <View className="gap-2">
           <CardSkeleton height={7} />
           <CardSkeleton height={7} />
         </View>
@@ -155,7 +155,7 @@ function SelectLinkedBankAccounts() {
           }
         />
       ) : (
-        <View className="gap-space-8">
+        <View className="gap-2">
           {flow.accounts.map((account) => (
             <BankAccountCard
               key={account.id}
@@ -210,7 +210,7 @@ function SelectLinkedBankAccounts() {
         </View>
       )}
       <PageFooter>
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           {footerMessage ? (
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {footerMessage}

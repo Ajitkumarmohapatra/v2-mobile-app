@@ -79,19 +79,19 @@ const sizeClass: Record<
   { box: string; icon: number; rootGap: string }
 > = {
   sm: {
-    box: 'h-space-16 w-space-16 rounded-[4px]',
+    box: 'h-4 w-4 rounded-[4px]',
     icon: 12,
-    rootGap: 'gap-space-8',
+    rootGap: 'gap-2',
   },
   md: {
-    box: 'h-space-24 w-space-24 rounded-input',
+    box: 'h-6 w-6 rounded-input',
     icon: 16,
-    rootGap: 'gap-space-8',
+    rootGap: 'gap-2',
   },
   lg: {
-    box: 'h-space-32 w-space-32 rounded-button',
+    box: 'h-8 w-8 rounded-button',
     icon: 24,
-    rootGap: 'gap-space-12',
+    rootGap: 'gap-3',
   },
 };
 
@@ -261,9 +261,9 @@ export function CheckboxInput({
       />
 
       {labelText || descriptionText || errorText ? (
-        <View className="min-w-0 flex-1 gap-space-4">
+        <View className="min-w-0 flex-1 gap-1">
           {labelText || (required && showRequiredIndicator) ? (
-            <View className="flex-row items-center gap-space-4">
+            <View className="flex-row items-center gap-1">
               {labelText}
               {required && showRequiredIndicator ? (
                 <Text className={textClass.required}>*</Text>
@@ -333,7 +333,7 @@ const CheckboxGroupItem = memo(function CheckboxGroupItem({
         invalid={invalid}
         size={size}
       />
-      <View className="min-w-0 flex-1 gap-space-4">
+      <View className="min-w-0 flex-1 gap-1">
         {renderText(option.label, textClass.label, labelClassName)}
         {renderText(
           option.description,
@@ -396,11 +396,11 @@ export function CheckboxGroup({
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      className={cn('w-full gap-space-8', disabled && 'opacity-60', className)}
+      className={cn('w-full gap-2', disabled && 'opacity-60', className)}
       testID={testID}
     >
       {groupLabel || (required && showRequiredIndicator) ? (
-        <View className="flex-row items-center gap-space-4">
+        <View className="flex-row items-center gap-1">
           {groupLabel}
           {required && showRequiredIndicator ? (
             <Text className={textClass.required}>*</Text>
@@ -411,8 +411,8 @@ export function CheckboxGroup({
       <View
         className={cn(
           orientation === 'horizontal'
-            ? 'flex-row flex-wrap gap-space-12'
-            : 'flex-col gap-space-12',
+            ? 'flex-row flex-wrap gap-3'
+            : 'flex-col gap-3',
           optionsClassName,
         )}
       >

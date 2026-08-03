@@ -100,7 +100,7 @@ export function IntentCalculator({
         className="flex-row items-center justify-between gap-2 p-4 py-6 pt-10"
         onPress={toggle}
       >
-        <View className="flex-row items-center justify-center gap-space-8">
+        <View className="flex-row items-center justify-center gap-2">
           <View className="h-6 w-6 items-center justify-center rounded bg-bg-elevated">
             <NativeWindLucideIcon
               className="text-text-link"
@@ -120,8 +120,8 @@ export function IntentCalculator({
       </Pressable>
 
       {expanded ? (
-        <View className="gap-space-16 px-space-16 pb-space-16">
-          <View className="gap-space-8">
+        <View className="gap-4 px-4 pb-4">
+          <View className="gap-2">
             <Text>
               <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text">
                 <Numerals className="font-mulish-bold">

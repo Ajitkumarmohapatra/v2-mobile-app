@@ -123,14 +123,14 @@ const buttonVariants = cva('relative flex flex-row rounded-button', {
       custom: '',
     },
     size: {
-      xs: 'px-space-8 py-space-4',
-      sm: 'px-space-12 py-space-8',
-      md: 'px-space-16 py-space-12',
-      lg: 'px-space-24 py-space-16',
-      'icon-xs': 'p-space-4',
-      'icon-sm': 'p-space-8',
-      'icon-md': 'p-space-12',
-      'icon-lg': 'p-space-16',
+      xs: 'px-2 py-1',
+      sm: 'px-3 py-2',
+      md: 'px-4 py-3',
+      lg: 'px-6 py-4',
+      'icon-xs': 'p-1',
+      'icon-sm': 'p-2',
+      'icon-md': 'p-3',
+      'icon-lg': 'p-4',
       custom: '',
     },
   },
@@ -251,7 +251,7 @@ export function Button({
     onPress?.(event);
   };
 
-  const gapClass = gap != null ? `gap-[${gap}rem]` : 'gap-space-8';
+  const gapClass = gap != null ? `gap-[${gap}rem]` : 'gap-2';
   const iconColorClass = cn(foregroundColor[variant], iconClassName);
   const iconSize = iconPxSize[size];
 

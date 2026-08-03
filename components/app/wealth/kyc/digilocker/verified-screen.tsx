@@ -11,7 +11,7 @@ export function DigilockerVerifiedScreen() {
       <Stepper currentStep={7} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">
-        <View className="w-full items-center gap-space-24">
+        <View className="w-full items-center gap-6">
           <PanVerifiedBadge />
 
           <PageHeading

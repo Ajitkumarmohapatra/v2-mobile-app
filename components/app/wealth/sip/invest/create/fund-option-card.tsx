@@ -36,7 +36,7 @@ export function FundOptionCard({
   return (
     <View
       className={cn(
-        'w-full gap-space-8 rounded-small-card border bg-bg-card p-space-12',
+        'w-full gap-2 rounded-small-card border bg-bg-card p-3',
         selected ? 'border-brand-secondary' : 'border-border-default',
         !supported && 'opacity-60',
       )}
@@ -44,7 +44,7 @@ export function FundOptionCard({
       <Pressable
         accessibilityRole="radio"
         accessibilityState={{ selected, disabled: !supported }}
-        className="w-full flex-row items-start gap-space-12"
+        className="w-full flex-row items-start gap-3"
         disabled={!supported}
         onPress={onSelect}
       >
@@ -91,7 +91,7 @@ export function FundOptionCard({
 
       <Pressable
         accessibilityRole="link"
-        className="self-end px-space-8 py-1"
+        className="self-end px-2 py-1"
         onPress={onDetails}
       >
         <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-link underline">

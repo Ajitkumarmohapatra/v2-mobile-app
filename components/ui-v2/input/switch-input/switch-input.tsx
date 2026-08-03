@@ -49,10 +49,10 @@ export interface SwitchInputProps extends Omit<
 }
 
 const rootClass: Record<SwitchInputLabelPosition, string> = {
-  left: 'flex-row items-center gap-space-8',
-  right: 'flex-row items-center gap-space-8',
-  top: 'flex-col items-start gap-space-8',
-  bottom: 'flex-col items-start gap-space-8',
+  left: 'flex-row items-center gap-2',
+  right: 'flex-row items-center gap-2',
+  top: 'flex-col items-start gap-2',
+  bottom: 'flex-col items-start gap-2',
 };
 
 const labelStackClass: Record<SwitchInputLabelPosition, string> = {
@@ -188,7 +188,7 @@ export function SwitchInput({
   const track = (
     <View
       className={cn(
-        'flex h-space-32 w-space-64 flex-row items-center justify-start overflow-hidden rounded-full p-space-4',
+        'flex h-8 w-16 flex-row items-center justify-start overflow-hidden rounded-full p-1',
         isChecked ? 'bg-brand-accent' : 'bg-bg-chip',
         isInvalid && 'bg-semantic-error-bg',
         trackClassName,
@@ -198,7 +198,7 @@ export function SwitchInput({
     >
       <Animated.View
         className={cn(
-          'h-space-24 w-space-24 rounded-full bg-bg-input-field shadow-card',
+          'h-6 w-6 rounded-full bg-bg-input-field shadow-card',
           disabled && 'bg-bg-elevated',
           thumbClassName,
         )}
@@ -210,11 +210,11 @@ export function SwitchInput({
   const labelContent =
     labelText || descriptionText || errorText ? (
       <View
-        className={cn('flex gap-space-4', labelStackClass[labelPosition])}
+        className={cn('flex gap-1', labelStackClass[labelPosition])}
         pointerEvents="none"
       >
         {labelText || (required && showRequiredIndicator) ? (
-          <View className="flex flex-row items-center gap-space-4">
+          <View className="flex flex-row items-center gap-1">
             {labelText}
             {required && showRequiredIndicator ? (
               <Text className={textClass.required}>*</Text>

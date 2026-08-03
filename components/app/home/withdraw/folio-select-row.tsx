@@ -16,7 +16,7 @@ export function FolioSelectRow({
   onToggle: () => void;
 }) {
   return (
-    <View className="w-full flex-row items-center gap-space-8">
+    <View className="w-full flex-row items-center gap-2">
       <CheckboxInput
         boxClassName={cn(!selected && 'border-border-accent bg-bg-input-field')}
         checked={selected}
@@ -28,13 +28,13 @@ export function FolioSelectRow({
       <Pressable
         accessibilityRole="button"
         className={cn(
-          'min-w-0 flex-1 rounded-small-card border bg-bg-card p-space-16',
+          'min-w-0 flex-1 rounded-small-card border bg-bg-card p-4',
           selected ? 'border-brand-accent' : 'border-brand-accent',
         )}
         onPress={onToggle}
       >
         <View className="w-full gap-0.5">
-          <View className="w-full flex-row items-center justify-between gap-space-8">
+          <View className="w-full flex-row items-center justify-between gap-2">
             <Text
               className={cn(
                 'min-w-0 flex-1 font-mulish-bold',
@@ -54,8 +54,8 @@ export function FolioSelectRow({
             </Text>
           </View>
 
-          <View className="w-full flex-row items-center justify-between gap-space-8">
-            <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
+          <View className="w-full flex-row items-center justify-between gap-2">
+            <View className="rounded-[20px] bg-bg-elevated px-2 py-0.5">
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
                 {folio.fundName}
               </Text>

@@ -12,10 +12,10 @@ const bodyClass =
 /** DigiLocker redirect loading view (`4960:25905`). */
 export function DigilockerProcessingScreen() {
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-24">
+    <Page className="bg-bg-page" contentClassName="gap-6">
       <Stepper currentStep={6} totalSteps={7} />
 
-      <View className="w-full items-center gap-space-8 pb-space-32">
+      <View className="w-full items-center gap-2 pb-8">
         <PanLoadingSpinner />
 
         <PageHeading
@@ -29,7 +29,7 @@ export function DigilockerProcessingScreen() {
         </Text>
 
         <View
-          className="mt-space-8 w-full overflow-hidden rounded-small-card"
+          className="mt-2 w-full overflow-hidden rounded-small-card"
           style={{ aspectRatio: 393 / 423 }}
         >
           <Image

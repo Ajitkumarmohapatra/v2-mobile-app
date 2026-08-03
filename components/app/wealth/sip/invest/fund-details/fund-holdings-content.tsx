@@ -30,7 +30,7 @@ function InfoCard({
   return (
     <View
       className={cn(
-        'w-full gap-space-16 rounded-small-card border border-border bg-bg-card p-space-16',
+        'w-full gap-4 rounded-small-card border border-border bg-bg-card p-4',
         className,
       )}
     >
@@ -118,13 +118,13 @@ export function FundHoldingsContent({
   const legend: AllocationLegendEntry[] = allocation;
 
   return (
-    <View className="w-full gap-space-16">
+    <View className="w-full gap-4">
       <InfoCard className={hasAllocation ? 'items-center' : undefined}>
         <SectionTitle>Asset allocation</SectionTitle>
 
         {hasAllocation ? (
           <>
-            <View className="flex-row flex-wrap justify-center gap-space-32">
+            <View className="flex-row flex-wrap justify-center gap-8">
               {/* Spread out, not `{...item}`: a slice carries its own `key`
                   field, which React reads as the list key when spread. */}
               {legend.map((item) => (
@@ -147,12 +147,9 @@ export function FundHoldingsContent({
         <SectionTitle>Top holdings</SectionTitle>
 
         {holdings.length > 0 ? (
-          <View className="w-full gap-space-16">
+          <View className="w-full gap-4">
             {holdings.map((holding, index) => (
-              <View
-                key={`${holding.name}-${index}`}
-                className="w-full gap-space-16"
-              >
+              <View key={`${holding.name}-${index}`} className="w-full gap-4">
                 <HoldingRow {...holding} />
                 {index < holdings.length - 1 ? (
                   <View className="bg-border-default h-px w-full" />

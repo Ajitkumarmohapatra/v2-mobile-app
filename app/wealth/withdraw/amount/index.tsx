@@ -195,7 +195,7 @@ function WithdrawAmountFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page contentClassName="gap-space-16">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={6} />
@@ -236,7 +236,7 @@ function WithdrawAmountFlow() {
 
   return (
     <>
-      <Page contentClassName="gap-space-24">
+      <Page contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={
@@ -261,7 +261,7 @@ function WithdrawAmountFlow() {
           ) : null}
         </View>
 
-        <View className="w-full items-center gap-space-8">
+        <View className="w-full items-center gap-2">
           <View className="w-full flex-row items-center justify-center">
             {/*
               No leading utility: the size here is an inline style, and a class
@@ -303,7 +303,7 @@ function WithdrawAmountFlow() {
         {/* Only rendered when there is a genuine choice — with one redeemable
             fund a selector would be a control that cannot change anything. */}
         {funds.length > 1 ? (
-          <View className="w-full gap-space-8">
+          <View className="w-full gap-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Withdraw from
             </Text>
@@ -315,7 +315,7 @@ function WithdrawAmountFlow() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
                   className={cn(
-                    'w-full flex-row items-center justify-between gap-space-12 rounded-small-card border bg-bg-card p-space-16',
+                    'w-full flex-row items-center justify-between gap-3 rounded-small-card border bg-bg-card p-4',
                     isSelected
                       ? 'border-brand-secondary'
                       : 'border-transparent',

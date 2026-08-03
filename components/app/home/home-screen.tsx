@@ -34,7 +34,7 @@ const FLOW = 'wealth_dashboard';
 
 function DashboardSkeleton() {
   return (
-    <Page className="bg-bg-page" contentClassName="gap-space-16">
+    <Page className="bg-bg-page" contentClassName="gap-4">
       <CardSkeleton height={4} />
       <CardSkeleton height={7} />
       <CardSkeleton height={7} />
@@ -106,7 +106,7 @@ function WealthDashboardFlow() {
         <HomeActionButtons />
 
         {dashboard.hasError ? (
-          <View className="gap-2 rounded-small-card bg-semantic-error-bg p-space-12">
+          <View className="gap-2 rounded-small-card bg-semantic-error-bg p-3">
             <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
               Some dashboard data couldn&apos;t be refreshed.
             </Text>
@@ -125,7 +125,7 @@ function WealthDashboardFlow() {
         ) : null}
 
         {dashboard.pending.length ? (
-          <View className="w-full gap-space-8">
+          <View className="w-full gap-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Pending SIP
             </Text>
@@ -141,11 +141,11 @@ function WealthDashboardFlow() {
           </View>
         ) : null}
 
-        <View className="w-full gap-space-8">
+        <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Your SIP
           </Text>
-          <View className="w-full gap-space-8">
+          <View className="w-full gap-2">
             {dashboard.active.map((sip) => (
               <SipBasketCard
                 key={sip.id}
@@ -156,7 +156,7 @@ function WealthDashboardFlow() {
               />
             ))}
             {!dashboard.active.length && !dashboard.ordersUnavailable ? (
-              <View className="rounded-small-card bg-bg-card p-space-16">
+              <View className="rounded-small-card bg-bg-card p-4">
                 <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
                   No active SIPs yet.
                 </Text>

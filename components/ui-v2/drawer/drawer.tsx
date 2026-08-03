@@ -74,9 +74,9 @@ type SheetVariantProps = VariantProps<typeof sheetVariants>;
 export type DrawerPadding = 'none' | 'sm' | 'md' | 'lg' | 'custom';
 const paddingClass: Record<DrawerPadding, string> = {
   none: '',
-  sm: 'p-space-12',
-  md: 'p-space-16',
-  lg: 'p-space-24',
+  sm: 'p-3',
+  md: 'p-4',
+  lg: 'p-6',
   custom: '',
 };
 
@@ -328,8 +328,8 @@ export function Drawer({
   );
 
   const handle = showHandle ? (
-    <View className="flex w-full flex-col items-center py-space-8">
-      <View className="h-space-4 w-[2.5rem] rounded-pill bg-border-strong" />
+    <View className="flex w-full flex-col items-center py-2">
+      <View className="h-1 w-[2.5rem] rounded-pill bg-border-strong" />
     </View>
   ) : null;
 

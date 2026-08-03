@@ -45,7 +45,7 @@ export function DigilockerAuthorizeScreen({
   onHelp,
 }: DigilockerAuthorizeScreenProps) {
   return (
-    <Page contentClassName="gap-space-24">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName="Verification"
         leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -54,7 +54,7 @@ export function DigilockerAuthorizeScreen({
 
       <Stepper currentStep={6} totalSteps={7} />
 
-      <View className="items-center gap-space-8">
+      <View className="items-center gap-2">
         <IdentityShieldIcon />
         <PageHeading
           className="text-center"
@@ -73,7 +73,7 @@ export function DigilockerAuthorizeScreen({
       <DigilockerStepsCard />
 
       <PageFooter>
-        <View className="w-full gap-space-16">
+        <View className="w-full gap-4">
           <CheckboxInput
             checked={authorised}
             boxClassName="h-5 w-5 rounded-[4px]"

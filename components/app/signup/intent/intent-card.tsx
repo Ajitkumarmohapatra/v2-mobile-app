@@ -28,7 +28,7 @@ function PoweredByRow({ logos }: { logos: AmcLogo[] }) {
   const source = (logo: AmcLogo) => amcLogoSource(logo);
 
   return (
-    <View className="flex-row items-center gap-space-8">
+    <View className="flex-row items-center gap-2">
       <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-tertiary">
         Powered by
       </Text>
@@ -112,25 +112,25 @@ export function IntentCard({
       accessibilityRole={accessibilityRole}
       accessibilityState={{ selected }}
       className={cn(
-        'w-full gap-space-16 rounded-large-card bg-bg-card p-space-16',
+        'w-full gap-4 rounded-large-card bg-bg-card p-4',
 
         className,
       )}
       onPress={handlePress}
       {...pressableProps}
     >
-      <View className="flex-row items-center justify-between gap-space-8">
+      <View className="flex-row items-center justify-between gap-2">
         <FlowChip active variant={flow} />
         <View pointerEvents="none">
           <RadioButton selected={selected} />
         </View>
       </View>
 
-      <View className="gap-space-8">
+      <View className="gap-2">
         <Text className="font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary">
           {title}
         </Text>
-        <View className="gap-space-4">
+        <View className="gap-1">
           {description.map((line) => (
             <Text
               key={line}
@@ -142,8 +142,8 @@ export function IntentCard({
         </View>
       </View>
 
-      <View className="flex-row flex-wrap items-center justify-between gap-space-8">
-        <View className="flex-row flex-wrap items-center gap-space-8">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <View className="flex-row flex-wrap items-center gap-2">
           <Tag icon={tagIcon}>{badgeStart}</Tag>
           <Tag icon={tagIcon}>{badgeEnd}</Tag>
         </View>
