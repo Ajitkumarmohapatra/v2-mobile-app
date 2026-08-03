@@ -8,10 +8,10 @@ import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { Page } from './page';
+import { PageHeading } from './page-heading';
 
 const headingClass =
   'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
-const accentClass = cn(headingClass, 'text-brand-secondary');
 const descriptionClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
@@ -74,11 +74,15 @@ export function VerifiedPage({
       />
 
       <View className="items-center gap-space-8">
-        <Text className={cn('text-center', headingClass)}>
-          {heading}
-          {accent ? '\n' : ''}
-          {accent ? <Text className={accentClass}>{accent}</Text> : null}
-        </Text>
+        {accent ? (
+          <PageHeading
+            className="text-center"
+            highlightedText={accent}
+            leadingText={`${heading}\n`}
+          />
+        ) : (
+          <Text className={cn('text-center', headingClass)}>{heading}</Text>
+        )}
         <Text className={cn('text-center', descriptionClass)}>
           {description}
         </Text>

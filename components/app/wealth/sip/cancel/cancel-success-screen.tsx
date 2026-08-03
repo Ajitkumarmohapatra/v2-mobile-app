@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
-import { Page } from '@/components/ui-v2/page';
+import { Page, PageHeading } from '@/components/ui-v2/page';
 
 /** Cancellation request raised view — parent auto-continues home. */
 export function CancelSuccessScreen() {
@@ -11,10 +11,11 @@ export function CancelSuccessScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">Request </Text>
-            <Text className="text-brand-secondary">raised</Text>
-          </Text>
+          <PageHeading
+            className="text-center"
+            highlightedText="raised"
+            leadingText="Request "
+          />
 
           <Text
             className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"

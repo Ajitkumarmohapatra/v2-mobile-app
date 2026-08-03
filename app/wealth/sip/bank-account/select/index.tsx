@@ -9,7 +9,12 @@ import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accoun
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
@@ -27,9 +32,6 @@ import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
-const HEADING_CLASS =
-  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
-
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
 
@@ -118,12 +120,7 @@ function SelectLinkedBankAccounts() {
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
-      <Text className={HEADING_CLASS}>
-        <Text className="font-mulish-bold text-text-primary">Select </Text>
-        <Text className="font-mulish-bold text-brand-secondary">
-          Bank Account
-        </Text>
-      </Text>
+      <PageHeading highlightedText="Bank Account" leadingText="Select " />
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Your linked bank accounts
       </Text>

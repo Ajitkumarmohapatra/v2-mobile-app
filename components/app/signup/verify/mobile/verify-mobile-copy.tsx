@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { PageHeading } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
-
-const headingClass =
-  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
-
-const accentHeadingClass =
-  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-brand-secondary';
 
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -21,8 +16,10 @@ interface SplitHeadingProps {
 function SplitHeading({ firstLine, accentLine, className }: SplitHeadingProps) {
   return (
     <View className={cn('w-full', className)}>
-      <Text className={headingClass}>{firstLine}</Text>
-      <Text className={accentHeadingClass}>{accentLine}</Text>
+      <PageHeading
+        highlightedText={accentLine}
+        leadingText={`${firstLine}\n`}
+      />
     </View>
   );
 }

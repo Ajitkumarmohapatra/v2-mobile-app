@@ -9,7 +9,12 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -118,10 +123,7 @@ function AdditionalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          <Text className="text-text-primary">A few last </Text>
-          <Text className="text-brand-secondary">details</Text>
-        </Text>
+        <PageHeading highlightedText="details" leadingText="A few last " />
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Required by SEBI to create your account
         </Text>

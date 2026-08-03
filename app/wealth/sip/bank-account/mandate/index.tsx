@@ -15,14 +15,17 @@ import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-miss
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { cn } from '@/lib/utils';
 
 const FLOW = 'wealth_mandate';
-const HEADING_CLASS =
-  'text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 /** Big enough to be the thing the eye lands on, per the empty-ish layout. */
 const STATE_ICON_SIZE = 72;
 
@@ -158,14 +161,11 @@ function Mandate() {
         leftContent={<IconButton variant="back" onPress={flow.leave} />}
       />
 
-      <Text className={HEADING_CLASS}>
-        <Text className="font-mulish-bold text-text-primary">
-          {view.headingLead}
-        </Text>
-        <Text className="font-mulish-bold text-brand-secondary">
-          {view.headingAccent}
-        </Text>
-      </Text>
+      <PageHeading
+        className="text-center"
+        highlightedText={view.headingAccent}
+        leadingText={view.headingLead}
+      />
 
       {/*
         The screen is one state, not a list of facts — so it is centred on the

@@ -1,10 +1,8 @@
+import { PageHeading } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
-
-const HEADING_CLASS =
-  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 
 export function PanDetailsHeading({
   variant,
@@ -15,10 +13,7 @@ export function PanDetailsHeading({
 }) {
   return (
     <View className={cn('gap-space-8', className)}>
-      <Text className={HEADING_CLASS}>
-        <Text className="text-text-primary">Enter your </Text>
-        <Text className="text-brand-secondary">PAN details</Text>
-      </Text>
+      <PageHeading highlightedText="PAN details" leadingText="Enter your " />
     </View>
   );
 }

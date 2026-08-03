@@ -1,8 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
-import { Page } from '@/components/ui-v2/page';
+import { Page, PageHeading } from '@/components/ui-v2/page';
 
 /** DigiLocker identity verified view (`5723:19953`). */
 export function DigilockerVerifiedScreen() {
@@ -14,10 +14,11 @@ export function DigilockerVerifiedScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">Digilocker identity </Text>
-            <Text className="text-brand-secondary">verified</Text>
-          </Text>
+          <PageHeading
+            className="text-center"
+            highlightedText="verified"
+            leadingText="Digilocker identity "
+          />
         </View>
       </View>
     </Page>

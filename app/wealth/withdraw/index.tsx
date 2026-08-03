@@ -31,7 +31,12 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
@@ -193,13 +198,7 @@ function WithdrawFlow() {
           }
         />
 
-        <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          <Text className="font-mulish-bold text-brand-secondary">Redeem</Text>
-          <Text className="font-mulish-bold text-text-primary">
-            {' '}
-            your funds
-          </Text>
-        </Text>
+        <PageHeading highlightedText="Redeem" trailingText=" your funds" />
 
         <ReadyToWithdrawCard
           amount={totalAvailable}

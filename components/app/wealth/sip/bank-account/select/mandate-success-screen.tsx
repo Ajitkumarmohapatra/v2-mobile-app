@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { Page } from '@/components/ui-v2/page';
+import { Page, PageHeading } from '@/components/ui-v2/page';
 
 const labelClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -34,10 +34,11 @@ export function MandateSuccessScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">AutoPay is </Text>
-            <Text className="text-brand-secondary">active</Text>
-          </Text>
+          <PageHeading
+            className="text-center"
+            highlightedText="active"
+            leadingText="AutoPay is "
+          />
 
           <View className="w-full gap-space-16 rounded-large-card bg-bg-card p-space-16">
             <DetailRow label="Mandate limit" value="₹100 / day" />

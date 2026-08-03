@@ -8,7 +8,12 @@ import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-he
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -85,14 +90,10 @@ export function InvestmentOtpScreen({
         <Stepper currentStep={7} totalSteps={7} />
 
         <View className="gap-space-8">
-          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="font-mulish-bold text-text-primary">
-              Confirm your{' '}
-            </Text>
-            <Text className="font-mulish-bold text-brand-secondary">
-              investment
-            </Text>
-          </Text>
+          <PageHeading
+            highlightedText="investment"
+            leadingText="Confirm your "
+          />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Enter the OTP sent to{' '}
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">

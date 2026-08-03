@@ -2,7 +2,7 @@ import { Image, Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
-import { Page } from '@/components/ui-v2/page';
+import { Page, PageHeading } from '@/components/ui-v2/page';
 
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
@@ -18,10 +18,11 @@ export function DigilockerProcessingScreen() {
       <View className="w-full items-center gap-space-8 pb-space-32">
         <PanLoadingSpinner />
 
-        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          <Text className="text-text-primary">Redirecting you to </Text>
-          <Text className="text-brand-secondary">Digilocker</Text>
-        </Text>
+        <PageHeading
+          className="text-center"
+          highlightedText="Digilocker"
+          leadingText="Redirecting you to "
+        />
 
         <Text className={`${bodyClass} text-center`}>
           Hang on, this takes a few seconds.{'\n'}Don&apos;t close this screen

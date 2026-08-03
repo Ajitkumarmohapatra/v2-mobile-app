@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
-import { Page } from '@/components/ui-v2/page';
+import { Page, PageHeading } from '@/components/ui-v2/page';
 
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 
@@ -23,10 +23,11 @@ export function PanFetchingScreen() {
         <View className="w-full items-center gap-space-8">
           <PanLoadingSpinner />
 
-          <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">Fetching your{'\n'}</Text>
-            <Text className="text-brand-secondary">PAN details</Text>
-          </Text>
+          <PageHeading
+            className="text-center"
+            highlightedText="PAN details"
+            leadingText={'Fetching your\n'}
+          />
 
           <Text className={`${bodyClass} text-center`}>
             This usually takes a few seconds. Please don&apos;t{'\n'}close this

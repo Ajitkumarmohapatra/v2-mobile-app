@@ -4,7 +4,12 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useSignupName } from '@/hooks/signup/name';
 
 const subtitleClass =
@@ -36,12 +41,7 @@ function SignupNameForm() {
 
       <View className="w-full gap-6">
         <View className="gap-space-8">
-          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="leading-[150%] text-text-primary">
-              What&apos;s your{' '}
-            </Text>
-            <Text className="text-brand-secondary">name?</Text>
-          </Text>
+          <PageHeading highlightedText="name?" leadingText="What's your " />
           <Text className={subtitleClass}>
             Enter it exactly as it appears on your Aadhaar card.
           </Text>

@@ -12,7 +12,12 @@ import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import {
   useOtpAttemptLimit,
   useScreenBack,
@@ -226,10 +231,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         />
 
         <View className="w-full gap-space-8">
-          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">Enter </Text>
-            <Text className="text-brand-secondary">OTP</Text>
-          </Text>
+          <PageHeading highlightedText="OTP" leadingText="Enter " />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Code sent to <Text className="font-mulish">{mobileDisplay}</Text> -{' '}
             <Text

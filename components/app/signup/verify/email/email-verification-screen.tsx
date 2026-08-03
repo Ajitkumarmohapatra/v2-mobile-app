@@ -11,7 +11,12 @@ import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
 
 const OTP_LENGTH = 6;
@@ -41,10 +46,7 @@ export interface EmailVerificationViewProps {
 function EmailHeader() {
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-        <Text className="text-text-primary">Verify your </Text>
-        <Text className="text-brand-secondary">email</Text>
-      </Text>
+      <PageHeading highlightedText="email" leadingText="Verify your " />
       <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.

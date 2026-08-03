@@ -6,7 +6,12 @@ import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
@@ -51,10 +56,11 @@ export function DigilockerAuthorizeScreen({
 
       <View className="items-center gap-space-8">
         <IdentityShieldIcon />
-        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          <Text className="text-text-primary">Verify your </Text>
-          <Text className="text-brand-secondary">Identity</Text>
-        </Text>
+        <PageHeading
+          className="text-center"
+          highlightedText="Identity"
+          leadingText="Verify your "
+        />
         <Text
           className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
           style={{ textAlign: 'center' }}

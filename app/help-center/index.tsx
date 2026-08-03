@@ -10,7 +10,7 @@ import {
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { Page, PageHeader } from '@/components/ui-v2/page';
+import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -159,9 +159,10 @@ function HelpCenterFlow() {
         }
       />
 
-      <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-brand-secondary">
-        Support and FAQ&apos;s
-      </Text>
+      <PageHeading
+        className="text-center"
+        highlightedText="Support and FAQ's"
+      />
 
       <View className="gap-2">
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
