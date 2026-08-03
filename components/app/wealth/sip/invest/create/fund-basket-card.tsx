@@ -75,7 +75,7 @@ function HoldingRow({
           {slice.label}
         </Text>
       </View>
-      <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+      <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         {formatSipAmount(value)}
       </Text>
     </View>
@@ -165,7 +165,7 @@ export function FundBasketCard({
         {slices.length ? (
           <View className="w-full gap-space-12">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
-              <Numerals className="font-mono-bold">
+              <Numerals className="font-mulish-bold">
                 {amountLabel ?? `Where your ${formatSipAmount(amount)} goes`}
               </Numerals>
             </Text>

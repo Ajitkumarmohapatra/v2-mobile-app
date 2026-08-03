@@ -130,7 +130,7 @@ export function ComparisonChart({
           topLabelComponent: () => (
             <Text
               adjustsFontSizeToFit
-              className="font-mono text-mobile-secondary-text leading-[150%] text-text-primary"
+              className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
               minimumFontScale={0.65}
               numberOfLines={1}
             >
@@ -158,7 +158,7 @@ export function ComparisonChart({
 
   const axisLabelClass = (highlighted?: boolean) =>
     cn(
-      'text-center font-mulish-bold',
+      'font-mulish-bold text-center',
       highlighted && 'capitalize',
       'font-mulish text-mobile-secondary-text leading-[150%]',
       !highlighted && 'text-text-primary',

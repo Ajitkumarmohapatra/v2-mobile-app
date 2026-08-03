@@ -17,16 +17,16 @@ export function SelectedFundCard({
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <Text
             className={cn(
-              'min-w-0 flex-1 font-mulish-bold',
+              'font-mulish-bold min-w-0 flex-1',
               'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
             )}
             numberOfLines={1}
           >
-            Folio - <Text className="font-mono">{folio.folioNumber}</Text>
+            Folio - <Text className="font-mulish">{folio.folioNumber}</Text>
           </Text>
           <Text
             className={cn(
-              'font-mono',
+              'font-mulish',
               'text-mobile-body-text leading-[150%] text-text-primary',
             )}
           >
@@ -41,7 +41,7 @@ export function SelectedFundCard({
             </Text>
           </View>
           <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
-            <Text className="font-mono text-mobile-tertiary-text leading-[150%] text-semantic-error">
+            <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
               - {formatRupees(deduction)}
             </Text>
           </View>

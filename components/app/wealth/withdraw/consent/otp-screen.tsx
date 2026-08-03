@@ -231,7 +231,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            Code sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
+            Code sent to <Text className="font-mulish">{mobileDisplay}</Text> -{' '}
             <Text
               className={linkClass}
               onPress={() =>
@@ -273,7 +273,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           ) : (
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               Resend OTP in{' '}
-              <Text className="font-mono">{secondsRemaining}s</Text>
+              <Text className="font-mulish">{secondsRemaining}s</Text>
             </Text>
           )}
         </View>

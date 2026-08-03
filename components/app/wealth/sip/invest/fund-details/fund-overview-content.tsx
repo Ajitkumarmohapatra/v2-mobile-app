@@ -79,7 +79,7 @@ function StatCard({ label, value }: FundFact) {
         {label}
       </Text>
       <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-        <Numerals className="font-mono-bold">{value}</Numerals>
+        <Numerals className="font-mulish-bold">{value}</Numerals>
       </Text>
     </View>
   );
@@ -132,7 +132,7 @@ export function FundOverviewContent({
                 inferred from prose in the bio. */}
             {manager.yearsExp != null ? (
               <View className="shrink-0 items-center rounded-button bg-brand-accent/30 px-space-12 py-space-8">
-                <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+                <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
                   {manager.yearsExp}+
                 </Text>
                 <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">

@@ -63,7 +63,7 @@ export function MobileOtpScreen({
           <VerifyMobileHeading />
           <ScreenBodyText>
             OTP sent to{' '}
-            <Text className="font-mono text-mobile-body-text leading-[150%] text-text-secondary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               {mobileDisplay}
             </Text>{' '}
             -{' '}

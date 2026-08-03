@@ -95,7 +95,7 @@ export function InvestDayRow({
         </View>
         <View className="min-w-0 flex-1 gap-1">
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
-            Invest on day <Text className="font-mono">{selectedDay}</Text> of
+            Invest on day <Text className="font-mulish">{selectedDay}</Text> of
             every month
           </Text>
           <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
@@ -143,7 +143,7 @@ export function InvestDayRow({
                   disabled={!selectable}
                   onPress={() => setDraftDay(day)}
                 >
-                  <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
+                  <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
                     {day}
                   </Text>
                 </Pressable>

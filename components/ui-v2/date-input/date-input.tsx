@@ -168,7 +168,7 @@ const errorTextVariants = cva(
 );
 
 const inputTextClass =
-  'font-mono text-mobile-heading-3 leading-[150%] text-text-primary';
+  'font-mulish text-mobile-heading-3 leading-[150%] text-text-primary';
 
 const calendarTextClass =
   'font-mulish text-mobile-secondary-text leading-[150%] text-text-primary';
@@ -178,7 +178,7 @@ const calendarMutedTextClass =
 
 /** Day-of-month cells carry a figure, so they take the mono face. */
 const calendarDayTextClass =
-  'font-mono text-mobile-tertiary-text leading-[150%] text-text-secondary';
+  'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary';
 
 function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -621,7 +621,7 @@ export function DateInput({
             </Pressable>
             <Text className={calendarTextClass}>
               {MONTH_LABELS[visibleMonth.getMonth()]}{' '}
-              <Text className="font-mono">{visibleMonth.getFullYear()}</Text>
+              <Text className="font-mulish">{visibleMonth.getFullYear()}</Text>
             </Text>
             <Pressable
               accessibilityLabel="Next month"

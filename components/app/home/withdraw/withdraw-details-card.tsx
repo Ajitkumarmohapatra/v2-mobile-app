@@ -25,7 +25,7 @@ function DetailRow({
             valueClassName,
           )}
         >
-          <Numerals className="font-mono-bold">{value}</Numerals>
+          <Numerals className="font-mulish-bold">{value}</Numerals>
         </Text>
       </View>
       <View className="h-px w-full bg-border-subtle" />
@@ -64,10 +64,10 @@ export function WithdrawDetailsCard() {
             Initiated
           </Text>
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {details.initiatedDate}
             </Text>
-            <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {details.initiatedTime}
             </Text>
           </View>

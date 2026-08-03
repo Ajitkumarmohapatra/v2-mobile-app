@@ -53,7 +53,7 @@ function StatColumn({
       <Text className="font-mulish-bold text-mobile-chip-text uppercase leading-[120%] text-text-secondary">
         {label}
       </Text>
-      <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+      <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         {value}
       </Text>
     </View>
@@ -107,8 +107,8 @@ export function SipOrderCard({
           <View className="w-full gap-space-12 px-space-16">
             <View className="flex-row items-center justify-between">
               <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
-                Step <Text className="font-mono-bold">{setupStage.step}</Text>{' '}
-                of <Text className="font-mono-bold">{SIP_SETUP_STEPS}</Text>
+                Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
+                of <Text className="font-mulish-bold">{SIP_SETUP_STEPS}</Text>
               </Text>
               {checkingMandate ? (
                 <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
@@ -139,14 +139,14 @@ export function SipOrderCard({
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
-                <Text className="font-mono-bold text-mobile-heading-1 leading-[120%] text-text-primary">
+                <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
                   {formatSipAmount(currentValue)}
                 </Text>
                 {gainAmount != null && gainPercentage != null ? (
                   <View className="flex-row items-center gap-1">
                     <Text
                       className={cn(
-                        'font-mono-bold text-mobile-secondary-text leading-[150%]',
+                        'font-mulish-bold text-mobile-secondary-text leading-[150%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',
@@ -164,7 +164,7 @@ export function SipOrderCard({
                     />
                     <Text
                       className={cn(
-                        'font-mono text-mobile-secondary-text leading-[150%]',
+                        'font-mulish text-mobile-secondary-text leading-[150%]',
                         gainUp
                           ? 'text-semantic-success'
                           : 'text-semantic-error',

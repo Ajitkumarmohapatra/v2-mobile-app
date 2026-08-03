@@ -78,7 +78,7 @@ export function WithdrawStatusScreen() {
                 <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
                   Amount
                 </Text>
-                <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
                   {formatRupees(amount)}
                 </Text>
               </View>

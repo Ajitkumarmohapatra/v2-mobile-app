@@ -111,7 +111,7 @@ export function MobileInputScreen({
             error={error}
             disabled={loading}
             className="w-full"
-            inputClassName="text-left font-mono"
+            inputClassName="font-mulish text-left"
             inputMode="numeric"
             keyboardType="phone-pad"
             maxLength={10}
@@ -119,13 +119,13 @@ export function MobileInputScreen({
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
-              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-[150%] text-text-primary">
+              <Text className="font-mulish-light text-center text-mobile-heading-3 font-light leading-[150%] text-text-primary">
                 🇮🇳 +91
               </Text>
             }
             prefixPosition="inside"
             suffix={
-              <Text className="text-center font-mono-light text-mobile-heading-3 font-light leading-[150%] text-text-secondary">
+              <Text className="font-mulish-light text-center text-mobile-heading-3 font-light leading-[150%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
@@ -156,7 +156,7 @@ export function MobileInputScreen({
                     ? "This referral code isn't valid."
                     : undefined
                 }
-                inputClassName="font-mono text-mobile-heading-3 leading-[150%] tracking-[0.08em]"
+                inputClassName="font-mulish text-mobile-heading-3 leading-[150%] tracking-[0.08em]"
                 helperText={referralResolving ? 'Checking code…' : undefined}
                 maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}

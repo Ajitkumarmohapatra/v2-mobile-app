@@ -171,13 +171,13 @@ export function BankAccountCard({
             <VerificationTag account={account} />
           </View>
           <Text
-            className="font-mono text-mobile-secondary-text leading-[150%] text-text-primary"
+            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
             ellipsizeMode="tail"
             numberOfLines={1}
           >
             {account.bankName}
           </Text>
-          <Text className="font-mono text-mobile-secondary-text leading-[150%] text-text-primary">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
             {account.bankAcc}
           </Text>
         </View>

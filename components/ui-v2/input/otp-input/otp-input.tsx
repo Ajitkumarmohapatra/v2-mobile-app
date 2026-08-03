@@ -59,7 +59,7 @@ const textClass = {
     'font-mulish-bold text-text-primary',
   ),
   digit:
-    'font-mono-medium text-mobile-heading-3 leading-[150%] text-text-primary',
+    'font-mulish-medium text-mobile-heading-3 leading-[150%] text-text-primary',
   helper: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
@@ -190,7 +190,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
             accessibilityLabel={accessibilityLabel ?? readableLabel ?? 'OTP'}
             accessibilityRole="button"
             accessibilityState={{ disabled }}
-            className="relative w-full flex-row justify-between gap-space-8 font-mono"
+            className="font-mulish relative w-full flex-row justify-between gap-space-8"
             disabled={isBlocked}
             onPress={focusInput}
           >
@@ -202,7 +202,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
               })}
               autoFocus={autoFocus}
               caretHidden
-              className="absolute z-10 h-full w-full font-mono opacity-0"
+              className="font-mulish absolute z-10 h-full w-full opacity-0"
               editable={!isBlocked}
               keyboardType="number-pad"
               maxLength={safeLength}
@@ -229,7 +229,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                 <View
                   key={index}
                   className={cn(
-                    'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border font-mono',
+                    'font-mulish aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
                     getBoxClass({
                       disabled,
                       hasValue,

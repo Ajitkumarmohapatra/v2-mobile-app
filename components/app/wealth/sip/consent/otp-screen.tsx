@@ -95,7 +95,7 @@ export function InvestmentOtpScreen({
           </Text>
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>
@@ -120,7 +120,7 @@ export function InvestmentOtpScreen({
               ) : (
                 <>
                   Resend in{' '}
-                  <Text className="font-mono-bold">{secondsRemaining}s</Text>
+                  <Text className="font-mulish-bold">{secondsRemaining}s</Text>
                 </>
               )}
             </Text>
@@ -163,7 +163,7 @@ export function InvestmentOtpScreen({
                 strokeWidth={1.8}
               />
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                <Text className="font-mono">100%</Text> Secure payment
+                <Text className="font-mulish">100%</Text> Secure payment
               </Text>
             </View>
           </View>

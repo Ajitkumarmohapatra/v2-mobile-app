@@ -24,7 +24,7 @@ export function BorrowFundsBanner() {
         </Text>
         <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-brand-accent">
           Get a loan against your mutual funds at{' '}
-          <Text className="font-mono-bold">9.99%</Text>{' '}
+          <Text className="font-mulish-bold">9.99%</Text>{' '}
           <Text className="font-mulish-bold">p.a.</Text> without selling your
           investments or paying exit load.
         </Text>

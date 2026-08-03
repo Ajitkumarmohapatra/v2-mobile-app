@@ -248,12 +248,12 @@ function WithdrawAmountFlow() {
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Available to withdraw
           </Text>
-          <Text className="font-mono-bold text-mobile-heading-2 leading-[130%] text-text-primary">
+          <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             {formatRupees(maxAmount)}
           </Text>
           {selected.name ? (
             <Text
-              className="mt-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+              className="font-mulish mt-1 text-mobile-secondary-text leading-[150%] text-text-secondary"
               numberOfLines={1}
             >
               {selected.name}
@@ -270,7 +270,7 @@ function WithdrawAmountFlow() {
               baseline at every fitted size.
             */}
             <Text
-              className="font-mono-bold text-text-primary"
+              className="font-mulish-bold text-text-primary"
               style={{ fontSize: amountFontSize }}
             >
               ₹
@@ -279,7 +279,7 @@ function WithdrawAmountFlow() {
               accessibilityLabel="Withdrawal amount"
               // No fixed leading here: on an editable line a 100% line height
               // crops the digits, so the platform owns it.
-              className="font-mono-bold text-text-primary"
+              className="font-mulish-bold text-text-primary"
               keyboardType="number-pad"
               placeholder="0"
               selectTextOnFocus
@@ -294,7 +294,7 @@ function WithdrawAmountFlow() {
           </View>
 
           {amountError ? (
-            <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+            <Text className="font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error">
               {amountError}
             </Text>
           ) : null}
@@ -328,12 +328,12 @@ function WithdrawAmountFlow() {
                   }}
                 >
                   <Text
-                    className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary"
+                    className="font-mulish min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-primary"
                     numberOfLines={1}
                   >
                     {fund.name ?? fund.fundId}
                   </Text>
-                  <Text className="font-mono-bold text-mobile-body-text leading-[150%] text-text-primary">
+                  <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
                     {formatRupees(fund.maxRedemptionAmount)}
                   </Text>
                 </Pressable>

@@ -36,7 +36,7 @@ const LOSS_CLASS = 'text-[#F97171]';
 
 /** Every small-caps label on the card is set identically. */
 const LABEL_CLASS =
-  'font-mono text-mobile-tertiary-text uppercase leading-[150%] text-neutrals-white';
+  'font-mulish text-mobile-tertiary-text uppercase leading-[150%] text-neutrals-white';
 
 /**
  * Cell and hero sizes, chosen by glyph count rather than by value so a long
@@ -97,7 +97,7 @@ function InvestedCell({
       <SectionLabel>INVESTED</SectionLabel>
       <Text
         className={cn(
-          'font-mono-bold',
+          'font-mulish-bold',
           scale(CELL_CLASS, compact),
           invested == null ? 'text-neutrals-white' : 'text-neutrals-white',
         )}
@@ -130,7 +130,7 @@ function ReturnsCell({
         <SectionLabel>RETURNS</SectionLabel>
         <Text
           className={cn(
-            'font-mono-bold text-neutrals-white',
+            'font-mulish-bold text-neutrals-white',
             scale(CELL_CLASS, compact),
           )}
         >
@@ -169,7 +169,7 @@ function ReturnsCell({
       <View className="flex-row items-baseline gap-space-8">
         <Text
           className={cn(
-            'font-mono-bold',
+            'font-mulish-bold',
             scale(CELL_CLASS, compact),
             toneClass,
           )}
@@ -179,7 +179,7 @@ function ReturnsCell({
         </Text>
         <Text
           className={cn(
-            'font-mono opacity-70',
+            'font-mulish opacity-70',
             scale(PERCENT_CLASS, compact),
             toneClass,
           )}
@@ -298,15 +298,15 @@ function ContextRowView({
       onPress={content.onPress}
     >
       <Text
-        className="min-w-0 flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white/75"
+        className="font-mulish-bold min-w-0 flex-1 text-mobile-tertiary-text leading-[150%] text-neutrals-white/75"
         numberOfLines={1}
       >
-        <Numerals className="font-mono-bold">{content.text}</Numerals>
+        <Numerals className="font-mulish-bold">{content.text}</Numerals>
       </Text>
       <View className="flex-row items-center gap-1">
         <Text
           className={cn(
-            'font-mono-bold text-mobile-tertiary-text leading-[150%]',
+            'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
             tintClass,
           )}
         >
@@ -368,7 +368,7 @@ export function TotalValueCard({
         </View>
         <Text
           className={cn(
-            'font-mono-bold',
+            'font-mulish-bold',
             scale(HERO_CLASS, compact),
             heroDimmed ? 'text-neutrals-white' : 'text-neutrals-white',
           )}

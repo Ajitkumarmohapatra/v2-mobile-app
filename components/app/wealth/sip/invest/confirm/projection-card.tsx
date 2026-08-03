@@ -6,7 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import AntDesign from '@expo/vector-icons/AntDesign';
 
 const titleClass = cn(
-  'min-w-0 flex-1 font-mulish-bold',
+  'font-mulish-bold min-w-0 flex-1',
   'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
 );
 
@@ -49,7 +49,7 @@ export function ProjectionCard({
     <View className="w-full gap-space-16 rounded-small-card border border-border-accent bg-bg-card p-space-16">
       <View className="w-full flex-row items-center gap-space-8">
         <Text className={titleClass}>
-          <Numerals className="font-mono-bold">{contributionLabel}</Numerals>{' '}
+          <Numerals className="font-mulish-bold">{contributionLabel}</Numerals>{' '}
           could grow to
         </Text>
         <Pressable
@@ -65,11 +65,11 @@ export function ProjectionCard({
       </View>
 
       <View className="w-full flex-row items-end gap-space-8">
-        <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
+        <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
           {futureValueLabel}
         </Text>
         <Text className="font-mulish-heavy text-mobile-tertiary-text leading-[150%] text-text-secondary">
-          in <Text className="font-mono-extrabold">{years}</Text> years
+          in <Text className="font-mulish-extrabold">{years}</Text> years
         </Text>
       </View>
 
@@ -86,7 +86,7 @@ export function ProjectionCard({
       */}
       <Text className={footerClass}>
         Assumes ~{assumedReturnPercent}% p.a. returns over{' '}
-        <Text className="font-mono">{years}</Text> years
+        <Text className="font-mulish">{years}</Text> years
       </Text>
     </View>
   );

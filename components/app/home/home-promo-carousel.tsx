@@ -70,7 +70,7 @@ function ReturnsSlide({
 }) {
   return (
     <>
-      <Text className="max-w-[194px] font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
+      <Text className="font-mulish-medium max-w-[194px] text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
         {slide.title}
         <Text className="font-mulish-medium italic text-[#9FE470]">
           {slide.titleAccent}
@@ -129,7 +129,7 @@ function BorrowSlide({
           <Text className="text-mobile-body-text leading-[150%] text-brand-accent">
             @
           </Text>
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
+          <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
             {slide.highlight}
           </Text>
           <View className="ml-1 pb-1">
@@ -154,7 +154,7 @@ function FundsSlide({
   return (
     <View className="w-full flex-row items-center justify-between">
       <FundPartnerLogos size={35} />
-      <Text className="max-w-[198px] font-mulish-medium text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
+      <Text className="font-mulish-medium max-w-[198px] text-mobile-heading-3 leading-[150%] text-[#FFFFFF]">
         {slide.title}
         <Text className="font-mulish-medium italic text-[#9FE870]">
           {slide.titleAccent}

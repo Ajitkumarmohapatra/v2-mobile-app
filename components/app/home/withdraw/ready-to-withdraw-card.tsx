@@ -37,7 +37,7 @@ export function ReadyToWithdrawCard({
       <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-text-secondary">
         Ready to withdraw
       </Text>
-      <Text className="mt-space-8 font-mono-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
+      <Text className="font-mulish-bold mt-space-8 text-mobile-h1-nos-only leading-[120%] text-brand-accent">
         {formatRupees(amount)}
       </Text>
 
@@ -50,9 +50,9 @@ export function ReadyToWithdrawCard({
             disabled={!onPressSettling}
             onPress={onPressSettling}
           >
-            <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-primary">
               Still settling{' '}
-              <Text className="font-mono-bold text-semantic-warning">
+              <Text className="font-mulish-bold text-semantic-warning">
                 {formatRupees(settlingAmount)}
               </Text>
             </Text>

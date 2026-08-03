@@ -120,7 +120,7 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
         </Text>
       </View>
       <Text
-        className="font-mono-bold text-mobile-button-text leading-[150%] text-text-primary"
+        className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {holding.amount}
@@ -220,7 +220,7 @@ export function BasketCard({
             className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
             style={{ fontWeight: '700' }}
           >
-            <Numerals className="font-mono-bold">{amountLabel}</Numerals>
+            <Numerals className="font-mulish-bold">{amountLabel}</Numerals>
           </Text>
 
           <View className="gap-space-8 px-space-8">

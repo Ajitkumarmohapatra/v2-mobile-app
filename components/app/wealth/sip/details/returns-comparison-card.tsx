@@ -41,7 +41,7 @@ function ComparisonRow({
     <View className="w-full flex-row items-center gap-space-16">
       <Text
         className={cn(
-          'flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
+          'font-mulish flex-1 text-mobile-secondary-text leading-[150%]',
           row.highlighted ? 'text-text-primary' : 'text-text-secondary',
         )}
         numberOfLines={1}
@@ -63,8 +63,8 @@ function ComparisonRow({
         className={cn(
           'w-12 text-right text-mobile-secondary-text leading-[150%]',
           row.highlighted
-            ? 'font-mono-bold text-text-link'
-            : 'font-mono text-text-secondary',
+            ? 'font-mulish-bold text-text-link'
+            : 'font-mulish text-text-secondary',
         )}
       >
         {formatRatePercent(row.rate)}

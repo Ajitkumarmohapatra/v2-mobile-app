@@ -6,7 +6,7 @@ const labelClass =
   'text-text-secondary font-mulish-regular text-mobile-body-text leading-[150%]';
 
 const valueClass =
-  'text-text-primary font-mono-semibold text-mobile-body-text leading-[150%]';
+  'text-text-primary font-mulish-semibold text-mobile-body-text leading-[150%]';
 
 function SummaryRow({ label, value }: { label: string; value: ReactNode }) {
   return (

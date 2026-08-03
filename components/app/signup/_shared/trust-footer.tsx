@@ -37,7 +37,7 @@ function ComplianceTag({ children }: { children: string }) {
       variant="custom"
     >
       <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
-        <Numerals className="font-mono-bold">{children}</Numerals>
+        <Numerals className="font-mulish-bold">{children}</Numerals>
       </Text>
     </Badge>
   );

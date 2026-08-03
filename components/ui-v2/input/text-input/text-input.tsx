@@ -109,7 +109,7 @@ const NUMERIC_KEYBOARD_TYPES = new Set([
 /** Digits read as data, so they get the mono face; prose keeps Helvetica. */
 function getValueFontClass(keyboardType: RNTextInputProps['keyboardType']) {
   return keyboardType && NUMERIC_KEYBOARD_TYPES.has(keyboardType)
-    ? 'font-mono'
+    ? 'font-mulish'
     : 'font-mulish';
 }
 

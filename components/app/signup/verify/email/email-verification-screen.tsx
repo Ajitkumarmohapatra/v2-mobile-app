@@ -77,7 +77,7 @@ function SecureFooterText() {
         strokeWidth={1.9}
       />
       <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-        Your data is <Text className="font-mono">100%</Text> secure
+        Your data is <Text className="font-mulish">100%</Text> secure
       </Text>
     </View>
   );
@@ -195,7 +195,7 @@ export function EmailVerificationView({
         {actionError ? (
           <Text
             className={
-              'text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error'
+              'font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error'
             }
           >
             {actionError}

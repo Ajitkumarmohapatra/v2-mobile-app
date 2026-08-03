@@ -266,7 +266,7 @@ export const fontFamilies = {
 /** Stack-level font tokens — prefer these class names for family selection. */
 export const fontTokens = {
   sans: { fontFamily: fontFamilies.sans, className: 'font-sans' },
-  mono: { fontFamily: fontFamilies.mono, className: 'font-mono' },
+  mono: { fontFamily: fontFamilies.mono, className: 'font-mulish' },
 } as const;
 
 /**
@@ -383,7 +383,7 @@ export const textStyles = withLineHeight({
     fontSize: 32,
     lineHeightPercent: 120,
     letterSpacing: 0,
-    fontClassName: 'font-mono-bold',
+    fontClassName: 'font-mulish-bold',
     sizeClassName: 'text-mobile-h1-nos-only',
   },
   'mobile-heading-1': {
@@ -429,7 +429,7 @@ export const textStyles = withLineHeight({
     fontSize: 30,
     lineHeightPercent: 150,
     letterSpacing: 0,
-    fontClassName: 'font-mono-bold',
+    fontClassName: 'font-mulish-bold',
     sizeClassName: 'text-mobile-large-nos',
   },
   'mobile-secondary-text': {
@@ -635,7 +635,7 @@ function buildFontFamilyMap(): Record<string, string[]> {
     }
   }
 
-  // `font-mono-<weight>[-italic]`
+  // `font-mulish-<weight>[-italic]`
   for (const [weight, family] of Object.entries(monoWeights)) {
     map[`mono-${weight}`] = [family, ...MONO_FALLBACK];
     map[`mono-${weight}-italic`] = [`${family}Italic`, ...MONO_FALLBACK];

@@ -60,7 +60,9 @@ function CreditLineCard() {
             ) : (
               <>
                 Unlocks at{' '}
-                <Text className="font-mono">{rupees(progress.threshold)}</Text>
+                <Text className="font-mulish">
+                  {rupees(progress.threshold)}
+                </Text>
               </>
             )}
           </Text>
@@ -82,15 +84,17 @@ function CreditLineCard() {
           {/* The headline states position outright; the bar only echoes it. */}
           <View className="w-full flex-row items-end justify-between">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-              <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
                 {rupees(progress.holdingsValue)}
               </Text>
               <Text>
                 {' of '}
-                <Text className="font-mono">{rupees(progress.threshold)}</Text>
+                <Text className="font-mulish">
+                  {rupees(progress.threshold)}
+                </Text>
               </Text>
             </Text>
-            <Text className="font-mono-bold text-mobile-secondary-text leading-[150%] text-text-link">
+            <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link">
               {progress.percent}%
             </Text>
           </View>
@@ -136,7 +140,7 @@ function CreditLineCard() {
           {!known ? (
             <Text className="font-mulish-bold text-neutrals-white">
               Invest{' '}
-              <Text className="font-mono-bold">
+              <Text className="font-mulish-bold">
                 {rupees(progress.threshold)}
               </Text>{' '}
               in funds to unlock your credit line
@@ -151,7 +155,7 @@ function CreditLineCard() {
               <Text className="font-mulish-bold text-neutrals-white">
                 Invest{' '}
               </Text>
-              <Text className="font-mono-bold text-brand-accent">
+              <Text className="font-mulish-bold text-brand-accent">
                 {rupees(progress.remaining)}{' '}
               </Text>
               <Text className="font-mulish-bold text-neutrals-white">
@@ -182,7 +186,7 @@ function DailyAutoInvestCard() {
 
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-[7px]">
-          <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
+          <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
@@ -192,7 +196,7 @@ function DailyAutoInvestCard() {
 
         <View className="flex-row items-center gap-space-8">
           <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
-            <Text className="font-mono-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
             </Text>
             <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] tracking-[2.5px] text-brand-accent">

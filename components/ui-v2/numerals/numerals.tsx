@@ -22,7 +22,10 @@ export interface NumeralsProps {
   className?: string;
 }
 
-export function Numerals({ children, className = 'font-mono' }: NumeralsProps) {
+export function Numerals({
+  children,
+  className = 'font-mulish',
+}: NumeralsProps) {
   return (
     <>
       {splitNumerals(children).map((part, index) =>

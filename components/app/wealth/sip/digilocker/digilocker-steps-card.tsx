@@ -20,7 +20,7 @@ const STEPS = [
 function StepNumber({ value }: { value: number }) {
   return (
     <View className="h-6 w-6 items-center justify-center rounded-2xl border border-brand-decorative bg-bg-chip">
-      <Text className="font-mono text-mobile-body-text leading-[150%] text-text-highlighted-text">
+      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-highlighted-text">
         {value}
       </Text>
     </View>

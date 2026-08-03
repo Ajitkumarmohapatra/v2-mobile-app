@@ -170,7 +170,7 @@ export function EnterAmountCard({
             </Pressable>
 
             <View className="flex-row items-end border-b-2 border-text-primary">
-              <Text className="font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
+              <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
                 ₹
               </Text>
               <TextInput
@@ -178,7 +178,7 @@ export function EnterAmountCard({
                 // The display token's 100% leading belongs to `<Text>`; on an
                 // editable line it would crop the digits, so the field takes the
                 // font and colour only and leaves leading to the platform.
-                className="p-0 font-mono-bold text-mobile-h1-nos-only leading-[120%] text-text-primary"
+                className="font-mulish-bold p-0 text-mobile-h1-nos-only leading-[120%] text-text-primary"
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={MAX_AMOUNT_DIGITS}
@@ -263,14 +263,14 @@ export function EnterAmountCard({
                 'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
               )}
             >
-              <Numerals className="font-mono-bold">{displayLabel}</Numerals>
+              <Numerals className="font-mulish-bold">{displayLabel}</Numerals>
             </Text>
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
               {` could grow to `}
             </Text>
             <Text
               className={cn(
-                'font-mono-bold',
+                'font-mulish-bold',
                 'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
               )}
             >
@@ -285,7 +285,7 @@ export function EnterAmountCard({
               className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link"
               onPress={() => setExpanded(!expanded)}
             >
-              <Numerals className="font-mono-bold">
+              <Numerals className="font-mulish-bold">
                 {`${projectionYears} years`}
               </Numerals>
             </InlineTextLink>
@@ -313,7 +313,7 @@ export function EnterAmountCard({
                       <Numerals>{horizon.label}</Numerals>
                     </Text>
                   </View>
-                  <Text className="font-mono-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
+                  <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
                     {horizon.value}
                   </Text>
                 </View>

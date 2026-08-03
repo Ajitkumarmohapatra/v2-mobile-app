@@ -31,11 +31,11 @@ export function CongratulationsCard({
           </Text>
 
           <View className="flex-row items-center gap-space-8">
-            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
+            <Text className="font-mulish-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {amount}
             </Text>
             <View className="size-2.5 rounded-[100%] bg-text-highlighted-text" />
-            <Text className="font-mono-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
+            <Text className="font-mulish-bold-italic text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {frequency}
             </Text>
           </View>
@@ -60,7 +60,7 @@ export function CongratulationsCard({
       {nextPaymentDate ? (
         <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
           <Text className={bodyPrimary}>Next payment date</Text>
-          <Text className="font-mono text-mobile-body-text leading-[150%] text-text-primary">
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
             {nextPaymentDate}
           </Text>
         </View>

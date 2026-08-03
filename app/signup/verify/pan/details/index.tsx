@@ -121,7 +121,7 @@ function PanDetailsScreenBody() {
             {pan.submitError ? (
               <Text
                 className={
-                  'text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error'
+                  'font-mulish text-center text-mobile-secondary-text leading-[150%] text-semantic-error'
                 }
               >
                 {pan.submitError}
@@ -150,7 +150,7 @@ function PanDetailsScreenBody() {
               />
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 Read-only KYC check · Capline Ventures · ARN{' '}
-                <Text className="font-mono">330047</Text>
+                <Text className="font-mulish">330047</Text>
               </Text>
             </View>
           </View>

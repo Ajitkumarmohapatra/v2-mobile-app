@@ -10,7 +10,7 @@ const labelClass =
 
 /** PAN and date of birth are both figures, so the value column is mono. */
 const valueClass =
-  'font-mono text-mobile-body-text leading-[150%] text-text-primary';
+  'font-mulish text-mobile-body-text leading-[150%] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (

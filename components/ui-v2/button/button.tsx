@@ -314,7 +314,7 @@ export function Button({
       numberOfLines={1}
     >
       {typeof children === 'string' ? (
-        <Numerals className="font-mono-bold">{children}</Numerals>
+        <Numerals className="font-mulish-bold">{children}</Numerals>
       ) : (
         children
       )}
