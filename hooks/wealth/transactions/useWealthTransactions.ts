@@ -1,6 +1,7 @@
 import { useTransactionsQuery } from '@/api/queries/wealth/useWealthQueries';
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import {
+  belongsToOrder,
   getTransactionFundLabel,
   getTransactionIdentity,
   getTransactionOrderId,
@@ -141,7 +142,11 @@ function matchesOrderFilter(
   selectedOrderId: string,
 ): boolean {
   if (!selectedOrderId) return true;
-  return getTransactionOrderId(transaction) === selectedOrderId;
+  // `belongsToOrder`, not `===`: the same order id comes back in different
+  // casing depending on which endpoint produced it, and the SIP card sums its
+  // instalments through the same helper. A stricter compare here is how a SIP
+  // showing ₹x invested could open a transactions list showing nothing.
+  return belongsToOrder(transaction, selectedOrderId);
 }
 
 function applyTransactionFilters(
@@ -234,37 +239,27 @@ function groupTransactionsByMonth(
 }
 
 function buildInitialFilters(
-  initialFundName?: string | null,
   initialOrderId?: string | null,
 ): WealthTransactionFilters {
   return {
     ...DEFAULT_TRANSACTION_FILTERS,
-    fund: initialFundName?.trim() || '',
     orderId: initialOrderId?.trim() || '',
   };
 }
 
-export function useWealthTransactions(
-  initialFundName?: string | null,
-  initialOrderId?: string | null,
-) {
+/**
+ * The transactions list and its filters.
+ *
+ * Only the *order* can be preselected from a route. A fund can only be filtered
+ * from the drawer, whose options are built from the rows on screen — the fund
+ * filter compares names exactly, so a name sourced from anywhere but these rows
+ * matches nothing. See `wealthTransactionsRoute`.
+ */
+export function useWealthTransactions(initialOrderId?: string | null) {
   const query = useTransactionsQuery();
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
-    buildInitialFilters(initialFundName, initialOrderId),
+    buildInitialFilters(initialOrderId),
   );
-
-  useEffect(() => {
-    const fundName = initialFundName?.trim();
-    if (!fundName) return;
-
-    setFilters((current) => {
-      if (normalizeFundName(current.fund) === normalizeFundName(fundName)) {
-        return current;
-      }
-
-      return { ...current, fund: fundName };
-    });
-  }, [initialFundName]);
 
   useEffect(() => {
     const orderId = initialOrderId?.trim();

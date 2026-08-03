@@ -434,7 +434,11 @@ function FundDetailFlow() {
               logEvent(
                 ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
               );
-              router.push(wealthTransactionsRoute({ fund: fundName, orderId }));
+              router.push(
+                wealthTransactionsRoute({
+                  orderId: details.investmentOrderId || orderId,
+                }),
+              );
             }}
           />
           {/* <ActionRow Icon={Download} label="Download investment certificate" /> */}

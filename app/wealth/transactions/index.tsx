@@ -116,13 +116,12 @@ function EmptyTransactionsState({
 }
 
 function WealthTransactionsFlow() {
-  const { fund, orderId } = useLocalSearchParams<{
-    fund?: string | string[];
+  const { orderId } = useLocalSearchParams<{
     orderId?: string | string[];
   }>();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const fromOrderId = getRouteParam(orderId);
-  const transactions = useWealthTransactions(getRouteParam(fund), fromOrderId);
+  const transactions = useWealthTransactions(fromOrderId);
   const { success } = useHaptics();
   // Both entry points route through `wealthTransactionsRoute`, so the presence
   // of `orderId` is the signal: filtered to one SIP means it was opened from

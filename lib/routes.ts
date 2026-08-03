@@ -164,16 +164,19 @@ export const sipCancellationRoute = (
   return r(`${base}${query ? `?${query}` : ''}`);
 };
 
-/** Wealth transactions with optional SIP/fund filters preselected. */
+/**
+ * Wealth transactions, optionally narrowed to one investment order.
+ *
+ * Order id only, deliberately. A fund name is not a usable preselect: the name a
+ * SIP screen holds comes from `GET /wealth/funds`, while a transaction row
+ * carries whatever name the provider stamped on it. The fund filter matches
+ * names exactly, so feeding it the fund-list spelling filtered every row out.
+ */
 export const wealthTransactionsRoute = (params?: {
-  fund?: string;
   orderId?: string;
 }): Href => {
-  const query = [
-    params?.fund ? `fund=${encodeURIComponent(params.fund)}` : '',
-    params?.orderId ? `orderId=${encodeURIComponent(params.orderId)}` : '',
-  ]
-    .filter(Boolean)
-    .join('&');
-  return r(`${AppRoute.WealthTransactions}${query ? `?${query}` : ''}`);
+  const query = params?.orderId
+    ? `?orderId=${encodeURIComponent(params.orderId)}`
+    : '';
+  return r(`${AppRoute.WealthTransactions}${query}`);
 };

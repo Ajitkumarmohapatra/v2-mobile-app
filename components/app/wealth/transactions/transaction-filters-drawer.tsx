@@ -37,6 +37,16 @@ function countActiveFilters(filters: WealthTransactionFilters): number {
   );
 }
 
+function withSelectedValue(
+  options: { value: string; label: string }[],
+  selected: string,
+): { value: string; label: string }[] {
+  if (!selected || options.some((option) => option.value === selected)) {
+    return options;
+  }
+  return [...options, { value: selected, label: `${selected} (0)` }];
+}
+
 function FilterSection({
   title,
   children,
@@ -69,24 +79,32 @@ export function TransactionFiltersDrawer({
   }, [filters, open]);
 
   const fundSelectOptions = useMemo(
-    () => [
-      { value: '', label: 'All funds' },
-      ...fundOptions.map((option) => ({
-        value: option.value,
-        label: `${option.label} (${option.count})`,
-      })),
-    ],
-    [fundOptions],
+    () =>
+      withSelectedValue(
+        [
+          { value: '', label: 'All funds' },
+          ...fundOptions.map((option) => ({
+            value: option.value,
+            label: `${option.label} (${option.count})`,
+          })),
+        ],
+        draft.fund,
+      ),
+    [draft.fund, fundOptions],
   );
   const orderSelectOptions = useMemo(
-    () => [
-      { value: '', label: 'All orders' },
-      ...orderOptions.map((option) => ({
-        value: option.value,
-        label: `${option.label} (${option.count})`,
-      })),
-    ],
-    [orderOptions],
+    () =>
+      withSelectedValue(
+        [
+          { value: '', label: 'All orders' },
+          ...orderOptions.map((option) => ({
+            value: option.value,
+            label: `${option.label} (${option.count})`,
+          })),
+        ],
+        draft.orderId,
+      ),
+    [draft.orderId, orderOptions],
   );
 
   return (
@@ -115,8 +133,13 @@ export function TransactionFiltersDrawer({
         </FilterSection>
 
         <FilterSection title="Investment order">
+          {/*
+            Disabled on the rendered options, not the raw ones: a filter carried
+            in from a route is the one case where there is something to clear
+            but nothing in the data to have picked it.
+          */}
           <SelectInput
-            disabled={orderOptions.length === 0}
+            disabled={orderSelectOptions.length <= 1}
             options={orderSelectOptions}
             value={draft.orderId}
             onValueChange={(orderId) =>
@@ -127,7 +150,7 @@ export function TransactionFiltersDrawer({
 
         <FilterSection title="Fund scheme">
           <SelectInput
-            disabled={fundOptions.length === 0}
+            disabled={fundSelectOptions.length <= 1}
             options={fundSelectOptions}
             value={draft.fund}
             onValueChange={(fund) =>
