@@ -72,7 +72,7 @@ export function DrawerSheet({
             </Text>
           ) : null}
           {subtitle ? (
-            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+            <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}

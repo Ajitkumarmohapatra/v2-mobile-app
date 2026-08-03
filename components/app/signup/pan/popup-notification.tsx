@@ -21,7 +21,7 @@ export interface PopupNotificationProps {
 }
 
 const titleClass = cn(
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
   'font-helvetica-bold',
 );
 const descriptionClass =

@@ -11,7 +11,7 @@ const headingClass =
   'font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-heading';
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;

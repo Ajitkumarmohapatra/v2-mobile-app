@@ -7,7 +7,7 @@ import { Page } from '@/components/ui-v2/page';
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 /** DigiLocker redirect loading view (`4960:25905`). */
 export function DigilockerProcessingScreen() {

@@ -11,7 +11,7 @@ const headingClass = cn(
 const accentHeadingClass = cn(headingClass, 'text-brand-secondary');
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 interface SplitHeadingProps {
   firstLine: string;

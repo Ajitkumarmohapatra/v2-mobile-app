@@ -168,7 +168,7 @@ const errorTextVariants = cva(
 );
 
 const inputTextClass =
-  'font-mono text-mobile-body-text leading-[14px] text-text-primary';
+  'font-mono text-mobile-body-text leading-[125%] text-text-primary';
 
 const calendarTextClass =
   'font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary';

@@ -20,10 +20,10 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 const FLOW = 'wealth_sip_consent';
 
 const resendClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 const resendLinkClass = cn(
-  'font-helvetica text-mobile-body-text leading-[14px]',
+  'font-helvetica text-mobile-body-text leading-[125%]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
@@ -93,9 +93,9 @@ export function InvestmentOtpScreen({
               investment
             </Text>
           </Text>
-          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text className="font-mono text-mobile-body-text leading-[14px] text-text-primary">
+            <Text className="font-mono text-mobile-body-text leading-[125%] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>

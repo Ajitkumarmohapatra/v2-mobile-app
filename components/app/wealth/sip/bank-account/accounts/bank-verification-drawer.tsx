@@ -87,7 +87,7 @@ export function BankVerificationDrawer({
               <Text
                 className={cn(
                   'text-center',
-                  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+                  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
                 )}
               >
                 Looking up your bank accounts linked with{' '}
@@ -109,7 +109,7 @@ export function BankVerificationDrawer({
               <Text
                 className={cn(
                   'text-center',
-                  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+                  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
                 )}
               >
                 Your bank account verification was successful, you can now

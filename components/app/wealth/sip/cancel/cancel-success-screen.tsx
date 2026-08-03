@@ -17,7 +17,7 @@ export function CancelSuccessScreen() {
           </Text>
 
           <Text
-            className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
+            className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary"
             style={{ textAlign: 'center' }}
           >
             Your cancellation request has been submitted. We&apos;ll process it

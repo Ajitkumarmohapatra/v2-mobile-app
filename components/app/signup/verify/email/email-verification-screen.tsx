@@ -174,7 +174,7 @@ export function EmailVerificationView({
               <Text
                 accessibilityRole="button"
                 className={cn(
-                  'font-helvetica text-mobile-body-text leading-[14px]',
+                  'font-helvetica text-mobile-body-text leading-[125%]',
                   canResend ? 'text-brand-secondary' : 'text-text-tertiary',
                   'font-helvetica-bold underline',
                 )}

@@ -29,12 +29,12 @@ export interface MobileOtpScreenProps {
 }
 
 const linkClass = cn(
-  'font-helvetica text-mobile-body-text leading-[14px]',
+  'font-helvetica text-mobile-body-text leading-[125%]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
 const resendClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 /** Screen — Mobile number OTP (`4960:19406`). Presentational only. */
 export function MobileOtpScreen({

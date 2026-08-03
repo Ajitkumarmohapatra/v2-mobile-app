@@ -38,7 +38,7 @@ export function FolioSelectRow({
             <Text
               className={cn(
                 'min-w-0 flex-1 font-helvetica-bold',
-                'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+                'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
               )}
               numberOfLines={1}
             >
@@ -47,7 +47,7 @@ export function FolioSelectRow({
             <Text
               className={cn(
                 'font-mono',
-                'text-mobile-body-text leading-[14px] text-text-primary',
+                'text-mobile-body-text leading-[125%] text-text-primary',
               )}
             >
               {folio.amount}

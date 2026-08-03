@@ -8,7 +8,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSignupName } from '@/hooks/signup/name';
 
 const subtitleClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 const FLOW = 'signup_name';
 
@@ -37,7 +37,9 @@ function SignupNameForm() {
       <View className="w-full gap-6">
         <View className="gap-space-8">
           <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
-            <Text className="text-text-primary">What&apos;s your </Text>
+            <Text className="text-mobile-body-text text-text-primary">
+              What&apos;s your{' '}
+            </Text>
             <Text className="text-brand-secondary">name?</Text>
           </Text>
           <Text className={subtitleClass}>

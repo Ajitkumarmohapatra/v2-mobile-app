@@ -15,7 +15,7 @@ const headingClass = cn(
 );
 const accentClass = cn(headingClass, 'text-brand-secondary');
 const descriptionClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 export interface VerifiedPageProps {
   /** Heading / page name. Renders in the primary color. */

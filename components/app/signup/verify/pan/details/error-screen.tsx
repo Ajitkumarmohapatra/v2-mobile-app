@@ -34,7 +34,7 @@ export function PanErrorScreen({
         </Text>
         <Text
           className={
-            'text-center font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'
+            'text-center font-helvetica text-mobile-body-text leading-[125%] text-text-secondary'
           }
         >
           {message}

@@ -62,7 +62,7 @@ export function CongratulationsCard({
       {nextPaymentDate ? (
         <View className="w-full flex-row items-center justify-between bg-brand-stepper px-space-16 py-space-12">
           <Text className={bodyPrimary}>Next payment date</Text>
-          <Text className="font-mono text-mobile-body-text leading-[14px] text-text-primary">
+          <Text className="font-mono text-mobile-body-text leading-[125%] text-text-primary">
             {nextPaymentDate}
           </Text>
         </View>

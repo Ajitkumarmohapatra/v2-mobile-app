@@ -61,7 +61,7 @@ export function FundOptionCard({
 
         <View className="min-w-0 flex-1 gap-1">
           <Text
-            className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
+            className="font-helvetica text-mobile-body-text leading-[125%] text-text-primary"
             style={{ fontWeight: '700' }}
           >
             {title}

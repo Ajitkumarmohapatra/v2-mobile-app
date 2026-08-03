@@ -27,7 +27,7 @@ export function HomeFaq() {
           <AccordionItem key={item.id} value={item.id}>
             <AccordionTrigger>{item.question}</AccordionTrigger>
             <AccordionContent>
-              <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+              <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
                 <Numerals>{item.answer}</Numerals>
               </Text>
             </AccordionContent>

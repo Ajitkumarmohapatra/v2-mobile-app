@@ -7,7 +7,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 
 const titleClass = cn(
   'min-w-0 flex-1 font-helvetica-bold',
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
 );
 
 const noteTextClass =
@@ -15,7 +15,7 @@ const noteTextClass =
 
 const footerClass = cn(
   'w-full text-center',
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
 );
 
 export interface ProjectionCardProps {
@@ -58,7 +58,7 @@ export function ProjectionCard({
           onPress={() => {}}
         >
           <AntDesign color={colors.text.primary} name="calculator" size={24} />
-          <Text className="font-helvetica text-[16px] text-mobile-body-text leading-[14px] leading-[16px] text-text-primary">
+          <Text className="font-helvetica text-[16px] text-mobile-body-text leading-[125%] leading-[16px] text-text-primary">
             Calculator
           </Text>
         </Pressable>

@@ -72,7 +72,7 @@ function AddBankForm() {
         <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
           {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+        <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
           <Numerals>
             {flow.isEditing
               ? 'Re-enter the account number and check the details. We verify the account again after you save.'
@@ -136,7 +136,7 @@ function AddBankForm() {
             <BankLogoBadge logo={flow.resolvedBank.logo} size={28} />
             <View className="min-w-0 flex-1">
               <Text
-                className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary"
+                className="font-helvetica text-mobile-body-text leading-[125%] text-text-primary"
                 numberOfLines={1}
               >
                 {flow.resolvedBank.bankName}

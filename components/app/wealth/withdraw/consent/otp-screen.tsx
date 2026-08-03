@@ -37,7 +37,7 @@ const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
 
 const linkClass = cn(
-  'font-helvetica text-mobile-body-text leading-[14px]',
+  'font-helvetica text-mobile-body-text leading-[125%]',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
@@ -230,7 +230,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text className="text-text-primary">Enter </Text>
             <Text className="text-brand-secondary">OTP</Text>
           </Text>
-          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
             Code sent to <Text className="font-mono">{mobileDisplay}</Text> -{' '}
             <Text
               className={linkClass}
@@ -265,13 +265,13 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           ) : null}
           {canResend ? (
             <Pressable accessibilityRole="button" onPress={() => void resend()}>
-              <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+              <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
                 Didn&apos;t get it?{' '}
                 <Text className={linkClass}>Resend OTP</Text>
               </Text>
             </Pressable>
           ) : (
-            <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+            <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
               Resend OTP in{' '}
               <Text className="font-mono">{secondsRemaining}s</Text>
             </Text>
@@ -283,7 +283,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text
               className={cn(
                 'text-center',
-                'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+                'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
               )}
             >
               By entering this OTP, I authorise Capline Ventures Pvt Ltd to

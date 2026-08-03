@@ -57,7 +57,7 @@ function EmptyLine({ children }: { children: string }) {
     <Text
       className={cn(
         'w-full',
-        'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+        'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
       )}
     >
       {children}
@@ -94,13 +94,13 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
       <Text
         className={cn(
           'min-w-0 flex-1',
-          'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary',
+          'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
         )}
       >
         {name}
       </Text>
       <Text
-        className="font-mono text-mobile-body-text leading-[14px] text-text-primary"
+        className="font-mono text-mobile-body-text leading-[125%] text-text-primary"
         style={{ fontWeight: '700' }}
       >
         {percent}

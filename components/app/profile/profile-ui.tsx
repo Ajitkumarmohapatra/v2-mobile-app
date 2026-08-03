@@ -113,7 +113,7 @@ export function ProfileRow({
       <Text
         className={cn(
           'min-w-0 flex-1 font-helvetica-medium',
-          'font-helvetica text-mobile-body-text leading-[14px] text-text-primary',
+          'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
         )}
         numberOfLines={1}
       >
@@ -179,7 +179,7 @@ export function DetailCard({
         <Text
           className={cn(
             'mt-0.5 font-helvetica-medium',
-            'text-mobile-body-text leading-[14px] text-text-primary',
+            'text-mobile-body-text leading-[125%] text-text-primary',
           )}
           numberOfLines={1}
         >

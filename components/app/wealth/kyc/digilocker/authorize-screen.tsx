@@ -56,7 +56,7 @@ export function DigilockerAuthorizeScreen({
           <Text className="text-brand-secondary">Identity</Text>
         </Text>
         <Text
-          className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
+          className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary"
           style={{ textAlign: 'center' }}
         >
           SEBI requires a one-time Aadhaar KYC for mutual fund investments.

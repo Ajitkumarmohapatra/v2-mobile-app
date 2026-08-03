@@ -195,7 +195,7 @@ function WithdrawConfirmFlow() {
         />
 
         <View className="w-full items-center gap-space-8">
-          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
             You are withdrawing
           </Text>
           <Text className="font-mono-bold text-mobile-h1-nos-only leading-[32px] text-text-primary">

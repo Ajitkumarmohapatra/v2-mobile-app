@@ -6,10 +6,10 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { Page } from '@/components/ui-v2/page';
 
 const labelClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 const valueClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-primary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-primary';
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (

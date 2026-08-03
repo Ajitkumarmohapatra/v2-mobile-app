@@ -513,7 +513,7 @@ export const textStyles = withLineHeight({
  * each entry into a `text-*` utility. Components write those utilities
  * directly:
  *
- *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-[14px]
+ *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-[125%]
  *   Mobile/Heading 3      font-helvetica-bold text-mobile-heading-3 leading-[16px]
  *   Mobile/Eyebrow text   font-helvetica-heavy text-mobile-eyebrow-text leading-[10px] uppercase
  *

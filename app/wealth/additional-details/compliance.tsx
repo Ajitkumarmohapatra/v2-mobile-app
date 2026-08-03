@@ -122,7 +122,7 @@ function AdditionalDetailsFlow() {
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+        <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
           Required by SEBI to create your account
         </Text>
       </View>

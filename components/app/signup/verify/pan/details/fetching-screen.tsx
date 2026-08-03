@@ -7,7 +7,7 @@ import { Page } from '@/components/ui-v2/page';
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
 
 /** Fetching PAN details interstitial view (`5174:235762`). */
 export function PanFetchingScreen() {

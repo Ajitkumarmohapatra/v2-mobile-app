@@ -184,7 +184,7 @@ export function BasketCard({
                 <Text
                   className={cn(
                     'underline',
-                    'font-helvetica text-mobile-body-text leading-[14px] text-brand-secondary',
+                    'font-helvetica text-mobile-body-text leading-[125%] text-brand-secondary',
                   )}
                   style={{ fontWeight: '700' }}
                 >
@@ -217,7 +217,7 @@ export function BasketCard({
 
         <View className="w-full gap-space-8 px-1">
           <Text
-            className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary"
+            className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary"
             style={{ fontWeight: '700' }}
           >
             <Numerals className="font-mono-bold">{amountLabel}</Numerals>
@@ -336,7 +336,7 @@ export function BasketCard({
                   item.tintClassName,
                 )}
               >
-                <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-primary">
+                <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-primary">
                   <Numerals>{item.label}</Numerals>
                 </Text>
               </View>

@@ -78,7 +78,7 @@ function PanDetailsScreenBody() {
 
         <View className="gap-space-8">
           <PanDetailsHeading variant={pan.variant} />
-          <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
             {SUBTITLE[pan.variant]}
           </Text>
         </View>

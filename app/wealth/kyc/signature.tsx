@@ -180,7 +180,7 @@ function SignatureFlow() {
         <Text className="font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary">
           Capture your signature
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-secondary">
+        <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
           Sign on plain white paper and capture it clearly in good light.
         </Text>
       </View>

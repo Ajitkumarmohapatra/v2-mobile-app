@@ -46,7 +46,7 @@ export function FeedbackState({
 
       {description ? (
         <Text
-          className={`text-center ${'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'}`}
+          className={`text-center ${'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary'}`}
         >
           {description}
         </Text>

@@ -11,11 +11,11 @@ const NOTES = [
 function NoteItem({ children }: { children: string }) {
   return (
     <View className="w-full flex-row gap-space-8">
-      <Text className="font-helvetica text-mobile-body-text leading-[14px] text-text-highlighted-text">
+      <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-highlighted-text">
         ✦
       </Text>
       <Text
-        className={`flex-1 ${'font-helvetica text-mobile-body-text leading-[14px] text-text-secondary'}`}
+        className={`flex-1 ${'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary'}`}
       >
         <Numerals>{children}</Numerals>
       </Text>

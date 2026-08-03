@@ -55,11 +55,11 @@ const textClass = {
     'font-helvetica-bold text-text-primary',
   ),
   value: cn(
-    'font-helvetica text-mobile-body-text leading-[14px]',
+    'font-helvetica text-mobile-body-text leading-[125%]',
     'font-helvetica text-text-primary',
   ),
   placeholder: cn(
-    'font-helvetica text-mobile-body-text leading-[14px]',
+    'font-helvetica text-mobile-body-text leading-[125%]',
     'text-text-placeholder',
   ),
   description: cn(
