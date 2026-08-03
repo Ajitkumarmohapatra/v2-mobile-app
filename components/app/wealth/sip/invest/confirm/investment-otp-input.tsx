@@ -148,7 +148,7 @@ export const InvestmentOtpInput = forwardRef<
                 )}
               >
                 {hasValue ? (
-                  <Text className="font-mono-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+                  <Text className="font-mono-bold text-mobile-heading-3 leading-150 text-text-primary">
                     {char}
                   </Text>
                 ) : isActive ? (

@@ -30,7 +30,7 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
           key={`${line}-${index}`}
           className={cn(
             fontClass,
-            'text-right text-[12px] leading-[100%]',
+            'text-right text-mobile-secondary-text leading-150',
             TONE_CLASS[tone],
           )}
         >
@@ -47,7 +47,7 @@ export function BorrowComparisonTable() {
   const shadowColour = useThemeColors().border.strong;
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         Borrow gives you an upper-edge
       </Text>
 
@@ -62,13 +62,13 @@ export function BorrowComparisonTable() {
         }}
       >
         <View className="w-full flex-row items-center border-b-[0.5px] border-text-tertiary bg-bg-chip p-space-16">
-          <Text className="flex-1 font-helvetica-bold text-[10px] uppercase leading-[10px] text-text-primary">
+          <Text className="flex-1 font-helvetica-bold text-mobile-tertiary-text uppercase leading-150 text-text-primary">
             Feature
           </Text>
-          <Text className="w-[110px] text-right font-helvetica-bold text-[10px] uppercase leading-[10px] text-text-primary">
+          <Text className="w-[110px] text-right font-helvetica-bold text-mobile-tertiary-text uppercase leading-150 text-text-primary">
             Withdraw
           </Text>
-          <Text className="w-[110px] text-right font-helvetica-heavy text-[10px] uppercase leading-[10px] text-brand-secondary">
+          <Text className="w-[110px] text-right font-helvetica-heavy text-mobile-tertiary-text uppercase leading-150 text-brand-secondary">
             Borrow
           </Text>
         </View>
@@ -79,7 +79,7 @@ export function BorrowComparisonTable() {
               <View className="w-full flex-row items-center px-space-8 py-[14px]">
                 <Text
                   className={cn(
-                    'flex-1 font-helvetica-medium text-[12px] leading-[100%]',
+                    'flex-1 font-helvetica-medium text-mobile-secondary-text leading-150',
                     row.featureTone === 'primary'
                       ? 'text-text-primary'
                       : 'text-text-secondary',

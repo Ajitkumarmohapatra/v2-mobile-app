@@ -164,21 +164,21 @@ const calendarDayCellVariants = cva(
 );
 
 const errorTextVariants = cva(
-  'font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-error',
+  'font-helvetica text-mobile-tertiary-text leading-150 text-semantic-error',
 );
 
 const inputTextClass =
-  'font-mono text-mobile-body-text leading-[125%] text-text-primary';
+  'font-mono text-mobile-heading-3 leading-150 text-text-primary';
 
 const calendarTextClass =
-  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary';
+  'font-helvetica text-mobile-secondary-text leading-150 text-text-primary';
 
 const calendarMutedTextClass =
-  'font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary';
+  'font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary';
 
 /** Day-of-month cells carry a figure, so they take the mono face. */
 const calendarDayTextClass =
-  'font-mono text-mobile-tertiary-text leading-[10px] text-text-secondary';
+  'font-mono text-mobile-tertiary-text leading-150 text-text-secondary';
 
 function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());

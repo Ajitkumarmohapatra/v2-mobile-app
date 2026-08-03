@@ -28,7 +28,7 @@ import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
 const HEADING_CLASS =
-  'font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
+  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
 
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
@@ -120,11 +120,11 @@ function SelectLinkedBankAccounts() {
       <Stepper currentStep={3} totalSteps={7} />
       <Text className={HEADING_CLASS}>
         <Text className="font-helvetica-bold text-text-primary">Select </Text>
-        <Text className="font-helvetica-bold-italic text-brand-secondary">
+        <Text className="font-helvetica-bold text-brand-secondary">
           Bank Account
         </Text>
       </Text>
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         Your linked bank accounts
       </Text>
       {flow.loading || flow.awaitingRow ? (
@@ -215,7 +215,7 @@ function SelectLinkedBankAccounts() {
       <PageFooter>
         <View className="w-full gap-space-8">
           {footerMessage ? (
-            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
+            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
               {footerMessage}
             </Text>
           ) : null}

@@ -149,9 +149,9 @@ const foregroundColor: Record<ButtonVariant, string> = {
 };
 
 const buttonTextClass =
-  'font-helvetica-bold text-mobile-button-text leading-[12px]';
+  'font-helvetica-bold text-mobile-button-text leading-150';
 const largeButtonTextClass =
-  'font-helvetica-bold text-desktop-button-text leading-[18px]';
+  'font-helvetica-bold text-mobile-button-text leading-150';
 
 /** Label typography per size. `icon-*`/`custom` render no label. */
 const labelTextClass: Record<ButtonSize, string> = {
@@ -310,7 +310,6 @@ export function Button({
         foregroundColor[variant],
         variant === 'link' && 'underline',
         textClassName,
-        'leading-[100%]',
       )}
       numberOfLines={1}
     >

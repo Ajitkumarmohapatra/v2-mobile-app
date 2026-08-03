@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
+import { useWordmarkSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 
-const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
 const MARK = require('@/assets/images/bm-logo-mark.png');
 
 export type BmHeaderLogoSize = 'wordmark' | 'mark';
@@ -21,11 +21,6 @@ const heroDimensions = {
   container: { width: 191 },
 };
 
-const sources: Record<BmHeaderLogoSize, number> = {
-  wordmark: WORDMARK,
-  mark: MARK,
-};
-
 /** BlinkMoney wordmark or compact mark. */
 export function BmHeaderLogo({
   size = 'wordmark',
@@ -36,6 +31,12 @@ export function BmHeaderLogo({
   layout?: BmHeaderLogoLayout;
   className?: string;
 }) {
+  const wordmark = useWordmarkSource();
+  const sources: Record<BmHeaderLogoSize, number> = {
+    wordmark,
+    mark: MARK,
+  };
+
   if (layout === 'hero') {
     const { width: containerWidth } = heroDimensions.container;
     const { width: markWidth, height: markHeight } = heroDimensions.mark;

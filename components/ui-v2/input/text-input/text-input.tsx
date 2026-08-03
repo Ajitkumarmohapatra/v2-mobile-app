@@ -81,20 +81,37 @@ type FocusEvent = Parameters<NonNullable<RNTextInputProps['onFocus']>>[0];
 type BlurEvent = Parameters<NonNullable<RNTextInputProps['onBlur']>>[0];
 
 /**
- * The field's own type scale. Sizes match the design tokens; no entry sets a
- * line height. The editable line and its addons keep the font's natural leading
- * so ascenders are never clipped, and the field's height comes from the box
- * below rather than from a pinned line box.
+ * The field's own type scale. Sizes match the design tokens; the editable line
+ * and its addons run at 150% leading so ascenders and descenders are never
+ * clipped, and the field's height still comes from the box below.
  */
 const textClass = {
-  label: 'font-helvetica-bold text-[12px] text-text-primary',
-  input: 'font-mono text-[14px] text-text-primary',
+  label:
+    'font-helvetica-bold text-mobile-secondary-text text-text-primary leading-150',
+  input: 'text-mobile-heading-3 leading-150 text-text-primary',
   /** Prefix / suffix adornments read as part of the value, so they match it. */
-  addon: 'font-mono text-[14px] text-text-secondary',
-  helper: 'font-helvetica text-[10px] text-text-secondary',
-  error: 'font-helvetica-bold text-[10px] text-semantic-error',
-  required: 'font-helvetica-bold text-[10px] text-semantic-error',
+  addon: 'text-mobile-heading-3 leading-150 text-text-secondary',
+  helper:
+    'font-helvetica text-mobile-tertiary-text text-text-secondary leading-150',
+  error:
+    'font-helvetica-bold text-mobile-tertiary-text text-semantic-error leading-150',
+  required:
+    'font-helvetica-bold text-mobile-tertiary-text text-semantic-error leading-150',
 };
+
+const NUMERIC_KEYBOARD_TYPES = new Set([
+  'decimal-pad',
+  'number-pad',
+  'numeric',
+  'phone-pad',
+]);
+
+/** Digits read as data, so they get the mono face; prose keeps Helvetica. */
+function getValueFontClass(keyboardType: RNTextInputProps['keyboardType']) {
+  return keyboardType && NUMERIC_KEYBOARD_TYPES.has(keyboardType)
+    ? 'font-mono'
+    : 'font-helvetica';
+}
 
 function isTextLike(node: ReactNode) {
   return typeof node === 'string' || typeof node === 'number';
@@ -113,20 +130,18 @@ function renderText(
 ) {
   if (!hasContent(node)) return null;
   if (!isTextLike(node)) return node;
-  return (
-    <Text className={cn(className, 'leading-[100%]', overrideClassName)}>
-      {node}
-    </Text>
-  );
+  return <Text className={cn(className, overrideClassName)}>{node}</Text>;
 }
 
 function InputAddon({
   children,
   className,
+  fontClass,
   position,
 }: {
   children: ReactNode;
   className?: string;
+  fontClass: string;
   position: TextInputAddonPosition;
 }) {
   if (!hasContent(children)) return null;
@@ -136,12 +151,12 @@ function InputAddon({
       className={cn(
         'items-center justify-center',
         position === 'outside' &&
-          'h-space-48 rounded-input border border-border-input bg-bg-input-field px-space-12 leading-[100%]',
+          'h-space-48 rounded-input border border-border-input bg-bg-input-field px-space-12',
         className,
       )}
       pointerEvents="box-none"
     >
-      {renderText(children, textClass.addon)}
+      {renderText(children, cn(fontClass, textClass.addon))}
     </View>
   );
 }
@@ -236,6 +251,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
       textContentType ?? getTextInputTextContentType(variant);
     const resolvedAutoComplete =
       autoComplete ?? getTextInputAutoComplete(variant);
+    const valueFontClass = getValueFontClass(resolvedKeyboardType);
 
     return (
       <View className={cn('w-full gap-2', className)}>
@@ -243,9 +259,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           <View className="flex-row items-center gap-1">
             {labelText}
             {required && showRequiredIndicator ? (
-              <Text className={cn('leading-[100%]', textClass.required)}>
-                *
-              </Text>
+              <Text className={textClass.required}>*</Text>
             ) : null}
           </View>
         ) : null}
@@ -256,7 +270,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
         >
           {prefix && prefixPosition === 'outside' ? (
             <InputAddon
-              className={cn('leading-[100%]', addonClassName)}
+              className={addonClassName}
+              fontClass={valueFontClass}
               position="outside"
             >
               {prefix}
@@ -274,7 +289,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           >
             {prefix && prefixPosition === 'inside' ? (
               <InputAddon
-                className={cn('leading-[100%]', addonClassName)}
+                className={addonClassName}
+                fontClass={valueFontClass}
                 position="inside"
               >
                 {prefix}
@@ -287,7 +303,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
               autoCapitalize={resolvedAutoCapitalize}
               autoComplete={resolvedAutoComplete}
               className={cn(
-                'min-w-0 flex-1 p-0 leading-[100%] outline-none',
+                'min-w-0 flex-1 p-0 outline-none',
+                valueFontClass,
                 textClass.input,
                 inputClassName,
               )}
@@ -306,7 +323,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
             {suffix && suffixPosition === 'inside' ? (
               <InputAddon
-                className={cn('leading-[100%]', addonClassName)}
+                className={addonClassName}
+                fontClass={valueFontClass}
                 position="inside"
               >
                 {suffix}
@@ -316,7 +334,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           {suffix && suffixPosition === 'outside' ? (
             <InputAddon
-              className={cn('leading-[100%]', addonClassName)}
+              className={addonClassName}
+              fontClass={valueFontClass}
               position="outside"
             >
               {suffix}

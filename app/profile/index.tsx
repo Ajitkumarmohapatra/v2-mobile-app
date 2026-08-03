@@ -292,7 +292,7 @@ function ProfileFlow() {
         <Text
           className={cn(
             'mt-space-24 text-center font-helvetica-bold',
-            'font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary',
+            'font-helvetica-medium text-mobile-heading-2 leading-130 text-text-primary',
           )}
         >
           {fullNameFromUser(displayedUser)}
@@ -300,7 +300,7 @@ function ProfileFlow() {
         <Text
           className={cn(
             'mt-space-8 text-center',
-            'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary',
+            'font-helvetica text-mobile-secondary-text leading-150 text-text-secondary',
           )}
         >
           {formatIndiaMobile(displayedUser.mobile)}
@@ -345,7 +345,7 @@ function ProfileFlow() {
           }}
         />
         {settingsError ? (
-          <Text className="font-helvetica text-sm text-semantic-error">
+          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
             {settingsError}
           </Text>
         ) : null}
@@ -390,7 +390,7 @@ function ProfileFlow() {
 
       <Drawer open={themeOpen} onClose={() => setThemeOpen(false)}>
         <View className="gap-space-16 pb-space-8">
-          <Text className="font-helvetica-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-mobile-heading-2 leading-130 text-text-primary">
             Theme
           </Text>
           <View accessibilityRole="radiogroup" className="gap-space-8">
@@ -421,10 +421,10 @@ function ProfileFlow() {
                     />
                   </View>
                   <View className="min-w-0 flex-1">
-                    <Text className="font-helvetica-bold text-text-primary">
+                    <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
                       {option.label}
                     </Text>
-                    <Text className="font-helvetica text-sm text-text-secondary">
+                    <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
                       {option.description}
                     </Text>
                   </View>
@@ -450,15 +450,15 @@ function ProfileFlow() {
         }}
       >
         <View className="gap-space-16">
-          <Text className="font-helvetica-bold text-xl text-text-primary">
+          <Text className="font-helvetica-bold text-mobile-heading-2 leading-130 text-text-primary">
             Log out now?
           </Text>
-          <Text className="font-helvetica text-sm text-text-secondary">
+          <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
             This ends your active BlinkMoney session on this device. You can
             sign back in again whenever you need.
           </Text>
           {logoutError ? (
-            <Text className="font-helvetica text-sm text-semantic-error">
+            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
               {logoutError}
             </Text>
           ) : null}

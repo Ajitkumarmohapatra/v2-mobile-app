@@ -46,7 +46,7 @@ function handleAction(id: QuickAction['id']): void {
 export function QuickAccessRow() {
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         Quick access
       </Text>
 
@@ -65,7 +65,7 @@ export function QuickAccessRow() {
                 size={25}
               />
             </View>
-            <Text className="font-helvetica-bold text-[10px] leading-[100%] text-text-primary">
+            <Text className="font-helvetica-bold text-mobile-tertiary-text leading-150 text-text-primary">
               {label}
             </Text>
           </Pressable>

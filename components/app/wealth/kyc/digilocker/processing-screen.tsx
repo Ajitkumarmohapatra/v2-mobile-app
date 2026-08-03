@@ -7,7 +7,7 @@ import { Page } from '@/components/ui-v2/page';
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
 const bodyClass =
-  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
 
 /** DigiLocker redirect loading view (`4960:25905`). */
 export function DigilockerProcessingScreen() {
@@ -18,7 +18,7 @@ export function DigilockerProcessingScreen() {
       <View className="w-full items-center gap-space-8 pb-space-32">
         <PanLoadingSpinner />
 
-        <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+        <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
           <Text className="text-text-primary">Redirecting you to </Text>
           <Text className="text-brand-secondary">Digilocker</Text>
         </Text>

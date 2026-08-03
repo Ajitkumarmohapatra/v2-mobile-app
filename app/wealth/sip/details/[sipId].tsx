@@ -100,7 +100,7 @@ function ActionRow({
               size={16}
             />
           </View>
-          <Text className="font-helvetica-bold text-[14px] leading-[100%] text-text-primary">
+          <Text className="font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
             {label}
           </Text>
         </View>
@@ -370,7 +370,7 @@ function FundDetailFlow() {
 
       {isActive ? (
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
             Quick actions
           </Text>
           <View className="w-full flex-row gap-space-8">
@@ -407,7 +407,7 @@ function FundDetailFlow() {
                       size={16}
                     />
                   </View>
-                  <Text className="font-helvetica-bold text-[16px] leading-[100%] text-text-primary">
+                  <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
                     {action.label}
                   </Text>
                 </View>

@@ -64,19 +64,19 @@ const labelStackClass: Record<SwitchInputLabelPosition, string> = {
 
 const textClass = {
   label: cn(
-    'font-helvetica text-mobile-secondary-text leading-[12px]',
+    'font-helvetica text-mobile-secondary-text leading-150',
     'font-helvetica-bold text-text-primary',
   ),
   description: cn(
-    'font-helvetica text-mobile-tertiary-text leading-[10px]',
+    'font-helvetica text-mobile-tertiary-text leading-150',
     'text-text-secondary',
   ),
   error: cn(
-    'font-helvetica text-mobile-tertiary-text leading-[10px]',
+    'font-helvetica text-mobile-tertiary-text leading-150',
     'text-semantic-error',
   ),
   required: cn(
-    'font-helvetica text-mobile-tertiary-text leading-[10px]',
+    'font-helvetica text-mobile-tertiary-text leading-150',
     'font-helvetica-bold text-semantic-error',
   ),
   disabled: 'text-text-tertiary',

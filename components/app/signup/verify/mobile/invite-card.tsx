@@ -19,12 +19,20 @@ export function InviteCard({ referredByName }: InviteCardProps) {
       contentClassName="flex flex-row items-center justify-start gap-space-12 p-space-12"
     >
       <View className="h-8 w-8 items-center justify-center rounded bg-semantic-warn-bg">
-        <Text className="leading-[100%] text-text-primary">🎉</Text>
+        <Text className="text-mobile-body-text leading-150 text-text-primary">
+          🎉
+        </Text>
       </View>
-      <Text className={cn('min-w-0 flex-1 leading-[120%] text-text-primary')}>
-        Your Reward is unlocked through this referral by{' '}
+      <Text
+        className={cn(
+          'min-w-0 flex-1 text-mobile-body-text leading-150 text-text-primary',
+        )}
+      >
+        Your reward is unlocked through this referral by{' '}
         <Text
-          className={'font-helvetica-bold leading-[120%] text-brand-secondary'}
+          className={
+            'font-helvetica-bold text-mobile-body-text leading-150 text-text-highlighted-text'
+          }
         >
           {referredByName}
         </Text>

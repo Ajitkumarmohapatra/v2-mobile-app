@@ -69,13 +69,13 @@ function HoldingRow({
           />
         )}
         <Text
-          className="font-helvetica-bold text-lg text-text-tertiary"
+          className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-tertiary"
           numberOfLines={1}
         >
           {slice.label}
         </Text>
       </View>
-      <Text className="font-mono-bold text-text-primary">
+      <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
         {formatSipAmount(value)}
       </Text>
     </View>
@@ -105,7 +105,7 @@ export function FundBasketCard({
       {recommended ? (
         <View className="absolute left-0 right-0 top-0 z-10 items-center">
           <View className="rounded-b-[8px] rounded-t-[4px] bg-brand-secondary px-space-12 py-0.5">
-            <Text className="font-helvetica-bold text-sm text-neutrals-white">
+            <Text className="font-helvetica-bold text-mobile-secondary-text leading-150 text-neutrals-white">
               Best for you
             </Text>
           </View>
@@ -125,7 +125,7 @@ export function FundBasketCard({
             <View className="flex-row items-center gap-3">
               <Text
                 className={cn(
-                  'min-w-0 shrink font-helvetica-bold leading-[125%] text-brand-secondary underline',
+                  'min-w-0 shrink font-helvetica-bold text-mobile-body-text leading-150 text-brand-secondary underline',
                 )}
               >
                 {fundName}
@@ -136,14 +136,18 @@ export function FundBasketCard({
                 size={20}
               />
             </View>
-            <Text className="font-helvetica text-sm text-text-secondary">
+            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
               {subtitle}
             </Text>
           </View>
         </View>
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-space-12 py-space-8">
-          <Text className={cn('font-helvetica text-base text-text-secondary')}>
+          <Text
+            className={cn(
+              'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
+            )}
+          >
             Historical Returns
           </Text>
           {/*
@@ -152,7 +156,7 @@ export function FundBasketCard({
           */}
           <Text
             className={cn(
-              'font-helvetica-bold text-xl text-text-highlighted-text',
+              'font-helvetica-bold text-mobile-heading-2 leading-130 text-text-highlighted-text',
             )}
           >
             {returnsLabel}
@@ -160,7 +164,7 @@ export function FundBasketCard({
         </View>
         {slices.length ? (
           <View className="w-full gap-space-12">
-            <Text className="font-helvetica-bold text-lg text-text-secondary">
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-secondary">
               <Numerals className="font-mono-bold">
                 {amountLabel ?? `Where your ${formatSipAmount(amount)} goes`}
               </Numerals>
@@ -187,14 +191,14 @@ export function FundBasketCard({
             />
             <View className="min-w-0 flex-1">
               <Text
-                className="font-helvetica-bold text-lg text-text-secondary"
+                className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-secondary"
                 numberOfLines={1}
               >
                 Managed by {manager.name}
               </Text>
               {manager.bio ? (
                 <Text
-                  className="font-helvetica text-sm text-text-secondary"
+                  className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary"
                   numberOfLines={2}
                 >
                   {manager.bio}
@@ -210,7 +214,7 @@ export function FundBasketCard({
               key={tag}
               className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-space-8 py-1"
             >
-              <Text className="font-helvetica text-sm text-text-primary">
+              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-primary">
                 {tag}
               </Text>
             </View>

@@ -9,13 +9,11 @@ import { cn } from '@/lib/utils';
 
 import { Page } from './page';
 
-const headingClass = cn(
-  'font-helvetica-medium text-mobile-heading-1 leading-[32px]',
-  'font-helvetica-bold text-text-primary',
-);
+const headingClass =
+  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
 const accentClass = cn(headingClass, 'text-brand-secondary');
 const descriptionClass =
-  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
 
 export interface VerifiedPageProps {
   /** Heading / page name. Renders in the primary color. */

@@ -30,9 +30,9 @@ const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
 };
 
 const fieldLabelClass =
-  'font-helvetica text-mobile-secondary-text leading-[12px] font-helvetica-bold text-text-primary';
+  'font-helvetica text-mobile-secondary-text leading-150 font-helvetica-bold text-text-primary';
 const requiredMarkClass =
-  'font-helvetica text-mobile-tertiary-text leading-[10px] font-helvetica-bold text-semantic-error';
+  'font-helvetica text-mobile-tertiary-text leading-150 font-helvetica-bold text-semantic-error';
 
 export default function PanDetailsScreen() {
   return (
@@ -78,7 +78,7 @@ function PanDetailsScreenBody() {
 
         <View className="gap-space-8">
           <PanDetailsHeading variant={pan.variant} />
-          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
             {SUBTITLE[pan.variant]}
           </Text>
         </View>
@@ -121,7 +121,7 @@ function PanDetailsScreenBody() {
             {pan.submitError ? (
               <Text
                 className={
-                  'text-center font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error'
+                  'text-center font-helvetica text-mobile-secondary-text leading-150 text-semantic-error'
                 }
               >
                 {pan.submitError}
@@ -148,7 +148,7 @@ function PanDetailsScreenBody() {
                 icon={ShieldCheck}
                 size={16}
               />
-              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
+              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
                 Read-only KYC check · Capline Ventures · ARN{' '}
                 <Text className="font-mono">330047</Text>
               </Text>

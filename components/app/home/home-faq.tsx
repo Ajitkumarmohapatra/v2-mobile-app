@@ -18,7 +18,7 @@ export function HomeFaq() {
   const router = useRouter();
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         Questions you might have
       </Text>
 
@@ -27,7 +27,7 @@ export function HomeFaq() {
           <AccordionItem key={item.id} value={item.id}>
             <AccordionTrigger>{item.question}</AccordionTrigger>
             <AccordionContent>
-              <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+              <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
                 <Numerals>{item.answer}</Numerals>
               </Text>
             </AccordionContent>
@@ -43,7 +43,7 @@ export function HomeFaq() {
         <Text
           className={cn(
             'underline',
-            'font-helvetica-bold text-mobile-hyperlinks leading-[14px] text-text-link underline',
+            'font-helvetica-bold text-mobile-hyperlinks leading-150 text-text-link underline',
           )}
         >
           More questions

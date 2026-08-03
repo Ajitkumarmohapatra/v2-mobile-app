@@ -21,7 +21,7 @@ export function McqFieldGroup<T extends string>({
 }: McqFieldGroupProps<T>) {
   return (
     <View className="w-full gap-0.5">
-      <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
+      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
         {label}
         {required ? (
           <Text className="font-helvetica-bold text-semantic-error"> *</Text>

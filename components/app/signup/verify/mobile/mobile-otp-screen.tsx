@@ -29,12 +29,12 @@ export interface MobileOtpScreenProps {
 }
 
 const linkClass = cn(
-  'font-helvetica text-mobile-body-text leading-[125%]',
+  'font-helvetica text-mobile-body-text leading-150',
   'font-helvetica-bold text-brand-secondary underline',
 );
 
 const resendClass =
-  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary';
+  'font-helvetica text-mobile-body-text leading-150 text-text-secondary';
 
 /** Screen — Mobile number OTP (`4960:19406`). Presentational only. */
 export function MobileOtpScreen({
@@ -63,7 +63,7 @@ export function MobileOtpScreen({
           <VerifyMobileHeading />
           <ScreenBodyText>
             OTP sent to{' '}
-            <Text className="font-mono text-text-secondary">
+            <Text className="font-mono text-mobile-body-text leading-150 text-text-secondary">
               {mobileDisplay}
             </Text>{' '}
             -{' '}
@@ -75,10 +75,7 @@ export function MobileOtpScreen({
 
         <OTPInput
           autoFocus
-          // Remount on each new error so a repeat of the same message still
-          // resets the field state instead of looking like nothing happened.
           key={`otp-${errorNonce}`}
-          textClassName="text-xl font-normal"
           disabled={loading || locked}
           error={error}
           onChange={onOtpChange}

@@ -8,7 +8,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useIntentSelection } from '@/hooks/signup/intent';
 import { INTENT_CTA_LABEL } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
-import { ArrowRight, CircleHelp } from 'lucide-react-native';
+import { CircleHelp } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -50,7 +50,7 @@ function IntentScreenBody() {
   }
 
   return (
-    <Page contentClassName="gap-6">
+    <Page contentClassName="gap-space-24 pb-space-24">
       <PageHeader
         leftContent={<BmHeaderLogo size="mark" />}
         rightContent={
@@ -71,7 +71,7 @@ function IntentScreenBody() {
       <IntentHeading />
       <IntentOptions selected={intent} onSelect={setIntent} />
 
-      <PageFooter className="mx-auto w-full max-w-[358px]">
+      <PageFooter className="w-full gap-space-16">
         <>
           {error ? (
             <Toast title={error} tone="inline" variant="error" />
@@ -85,7 +85,6 @@ function IntentScreenBody() {
             />
           )}
           <Button
-            icon={ArrowRight}
             size="lg"
             status={
               loading

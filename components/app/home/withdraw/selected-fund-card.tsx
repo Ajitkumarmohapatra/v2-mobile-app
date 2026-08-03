@@ -18,7 +18,7 @@ export function SelectedFundCard({
           <Text
             className={cn(
               'min-w-0 flex-1 font-helvetica-bold',
-              'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
+              'font-helvetica text-mobile-body-text leading-150 text-text-primary',
             )}
             numberOfLines={1}
           >
@@ -27,7 +27,7 @@ export function SelectedFundCard({
           <Text
             className={cn(
               'font-mono',
-              'text-mobile-body-text leading-[125%] text-text-primary',
+              'text-mobile-body-text leading-150 text-text-primary',
             )}
           >
             {folio.amount}
@@ -36,12 +36,12 @@ export function SelectedFundCard({
 
         <View className="w-full flex-row items-center justify-between gap-space-8">
           <View className="rounded-[20px] bg-bg-elevated px-space-8 py-0.5">
-            <Text className="font-helvetica text-[10px] leading-[100%] text-text-primary">
+            <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-primary">
               {folio.fundName}
             </Text>
           </View>
           <View className="rounded-[20px] bg-semantic-error-bg px-space-8 py-0.5">
-            <Text className="font-mono text-[10px] leading-[100%] text-semantic-error">
+            <Text className="font-mono text-mobile-tertiary-text leading-150 text-semantic-error">
               - {formatRupees(deduction)}
             </Text>
           </View>

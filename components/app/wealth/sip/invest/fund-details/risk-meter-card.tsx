@@ -84,7 +84,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
 
   return (
     <View className="w-full gap-space-12 rounded-small-card border border-border bg-bg-card p-space-16">
-      <Text className="font-helvetica-bold text-lg text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         Risk meter
       </Text>
 
@@ -131,7 +131,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
         >
           <Text
             adjustsFontSizeToFit
-            className="font-helvetica-bold text-2xl text-text-primary"
+            className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary"
             minimumFontScale={0.5}
             numberOfLines={1}
           >
@@ -141,15 +141,15 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
       </View>
 
       <View className="w-full flex-row items-center justify-between">
-        <Text className="font-helvetica text-sm text-text-secondary">
+        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           Low Risk
         </Text>
-        <Text className="font-helvetica text-sm text-text-secondary">
+        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           High Risk
         </Text>
       </View>
 
-      <Text className="font-helvetica text-sm text-text-secondary">
+      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
         SEBI standardized riskometer
       </Text>
     </View>

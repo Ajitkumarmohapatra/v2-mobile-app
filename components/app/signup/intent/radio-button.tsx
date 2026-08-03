@@ -2,26 +2,12 @@ import { cn } from '@/lib/utils';
 import { useCallback, useState } from 'react';
 import { Pressable, View, type PressableProps } from 'react-native';
 
-export type RadioAccent = 'save' | 'borrow';
-
-const accentRingClasses: Record<RadioAccent, string> = {
-  save: 'border-flow-save-teal',
-  borrow: 'border-flow-borrow-slate',
-};
-
-const accentDotClasses: Record<RadioAccent, string> = {
-  save: 'bg-flow-save-teal',
-  borrow: 'bg-flow-borrow-slate',
-};
-
 /** BM Design `Radio Button` — 20×20, selected / unselected. */
 export interface RadioButtonProps extends Omit<PressableProps, 'children'> {
   selected?: boolean;
   defaultSelected?: boolean;
   onSelectedChange?: (selected: boolean) => void;
   disabled?: boolean;
-  /** Dot and ring color when selected — matches intent flow. */
-  accent?: RadioAccent;
   className?: string;
 }
 
@@ -30,7 +16,6 @@ export function RadioButton({
   defaultSelected = false,
   onSelectedChange,
   disabled = false,
-  accent = 'save',
   className,
   accessibilityRole = 'radio',
   onPress,
@@ -67,13 +52,11 @@ export function RadioButton({
       <View
         className={cn(
           'size-5 items-center justify-center rounded-full border-2',
-          selected ? accentRingClasses[accent] : accentRingClasses[accent],
+          selected ? 'border-border-accent' : 'border-border-input',
         )}
       >
         {selected ? (
-          <View
-            className={cn('size-2.5 rounded-full', accentDotClasses[accent])}
-          />
+          <View className="size-2.5 rounded-full bg-border-accent" />
         ) : null}
       </View>
     </Pressable>

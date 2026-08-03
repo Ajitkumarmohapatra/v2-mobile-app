@@ -69,10 +69,10 @@ function AddBankForm() {
       />
       <Stepper currentStep={3} totalSteps={7} />
       <View className="gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
           {flow.isEditing ? 'Edit your bank account' : 'Add your bank account'}
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
           <Numerals>
             {flow.isEditing
               ? 'Re-enter the account number and check the details. We verify the account again after you save.'
@@ -92,7 +92,9 @@ function AddBankForm() {
             Fetch bank account securely
           </Button>
           <View className="items-center">
-            <Text className="text-text-secondary">or enter manually</Text>
+            <Text className="text-mobile-body-text leading-150 text-text-secondary">
+              or enter manually
+            </Text>
           </View>
         </>
       )}
@@ -136,13 +138,13 @@ function AddBankForm() {
             <BankLogoBadge logo={flow.resolvedBank.logo} size={28} />
             <View className="min-w-0 flex-1">
               <Text
-                className="font-helvetica text-mobile-body-text leading-[125%] text-text-primary"
+                className="font-helvetica text-mobile-body-text leading-150 text-text-primary"
                 numberOfLines={1}
               >
                 {flow.resolvedBank.bankName}
               </Text>
               <Text
-                className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
+                className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary"
                 numberOfLines={1}
               >
                 {flow.resolvedBank.branchName}
@@ -152,7 +154,7 @@ function AddBankForm() {
         ) : null}
       </View>
       {flow.error ? (
-        <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error">
+        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
           {flow.error}
         </Text>
       ) : null}

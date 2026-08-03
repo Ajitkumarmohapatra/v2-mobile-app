@@ -21,11 +21,11 @@ export interface PopupNotificationProps {
 }
 
 const titleClass = cn(
-  'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
+  'font-helvetica text-mobile-body-text leading-150 text-text-primary',
   'font-helvetica-bold',
 );
 const descriptionClass =
-  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
+  'font-helvetica text-mobile-secondary-text leading-150 text-text-secondary';
 
 /**
  * BM Design `Pop-up notification` — accent-bordered card on the ui-v2 Dialog.

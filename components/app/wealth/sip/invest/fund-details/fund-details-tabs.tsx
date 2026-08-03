@@ -41,7 +41,7 @@ export function FundDetailsTabs({
           >
             <Text
               className={cn(
-                'w-full text-center text-mobile-heading-3',
+                'w-full text-center text-mobile-heading-3 leading-150',
                 selected
                   ? 'font-helvetica-bold text-text-primary'
                   : 'font-helvetica text-text-secondary',

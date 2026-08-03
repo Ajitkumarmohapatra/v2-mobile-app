@@ -4,7 +4,7 @@ import { Pressable, Text, type PressableProps } from 'react-native';
 
 /** NativeWind classes for BM Design `Mobile/Hyperlinks` — 14px Mulish Bold. */
 export const textLinkClassName =
-  'font-helvetica-bold text-mobile-hyperlinks leading-[14px] underline text-text-link';
+  'font-helvetica-bold text-mobile-hyperlinks leading-150 underline text-text-link';
 
 export interface TextLinkProps extends Omit<PressableProps, 'children'> {
   children: string;

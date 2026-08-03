@@ -16,13 +16,13 @@ const SEBI_DISCLAIMER =
 function DetailRow({ label, value }: FundFact) {
   return (
     <View className="w-full flex-row items-center justify-between">
-      <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+      <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
         {label}
       </Text>
       <Text
         className={cn(
           'shrink text-right',
-          'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
+          'font-helvetica text-mobile-body-text leading-150 text-text-primary',
         )}
         style={{ fontWeight: '700' }}
       >
@@ -50,7 +50,7 @@ function SebiInfoBanner() {
       <Text
         className={cn(
           'min-w-0 flex-1',
-          'font-helvetica text-mobile-tertiary-text leading-[10px] text-semantic-info',
+          'font-helvetica text-mobile-tertiary-text leading-150 text-semantic-info',
         )}
       >
         <Numerals>{SEBI_DISCLAIMER}</Numerals>
@@ -79,7 +79,7 @@ export function FundDetailsContent({
             </View>
           ))
         ) : (
-          <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
             Fund facts unavailable for this fund.
           </Text>
         )}

@@ -43,11 +43,13 @@ function KycRedirectWebFlow() {
       />
       {!loaded ? (
         <View className="items-center p-space-16">
-          <Text className="text-text-secondary">Loading verification…</Text>
+          <Text className="text-mobile-body-text leading-150 text-text-secondary">
+            Loading verification…
+          </Text>
         </View>
       ) : null}
       {flow.statusError ? (
-        <Text className="bg-semantic-error-bg px-space-16 py-space-8 text-center text-semantic-error">
+        <Text className="bg-semantic-error-bg px-space-16 py-space-8 text-center text-mobile-body-text leading-150 text-semantic-error">
           {flow.statusError}
         </Text>
       ) : null}

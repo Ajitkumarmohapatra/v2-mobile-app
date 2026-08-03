@@ -193,8 +193,8 @@ function WithdrawFlow() {
           }
         />
 
-        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
-          <Text className="font-helvetica-bold-italic text-brand-secondary">
+        <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
+          <Text className="font-helvetica-bold text-brand-secondary">
             Redeem
           </Text>
           <Text className="font-helvetica-bold text-text-primary">
@@ -213,7 +213,7 @@ function WithdrawFlow() {
         <BorrowPromoBanner />
 
         <View className="w-full gap-space-8">
-          <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+          <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
             Questions you might have
           </Text>
           <Accordion collapsible variant="card">
@@ -221,7 +221,7 @@ function WithdrawFlow() {
               <AccordionItem key={item.id} value={item.id}>
                 <AccordionTrigger>{item.question}</AccordionTrigger>
                 <AccordionContent>
-                  <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+                  <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
                     <Numerals>{item.answer}</Numerals>
                   </Text>
                 </AccordionContent>
@@ -236,7 +236,7 @@ function WithdrawFlow() {
             <Text
               className={cn(
                 'underline',
-                'font-helvetica-bold text-mobile-hyperlinks leading-[14px] text-text-link underline',
+                'font-helvetica-bold text-mobile-hyperlinks leading-150 text-text-link underline',
               )}
             >
               More questions
@@ -249,7 +249,7 @@ function WithdrawFlow() {
           </Pressable>
         </View>
 
-        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
+        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
           *Mutual Funds are subject to market risk, read all scheme related
           documents carefully. Borrowing rates are linked to RBI REPO rate.
           Please check the latest offer in the borrow section.

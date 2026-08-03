@@ -55,16 +55,17 @@ export interface OTPInputProps {
 
 const textClass = {
   label: cn(
-    'font-helvetica text-mobile-secondary-text leading-[12px]',
+    'font-helvetica text-mobile-secondary-text leading-150',
     'font-helvetica-bold text-text-primary',
   ),
-  digit: cn('font-mono-medium text-lg text-text-primary'),
+  digit:
+    'font-mono-medium text-mobile-heading-3 leading-150 text-text-primary',
   helper: cn(
-    'font-helvetica text-mobile-tertiary-text leading-[10px]',
+    'font-helvetica text-mobile-tertiary-text leading-150',
     'text-text-secondary',
   ),
   error: cn(
-    'font-helvetica text-mobile-tertiary-text leading-[10px]',
+    'font-helvetica text-mobile-tertiary-text leading-150',
     'font-helvetica-bold text-semantic-error',
   ),
 };
@@ -189,7 +190,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
             accessibilityLabel={accessibilityLabel ?? readableLabel ?? 'OTP'}
             accessibilityRole="button"
             accessibilityState={{ disabled }}
-            className="relative w-full flex-row justify-between gap-space-8"
+            className="relative w-full flex-row justify-between gap-space-8 font-mono"
             disabled={isBlocked}
             onPress={focusInput}
           >
@@ -201,7 +202,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
               })}
               autoFocus={autoFocus}
               caretHidden
-              className="absolute z-10 h-full w-full opacity-0"
+              className="absolute z-10 h-full w-full font-mono opacity-0"
               editable={!isBlocked}
               keyboardType="number-pad"
               maxLength={safeLength}
@@ -228,7 +229,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                 <View
                   key={index}
                   className={cn(
-                    'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border',
+                    'aspect-[4/5] h-fit min-w-0 flex-1 items-center justify-center rounded-input border font-mono',
                     getBoxClass({
                       disabled,
                       hasValue,

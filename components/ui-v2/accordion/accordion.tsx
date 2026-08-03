@@ -108,11 +108,11 @@ const triggerVariants = cva(
 
 const triggerTextClass: Record<AccordionSize, string> = {
   sm: cn(
-    'font-helvetica text-mobile-body-text leading-[125%]',
+    'font-helvetica text-mobile-body-text leading-150',
     'font-helvetica-bold',
   ),
-  md: 'font-helvetica-bold text-mobile-heading-3 leading-[16px]',
-  lg: 'font-helvetica-medium text-mobile-heading-2 leading-[100%]',
+  md: 'font-helvetica-bold text-mobile-heading-3 leading-150',
+  lg: 'font-helvetica-medium text-mobile-heading-2 leading-130',
   custom: '',
 };
 
@@ -410,7 +410,7 @@ export function AccordionTrigger({
   // BM Design card FAQ (`5723:21017`) — question rows use Mobile/Body Text.
   const resolvedTriggerTextClass =
     variant === 'card'
-      ? 'font-helvetica text-mobile-body-text leading-[125%]'
+      ? 'font-helvetica text-mobile-body-text leading-150'
       : triggerTextClass[size];
 
   // Icon rotation (animated-style exception; visuals stay in className).

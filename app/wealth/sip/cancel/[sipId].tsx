@@ -39,13 +39,13 @@ function ConsequenceItem({
     <View className="w-full gap-0">
       <Text
         className={cn(
-          'font-helvetica text-[14px] leading-[100%]',
+          'font-helvetica text-mobile-body-text leading-150',
           tone === 'success' ? 'text-semantic-success' : 'text-semantic-error',
         )}
       >
         <Numerals>{title}</Numerals>
       </Text>
-      <Text className="font-helvetica text-[12px] leading-[100%] text-text-secondary">
+      <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
         <Numerals>{subtitle}</Numerals>
       </Text>
     </View>
@@ -149,7 +149,7 @@ function CancelPlanFlow() {
       />
 
       <View className="w-full gap-space-8">
-        <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
           This action is permanant
         </Text>
 
@@ -183,7 +183,7 @@ function CancelPlanFlow() {
             boxClassName="h-5 w-5 rounded-[4px]"
             checked={acknowledged}
             label={
-              <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-primary">
+              <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-primary">
                 I understand cancelling is permanent and all future debits will
                 stop immediately after processing.
               </Text>
@@ -231,7 +231,7 @@ function CancelPlanFlow() {
             >
               <Text
                 className={cn(
-                  'font-helvetica-bold text-mobile-button-text leading-[12px]',
+                  'font-helvetica-bold text-mobile-button-text leading-150',
                   acknowledged ? 'text-semantic-error' : 'text-text-tertiary',
                 )}
               >
@@ -241,7 +241,7 @@ function CancelPlanFlow() {
               </Text>
             </Pressable>
             {submitError ? (
-              <Text className="text-center text-[12px] leading-[100%] text-semantic-error">
+              <Text className="text-center text-mobile-secondary-text leading-150 text-semantic-error">
                 {submitError}
               </Text>
             ) : null}

@@ -282,7 +282,9 @@ export interface TextStyleToken {
   figmaName: string;
   fontFamily: string;
   fontSize: number;
-  /** Always equals {@link TextStyleToken.fontSize} — line height is 100% app-wide. */
+  /** Figma line height as a percentage of {@link TextStyleToken.fontSize}. */
+  lineHeightPercent: number;
+  /** Derived: `fontSize * lineHeightPercent / 100`, rounded. */
   lineHeight: number;
   letterSpacing: number;
   textTransform?: 'uppercase';
@@ -292,13 +294,13 @@ export interface TextStyleToken {
   /** NativeWind text size utility — size only, never line height. */
   sizeClassName: string;
   /**
-   * NativeWind leading utility carrying this token's 100% line height.
+   * NativeWind leading utility carrying this token's Figma line height.
    *
    * Kept separate from {@link TextStyleToken.sizeClassName} on purpose: a
    * `text-*` utility that also pinned line height would clip the glyphs of any
    * editable line it was applied to, since a `TextInput` draws its value inside
-   * a single line box. Display text opts into 100% leading through the token;
-   * inputs state their own.
+   * a single line box. Display text pairs the size class with this leading
+   * class; inputs state their own.
    */
   leadingClassName: string;
 }
@@ -308,15 +310,22 @@ type TextStyleDef = Omit<TextStyleToken, 'lineHeight' | 'leadingClassName'>;
 
 type WithLineHeight<T extends Record<string, TextStyleDef>> = {
   [K in keyof T]: T[K] & {
-    lineHeight: T[K]['fontSize'];
+    lineHeight: number;
     leadingClassName: string;
   };
 };
 
 /**
- * Locks `lineHeight` to `fontSize` (100% leading) for every text style, so no
- * token can drift back to a taller line box, and derives the matching leading
- * utility from it.
+ * Derives `lineHeight` and the matching `leading-<percent>` utility from each
+ * token's Figma `lineHeightPercent`, so a line height can only ever be stated
+ * once — here.
+ *
+ * The class is `leading-150`, never a bracketed percentage. NativeWind's CSS-to-RN
+ * parser drops a percentage line height on the floor — `parseLineHeight` warns
+ * and returns `undefined` for `percentage`, because RN's `lineHeight` takes a
+ * number of points. Only a unitless ratio survives: it parses as `em` and
+ * resolves against the element's own `fontSize` at runtime. {@link lineHeights}
+ * maps each percent to that ratio.
  */
 function withLineHeight<T extends Record<string, TextStyleDef>>(
   defs: T,
@@ -326,92 +335,19 @@ function withLineHeight<T extends Record<string, TextStyleDef>>(
       name,
       {
         ...def,
-        lineHeight: def.fontSize,
-        leadingClassName: `leading-[${def.fontSize}px]`,
+        lineHeight: Math.round((def.fontSize * def.lineHeightPercent) / 100),
+        leadingClassName: `leading-${def.lineHeightPercent}`,
       },
     ]),
   ) as WithLineHeight<T>;
 }
 
 export const textStyles = withLineHeight({
-  'desktop-body-text': {
-    figmaName: 'Desktop/Body text',
-    fontFamily: fontFamilies.helvetica.regular,
-    fontSize: 16,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica',
-    sizeClassName: 'text-desktop-body-text',
-  },
-  'desktop-button-text': {
-    figmaName: 'Desktop/Button text',
-    fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 18,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica-bold',
-    sizeClassName: 'text-desktop-button-text',
-  },
-  'desktop-eyebrow-text': {
-    figmaName: 'Desktop/Eyebrow text',
-    fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 16,
-    letterSpacing: 1.28,
-    textTransform: 'uppercase',
-    fontClassName: 'font-helvetica-bold',
-    sizeClassName: 'text-desktop-eyebrow-text',
-  },
-  'desktop-heading-1': {
-    figmaName: 'Desktop/Heading 1',
-    fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 48,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica-bold',
-    sizeClassName: 'text-desktop-heading-1',
-  },
-  'desktop-heading-2': {
-    figmaName: 'Desktop/Heading 2',
-    fontFamily: fontFamilies.helvetica.medium,
-    fontSize: 40,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica-medium',
-    sizeClassName: 'text-desktop-heading-2',
-  },
-  'desktop-heading-3': {
-    figmaName: 'Desktop/Heading 3',
-    fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 20,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica-bold',
-    sizeClassName: 'text-desktop-heading-3',
-  },
-  'desktop-hyperlinks': {
-    figmaName: 'Desktop/Hyperlinks',
-    fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 16,
-    letterSpacing: 0,
-    textDecorationLine: 'underline',
-    fontClassName: 'font-helvetica-bold',
-    sizeClassName: 'text-desktop-hyperlinks',
-  },
-  'desktop-secondary-text': {
-    figmaName: 'Desktop/Secondary text',
-    fontFamily: fontFamilies.helvetica.regular,
-    fontSize: 14,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica',
-    sizeClassName: 'text-desktop-secondary-text',
-  },
-  'desktop-tertiary-text': {
-    figmaName: 'Desktop/Tertiary text',
-    fontFamily: fontFamilies.helvetica.regular,
-    fontSize: 12,
-    letterSpacing: 0,
-    fontClassName: 'font-helvetica',
-    sizeClassName: 'text-desktop-tertiary-text',
-  },
   'mobile-body-text': {
     figmaName: 'Mobile/Body Text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 14,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-body-text',
@@ -419,7 +355,8 @@ export const textStyles = withLineHeight({
   'mobile-button-text': {
     figmaName: 'Mobile/Button Text',
     fontFamily: fontFamilies.helvetica.bold,
-    fontSize: 12,
+    fontSize: 16,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-button-text',
@@ -428,6 +365,8 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Chip Text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 8,
+    // Figma states "Auto" — Helvetica Neue's auto line box is ~120%.
+    lineHeightPercent: 120,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-chip-text',
@@ -436,6 +375,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Eyebrow text',
     fontFamily: fontFamilies.helvetica.heavy,
     fontSize: 10,
+    lineHeightPercent: 150,
     letterSpacing: 2.5,
     textTransform: 'uppercase',
     fontClassName: 'font-helvetica-heavy',
@@ -445,6 +385,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/H1 No.s only',
     fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 32,
+    lineHeightPercent: 120,
     letterSpacing: 0,
     fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-h1-nos-only',
@@ -453,6 +394,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Heading 1',
     fontFamily: fontFamilies.helvetica.medium,
     fontSize: 32,
+    lineHeightPercent: 120,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-1',
@@ -461,6 +403,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Heading 2',
     fontFamily: fontFamilies.helvetica.medium,
     fontSize: 24,
+    lineHeightPercent: 130,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-medium',
     sizeClassName: 'text-mobile-heading-2',
@@ -469,6 +412,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Heading 3',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 16,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-helvetica-bold',
     sizeClassName: 'text-mobile-heading-3',
@@ -477,6 +421,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Hyperlinks',
     fontFamily: fontFamilies.helvetica.bold,
     fontSize: 14,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     textDecorationLine: 'underline',
     fontClassName: 'font-helvetica-bold',
@@ -486,6 +431,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Large No.s',
     fontFamily: fontFamilies.jetbrains.bold,
     fontSize: 30,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mono-bold',
     sizeClassName: 'text-mobile-large-nos',
@@ -494,6 +440,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Secondary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 12,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-secondary-text',
@@ -502,6 +449,7 @@ export const textStyles = withLineHeight({
     figmaName: 'Mobile/Tertiary text',
     fontFamily: fontFamilies.helvetica.regular,
     fontSize: 10,
+    lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-helvetica',
     sizeClassName: 'text-mobile-tertiary-text',
@@ -513,14 +461,22 @@ export const textStyles = withLineHeight({
  * each entry into a `text-*` utility. Components write those utilities
  * directly:
  *
- *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-[125%]
- *   Mobile/Heading 3      font-helvetica-bold text-mobile-heading-3 leading-[16px]
- *   Mobile/Eyebrow text   font-helvetica-heavy text-mobile-eyebrow-text leading-[10px] uppercase
+ *   Mobile/Body Text      font-helvetica text-mobile-body-text leading-150
+ *   Mobile/Heading 2      font-helvetica-medium text-mobile-heading-2 leading-130
+ *   Mobile/Heading 1      font-helvetica-medium text-mobile-heading-1 leading-120
+ *   Mobile/Eyebrow text   font-helvetica-heavy text-mobile-eyebrow-text leading-150 uppercase
  *
- * The `leading-*` half is not optional. A `text-*` utility here carries size
- * and letter spacing only — never line height — so a token written without its
- * leading falls back to the platform's default line box. See
- * {@link TextStyleToken.leadingClassName} for why the two are kept apart.
+ * The `leading-*` half is not optional, and its value is the token's own
+ * `lineHeightPercent` — 120% for the two 32px headings, 130% for Heading 2,
+ * 120% for Chip Text ("Auto" in Figma), 150% everywhere else. A `text-*`
+ * utility here carries size and letter spacing only — never line height — so a
+ * token written without its leading falls back to the platform's default line
+ * box. See {@link TextStyleToken.leadingClassName} for why the two are kept
+ * apart.
+ *
+ * These are the only text sizes that exist: `tailwind.config.ts` *replaces*
+ * Tailwind's `fontSize` theme rather than extending it, so `text-sm`,
+ * `text-lg`, `text-[13px]` and friends no longer resolve.
  */
 export type TextStyleTokenName = keyof typeof textStyles;
 export type SpaceToken = keyof typeof space;
@@ -621,9 +577,9 @@ export type FontScaleEntry = [string, { letterSpacing?: string }];
  * Line height is deliberately absent. A `text-*` utility that also set line
  * height applied it to whatever it touched, including editable lines — and a
  * `TextInput` clips its value and placeholder to that line box, which is how
- * `inputClassName="text-lg"` sliced the tops off the glyphs. Text styles carry
- * their 100% leading through {@link TextStyleToken.leadingClassName} instead, so
- * choosing a size and choosing a line box stay separate decisions.
+ * an oversized `inputClassName` sliced the tops off the glyphs. Text styles
+ * carry their Figma leading through {@link TextStyleToken.leadingClassName}
+ * instead, so choosing a size and choosing a line box stay separate decisions.
  */
 export const fontScale = Object.fromEntries(
   Object.entries(textStyles).map(([name, token]) => [
@@ -634,6 +590,27 @@ export const fontScale = Object.fromEntries(
     ] satisfies FontScaleEntry,
   ]),
 ) as Record<TextStyleTokenName, FontScaleEntry>;
+
+/**
+ * Tailwind `lineHeight` scale, keyed by the Figma percentage and valued as the
+ * unitless ratio it stands for: `leading-150` → `line-height: 1.5` → 1.5 × the
+ * element's own font size, at runtime.
+ *
+ * Unitless is not a style choice. NativeWind parses a percentage line height to
+ * `undefined` (RN wants points, not a percentage), so a bracketed `%` compiles
+ * away to nothing and the text silently renders at the platform default. A
+ * unitless ratio parses as `em` and resolves against `fontSize`, which is what
+ * a percentage was meant to do in the first place.
+ *
+ * This *replaces* tailwind's `lineHeight` theme rather than extending it, so
+ * `leading-none`, `leading-tight` and the rem-valued numeric scale are gone
+ * along with every other off-system default.
+ */
+export const lineHeights = Object.fromEntries(
+  [...new Set(Object.values(textStyles).map((t) => t.lineHeightPercent))]
+    .sort((a, b) => a - b)
+    .map((percent) => [String(percent), String(percent / 100)]),
+) as Record<string, string>;
 
 /**
  * Tailwind `fontFamily` map. Primary families come from {@link fontFamilies};

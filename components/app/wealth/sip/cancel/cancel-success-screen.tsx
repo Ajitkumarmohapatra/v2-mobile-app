@@ -11,13 +11,13 @@ export function CancelSuccessScreen() {
         <View className="w-full items-center gap-space-24">
           <PanVerifiedBadge />
 
-          <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+          <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
             <Text className="text-text-primary">Request </Text>
             <Text className="text-brand-secondary">raised</Text>
           </Text>
 
           <Text
-            className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary"
+            className="font-helvetica text-mobile-body-text leading-150 text-text-secondary"
             style={{ textAlign: 'center' }}
           >
             Your cancellation request has been submitted. We&apos;ll process it

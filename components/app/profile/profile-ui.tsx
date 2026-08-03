@@ -18,7 +18,7 @@ export function ProfileAvatar({ initials }: { initials: string }) {
       {initials ? (
         <Text
           accessibilityLabel={`Profile initials ${initials}`}
-          className="font-helvetica-bold text-[24px] leading-[100%] text-brand-secondary"
+          className="font-helvetica-bold text-mobile-heading-2 leading-130 text-brand-secondary"
         >
           {initials}
         </Text>
@@ -45,7 +45,7 @@ export function ProfileSection({
     <View className="w-full gap-space-12">
       <Text
         className={cn(
-          'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary',
+          'font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary',
           'font-helvetica-bold',
         )}
       >
@@ -113,7 +113,7 @@ export function ProfileRow({
       <Text
         className={cn(
           'min-w-0 flex-1 font-helvetica-medium',
-          'font-helvetica text-mobile-body-text leading-[125%] text-text-primary',
+          'font-helvetica text-mobile-body-text leading-150 text-text-primary',
         )}
         numberOfLines={1}
       >
@@ -123,7 +123,7 @@ export function ProfileRow({
         {rightContent}
         {value ? (
           <Text
-            className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary"
+            className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary"
             numberOfLines={1}
           >
             <Numerals>{value}</Numerals>
@@ -173,13 +173,13 @@ export function DetailCard({
         />
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-secondary">
+        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-secondary">
           {label}
         </Text>
         <Text
           className={cn(
             'mt-0.5 font-helvetica-medium',
-            'text-mobile-body-text leading-[125%] text-text-primary',
+            'text-mobile-body-text leading-150 text-text-primary',
           )}
           numberOfLines={1}
         >
@@ -193,14 +193,14 @@ export function DetailCard({
 export function RegulatoryFooter() {
   return (
     <View className="w-full items-center gap-space-8 py-space-8">
-      <Text className="text-center font-helvetica-bold text-text-primary">
+      <Text className="text-center font-helvetica-bold text-mobile-body-text leading-150 text-text-primary">
         Designed to help your savings grow regularly
       </Text>
       <View className="items-center gap-space-4">
-        <Text className="text-center font-helvetica text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           AMFI registered Mutual Fund Distributor
         </Text>
-        <Text className="text-center font-helvetica text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           Capline ventures private limited ARN:{' '}
           <Text className="font-mono">330047</Text>
         </Text>
@@ -211,12 +211,12 @@ export function RegulatoryFooter() {
           icon={Globe}
           size={16}
         />
-        <Text className="text-center font-helvetica text-sm text-text-secondary">
+        <Text className="text-center font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           Certified to ISO/IEC <Text className="font-mono">27001:2022</Text>
         </Text>
       </View>
       <View className="flex-row items-center gap-space-4">
-        <Text className="font-helvetica-medium text-sm text-text-primary">
+        <Text className="font-helvetica-medium text-mobile-secondary-text leading-150 text-text-primary">
           Made in India ❤️
         </Text>
       </View>

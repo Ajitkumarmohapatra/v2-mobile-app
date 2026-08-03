@@ -27,7 +27,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 const HEADING_CLASS =
-  'font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary';
+  'font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary';
 interface FailureCopy {
   title: string;
   description: string;
@@ -111,7 +111,7 @@ export default function FundDetailsScreen() {
           }
         />
         <Text className={HEADING_CLASS}>
-          <Text className="font-helvetica-bold-italic text-brand-secondary">
+          <Text className="font-helvetica-bold text-brand-secondary">
             Fund{' '}
           </Text>
           <Text className="font-helvetica-bold text-text-primary">Details</Text>

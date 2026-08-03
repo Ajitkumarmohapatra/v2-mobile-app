@@ -90,14 +90,14 @@ function PersonalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-space-8">
-        <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
           <Text className="text-text-primary">A few last </Text>
           <Text className="text-brand-secondary">details</Text>
         </Text>
-        <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-secondary">
+        <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
           Required by SEBI to create your account
         </Text>
-        <Text className="font-helvetica text-mobile-tertiary-text leading-[10px] text-text-primary">
+        <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-text-primary">
           Required fields are marked with an asterisk{' '}
           <Text className="font-helvetica-bold text-semantic-error">*</Text>
         </Text>
@@ -168,7 +168,9 @@ function PersonalDetailsFlow() {
 
       <PageFooter>
         {flow.error ? (
-          <Text className="text-semantic-error">{flow.error}</Text>
+          <Text className="text-mobile-body-text leading-150 text-semantic-error">
+            {flow.error}
+          </Text>
         ) : null}
         <Button
           size="lg"

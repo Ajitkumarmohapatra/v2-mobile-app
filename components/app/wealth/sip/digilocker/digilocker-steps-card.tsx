@@ -20,7 +20,7 @@ const STEPS = [
 function StepNumber({ value }: { value: number }) {
   return (
     <View className="h-6 w-6 items-center justify-center rounded-2xl border border-brand-decorative bg-bg-chip">
-      <Text className="font-mono text-mobile-body-text leading-[125%] text-text-highlighted-text">
+      <Text className="font-mono text-mobile-body-text leading-150 text-text-highlighted-text">
         {value}
       </Text>
     </View>
@@ -45,10 +45,10 @@ export function DigilockerStepsCard() {
             className="min-w-0 flex-1 justify-center"
             style={{ paddingBottom: index < STEPS.length - 1 ? 24 : 0 }}
           >
-            <Text className="font-helvetica text-mobile-body-text leading-[125%] text-text-primary">
+            <Text className="font-helvetica text-mobile-body-text leading-150 text-text-primary">
               {step.title}
             </Text>
-            <Text className="font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary">
+            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
               <Numerals>{step.description}</Numerals>
             </Text>
           </View>

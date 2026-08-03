@@ -4,6 +4,7 @@ import type { Config } from 'tailwindcss';
 import {
   borderRadius,
   fontScale,
+  lineHeights,
   shadows,
   spacing,
   tailwindColors,
@@ -20,22 +21,21 @@ const config: Config = {
   ],
   presets: [nativewindPreset],
   theme: {
+    // Overrides — NOT `extend` — so Tailwind's default `text-xs`…`text-9xl`
+    // scale is deleted rather than sitting alongside the design system. The
+    // Figma Mobile styles are the only sizes that exist; anything off-scale
+    // now fails to resolve instead of silently shipping.
+    fontSize: fontScale,
+    // Likewise an override: `leading-none`/`leading-tight`/`leading-6` are
+    // gone. What is left is `leading-120`/`130`/`150`, whose values are the
+    // unitless ratios NativeWind can actually apply — a `%` line height parses
+    // to `undefined` and renders as nothing at all.
+    lineHeight: lineHeights,
     extend: {
       colors: tailwindColors,
       spacing,
       borderRadius,
       fontFamily: tailwindFontFamily,
-      fontSize: {
-        ...fontScale,
-        xs: fontScale['mobile-tertiary-text'],
-        sm: fontScale['mobile-secondary-text'],
-        base: fontScale['mobile-body-text'],
-        lg: fontScale['mobile-heading-3'],
-        xl: fontScale['mobile-heading-2'],
-        '2xl': fontScale['mobile-heading-1'],
-        '3xl': fontScale['mobile-large-nos'],
-        '4xl': fontScale['mobile-h1-nos-only'],
-      },
       boxShadow: shadows,
     },
   },

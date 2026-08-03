@@ -75,7 +75,7 @@ export function BankVerificationDrawer({
 
           {phase === 'verifying' ? (
             <>
-              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-120 text-text-primary">
                 <Text className="text-text-primary">Verifying your{'\n'}</Text>
                 <Text
                   className="text-brand-secondary"
@@ -87,7 +87,7 @@ export function BankVerificationDrawer({
               <Text
                 className={cn(
                   'text-center',
-                  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
+                  'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
                 )}
               >
                 Looking up your bank accounts linked with{' '}
@@ -97,7 +97,7 @@ export function BankVerificationDrawer({
             </>
           ) : (
             <>
-              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+              <Text className="text-center font-helvetica-medium text-mobile-heading-1 leading-120 text-text-primary">
                 <Text className="text-text-primary">Bank account{'\n'}</Text>
                 <Text
                   className="text-brand-secondary"
@@ -109,7 +109,7 @@ export function BankVerificationDrawer({
               <Text
                 className={cn(
                   'text-center',
-                  'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary',
+                  'font-helvetica text-mobile-body-text leading-150 text-text-secondary',
                 )}
               >
                 Your bank account verification was successful, you can now

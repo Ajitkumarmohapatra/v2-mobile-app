@@ -245,15 +245,15 @@ function WithdrawAmountFlow() {
         />
 
         <View className="w-full items-center gap-1">
-          <Text className="font-helvetica text-mobile-body-text text-text-secondary">
+          <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
             Available to withdraw
           </Text>
-          <Text className="font-mono-bold text-xl text-text-primary">
+          <Text className="font-mono-bold text-mobile-heading-2 leading-130 text-text-primary">
             {formatRupees(maxAmount)}
           </Text>
           {selected.name ? (
             <Text
-              className="mt-1 font-helvetica text-sm leading-[100%] text-text-secondary"
+              className="mt-1 font-helvetica text-mobile-secondary-text leading-150 text-text-secondary"
               numberOfLines={1}
             >
               {selected.name}
@@ -264,8 +264,8 @@ function WithdrawAmountFlow() {
         <View className="w-full items-center gap-space-8">
           <View className="w-full flex-row items-center justify-center">
             <Text
-              className="font-mono-bold text-text-primary"
-              style={{ fontSize: amountFontSize, lineHeight: amountFontSize }}
+              className="font-mono-bold leading-100 text-text-primary"
+              style={{ fontSize: amountFontSize }}
             >
               ₹
             </Text>
@@ -288,7 +288,7 @@ function WithdrawAmountFlow() {
           </View>
 
           {amountError ? (
-            <Text className="text-center font-helvetica text-mobile-secondary-text leading-[16px] text-semantic-error">
+            <Text className="text-center font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
               {amountError}
             </Text>
           ) : null}
@@ -298,7 +298,7 @@ function WithdrawAmountFlow() {
             fund a selector would be a control that cannot change anything. */}
         {funds.length > 1 ? (
           <View className="w-full gap-space-8">
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
               Withdraw from
             </Text>
             {funds.map((fund) => {
@@ -322,12 +322,12 @@ function WithdrawAmountFlow() {
                   }}
                 >
                   <Text
-                    className="min-w-0 flex-1 font-helvetica text-mobile-body-text leading-[16px] text-text-primary"
+                    className="min-w-0 flex-1 font-helvetica text-mobile-body-text leading-150 text-text-primary"
                     numberOfLines={1}
                   >
                     {fund.name ?? fund.fundId}
                   </Text>
-                  <Text className="font-mono-bold text-mobile-body-text leading-[16px] text-text-primary">
+                  <Text className="font-mono-bold text-mobile-body-text leading-150 text-text-primary">
                     {formatRupees(fund.maxRedemptionAmount)}
                   </Text>
                 </Pressable>

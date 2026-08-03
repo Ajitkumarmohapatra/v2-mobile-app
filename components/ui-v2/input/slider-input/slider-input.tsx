@@ -81,12 +81,12 @@ const trackWidthClass: Record<SliderInputWidthStyle, string> = {
 };
 
 const labelTextClass = cn(
-  'font-helvetica text-mobile-secondary-text leading-[12px]',
+  'font-helvetica text-mobile-secondary-text leading-150',
   'font-helvetica-bold text-text-primary',
 );
 
 const helperTextClass = cn(
-  'font-helvetica text-mobile-tertiary-text leading-[10px]',
+  'font-helvetica text-mobile-tertiary-text leading-150',
   'text-text-secondary',
 );
 

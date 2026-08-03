@@ -43,10 +43,10 @@ function BorrowUnlockScreenBody() {
           />
         ) : (
           <>
-            <Text className="text-center font-helvetica-bold text-lg text-text-primary">
+            <Text className="text-center font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
               Unlock your credit line
             </Text>
-            <Text className="text-center text-base text-text-secondary">
+            <Text className="text-center text-mobile-body-text leading-150 text-text-secondary">
               Your bank account is linked. We&apos;ll use your mutual fund
               portfolio to unlock an eligible credit line.
             </Text>

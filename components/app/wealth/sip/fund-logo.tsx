@@ -22,10 +22,10 @@ const BOX_CLASS: Record<FundLogoSize, string> = {
 
 /** Initial is drawn at half the box, with the box height as its line box. */
 const INITIAL_CLASS: Record<FundLogoSize, string> = {
-  sm: 'text-[8px] leading-[16px]',
-  md: 'text-[10px] leading-[20px]',
-  lg: 'text-[14px] leading-[28px]',
-  xl: 'text-[18px] leading-[36px]',
+  sm: 'text-mobile-chip-text leading-120',
+  md: 'text-mobile-tertiary-text leading-150',
+  lg: 'text-mobile-body-text leading-150',
+  xl: 'text-mobile-heading-3 leading-150',
 };
 
 /**

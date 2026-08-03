@@ -282,9 +282,9 @@ const contentClass: Record<RadioGroupSize, string> = {
 };
 
 const textClass: Record<RadioGroupSize, string> = {
-  sm: 'font-helvetica text-mobile-secondary-text leading-[12px]',
-  md: 'font-helvetica text-mobile-body-text leading-[125%]',
-  lg: 'font-helvetica-bold text-mobile-heading-3 leading-[16px]',
+  sm: 'font-helvetica text-mobile-secondary-text leading-150',
+  md: 'font-helvetica text-mobile-body-text leading-150',
+  lg: 'font-helvetica-bold text-mobile-heading-3 leading-150',
   custom: '',
 };
 

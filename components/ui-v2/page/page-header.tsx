@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { useWordmarkSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { Image } from 'expo-image';
 
@@ -19,9 +20,7 @@ export interface PageHeaderProps {
 }
 
 const headingClass =
-  'font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-heading';
-
-const WORDMARK = require('@/assets/images/bm-logo-wordmark.png');
+  'font-helvetica-bold text-mobile-heading-3 leading-150 text-text-heading';
 
 export function PageHeader({
   leftContent = null,
@@ -31,12 +30,13 @@ export function PageHeader({
   centerContent,
   className,
 }: PageHeaderProps) {
+  const wordmark = useWordmarkSource();
   const center =
     centerContent ??
     (logo ? (
       <Image
         priority={'high'}
-        source={WORDMARK}
+        source={wordmark}
         contentFit={'contain'}
         style={{ width: 140 * 1.25, height: 32 * 1.25 }}
         contentPosition={'center'}

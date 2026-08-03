@@ -96,10 +96,10 @@ function SupportCard({
         {icon}
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="font-helvetica-bold text-lg text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
           {title}
         </Text>
-        <Text className="font-helvetica text-sm text-text-secondary">
+        <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
           <Numerals>{subtitle}</Numerals>
         </Text>
       </View>
@@ -159,12 +159,12 @@ function HelpCenterFlow() {
         }
       />
 
-      <Text className="text-center font-helvetica-bold-italic text-2xl text-brand-secondary">
+      <Text className="text-center font-helvetica-bold text-mobile-heading-1 leading-120 text-brand-secondary">
         Support and FAQ&apos;s
       </Text>
 
       <View className="gap-2">
-        <Text className="font-helvetica-bold text-lg text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
           Support Service
         </Text>
         <View className="gap-space-12">
@@ -193,26 +193,26 @@ function HelpCenterFlow() {
             onPress={() => void openSupportLink(EMAIL_URL, 'email')}
           />
           {linkError ? (
-            <Text className="font-helvetica text-sm text-semantic-error">
+            <Text className="font-helvetica text-mobile-secondary-text leading-150 text-semantic-error">
               {linkError}
             </Text>
           ) : null}
         </View>
       </View>
       <View className="gap-2">
-        <Text className="font-helvetica-bold text-lg text-text-primary">
+        <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
           FAQs
         </Text>
         <Accordion collapsible variant="card">
           {FAQS.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
               <AccordionTrigger>
-                <Text className="font-helvetica-bold text-sm text-text-secondary">
+                <Text className="font-helvetica-bold text-mobile-secondary-text leading-150 text-text-secondary">
                   {item.question}
                 </Text>
               </AccordionTrigger>
               <AccordionContent>
-                <Text className="font-helvetica text-sm text-text-secondary">
+                <Text className="font-helvetica text-mobile-secondary-text leading-150 text-text-secondary">
                   {item.answer}
                 </Text>
               </AccordionContent>

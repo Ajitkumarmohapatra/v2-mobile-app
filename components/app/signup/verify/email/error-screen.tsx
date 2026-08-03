@@ -26,14 +26,14 @@ export function EmailOtpErrorScreen({
       <View className="flex-1 items-center justify-center gap-space-8">
         <Text
           className={
-            'text-center font-helvetica-medium text-mobile-heading-2 leading-[100%] text-text-primary'
+            'text-center font-helvetica-medium text-mobile-heading-2 leading-130 text-text-primary'
           }
         >
           Email details unavailable
         </Text>
         <Text
           className={
-            'text-center font-helvetica text-mobile-body-text leading-[125%] text-text-secondary'
+            'text-center font-helvetica text-mobile-body-text leading-150 text-text-secondary'
           }
         >
           {message}

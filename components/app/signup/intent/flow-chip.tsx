@@ -11,16 +11,6 @@ const labels: Record<FlowChipVariant, string> = {
   borrow: 'Borrow',
 };
 
-const activeContainerClasses: Record<FlowChipVariant, string> = {
-  save: 'bg-flow-save-teal',
-  borrow: 'bg-flow-borrow-slate',
-};
-
-const labelColorClasses: Record<FlowChipVariant, string> = {
-  save: 'text-bg-card',
-  borrow: 'text-neutrals-white',
-};
-
 const chipIcons: Record<FlowChipVariant, LucideIcon> = {
   save: TrendingUp,
   borrow: Zap,
@@ -33,24 +23,23 @@ export function FlowChip({ variant, active = true, className }: FlowChipProps) {
   return (
     <View
       className={cn(
-        'flex-row items-center gap-1 rounded-2xl px-space-8 py-0.5',
-        active ? activeContainerClasses[variant] : 'bg-bg-elevated',
+        'flex-row items-center gap-1 rounded-pill px-space-8 py-space-4',
+        active ? 'bg-brand-accent' : 'bg-bg-elevated',
         className,
       )}
     >
       {active ? (
         <NativeWindLucideIcon
-          className="text-neutrals-white"
-          fill={variant === 'borrow' ? '#FFFFFF' : 'none'}
+          className="text-text-on-accent"
           icon={Icon}
           size={12}
-          strokeWidth={variant === 'borrow' ? 0 : 1.5}
+          strokeWidth={2}
         />
       ) : null}
       <Text
         className={cn(
-          'font-helvetica text-mobile-tertiary-text leading-[10px]',
-          active ? labelColorClasses[variant] : 'text-text-tertiary',
+          'font-helvetica text-mobile-tertiary-text leading-150',
+          active ? 'text-text-on-accent' : 'text-text-tertiary',
         )}
       >
         {labels[variant]}

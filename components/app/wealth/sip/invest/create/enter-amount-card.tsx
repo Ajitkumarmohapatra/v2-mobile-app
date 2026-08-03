@@ -170,7 +170,7 @@ export function EnterAmountCard({
             </Pressable>
 
             <View className="flex-row items-end border-b-2 border-text-primary">
-              <Text className="font-mono-bold text-[40px] leading-[100%] text-text-primary">
+              <Text className="font-mono-bold text-mobile-h1-nos-only leading-120 text-text-primary">
                 ₹
               </Text>
               <TextInput
@@ -178,7 +178,7 @@ export function EnterAmountCard({
                 // The display token's 100% leading belongs to `<Text>`; on an
                 // editable line it would crop the digits, so the field takes the
                 // font and colour only and leaves leading to the platform.
-                className="p-0 font-mono-bold text-[40px] text-text-primary"
+                className="p-0 font-mono-bold text-mobile-h1-nos-only leading-120 text-text-primary"
                 inputMode="numeric"
                 keyboardType="number-pad"
                 maxLength={MAX_AMOUNT_DIGITS}
@@ -260,29 +260,29 @@ export function EnterAmountCard({
             <Text
               className={cn(
                 'font-helvetica-bold',
-                'text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
+                'text-mobile-heading-3 leading-150 text-text-highlighted-text',
               )}
             >
               <Numerals className="font-mono-bold">{displayLabel}</Numerals>
             </Text>
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-highlighted-text">
               {` could grow to `}
             </Text>
             <Text
               className={cn(
                 'font-mono-bold',
-                'text-mobile-heading-3 leading-[16px] text-text-highlighted-text',
+                'text-mobile-heading-3 leading-150 text-text-highlighted-text',
               )}
             >
               {projectionTotal}
             </Text>
-            <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-highlighted-text">
+            <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-highlighted-text">
               {` in `}
             </Text>
           </Text>
           <View className="flex-row items-center gap-1">
             <InlineTextLink
-              className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-link"
+              className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-link"
               onPress={() => setExpanded(!expanded)}
             >
               <Numerals className="font-mono-bold">
@@ -309,11 +309,11 @@ export function EnterAmountCard({
                 ) : null}
                 <View className="min-w-0 flex-1 items-center gap-1">
                   <View className="rounded-pill bg-brand-accent px-2">
-                    <Text className="font-helvetica text-sm  text-text-primary">
+                    <Text className="font-helvetica text-mobile-secondary-text  leading-150 text-text-primary">
                       <Numerals>{horizon.label}</Numerals>
                     </Text>
                   </View>
-                  <Text className="font-mono-semibold text-lg text-text-secondary">
+                  <Text className="font-mono-semibold text-mobile-heading-3 leading-150 text-text-secondary">
                     {horizon.value}
                   </Text>
                 </View>

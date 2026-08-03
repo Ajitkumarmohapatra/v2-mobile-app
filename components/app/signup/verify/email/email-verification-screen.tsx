@@ -41,11 +41,11 @@ export interface EmailVerificationViewProps {
 function EmailHeader() {
   return (
     <View className="w-full gap-space-8">
-      <Text className="font-helvetica-medium text-mobile-heading-1 leading-[32px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-1 leading-120 text-text-primary">
         <Text className="text-text-primary">Verify your </Text>
         <Text className="text-brand-secondary">email</Text>
       </Text>
-      <Text className="text-sm text-text-secondary">
+      <Text className="text-mobile-secondary-text leading-150 text-text-secondary">
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
@@ -76,7 +76,7 @@ function SecureFooterText() {
         size={18}
         strokeWidth={1.9}
       />
-      <Text className="font-helvetica text-text-secondary">
+      <Text className="font-helvetica text-mobile-body-text leading-150 text-text-secondary">
         Your data is <Text className="font-mono">100%</Text> secure
       </Text>
     </View>
@@ -170,11 +170,13 @@ export function EmailVerificationView({
             />
 
             <View className="flex-row items-center gap-1">
-              <Text className="text-text-secondary">Didn&apos;t get it? </Text>
+              <Text className="text-mobile-body-text leading-150 text-text-secondary">
+                Didn&apos;t get it?{' '}
+              </Text>
               <Text
                 accessibilityRole="button"
                 className={cn(
-                  'font-helvetica text-mobile-body-text leading-[125%]',
+                  'font-helvetica text-mobile-body-text leading-150',
                   canResend ? 'text-brand-secondary' : 'text-text-tertiary',
                   'font-helvetica-bold underline',
                 )}
@@ -193,7 +195,7 @@ export function EmailVerificationView({
         {actionError ? (
           <Text
             className={
-              'text-center font-helvetica text-mobile-secondary-text leading-[12px] text-semantic-error'
+              'text-center font-helvetica text-mobile-secondary-text leading-150 text-semantic-error'
             }
           >
             {actionError}

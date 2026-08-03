@@ -2,13 +2,6 @@ import { Text, View } from 'react-native';
 
 import { cn } from '@/lib/utils';
 
-const socialClass =
-  'font-helvetica text-mobile-secondary-text leading-[12px] text-text-secondary';
-const socialAccentClass = cn(
-  'text-mobile-secondary-text leading-[12px]',
-  'font-mono-bold text-brand-secondary',
-);
-
 const AVATARS: { initial: string; bg: string }[] = [
   { initial: 'N', bg: '#7C5CBF' },
   { initial: 'V', bg: '#C9A84C' },
@@ -20,7 +13,7 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
       className="h-[20px] w-[20px] items-center justify-center rounded-full border-[0.8px] border-text-secondary"
       style={{ backgroundColor: bg }}
     >
-      <Text className="font-helvetica text-xs text-neutrals-white">
+      <Text className="font-helvetica text-mobile-tertiary-text leading-150 text-neutrals-white">
         {initial}
       </Text>
     </View>
@@ -42,9 +35,20 @@ export function SocialProofStrip({ className }: { className?: string }) {
         </View>
         <AvatarInitial bg={AVATARS[1].bg} initial={AVATARS[1].initial} />
       </View>
-      <Text className="min-w-0 flex-1 text-text-secondary">
-        <Text className={socialAccentClass}>5Cr+</Text>
-        <Text className={socialClass}> Indians already growing wealth</Text>
+      <Text className="min-w-0 flex-1 text-mobile-body-text leading-150 text-text-secondary">
+        <Text
+          className={
+            'font-helvetica-bold text-mobile-secondary-text leading-150 text-brand-secondary'
+          }
+        >
+          5Cr+
+        </Text>
+        <Text
+          className={'font-helvetica text-mobile-secondary-text leading-150'}
+        >
+          {' '}
+          Indians already growing wealth
+        </Text>
       </Text>
     </View>
   );

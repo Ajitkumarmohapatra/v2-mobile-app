@@ -40,13 +40,13 @@ export function FeedbackState({
       justify="center"
       width="fill"
     >
-      <Text className="font-helvetica-bold text-mobile-heading-3 leading-[16px] text-text-primary">
+      <Text className="font-helvetica-bold text-mobile-heading-3 leading-150 text-text-primary">
         {title}
       </Text>
 
       {description ? (
         <Text
-          className={`text-center ${'font-helvetica text-mobile-body-text leading-[125%] text-text-secondary'}`}
+          className={`text-center ${'font-helvetica text-mobile-body-text leading-150 text-text-secondary'}`}
         >
           {description}
         </Text>

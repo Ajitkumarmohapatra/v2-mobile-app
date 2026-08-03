@@ -36,25 +36,25 @@ const LOSS_CLASS = 'text-[#F97171]';
 
 /** Every small-caps label on the card is set identically. */
 const LABEL_CLASS =
-  'font-mono text-[10px] uppercase leading-[12px] text-neutrals-white';
+  'font-mono text-mobile-tertiary-text uppercase leading-150 text-neutrals-white';
 
 /**
  * Cell and hero sizes, chosen by glyph count rather than by value so a long
  * figure and a long word step down at the same point.
  */
 const HERO_CLASS = {
-  regular: 'text-[40px] leading-[48px]',
-  compact: 'text-[31px] leading-[38px]',
+  regular: 'text-mobile-heading-1 leading-120',
+  compact: 'text-mobile-heading-1 leading-120',
 } as const;
 
 const CELL_CLASS = {
-  regular: 'text-[16px] leading-[20px]',
-  compact: 'text-[14px] leading-[18px]',
+  regular: 'text-mobile-heading-3 leading-150',
+  compact: 'text-mobile-body-text leading-150',
 } as const;
 
 const PERCENT_CLASS = {
-  regular: 'text-[12px] leading-[14px]',
-  compact: 'text-[10px] leading-[14px]',
+  regular: 'text-mobile-secondary-text leading-150',
+  compact: 'text-mobile-tertiary-text leading-150',
 } as const;
 
 const scale = <T extends Record<'regular' | 'compact', string>>(
@@ -298,14 +298,17 @@ function ContextRowView({
       onPress={content.onPress}
     >
       <Text
-        className="min-w-0 flex-1 font-helvetica-bold text-[10px] leading-[14px] text-neutrals-white/75"
+        className="min-w-0 flex-1 font-helvetica-bold text-mobile-tertiary-text leading-150 text-neutrals-white/75"
         numberOfLines={1}
       >
         <Numerals className="font-mono-bold">{content.text}</Numerals>
       </Text>
       <View className="flex-row items-center gap-1">
         <Text
-          className={cn('font-mono-bold text-[10px] leading-[14px]', tintClass)}
+          className={cn(
+            'font-mono-bold text-mobile-tertiary-text leading-150',
+            tintClass,
+          )}
         >
           {content.trailing}
         </Text>
