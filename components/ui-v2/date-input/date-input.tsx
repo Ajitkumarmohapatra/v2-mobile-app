@@ -1,8 +1,15 @@
 import { cva } from 'class-variance-authority';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -13,7 +20,14 @@ import {
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
+import { InputErrorMessage } from '../input/input-error-message';
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
+import {
+  changeCalendarYear,
+  getSelectableYears,
+  resolveDateInputRange,
+  resolveDatePartsInput,
+} from './date-input-calendar';
 
 export type DateInputValue = Date | string | null;
 
@@ -87,7 +101,7 @@ const inputBoxVariants = cva(
   {
     variants: {
       invalid: {
-        true: 'border-semantic-error',
+        true: 'border-semantic-error bg-semantic-error-bg',
         false: 'border-border-input',
       },
       disabled: {
@@ -104,7 +118,7 @@ const iconButtonVariants = cva(
   {
     variants: {
       invalid: {
-        true: 'border-semantic-error',
+        true: 'border-semantic-error bg-semantic-error-bg',
         false: 'border-border-input',
       },
       open: {
@@ -161,12 +175,8 @@ const calendarDayCellVariants = cva(
   },
 );
 
-const errorTextVariants = cva(
-  'font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error',
-);
-
 const inputTextClass =
-  'font-mulish text-mobile-heading-3 leading-[150%] text-text-primary';
+  'font-mulish text-mobile-heading-3 leading-[150%] py-2 text-text-primary';
 
 const calendarTextClass =
   'font-mulish text-mobile-secondary-text leading-[150%] text-text-primary';
@@ -360,6 +370,8 @@ export function DateInput({
   const dayRef = useRef<TextInput>(null);
   const monthRef = useRef<TextInput>(null);
   const yearRef = useRef<TextInput>(null);
+  const yearListRef = useRef<ScrollView>(null);
+  const yearListPositioned = useRef(false);
 
   const controlled = value !== undefined;
   const parsedValue = parseDate(value);
@@ -367,6 +379,9 @@ export function DateInput({
   const parsedDefaultValue = parseDate(defaultValue);
   const parsedMinDate = parseDate(minDate);
   const parsedMaxDate = parseDate(maxDate);
+  const today = startOfDay(new Date());
+  const { minDate: effectiveMinDate, maxDate: effectiveMaxDate } =
+    resolveDateInputRange(parsedMinDate, parsedMaxDate, today);
   const initialDate = parsedValue ?? parsedDefaultValue;
   const [internalDate, setInternalDate] = useState<Date | null>(initialDate);
   const selectedDate = parsedValue ?? internalDate;
@@ -374,8 +389,9 @@ export function DateInput({
     initialDate ? dateToParts(initialDate) : emptyParts(),
   );
   const [open, setOpen] = useState(false);
+  const [yearSelectorOpen, setYearSelectorOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(
-    getInitialMonth(initialDate, parsedMinDate, parsedMaxDate),
+    getInitialMonth(initialDate, effectiveMinDate, effectiveMaxDate),
   );
 
   const mergedPlaceholder = {
@@ -383,22 +399,26 @@ export function DateInput({
     ...placeholder,
   };
   const invalid = Boolean(error);
-  const today = startOfDay(new Date());
   const calendarCells = useMemo(
     () => generateCalendarMonthGrid(visibleMonth),
     [visibleMonth],
   );
+  const selectableYears = useMemo(
+    () => getSelectableYears(effectiveMinDate, effectiveMaxDate),
+    [effectiveMaxDate, effectiveMinDate],
+  );
+  const selectedYearIndex = selectableYears.indexOf(visibleMonth.getFullYear());
   const previousDisabled = !canMoveMonth(
     visibleMonth,
     -1,
-    parsedMinDate,
-    parsedMaxDate,
+    effectiveMinDate,
+    effectiveMaxDate,
   );
   const nextDisabled = !canMoveMonth(
     visibleMonth,
     1,
-    parsedMinDate,
-    parsedMaxDate,
+    effectiveMinDate,
+    effectiveMaxDate,
   );
 
   useEffect(() => {
@@ -413,37 +433,35 @@ export function DateInput({
 
   const commitDate = useCallback(
     (date: Date) => {
-      if (!isWithinRange(date, parsedMinDate, parsedMaxDate)) return;
+      if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
 
       const normalizedDate = startOfDay(date);
       const normalizedParts = dateToParts(normalizedDate);
       setParts(normalizedParts);
       setInternalDate(normalizedDate);
-      setVisibleMonth(clampMonth(normalizedDate, parsedMinDate, parsedMaxDate));
+      setVisibleMonth(
+        clampMonth(normalizedDate, effectiveMinDate, effectiveMaxDate),
+      );
       onChange?.(normalizedDate, formatDate(normalizedDate));
     },
-    [onChange, parsedMaxDate, parsedMinDate],
+    [effectiveMaxDate, effectiveMinDate, onChange],
   );
 
-  const validateCompletedParts = useCallback(
+  const applyDateParts = useCallback(
     (nextParts: DateParts) => {
-      if (
-        nextParts.day.length !== 2 ||
-        nextParts.month.length !== 2 ||
-        nextParts.year.length !== 4
-      ) {
+      const result = resolveDatePartsInput(
+        nextParts,
+        effectiveMinDate,
+        effectiveMaxDate,
+      );
+      if (result.status !== 'valid' || !result.date) {
+        setInternalDate(null);
+        onChange?.(null, result.formattedValue);
         return;
       }
-
-      const date = buildDateParts(
-        nextParts.day,
-        nextParts.month,
-        nextParts.year,
-      );
-      if (!date || !isWithinRange(date, parsedMinDate, parsedMaxDate)) return;
-      commitDate(date);
+      commitDate(result.date);
     },
-    [commitDate, parsedMaxDate, parsedMinDate],
+    [commitDate, effectiveMaxDate, effectiveMinDate, onChange],
   );
 
   const updatePart = useCallback(
@@ -466,9 +484,9 @@ export function DateInput({
         monthRef.current?.focus();
       }
 
-      validateCompletedParts(nextParts);
+      applyDateParts(nextParts);
     },
-    [parts, validateCompletedParts],
+    [applyDateParts, parts],
   );
 
   const handleBackspace = useCallback(
@@ -489,33 +507,69 @@ export function DateInput({
       const willOpen = !nextOpen;
       if (willOpen) {
         setVisibleMonth(
-          getInitialMonth(selectedDate, parsedMinDate, parsedMaxDate),
+          getInitialMonth(selectedDate, effectiveMinDate, effectiveMaxDate),
         );
+      } else {
+        setYearSelectorOpen(false);
       }
       return willOpen;
     });
-  }, [disabled, parsedMaxDate, parsedMinDate, selectedDate]);
+  }, [disabled, effectiveMaxDate, effectiveMinDate, selectedDate]);
 
   const moveMonth = useCallback(
     (direction: -1 | 1) => {
+      setYearSelectorOpen(false);
       setVisibleMonth((currentMonth) =>
         clampMonth(
           addMonths(currentMonth, direction),
-          parsedMinDate,
-          parsedMaxDate,
+          effectiveMinDate,
+          effectiveMaxDate,
         ),
       );
     },
-    [parsedMaxDate, parsedMinDate],
+    [effectiveMaxDate, effectiveMinDate],
   );
+
+  const selectYear = useCallback(
+    (year: number) => {
+      setVisibleMonth((currentMonth) =>
+        changeCalendarYear(
+          currentMonth,
+          year,
+          effectiveMinDate,
+          effectiveMaxDate,
+        ),
+      );
+      setYearSelectorOpen(false);
+    },
+    [effectiveMaxDate, effectiveMinDate],
+  );
+
+  const toggleYearSelector = useCallback(() => {
+    setYearSelectorOpen((current) => {
+      const willOpen = !current;
+      if (willOpen) yearListPositioned.current = false;
+      return willOpen;
+    });
+  }, []);
+
+  const positionYearList = useCallback(() => {
+    if (yearListPositioned.current || selectedYearIndex < 0) return;
+    yearListPositioned.current = true;
+    yearListRef.current?.scrollTo({
+      animated: false,
+      y: Math.max(0, selectedYearIndex * 40 - 80),
+    });
+  }, [selectedYearIndex]);
 
   const selectDate = useCallback(
     (date: Date) => {
-      if (!isWithinRange(date, parsedMinDate, parsedMaxDate)) return;
+      if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
       commitDate(date);
       setOpen(false);
+      setYearSelectorOpen(false);
     },
-    [commitDate, parsedMaxDate, parsedMinDate],
+    [commitDate, effectiveMaxDate, effectiveMinDate],
   );
 
   return (
@@ -617,10 +671,34 @@ export function DateInput({
                 size={18}
               />
             </Pressable>
-            <Text className={calendarTextClass}>
-              {MONTH_LABELS[visibleMonth.getMonth()]}{' '}
-              <Text className="font-mulish">{visibleMonth.getFullYear()}</Text>
-            </Text>
+            <View className="flex-row items-center gap-1">
+              <Text className={calendarTextClass}>
+                {MONTH_LABELS[visibleMonth.getMonth()]}
+              </Text>
+              <Pressable
+                accessibilityHint="Opens the list of available years"
+                accessibilityLabel={`Select year, currently ${visibleMonth.getFullYear()}`}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: yearSelectorOpen }}
+                className={cn(
+                  'h-8 flex-row items-center gap-1 rounded-input bg-bg-chip px-2',
+                  yearSelectorOpen && 'border border-border-focus',
+                )}
+                onPress={toggleYearSelector}
+              >
+                <Text className={cn(calendarTextClass, 'font-mulish')}>
+                  {visibleMonth.getFullYear()}
+                </Text>
+                <NativeWindLucideIcon
+                  className={cn(
+                    'text-text-secondary',
+                    yearSelectorOpen && 'rotate-180 text-text-primary',
+                  )}
+                  icon={ChevronDown}
+                  size={14}
+                />
+              </Pressable>
+            </View>
             <Pressable
               accessibilityLabel="Next month"
               accessibilityRole="button"
@@ -640,77 +718,125 @@ export function DateInput({
             </Pressable>
           </View>
 
-          <View className="flex flex-row flex-wrap">
-            {WEEKDAYS.map((weekday) => (
-              <View
-                key={weekday}
-                className="basis-[14.285%] items-center justify-center py-1"
+          {yearSelectorOpen ? (
+            <View className="max-h-[220px] overflow-hidden rounded-input border border-border-subtle bg-bg-input-field">
+              <ScrollView
+                ref={yearListRef}
+                keyboardShouldPersistTaps="handled"
+                nestedScrollEnabled
+                showsVerticalScrollIndicator
+                onContentSizeChange={positionYearList}
               >
-                <Text className={calendarMutedTextClass}>{weekday}</Text>
-              </View>
-            ))}
-          </View>
-
-          <View className="flex flex-row flex-wrap">
-            {calendarCells.map((cell) => {
-              const cellDate = cell.date;
-              const empty = !cellDate;
-              const selected = sameDay(cellDate, selectedDate);
-              const isToday = sameDay(cellDate, today);
-              const cellDisabled =
-                empty ||
-                !sameMonth(cellDate, visibleMonth) ||
-                !isWithinRange(cellDate, parsedMinDate, parsedMaxDate);
-
-              return (
-                <Pressable
-                  key={cell.key}
-                  accessibilityLabel={
-                    cellDate ? `Select ${formatDate(cellDate)}` : undefined
-                  }
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    disabled: cellDisabled,
-                    selected,
-                  }}
-                  className="basis-[14.285%] p-1"
-                  disabled={cellDisabled}
-                  onPress={() => {
-                    if (cellDate) selectDate(cellDate);
-                  }}
-                >
-                  <View
-                    className={calendarDayCellVariants({
-                      selected,
-                      today: isToday && !selected,
-                      disabled: cellDisabled,
-                      empty,
-                    })}
-                  >
-                    {cellDate ? (
+                {selectableYears.map((year) => {
+                  const selected = year === visibleMonth.getFullYear();
+                  return (
+                    <Pressable
+                      key={year}
+                      accessibilityLabel={`Show year ${year}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      className={cn(
+                        'h-10 flex-row items-center justify-between border-b border-border-subtle px-3',
+                        selected && 'bg-brand-tint-light',
+                      )}
+                      onPress={() => selectYear(year)}
+                    >
                       <Text
                         className={cn(
-                          calendarDayTextClass,
-                          selected && 'text-text-on-accent',
-                          cellDisabled && 'text-text-tertiary',
+                          calendarTextClass,
+                          selected && 'font-mulish-bold',
                         )}
                       >
-                        {cellDate.getDate()}
+                        {year}
                       </Text>
-                    ) : null}
+                      {selected ? (
+                        <NativeWindLucideIcon
+                          className="text-brand-secondary"
+                          icon={Check}
+                          size={16}
+                          strokeWidth={2.5}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          ) : (
+            <>
+              <View className="flex flex-row flex-wrap">
+                {WEEKDAYS.map((weekday) => (
+                  <View
+                    key={weekday}
+                    className="basis-[14.285%] items-center justify-center py-1"
+                  >
+                    <Text className={calendarMutedTextClass}>{weekday}</Text>
                   </View>
-                </Pressable>
-              );
-            })}
-          </View>
+                ))}
+              </View>
+
+              <View className="flex flex-row flex-wrap">
+                {calendarCells.map((cell) => {
+                  const cellDate = cell.date;
+                  const empty = !cellDate;
+                  const selected = sameDay(cellDate, selectedDate);
+                  const isToday = sameDay(cellDate, today);
+                  const cellDisabled =
+                    empty ||
+                    !sameMonth(cellDate, visibleMonth) ||
+                    !isWithinRange(
+                      cellDate,
+                      effectiveMinDate,
+                      effectiveMaxDate,
+                    );
+
+                  return (
+                    <Pressable
+                      key={cell.key}
+                      accessibilityLabel={
+                        cellDate ? `Select ${formatDate(cellDate)}` : undefined
+                      }
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        disabled: cellDisabled,
+                        selected,
+                      }}
+                      className="basis-[14.285%] p-1"
+                      disabled={cellDisabled}
+                      onPress={() => {
+                        if (cellDate) selectDate(cellDate);
+                      }}
+                    >
+                      <View
+                        className={calendarDayCellVariants({
+                          selected,
+                          today: isToday && !selected,
+                          disabled: cellDisabled,
+                          empty,
+                        })}
+                      >
+                        {cellDate ? (
+                          <Text
+                            className={cn(
+                              calendarDayTextClass,
+                              selected && 'text-text-on-accent',
+                              cellDisabled && 'text-text-tertiary',
+                            )}
+                          >
+                            {cellDate.getDate()}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          )}
         </View>
       ) : null}
 
-      {error ? (
-        <Text accessibilityLiveRegion="polite" className={errorTextVariants()}>
-          {error}
-        </Text>
-      ) : null}
+      <InputErrorMessage>{error}</InputErrorMessage>
     </View>
   );
 }

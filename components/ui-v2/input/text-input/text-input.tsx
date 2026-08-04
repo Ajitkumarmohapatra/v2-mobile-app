@@ -18,6 +18,7 @@ import { useErrorShake } from '@/lib/haptics';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
+import { InputErrorMessage } from '../input-error-message';
 import {
   getTextInputAutoCapitalize,
   getTextInputAutoComplete,
@@ -273,17 +274,21 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     };
 
     const labelText = renderText(label, textClass.label, labelClassName);
-    const helper = hasContent(error)
-      ? renderText(
-          error,
-          messageVariantClass[resolvedVariant],
-          isInvalid ? errorClassName : helperClassName,
-        )
-      : renderText(
-          helperText,
-          messageVariantClass[resolvedVariant],
-          helperClassName,
-        );
+    const message = hasContent(error) ? (
+      isInvalid ? (
+        <InputErrorMessage className={errorClassName}>
+          {error}
+        </InputErrorMessage>
+      ) : (
+        renderText(error, messageVariantClass[resolvedVariant], helperClassName)
+      )
+    ) : (
+      renderText(
+        helperText,
+        messageVariantClass[resolvedVariant],
+        helperClassName,
+      )
+    );
     const readableLabel = isTextLike(label) ? String(label) : undefined;
     const resolvedKeyboardType = keyboardType ?? getTextInputKeyboardType(type);
     const resolvedAutoCapitalize =
@@ -385,14 +390,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
           ) : null}
         </Animated.View>
 
-        {helper ? (
-          <View
-            accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
-            accessibilityRole={isInvalid ? 'alert' : undefined}
-          >
-            {helper}
-          </View>
-        ) : null}
+        {message}
       </View>
     );
   },

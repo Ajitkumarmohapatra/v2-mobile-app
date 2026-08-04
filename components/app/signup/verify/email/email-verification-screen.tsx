@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  HelpCircle,
-  Pencil,
-  ShieldCheck,
-} from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
-
+import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo, Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
@@ -18,6 +11,8 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
+import { ArrowRight, Pencil, ShieldCheck } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 const OTP_LENGTH = 6;
 
@@ -46,26 +41,12 @@ export interface EmailVerificationViewProps {
 function EmailHeader() {
   return (
     <View className="w-full gap-2">
-      <PageHeading highlightedText="email" leadingText="Verify your " />
+      <PageHeading highlightedText="email" leadingText="Verify your" />
       <Text className="text-mobile-primary-text leading-[150%] text-text-secondary">
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
     </View>
-  );
-}
-
-function HelpButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Button
-      icon={HelpCircle}
-      iconPosition="left"
-      size="sm"
-      variant="outline"
-      onPress={onPress}
-    >
-      Help
-    </Button>
   );
 }
 
@@ -114,13 +95,12 @@ export function EmailVerificationView({
       <PageHeader
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}
-        rightContent={<HelpButton onPress={onHelp} />}
+        rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
 
       <Stepper currentStep={currentStep} totalSteps={totalSteps} />
-
+      <EmailHeader />
       <View className="w-full gap-6">
-        <EmailHeader />
         <TextInput
           autoCapitalize="none"
           autoCorrect={false}

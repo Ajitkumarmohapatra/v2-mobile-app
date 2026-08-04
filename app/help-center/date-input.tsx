@@ -1,3 +1,7 @@
+import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon.web';
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { cva } from 'class-variance-authority';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,11 +13,6 @@ import {
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
 } from 'react-native';
-
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
-
-import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 
 export type DateInputValue = Date | string | null;
 
@@ -159,10 +158,6 @@ const calendarDayCellVariants = cva(
       empty: false,
     },
   },
-);
-
-const errorTextVariants = cva(
-  'font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error',
 );
 
 const inputTextClass =
@@ -706,11 +701,7 @@ export function DateInput({
         </View>
       ) : null}
 
-      {error ? (
-        <Text accessibilityLiveRegion="polite" className={errorTextVariants()}>
-          {error}
-        </Text>
-      ) : null}
+      <InputErrorMessage>{error}</InputErrorMessage>
     </View>
   );
 }

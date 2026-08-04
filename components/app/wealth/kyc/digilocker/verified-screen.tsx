@@ -17,7 +17,7 @@ export function DigilockerVerifiedScreen() {
           <PageHeading
             className="text-center"
             highlightedText="verified"
-            leadingText="Digilocker identity "
+            leadingText="Digilocker identity"
           />
         </View>
       </View>

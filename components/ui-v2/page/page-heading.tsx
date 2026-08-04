@@ -7,6 +7,7 @@ export interface PageHeadingProps {
   highlightedText: string;
   trailingText?: string;
   className?: string;
+  highlightedTextClassName?: string;
 }
 
 export function PageHeading({
@@ -14,6 +15,7 @@ export function PageHeading({
   highlightedText,
   trailingText,
   className,
+  highlightedTextClassName,
 }: PageHeadingProps) {
   return (
     <Text
@@ -23,11 +25,22 @@ export function PageHeading({
       )}
     >
       {leadingText ? (
-        <Text className="text-text-primary">{leadingText}</Text>
+        <Text className="font-mulish-bold text-text-primary">
+          {leadingText}{' '}
+        </Text>
       ) : null}
-      <Text className="text-brand-secondary">{highlightedText}</Text>
+      <Text
+        className={cn(
+          'font-mulish-bold text-brand-secondary',
+          highlightedTextClassName,
+        )}
+      >
+        {highlightedText}{' '}
+      </Text>
       {trailingText ? (
-        <Text className="text-text-primary">{trailingText}</Text>
+        <Text className="font-mulish-bold text-text-primary">
+          {trailingText}
+        </Text>
       ) : null}
     </Text>
   );

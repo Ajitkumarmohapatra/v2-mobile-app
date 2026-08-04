@@ -26,8 +26,8 @@ import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import {
-  getMinimumInvestmentAgeError,
-  isAtLeastInvestmentAge,
+  getInvestmentAgeError,
+  isWithinInvestmentAge,
 } from './pan-age-validation';
 import {
   buildPanProfilePayload,
@@ -44,6 +44,13 @@ function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function displayDateToIso(value: string): string | null {
+  const match = value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!match) return null;
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  return parseIsoDate(iso) ? iso : null;
 }
 
 function normalizeIsoDate(value: string | null | undefined): string | null {
@@ -95,7 +102,7 @@ export interface UsePanDetails {
   setPanValue: (value: string) => void;
   setNameValue: (value: string) => void;
   onPanBlur: () => void;
-  onDobChange: (date: Date | null) => void;
+  onDobChange: (date: Date | null, formattedValue: string) => void;
   handleContinue: () => Promise<void>;
   retryLoad: () => Promise<void>;
   openHelp: () => void;
@@ -158,6 +165,7 @@ export function usePanDetails(): UsePanDetails {
   const [serverPanError, setServerPanError] = useState<string | undefined>();
   const [serverNameError, setServerNameError] = useState<string | undefined>();
   const [serverDobError, setServerDobError] = useState<string | undefined>();
+  const [typedDobError, setTypedDobError] = useState<string | undefined>();
 
   const verifiedRoute =
     gate.route && gate.step && !['pan', 'email'].includes(gate.step)
@@ -396,10 +404,10 @@ export function usePanDetails(): UsePanDetails {
     // now. Incompleteness only reads as an error once the field is left.
     if (!isPartialPan(pan)) {
       return pan.length <= 5
-        ? 'PAN starts with 5 letters'
+        ? 'Incorrect PAN format. eg. ABCDE1234F'
         : pan.length <= 9
-          ? 'Characters 6-9 must be digits'
-          : 'PAN ends with a letter';
+          ? 'Incorrect PAN format. eg. ABCDE1234F'
+          : 'Incorrect PAN format. eg. ABCDE1234F';
     }
     if (!panTouched) return undefined;
     return validatePan(pan) ? undefined : 'Enter all 10 characters of your PAN';
@@ -413,12 +421,13 @@ export function usePanDetails(): UsePanDetails {
 
   const dobValidationError = useMemo(() => {
     if (serverDobError) return serverDobError;
+    if (typedDobError) return typedDobError;
     if (!dobTouched) return undefined;
     if (!dobIso || !isValidBirthDate(dobIso)) {
       return 'Enter a valid date of birth';
     }
-    return getMinimumInvestmentAgeError(dobIso);
-  }, [dobIso, dobTouched, serverDobError]);
+    return getInvestmentAgeError(dobIso);
+  }, [dobIso, dobTouched, serverDobError, typedDobError]);
 
   const canSubmit =
     userHydrated &&
@@ -428,7 +437,7 @@ export function usePanDetails(): UsePanDetails {
     fullName.trim().length >= 2 &&
     dobIso !== null &&
     isValidBirthDate(dobIso) &&
-    isAtLeastInvestmentAge(dobIso) &&
+    isWithinInvestmentAge(dobIso) &&
     !submitting;
 
   const runContinue = useCallback(async () => {
@@ -626,6 +635,9 @@ export function usePanDetails(): UsePanDetails {
     setPanValue: (value: string) => {
       setServerPanError(undefined);
       setSubmitError(undefined);
+      // A valid PAN prefix is not incomplete until the user leaves the field.
+      // Position errors still surface immediately through `isPartialPan`.
+      setPanTouched(false);
       setPan(sanitizePan(value));
     },
     setNameValue: (value: string) => {
@@ -634,10 +646,19 @@ export function usePanDetails(): UsePanDetails {
       setFullName(value);
     },
     onPanBlur: () => setPanTouched(true),
-    onDobChange: (date: Date | null) => {
+    onDobChange: (date: Date | null, formattedValue: string) => {
       setServerDobError(undefined);
       setSubmitError(undefined);
-      setDobTouched(true);
+      const complete = /^\d{2}-\d{2}-\d{4}$/.test(formattedValue);
+      const typedIso = complete ? displayDateToIso(formattedValue) : null;
+      setDobTouched(Boolean(date) || complete);
+      setTypedDobError(
+        date || !complete
+          ? undefined
+          : typedIso
+            ? getInvestmentAgeError(typedIso)
+            : 'Enter a valid date of birth',
+      );
       setDobIso(date ? toIsoDate(date) : null);
     },
     handleContinue,

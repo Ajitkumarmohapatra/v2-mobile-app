@@ -7,6 +7,7 @@ import { useErrorShake, useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
+import { InputErrorMessage } from '../input-error-message';
 
 export interface SelectInputOption {
   value: string;
@@ -64,10 +65,6 @@ const textClass = {
   helper: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
-  ),
-  error: cn(
-    'font-mulish text-mobile-tertiary-text leading-[150%]',
-    'font-mulish-bold text-semantic-error',
   ),
   required: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
@@ -155,9 +152,11 @@ export function SelectInput({
   );
 
   const labelText = renderText(label, textClass.label, labelClassName);
-  const helper = isInvalid
-    ? renderText(error, textClass.error, errorClassName)
-    : renderText(helperText, textClass.helper, helperClassName);
+  const helper = isInvalid ? (
+    <InputErrorMessage className={errorClassName}>{error}</InputErrorMessage>
+  ) : (
+    renderText(helperText, textClass.helper, helperClassName)
+  );
   const valueText = selectedOption
     ? renderText(selectedOption.label, textClass.value, selectedLabelClassName)
     : renderText(placeholder, textClass.placeholder);
@@ -263,14 +262,7 @@ export function SelectInput({
         </View>
       ) : null}
 
-      {helper ? (
-        <View
-          accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
-          accessibilityRole={isInvalid ? 'alert' : undefined}
-        >
-          {helper}
-        </View>
-      ) : null}
+      {helper}
     </View>
   );
 }

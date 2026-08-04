@@ -21,7 +21,7 @@ export function DigilockerProcessingScreen() {
         <PageHeading
           className="text-center"
           highlightedText="Digilocker"
-          leadingText="Redirecting you to "
+          leadingText="Redirecting you to"
         />
 
         <Text className={`${bodyClass} text-center`}>

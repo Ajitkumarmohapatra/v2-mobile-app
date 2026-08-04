@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
-import { Image, Text, View } from 'react-native';
+import { PageHeading } from '@/components/ui-v2/page';
+import { Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
@@ -66,21 +67,12 @@ export function AddBankChoiceDrawer({
       >
         <View className="items-center gap-2">
           <BankIllustration />
-          <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
-            <Text className="text-text-primary">Add your{'\n'}</Text>
-            <Text
-              className="text-brand-secondary"
-              style={{ fontStyle: 'italic' }}
-            >
-              bank account
-            </Text>
-          </Text>
+          <PageHeading
+            className="text-center"
+            highlightedText="bank account"
+            leadingText={'Add your\n'}
+          />
         </View>
-
-        {/*
-          Two ways to reach the same screen, not a commitment — so both pick the
-          Selection tick over the Impact buzz a confirm CTA would carry.
-        */}
         <View className="w-full gap-2">
           <Button
             haptic="selection"

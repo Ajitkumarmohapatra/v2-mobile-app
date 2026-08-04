@@ -5,6 +5,7 @@ import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
+import { InputErrorMessage } from '../input-error-message';
 import {
   getNextCheckboxValue,
   getNextSelectedValues,
@@ -107,10 +108,6 @@ const textClass = {
   helper: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
-  ),
-  error: cn(
-    'font-mulish text-mobile-tertiary-text leading-[150%]',
-    'font-mulish-bold text-semantic-error',
   ),
   required: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
@@ -222,7 +219,7 @@ export function CheckboxInput({
     cn(
       textClass.label,
       disabled && textClass.disabled,
-      isInvalid && textClass.error,
+      isInvalid && 'text-semantic-error',
     ),
     labelClassName,
   );
@@ -231,7 +228,9 @@ export function CheckboxInput({
     cn(textClass.description, disabled && textClass.disabled),
     descriptionClassName,
   );
-  const errorText = renderText(error, textClass.error, errorClassName);
+  const errorText = isInvalid ? (
+    <InputErrorMessage className={errorClassName}>{error}</InputErrorMessage>
+  ) : null;
 
   return (
     <Pressable
@@ -389,9 +388,11 @@ export function CheckboxGroup({
   );
 
   const groupLabel = renderText(label, textClass.label, labelClassName);
-  const helper = isInvalid
-    ? renderText(error, textClass.error, errorClassName)
-    : renderText(helperText, textClass.helper, helperClassName);
+  const helper = isInvalid ? (
+    <InputErrorMessage className={errorClassName}>{error}</InputErrorMessage>
+  ) : (
+    renderText(helperText, textClass.helper, helperClassName)
+  );
 
   return (
     <View
@@ -434,14 +435,7 @@ export function CheckboxGroup({
         ))}
       </View>
 
-      {helper ? (
-        <View
-          accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
-          accessibilityRole={isInvalid ? 'alert' : undefined}
-        >
-          {helper}
-        </View>
-      ) : null}
+      {helper}
     </View>
   );
 }

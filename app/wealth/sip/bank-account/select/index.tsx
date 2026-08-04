@@ -120,7 +120,7 @@ function SelectLinkedBankAccounts() {
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
-      <PageHeading highlightedText="Bank Account" leadingText="Select " />
+      <PageHeading highlightedText="Bank Account" leadingText="Select" />
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Your linked bank accounts
       </Text>
@@ -176,11 +176,6 @@ function SelectLinkedBankAccounts() {
               }}
             />
           ))}
-          {/*
-            Recovery for an account that will never verify on its own. Without
-            these two the only exit from a rejected account was to add another
-            one — and re-adding the same details returns the same failed row.
-          */}
           {showRecovery ? (
             <>
               <Button

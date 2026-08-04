@@ -197,8 +197,8 @@ export function RegulatoryFooter() {
           AMFI registered Mutual Fund Distributor
         </Text>
         <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-          Capline ventures private limited ARN:{' '}
-          <Text className="font-mulish">330047</Text>
+          Capline Ventures Pvt. Ltd.{' '}
+          <Text className="font-mulish">ARN: 330047</Text>
         </Text>
       </View>
       <View className="flex-row items-center gap-1">

@@ -123,7 +123,7 @@ function AdditionalDetailsFlow() {
       <Stepper currentStep={5} totalSteps={7} />
 
       <View className="gap-2">
-        <PageHeading highlightedText="details" leadingText="A few last " />
+        <PageHeading highlightedText="details" leadingText="A few last" />
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Required by SEBI to create your account
         </Text>

@@ -59,7 +59,7 @@ export function DigilockerAuthorizeScreen({
         <PageHeading
           className="text-center"
           highlightedText="Identity"
-          leadingText="Verify your "
+          leadingText="Verify your"
         />
         <Text
           className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
@@ -77,6 +77,7 @@ export function DigilockerAuthorizeScreen({
           <CheckboxInput
             checked={authorised}
             boxClassName="h-5 w-5 rounded-[4px]"
+            error={error}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
                 I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
@@ -88,11 +89,6 @@ export function DigilockerAuthorizeScreen({
             disabled={loading}
             onCheckedChange={onAuthorisedChange}
           />
-          {error ? (
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-              {error}
-            </Text>
-          ) : null}
           <Button
             size="lg"
             widthStyle="fill"

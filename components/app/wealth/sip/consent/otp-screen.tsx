@@ -92,7 +92,7 @@ export function InvestmentOtpScreen({
         <View className="gap-2">
           <PageHeading
             highlightedText="investment"
-            leadingText="Confirm your "
+            leadingText="Confirm your"
           />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Enter the OTP sent to{' '}
@@ -107,6 +107,7 @@ export function InvestmentOtpScreen({
             autoFocus
             key={`sip-otp-${errorNonce}`}
             disabled={locked}
+            error={error}
             value={otp}
             onChange={onOtpChange}
           />
@@ -126,11 +127,6 @@ export function InvestmentOtpScreen({
               )}
             </Text>
           </Text>
-          {error ? (
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-              {error}
-            </Text>
-          ) : null}
         </View>
 
         {summary.loading ? (

@@ -14,7 +14,7 @@ export function CancelSuccessScreen() {
           <PageHeading
             className="text-center"
             highlightedText="raised"
-            leadingText="Request "
+            leadingText="Request"
           />
 
           <Text

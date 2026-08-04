@@ -1,6 +1,7 @@
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
+import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { useHaptics } from '@/lib/haptics';
@@ -299,11 +300,9 @@ export function EnterAmountCard({
                 />
               </Pressable>
             </View>
-            {error ? (
-              <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-                <Numerals>{error}</Numerals>
-              </Text>
-            ) : null}
+            <InputErrorMessage className="text-center">
+              {error}
+            </InputErrorMessage>
           </View>
 
           {/* No presets means the fund has no usable range for this

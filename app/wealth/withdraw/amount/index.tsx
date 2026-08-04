@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
@@ -293,11 +294,9 @@ function WithdrawAmountFlow() {
             />
           </View>
 
-          {amountError ? (
-            <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-              {amountError}
-            </Text>
-          ) : null}
+          <InputErrorMessage className="text-center">
+            {amountError}
+          </InputErrorMessage>
         </View>
 
         {/* Only rendered when there is a genuine choice — with one redeemable

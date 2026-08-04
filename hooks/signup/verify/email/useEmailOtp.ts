@@ -567,6 +567,8 @@ export function useEmailOtp(): UseEmailOtp {
     retrying,
     setEmailValue: (value: string) => {
       setEmail(value);
+      // Validate the latest value only after the field loses focus again.
+      setEmailTouched(false);
       setActionError(undefined);
       if (otpSent) {
         clearOtpRequest();

@@ -41,7 +41,7 @@ function SignupNameForm() {
 
       <View className="w-full gap-6">
         <View className="gap-2">
-          <PageHeading highlightedText="name?" leadingText="What's your " />
+          <PageHeading highlightedText="name?" leadingText="What's your" />
           <Text className={subtitleClass}>
             Enter it exactly as it appears on your Aadhaar card.
           </Text>

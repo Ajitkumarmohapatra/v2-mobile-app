@@ -1,6 +1,13 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { cn } from '@/lib/utils';
 
 import {
@@ -21,6 +28,7 @@ export interface InvestmentOtpInputProps {
   defaultValue?: string;
   onChange?: (value: string) => void;
   onComplete?: (value: string) => void;
+  error?: ReactNode;
   disabled?: boolean;
   readOnly?: boolean;
   autoFocus?: boolean;
@@ -33,12 +41,15 @@ function getInvestmentOtpBoxClass({
   disabled,
   hasValue,
   isActive,
+  isInvalid,
 }: {
   disabled: boolean;
   hasValue: boolean;
   isActive: boolean;
+  isInvalid: boolean;
 }) {
   if (disabled) return 'border-border-input bg-bg-input-field opacity-50';
+  if (isInvalid) return 'border-semantic-error bg-semantic-error-bg';
   if (hasValue) return 'border-border-accent bg-semantic-succ-bg';
   if (isActive) return 'border-border-focus bg-bg-input-field';
   return 'border-border-input bg-bg-input-field';
@@ -56,6 +67,7 @@ export const InvestmentOtpInput = forwardRef<
       defaultValue = '',
       onChange,
       onComplete,
+      error,
       disabled = false,
       readOnly = false,
       autoFocus = false,
@@ -76,6 +88,7 @@ export const InvestmentOtpInput = forwardRef<
       ? sanitizeOtpInputValue(value ?? '', safeLength)
       : internalValue;
     const isBlocked = disabled || readOnly;
+    const isInvalid = Boolean(error);
 
     useImperativeHandle(forwardedRef, () => ({
       focus: () => inputRef.current?.focus(),
@@ -100,7 +113,7 @@ export const InvestmentOtpInput = forwardRef<
     };
 
     return (
-      <View className={cn('w-full', className)} testID={testID}>
+      <View className={cn('w-full gap-2', className)} testID={testID}>
         <Pressable
           accessibilityLabel={accessibilityLabel ?? 'OTP'}
           accessibilityRole="button"
@@ -144,7 +157,12 @@ export const InvestmentOtpInput = forwardRef<
                 key={index}
                 className={cn(
                   'h-14 min-w-0 flex-1 items-center justify-center rounded-[16px] border',
-                  getInvestmentOtpBoxClass({ disabled, hasValue, isActive }),
+                  getInvestmentOtpBoxClass({
+                    disabled,
+                    hasValue,
+                    isActive,
+                    isInvalid,
+                  }),
                 )}
               >
                 {hasValue ? (
@@ -158,6 +176,7 @@ export const InvestmentOtpInput = forwardRef<
             );
           })}
         </Pressable>
+        <InputErrorMessage>{error}</InputErrorMessage>
       </View>
     );
   },

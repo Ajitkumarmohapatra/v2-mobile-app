@@ -11,7 +11,6 @@ import {
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
-import { Numerals } from '@/components/ui-v2/numerals';
 import {
   Page,
   PageFooter,
@@ -231,7 +230,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         />
 
         <View className="w-full gap-2">
-          <PageHeading highlightedText="OTP" leadingText="Enter " />
+          <PageHeading highlightedText="OTP" leadingText="Enter" />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Code sent to <Text className="font-mulish">{mobileDisplay}</Text> -{' '}
             <Text
@@ -249,22 +248,18 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           <InvestmentOtpInput
             autoFocus
             disabled={attemptLimit.isLocked || verify.isPending}
+            error={
+              error ??
+              (attemptLimit.isLocked
+                ? 'Too many wrong tries. Request a new code.'
+                : undefined)
+            }
             value={otp}
             onChange={(value) => {
               setError(undefined);
               setOtp(value);
             }}
           />
-          {error ? (
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-              <Numerals>{error}</Numerals>
-            </Text>
-          ) : null}
-          {attemptLimit.isLocked ? (
-            <Text className="text-mobile-secondary-text leading-[150%] text-semantic-error">
-              Too many wrong tries. Request a new code.
-            </Text>
-          ) : null}
           {canResend ? (
             <Pressable accessibilityRole="button" onPress={() => void resend()}>
               <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">

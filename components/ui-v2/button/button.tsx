@@ -117,7 +117,7 @@ const buttonVariants = cva('relative flex flex-row rounded-button', {
       default: 'bg-buttons-primary',
       destructive: 'bg-semantic-error',
       outline: 'border border-border-strong bg-transparent',
-      secondary: 'border border-border bg-buttons-secondary',
+      secondary: 'border border-border-strong bg-buttons-secondary',
       ghost: 'bg-transparent',
       link: 'bg-transparent',
       custom: '',

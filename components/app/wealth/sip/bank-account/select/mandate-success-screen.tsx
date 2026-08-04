@@ -37,7 +37,7 @@ export function MandateSuccessScreen() {
           <PageHeading
             className="text-center"
             highlightedText="active"
-            leadingText="AutoPay is "
+            leadingText="AutoPay is"
           />
 
           <View className="w-full gap-4 rounded-large-card bg-bg-card p-4">

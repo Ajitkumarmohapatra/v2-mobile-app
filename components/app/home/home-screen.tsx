@@ -156,7 +156,7 @@ function WealthDashboardFlow() {
               />
             ))}
             {!dashboard.active.length && !dashboard.ordersUnavailable ? (
-              <View className="rounded-small-card bg-bg-card p-4">
+              <View className="gap-4 rounded-small-card bg-bg-card p-4">
                 <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
                   No active SIPs yet.
                 </Text>

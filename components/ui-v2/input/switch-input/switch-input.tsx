@@ -9,6 +9,8 @@ import Animated, {
 import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
+import { InputErrorMessage } from '../input-error-message';
+
 const TRACK_WIDTH = 60;
 const TRACK_PADDING = 4;
 const THUMB_SIZE = 24;
@@ -70,10 +72,6 @@ const textClass = {
   description: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
-  ),
-  error: cn(
-    'font-mulish text-mobile-tertiary-text leading-[150%]',
-    'text-semantic-error',
   ),
   required: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
@@ -169,7 +167,7 @@ export function SwitchInput({
     cn(
       textClass.label,
       disabled && textClass.disabled,
-      isInvalid && textClass.error,
+      isInvalid && 'text-semantic-error',
     ),
     labelClassName,
   );
@@ -178,7 +176,9 @@ export function SwitchInput({
     cn(textClass.description, disabled && textClass.disabled),
     descriptionClassName,
   );
-  const errorText = renderText(error, textClass.error, errorClassName);
+  const errorText = isInvalid ? (
+    <InputErrorMessage className={errorClassName}>{error}</InputErrorMessage>
+  ) : null;
   const readableLabel = isTextLike(label) ? String(label) : undefined;
 
   const thumbStyle = useAnimatedStyle(() => ({

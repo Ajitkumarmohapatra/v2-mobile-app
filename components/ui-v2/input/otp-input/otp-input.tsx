@@ -1,4 +1,3 @@
-import { CircleAlert } from 'lucide-react-native';
 import {
   forwardRef,
   useImperativeHandle,
@@ -9,10 +8,10 @@ import {
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { useErrorShake } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
+import { InputErrorMessage } from '../input-error-message';
 import {
   getOtpCompletionValue,
   isOtpBoxActive,
@@ -57,18 +56,14 @@ export interface OTPInputProps {
 
 const textClass = {
   label: cn(
-    'font-mulish text-mobile-secondary-text leading-[150%]',
-    'font-mulish-bold text-text-primary',
+    'font-mulish text-mobile-body-text leading-[150%]',
+    'font-mulish text-text-secondary',
   ),
   digit:
     'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary',
   helper: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
-  ),
-  error: cn(
-    'font-mulish text-mobile-secondary-text leading-[150%]',
-    'font-mulish-bold text-semantic-error',
   ),
 };
 
@@ -179,9 +174,11 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       if (!isBlocked) inputRef.current?.focus();
     };
 
-    const helper = isInvalid
-      ? renderText(error, textClass.error, errorClassName)
-      : renderText(helperText, textClass.helper, helperClassName);
+    const helper = isInvalid ? (
+      <InputErrorMessage className={errorClassName}>{error}</InputErrorMessage>
+    ) : (
+      renderText(helperText, textClass.helper, helperClassName)
+    );
 
     return (
       <View className={cn('w-full gap-2', className)} testID={testID}>
@@ -255,23 +252,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
           </Pressable>
         </Animated.View>
 
-        {helper ? (
-          <View
-            accessibilityLiveRegion={isInvalid ? 'polite' : undefined}
-            accessibilityRole={isInvalid ? 'alert' : undefined}
-            className="flex-row items-center gap-1"
-          >
-            {isInvalid ? (
-              <NativeWindLucideIcon
-                className="text-semantic-error"
-                icon={CircleAlert}
-                size={16}
-                strokeWidth={2}
-              />
-            ) : null}
-            {helper}
-          </View>
-        ) : null}
+        {helper}
       </View>
     );
   },

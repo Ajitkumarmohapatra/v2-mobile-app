@@ -16,7 +16,10 @@ import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import { usePanDetails } from '@/hooks/signup/verify/pan/details';
+import {
+  getPanDobRange,
+  usePanDetails,
+} from '@/hooks/signup/verify/pan/details';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
@@ -42,6 +45,7 @@ export default function PanDetailsScreen() {
 
 function PanDetailsScreenBody() {
   const pan = usePanDetails();
+  const dobRange = getPanDobRange();
   useScreenBack(null);
 
   if (pan.step === 'fetching') return <PanFetchingScreen />;
@@ -107,12 +111,14 @@ function PanDetailsScreenBody() {
             defaultValue={pan.defaultDob}
             disabled={pan.submitting}
             error={pan.dobError}
+            maxDate={dobRange.maxDate}
+            minDate={dobRange.minDate}
             onChange={pan.onDobChange}
           />
         </View>
 
         <PageFooter>
-          <View className="w-full gap-4">
+          <View className="w-full gap-2">
             {pan.submitError ? (
               <Text
                 className={
@@ -122,6 +128,17 @@ function PanDetailsScreenBody() {
                 {pan.submitError}
               </Text>
             ) : null}
+            <View className="flex-row items-center justify-center gap-1">
+              <NativeWindLucideIcon
+                className="text-brand-secondary"
+                icon={ShieldCheck}
+                size={16}
+              />
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                Read-only KYC check · Capline Ventures Pvt. Ltd. ·
+                <Text className="font-mulish">ARN: 330047</Text>
+              </Text>
+            </View>
             <Button
               icon={pan.variant === 'enter' ? ArrowRight : undefined}
               size="lg"
@@ -137,17 +154,6 @@ function PanDetailsScreenBody() {
             >
               Verify PAN
             </Button>
-            <View className="flex-row items-center justify-center gap-1">
-              <NativeWindLucideIcon
-                className="text-brand-secondary"
-                icon={ShieldCheck}
-                size={16}
-              />
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                Read-only KYC check · Capline Ventures · ARN{' '}
-                <Text className="font-mulish">330047</Text>
-              </Text>
-            </View>
           </View>
         </PageFooter>
       </Page>

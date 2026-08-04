@@ -6,7 +6,7 @@ import { View } from 'react-native';
 export function IntentHeading({ className }: { className?: string }) {
   return (
     <View className={cn('w-full', className)}>
-      <PageHeading highlightedText="starting point" leadingText="Pick your " />
+      <PageHeading highlightedText="starting point" leadingText="Pick your" />
     </View>
   );
 }

@@ -9,13 +9,6 @@ export interface PanErrorScreenProps {
   onRetry: () => void;
 }
 
-/**
- * Blocking initial-profile error with an explicit retry action.
- *
- * No back control, matching the PAN screen this is a state of: it renders on
- * the first failed load, when there may be nothing behind it at all, and an
- * error state must never offer an exit its parent does not.
- */
 export function PanErrorScreen({
   message,
   retrying,
