@@ -1,5 +1,5 @@
+import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
-import { TagPopular } from '@/components/app/wealth/sip/invest/create/tag-popular';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
@@ -253,7 +253,7 @@ export function BasketCard({
           </View>
         </View>
 
-        <View className="w-full flex-row flex-wrap items-center justify-between gap-y-2 px-1">
+        <View className="w-full flex-row flex-wrap items-center justify-center gap-y-1 px-1">
           {tags.map((tag) => (
             <View
               key={tag}
@@ -282,8 +282,11 @@ export function BasketCard({
       {...pressableProps}
     >
       {showPopularTag ? (
-        <View className="absolute right-[16px] top-0 z-10">
-          <TagPopular />
+        <View
+          className="absolute left-0 right-0 top-0 z-10 items-center"
+          pointerEvents="none"
+        >
+          <BestForYouTag height={20} width={120} />
         </View>
       ) : null}
 
