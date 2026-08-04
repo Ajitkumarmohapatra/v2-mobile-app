@@ -227,6 +227,7 @@ function CreateSipScreenBody() {
             amount={sip.amount}
             dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')}/${sip.frequency === 'monthly' ? 'month' : 'day'}`}
             error={sip.amountError}
+            shakeSignal={sip.amountShakeSignal}
             expanded={sip.amountExpanded}
             horizons={projectionHorizons}
             max={sip.amountMax}
@@ -334,9 +335,11 @@ function CreateSipScreenBody() {
             status={
               sip.submitting
                 ? 'loading'
-                : sip.canSubmit
-                  ? 'default'
-                  : 'disabled'
+                : sip.resumeFundUnavailable ||
+                    sip.fetchError ||
+                    !sip.selectedFund
+                  ? 'disabled'
+                  : 'default'
             }
             widthStyle="fill"
             onPress={sip.submit}

@@ -18,6 +18,7 @@ import type {
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -131,6 +132,7 @@ export interface UseCreateSip {
   amountExpanded: boolean;
   setAmountExpanded: (value: boolean) => void;
   amountError: string | undefined;
+  amountShakeSignal: number;
   goal: string;
   setGoal: (value: string) => void;
   ctaLabel: string;
@@ -168,6 +170,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const [goal, setGoal] = useState('freedom');
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [retrying, setRetrying] = useState(false);
+  const [amountShakeSignal, setAmountShakeSignal] = useState(0);
   const [sipDay, setSipDayState] = useState(() => getDefaultSipDay());
   const [duplicateWarningOpen, setDuplicateWarningOpen] = useState(false);
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
@@ -540,6 +543,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
           fallback: SAVE_FAILED_COPY,
         }),
       );
+      haptics.error();
     }
   }, [
     amount,
@@ -570,6 +574,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
         safePayload: { unexpected: true },
       });
       setSubmitError(SAVE_FAILED_COPY);
+      haptics.error();
     }
   }, [guardedSubmit]);
 
@@ -581,6 +586,11 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
    * Only for a *new* SIP: an edit resumes an order that already exists.
    */
   const submit = useCallback(async () => {
+    if (amount <= 0 || amountError) {
+      setAmountShakeSignal((signal) => signal + 1);
+      haptics.error();
+      return;
+    }
     if (editingOrderId) {
       await runSafeSubmit();
       return;
@@ -613,7 +623,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     }
 
     await runSafeSubmit();
-  }, [editingOrderId, ordersQuery, runSafeSubmit]);
+  }, [amount, amountError, editingOrderId, ordersQuery, runSafeSubmit]);
 
   const confirmDuplicate = useCallback(async () => {
     setDuplicateWarningOpen(false);
@@ -647,6 +657,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
           fallback: RETRY_FAILED_COPY,
         }),
       );
+      haptics.error();
     } finally {
       setRetrying(false);
     }
@@ -665,6 +676,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
         safePayload: { unexpected: true },
       });
       setSubmitError(RETRY_FAILED_COPY);
+      haptics.error();
     }
   }, [gate.error, guardedRefetch]);
 
@@ -722,6 +734,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     amountExpanded,
     setAmountExpanded,
     amountError,
+    amountShakeSignal,
     goal,
     setGoal: (value) => {
       setSubmitError(undefined);

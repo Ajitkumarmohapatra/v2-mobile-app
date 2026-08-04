@@ -19,7 +19,6 @@ import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
@@ -122,7 +121,6 @@ function WealthTransactionsFlow() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const fromOrderId = getRouteParam(orderId);
   const transactions = useWealthTransactions(fromOrderId);
-  const { success } = useHaptics();
   // Both entry points route through `wealthTransactionsRoute`, so the presence
   // of `orderId` is the signal: filtered to one SIP means it was opened from
   // that SIP's details page, unfiltered means it came from the dashboard.
@@ -143,8 +141,6 @@ function WealthTransactionsFlow() {
   const runRefetch = useCallback(async () => {
     try {
       await transactions.refetch({ throwOnError: true });
-      // The pull itself gives no feedback — the buzz is what says it landed.
-      success();
     } catch (error) {
       logApiError(error, {
         api: 'wealth/transactions',
@@ -153,7 +149,7 @@ function WealthTransactionsFlow() {
         action: 'retry',
       });
     }
-  }, [success, transactions]);
+  }, [transactions]);
   const guardedRefetch = useSubmitGuard(runRefetch);
 
   const retry = useCallback(

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { Numerals } from '@/components/ui-v2/numerals';
+import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 
 export interface FundOptionCardProps {
@@ -46,7 +47,11 @@ export function FundOptionCard({
         accessibilityState={{ selected, disabled: !supported }}
         className="w-full flex-row items-start gap-3"
         disabled={!supported}
-        onPress={onSelect}
+        onPress={() => {
+          if (selected) return;
+          haptics.selection();
+          onSelect();
+        }}
       >
         <View
           className={cn(

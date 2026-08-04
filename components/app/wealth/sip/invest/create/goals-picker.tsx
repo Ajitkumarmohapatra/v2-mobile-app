@@ -1,5 +1,6 @@
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
@@ -60,7 +61,11 @@ export function GoalsPicker({
                 ) : undefined
               }
               selected={selected}
-              onPress={() => onSelect?.(goal.id)}
+              onPress={() => {
+                if (selected) return;
+                haptics.selection();
+                onSelect?.(goal.id);
+              }}
               className="bg-bg-chip font-bold text-text-highlighted-text"
             >
               {goal.label}

@@ -15,6 +15,7 @@ import {
   type BankFetchOutcome,
 } from '@/hooks/wealth/sip/bank-account/add/useBankFetchStatusOwner';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
   bankVerificationUiState,
@@ -491,7 +492,9 @@ export function useBankAccounts({
   /** Resolves false when the selection did not go through, including a drop. */
   const selectForOrder = useCallback(async (): Promise<boolean> => {
     try {
-      return (await guardedSelect()) ?? false;
+      const selected = (await guardedSelect()) ?? false;
+      if (!selected) haptics.error();
+      return selected;
     } catch (cause) {
       logApiError(cause, {
         api: 'wealth/investment-order',
@@ -501,6 +504,7 @@ export function useBankAccounts({
         safePayload: { unexpected: true },
       });
       setActionError(SELECT_FAILED_COPY);
+      haptics.error();
       return false;
     }
   }, [guardedSelect]);

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useErrorShake, useHaptics } from '@/lib/haptics';
+import { useShakeOnSignal } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
@@ -40,11 +40,8 @@ export interface SelectInputProps {
   helperClassName?: string;
   errorClassName?: string;
   iconClassName?: string;
-  /**
-   * Selection haptic on pick, plus shake and Error haptic when `error` appears.
-   * Default `true`.
-   */
-  haptic?: boolean;
+  /** Increment to replay the visual validation cue for this control. */
+  shakeSignal?: number;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -114,7 +111,7 @@ export function SelectInput({
   helperClassName,
   errorClassName,
   iconClassName,
-  haptic = true,
+  shakeSignal,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -130,8 +127,7 @@ export function SelectInput({
   const isBlocked = disabled || readOnly;
   const isInvalid = hasContent(error);
   const readableLabel = isTextLike(label) ? String(label) : undefined;
-  const { selection } = useHaptics();
-  const { shakeStyle } = useErrorShake(isInvalid, haptic);
+  const shakeStyle = useShakeOnSignal(shakeSignal);
 
   const toggleOpen = useCallback(() => {
     if (isBlocked) return;
@@ -141,12 +137,15 @@ export function SelectInput({
   const selectOption = useCallback(
     (option: SelectInputOption) => {
       if (isBlocked || option.disabled) return;
-      if (haptic) selection();
+      if (option.value === selectedValue) {
+        setOpen(false);
+        return;
+      }
       if (!isControlled) setInternalValue(option.value);
       onValueChange?.(option.value);
       setOpen(false);
     },
-    [haptic, isBlocked, isControlled, onValueChange, selection],
+    [isBlocked, isControlled, onValueChange, selectedValue],
   );
 
   const labelText = renderText(label, textClass.label, labelClassName);

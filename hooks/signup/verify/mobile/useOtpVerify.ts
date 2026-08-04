@@ -15,6 +15,7 @@ import {
   getErrorCode,
   getRetryAfterSeconds,
 } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { otpLockoutKey, useAuthStore } from '@/store/auth';
@@ -96,9 +97,15 @@ export function useOtpVerify({
   const loading = verifying || resending;
   const locked = attempts.isLocked;
 
-  const setErrorMessage = useCallback((message: string) => {
+  const setVerificationError = useCallback((message: string) => {
     setError(message);
     setErrorNonce((nonce) => nonce + 1);
+    haptics.error();
+  }, []);
+
+  const setActionError = useCallback((message: string) => {
+    setError(message);
+    haptics.error();
   }, []);
 
   useEffect(() => {
@@ -156,24 +163,26 @@ export function useOtpVerify({
       if (otpDigits.length !== OTP_LENGTH) return;
 
       if (rejectedCodes.current.has(otpDigits)) {
-        setErrorMessage(MOCK_ERROR_INCORRECT);
+        setVerificationError(MOCK_ERROR_INCORRECT);
         return;
       }
 
       if (isMockAuthEnabled()) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         const result = verifyMockOtp(otpDigits, { expired: otpExpired });
-        if (result === 'expired') return setErrorMessage(MOCK_ERROR_EXPIRED);
+        if (result === 'expired')
+          return setVerificationError(MOCK_ERROR_EXPIRED);
         if (result === 'incorrect') {
           rejectedCodes.current.add(otpDigits);
           attempts.recordFailure();
-          return setErrorMessage(
+          return setVerificationError(
             attempts.attemptsRemaining <= 1
               ? LOCKED_COPY
               : MOCK_ERROR_INCORRECT,
           );
         }
         verified.current = true;
+        haptics.success();
         onVerified();
         return;
       }
@@ -181,7 +190,7 @@ export function useOtpVerify({
       const requestId = otpRequest.requestId;
       const identifier = otpRequest.identifier ?? `+91${mobileDigits}`;
       if (!requestId) {
-        setErrorMessage(SESSION_EXPIRED_COPY);
+        setVerificationError(SESSION_EXPIRED_COPY);
         return;
       }
 
@@ -197,6 +206,7 @@ export function useOtpVerify({
         verified.current = true;
         // This number proved itself — drop any persisted block for it.
         attempts.clearLock();
+        haptics.success();
         onVerified();
       } catch (err) {
         logApiError(err, {
@@ -220,7 +230,7 @@ export function useOtpVerify({
           justLocked = attempts.attemptsRemaining <= 1;
         }
 
-        setErrorMessage(
+        setVerificationError(
           justLocked
             ? LOCKED_COPY
             : otpErrorCopy(err, undefined, 'auth/otp/verify'),
@@ -238,7 +248,7 @@ export function useOtpVerify({
       otpRequest.identifier,
       otpRequest.referralCode,
       otpRequest.requestId,
-      setErrorMessage,
+      setVerificationError,
       verifyOtp,
     ],
   );
@@ -248,7 +258,7 @@ export function useOtpVerify({
     // A blocked number must not be able to pull a fresh code — that was the
     // other way the old block could be shrugged off, and it costs an SMS.
     if (locked) {
-      setErrorMessage(LOCKED_COPY);
+      setActionError(LOCKED_COPY);
       return;
     }
 
@@ -272,7 +282,7 @@ export function useOtpVerify({
           action: 'resend',
           safePayload: { channel: 'mobile' },
         });
-        setErrorMessage(
+        setActionError(
           otpErrorCopy(response.error, 'Could not resend OTP. Retry.'),
         );
         setSecondsRemaining(RESEND_SECONDS);
@@ -288,7 +298,7 @@ export function useOtpVerify({
         safePayload: { channel: 'mobile' },
       });
       applyRetryAfter(err);
-      setErrorMessage(otpErrorCopy(err, 'Could not resend OTP. Retry.'));
+      setActionError(otpErrorCopy(err, 'Could not resend OTP. Retry.'));
     }
   }, [
     applyRetryAfter,
@@ -299,7 +309,7 @@ export function useOtpVerify({
     requestOtp,
     reset,
     secondsRemaining,
-    setErrorMessage,
+    setActionError,
   ]);
 
   const guardedVerify = useSubmitGuard(runVerify);
@@ -317,10 +327,11 @@ export function useOtpVerify({
           action: actionName,
           safePayload: { unexpected: true },
         });
-        setErrorMessage(GENERIC_ERROR_COPY);
+        if (actionName === 'verify') setVerificationError(GENERIC_ERROR_COPY);
+        else setActionError(GENERIC_ERROR_COPY);
       }
     },
-    [setErrorMessage],
+    [setActionError, setVerificationError],
   );
 
   const verify = useCallback(

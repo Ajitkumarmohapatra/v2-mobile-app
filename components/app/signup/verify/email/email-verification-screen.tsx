@@ -22,6 +22,8 @@ export interface EmailVerificationViewProps {
   otp: string;
   otpError?: string;
   actionError?: string;
+  emailShakeSignal?: number;
+  otpShakeSignal?: number;
   otpSent: boolean;
   secondsRemaining: number;
   canSubmit: boolean;
@@ -72,6 +74,8 @@ export function EmailVerificationView({
   otp,
   otpError,
   actionError,
+  emailShakeSignal,
+  otpShakeSignal,
   otpSent,
   secondsRemaining,
   canSubmit,
@@ -88,7 +92,11 @@ export function EmailVerificationView({
   onSubmit,
 }: EmailVerificationViewProps) {
   const canResend = otpSent && secondsRemaining <= 0 && !loading;
-  const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
+  const buttonStatus = loading
+    ? 'loading'
+    : otpSent && !canSubmit
+      ? 'disabled'
+      : 'default';
 
   return (
     <Page contentClassName="flex-grow gap-6">
@@ -113,6 +121,7 @@ export function EmailVerificationView({
           onChangeText={onEmailChange}
           placeholder="you@example.com"
           readOnly={otpSent}
+          shakeSignal={emailShakeSignal}
           suffix={
             otpSent ? (
               <Pressable
@@ -148,6 +157,7 @@ export function EmailVerificationView({
               onChange={onOtpChange}
               onComplete={onOtpComplete}
               status={otpError ? 'error' : 'default'}
+              shakeSignal={otpShakeSignal}
               value={otp}
             />
 

@@ -13,6 +13,7 @@ import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-d
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -89,6 +90,9 @@ export interface UsePanDetails {
   panError: string | undefined;
   nameError: string | undefined;
   dobError: string | undefined;
+  panShakeSignal: number;
+  nameShakeSignal: number;
+  dobShakeSignal: number;
   submitError: string | undefined;
   loadError: string | undefined;
   retrying: boolean;
@@ -166,6 +170,9 @@ export function usePanDetails(): UsePanDetails {
   const [serverNameError, setServerNameError] = useState<string | undefined>();
   const [serverDobError, setServerDobError] = useState<string | undefined>();
   const [typedDobError, setTypedDobError] = useState<string | undefined>();
+  const [panShakeSignal, setPanShakeSignal] = useState(0);
+  const [nameShakeSignal, setNameShakeSignal] = useState(0);
+  const [dobShakeSignal, setDobShakeSignal] = useState(0);
 
   const verifiedRoute =
     gate.route && gate.step && !['pan', 'email'].includes(gate.step)
@@ -444,10 +451,39 @@ export function usePanDetails(): UsePanDetails {
     setPanTouched(true);
     setDobTouched(true);
     setSubmitError(undefined);
-    setServerPanError(undefined);
-    setServerNameError(undefined);
-    setServerDobError(undefined);
-    if (!canSubmit || !dobIso || !userId) return;
+    const localPanError = !validatePan(pan)
+      ? pan.length === 0
+        ? 'Enter your PAN'
+        : 'Enter all 10 characters of your PAN'
+      : undefined;
+    const localNameError =
+      fullName.trim().length < 2 ? 'Enter your full name' : undefined;
+    const localDobError =
+      !dobIso || !isValidBirthDate(dobIso) || !isWithinInvestmentAge(dobIso)
+        ? ((dobIso && getInvestmentAgeError(dobIso)) ??
+          'Enter a valid date of birth')
+        : undefined;
+
+    setServerPanError(localPanError);
+    setServerNameError(localNameError);
+    setServerDobError(localDobError);
+
+    const firstInvalid = localPanError
+      ? 'pan'
+      : localNameError
+        ? 'name'
+        : localDobError
+          ? 'dob'
+          : null;
+    if (firstInvalid) {
+      if (firstInvalid === 'pan') setPanShakeSignal((signal) => signal + 1);
+      else if (firstInvalid === 'name')
+        setNameShakeSignal((signal) => signal + 1);
+      else setDobShakeSignal((signal) => signal + 1);
+      haptics.error();
+      return;
+    }
+    if (!canSubmit || !userId) return;
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {
       is_confirm: mode === 'confirm',
@@ -486,6 +522,7 @@ export function usePanDetails(): UsePanDetails {
       }
 
       hydrateFromProfile(refreshed.data, { verified: true });
+      haptics.success();
       setStep('verified');
     } catch (error) {
       const apiByStage = {
@@ -512,11 +549,14 @@ export function usePanDetails(): UsePanDetails {
         setPanNotFoundVisible(true);
       } else if (mapped.kind === 'dob') {
         setServerDobError(mapped.message);
+        setDobShakeSignal((signal) => signal + 1);
       } else if (mapped.kind === 'name' || mapped.kind === 'identity') {
         setServerNameError(mapped.message);
+        setNameShakeSignal((signal) => signal + 1);
       } else {
         setSubmitError(mapped.message);
       }
+      haptics.error();
     } finally {
       setSubmitting(false);
     }
@@ -550,6 +590,7 @@ export function usePanDetails(): UsePanDetails {
       setSubmitError(
         "We couldn't verify your PAN right now. Please try again.",
       );
+      haptics.error();
       setSubmitting(false);
     }
   }, [guardedContinue]);
@@ -623,6 +664,9 @@ export function usePanDetails(): UsePanDetails {
     panError: panValidationError,
     nameError: nameValidationError,
     dobError: dobValidationError,
+    panShakeSignal,
+    nameShakeSignal,
+    dobShakeSignal,
     submitError,
     loadError,
     retrying,

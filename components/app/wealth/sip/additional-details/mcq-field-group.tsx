@@ -1,5 +1,9 @@
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
+import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
+import { haptics, useShakeOnSignal } from '@/lib/feedback';
+import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 export interface McqFieldGroupProps<T extends string> {
   label: string;
@@ -7,6 +11,8 @@ export interface McqFieldGroupProps<T extends string> {
   options: { value: T; label: string }[];
   value: T | null;
   disabled?: boolean;
+  error?: string;
+  shakeSignal?: number;
   onChange: (value: T) => void;
 }
 
@@ -17,11 +23,19 @@ export function McqFieldGroup<T extends string>({
   options,
   value,
   disabled = false,
+  error,
+  shakeSignal,
   onChange,
 }: McqFieldGroupProps<T>) {
+  const shakeStyle = useShakeOnSignal(shakeSignal);
   return (
-    <View className="w-full gap-1">
-      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+    <Animated.View className="w-full gap-1" style={shakeStyle}>
+      <Text
+        className={cn(
+          'font-mulish text-mobile-secondary-text leading-[150%]',
+          error ? 'text-semantic-error' : 'text-text-secondary',
+        )}
+      >
         {label}
         {required ? (
           <Text className="font-mulish-bold text-semantic-error"> *</Text>
@@ -34,12 +48,17 @@ export function McqFieldGroup<T extends string>({
             className="flex-none"
             disabled={disabled}
             selected={value === option.value}
-            onPress={() => onChange(option.value)}
+            onPress={() => {
+              if (option.value === value) return;
+              haptics.selection();
+              onChange(option.value);
+            }}
           >
             {option.label}
           </McqButton>
         ))}
       </View>
-    </View>
+      {error ? <InputErrorMessage>{error}</InputErrorMessage> : null}
+    </Animated.View>
   );
 }

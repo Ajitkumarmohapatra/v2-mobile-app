@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useInitiateBankFetchMutation } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { canResumeBankFetch, useWealthBankFetchStore } from '@/store/wealth';
 
@@ -62,7 +62,6 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   const resetSession = useWealthBankFetchStore((s) => s.resetBankFetchSession);
 
   const initiate = useInitiateBankFetchMutation();
-  const { success: buzzSuccess, error: buzzError } = useHaptics();
   const isFocused = useIsFocused();
   const [error, setError] = useState<string | undefined>();
   // The user closed the waiting UI while the attempt is still live.
@@ -71,7 +70,6 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   const handleOutcome = useCallback(
     (outcome: BankFetchOutcome) => {
       if (outcome.kind === 'success') {
-        buzzSuccess();
         onSuccess();
         return;
       }
@@ -80,9 +78,9 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
           ? FAILURE_COPY.ERROR
           : FAILURE_COPY[outcome.status],
       );
-      buzzError();
+      haptics.error();
     },
-    [buzzError, buzzSuccess, onSuccess],
+    [onSuccess],
   );
 
   const { active, status } = useBankFetchStatusOwner({
@@ -137,9 +135,9 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
           fallback: START_ERROR,
         }),
       );
-      buzzError();
+      haptics.error();
     }
-  }, [buzzError, initiate, resetSession, setSession]);
+  }, [initiate, resetSession, setSession]);
 
   /**
    * Dismiss the waiting UI without abandoning the attempt.

@@ -8,7 +8,7 @@ import {
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useErrorShake } from '@/lib/haptics';
+import { useShakeOnSignal } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 
 import { InputErrorMessage } from '../input-error-message';
@@ -45,11 +45,8 @@ export interface OTPInputProps {
   textClassName?: string;
   helperClassName?: string;
   errorClassName?: string;
-  /**
-   * Shake the box row and fire the Error haptic when the OTP is rejected.
-   * Default `true`. Typing a digit never fires anything — only the outcome does.
-   */
-  haptic?: boolean;
+  /** Increment to replay the visual validation cue for the whole OTP group. */
+  shakeSignal?: number;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -127,7 +124,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       textClassName,
       helperClassName,
       errorClassName,
-      haptic = true,
+      shakeSignal,
       accessibilityLabel,
       testID,
     },
@@ -148,7 +145,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
     const isSuccess = status === 'success';
     const readableLabel = isTextLike(label) ? String(label) : undefined;
     // The whole row wobbles as one — a wrong code is not a per-digit fault.
-    const { shakeStyle } = useErrorShake(isInvalid, haptic);
+    const shakeStyle = useShakeOnSignal(shakeSignal);
 
     useImperativeHandle(forwardedRef, () => ({
       focus: () => inputRef.current?.focus(),

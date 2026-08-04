@@ -9,6 +9,7 @@ import {
   otpErrorCopy,
 } from '@/lib/auth/otp-errors';
 import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -72,9 +73,15 @@ export function useSipConsentOtp(investmentOrderId: string) {
   // not be able to run it again.
   const consented = useRef(false);
 
-  const setErrorMessage = useCallback((message: string) => {
+  const setVerificationError = useCallback((message: string) => {
     setError(message);
     setErrorNonce((nonce) => nonce + 1);
+    haptics.error();
+  }, []);
+
+  const setActionError = useCallback((message: string, tactile = false) => {
+    setError(message);
+    if (tactile) haptics.error();
   }, []);
 
   /** Apply a server-instructed cooldown from a 429 to the existing countdown. */
@@ -95,7 +102,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
     async (action: 'initial' | 'resend' = 'initial') => {
       if (consented.current) return;
       if (!investmentOrderId) {
-        setErrorMessage(ORDER_MISSING_COPY);
+        setActionError(ORDER_MISSING_COPY);
         return;
       }
       setError(undefined);
@@ -130,7 +137,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
             },
           });
           setAwaitingEarlierStep(true);
-          setErrorMessage(NOT_AWAITING_CONSENT_COPY);
+          setActionError(NOT_AWAITING_CONSENT_COPY, action === 'resend');
           return;
         }
         logApiError(cause, {
@@ -141,7 +148,10 @@ export function useSipConsentOtp(investmentOrderId: string) {
           safePayload: { investment_order_id: investmentOrderId },
         });
         applyRetryAfter(cause);
-        setErrorMessage(otpErrorCopy(cause, TRIGGER_FAILED_COPY, TRIGGER_API));
+        setActionError(
+          otpErrorCopy(cause, TRIGGER_FAILED_COPY, TRIGGER_API),
+          action === 'resend',
+        );
       }
     },
     [
@@ -149,7 +159,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
       attempts,
       investmentOrderId,
       markConsented,
-      setErrorMessage,
+      setActionError,
       trigger,
     ],
   );
@@ -174,6 +184,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
     if (consented.current || attempts.isLocked) return;
     if (!investmentOrderId || !requestId || otp.length !== OTP_LENGTH) return;
     setError(undefined);
+    haptics.confirm();
     try {
       await verify.mutateAsync({
         investmentOrderId,
@@ -181,6 +192,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
       });
       setOtpState('');
       setRequestId(undefined);
+      haptics.success();
       markConsented();
     } catch (cause) {
       if (isAlreadyVerified(cause)) {
@@ -214,7 +226,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
       // Pass the real endpoint: the default is `auth/otp/request`, which *is*
       // opted into showing backend text, so a consent-API message would have
       // been rendered verbatim.
-      setErrorMessage(
+      setVerificationError(
         justLocked ? LOCKED_COPY : otpErrorCopy(cause, undefined, VERIFY_API),
       );
       setOtpState('');
@@ -226,7 +238,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
     markConsented,
     otp,
     requestId,
-    setErrorMessage,
+    setVerificationError,
     verify,
   ]);
 
@@ -245,10 +257,11 @@ export function useSipConsentOtp(investmentOrderId: string) {
           action: actionName,
           safePayload: { unexpected: true },
         });
-        setErrorMessage(TRIGGER_FAILED_COPY);
+        if (actionName === 'verify') setVerificationError(TRIGGER_FAILED_COPY);
+        else setActionError(TRIGGER_FAILED_COPY, actionName === 'resend');
       }
     },
-    [setErrorMessage],
+    [setActionError, setVerificationError],
   );
 
   const submit = useCallback(

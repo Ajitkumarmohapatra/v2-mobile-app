@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useHaptics, type HapticType } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
@@ -80,35 +79,12 @@ export interface ButtonProps extends Omit<
   className?: string;
   /** Extra classes for the label `<Text>`. */
   textClassName?: string;
-  /**
-   * Haptic fired on press. Defaults by variant — see {@link defaultHaptic}.
-   * Pass `false` on a button that navigates rather than confirms, or name a
-   * type outright where the default does not describe the action.
-   */
-  haptic?: HapticType | false;
   children?: ReactNode;
 }
 
 /* -------------------------------------------------------------------------- */
 /* Static class maps                                                           */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Press feedback per variant. The filled button is the confirm CTA, so it
- * carries the Impact buzz; the destructive one is a warning by definition.
- * Everything quieter than those — outline, secondary, ghost, link — is a
- * navigation or tertiary affordance and stays silent unless a call site says
- * otherwise.
- */
-const defaultHaptic: Record<ButtonVariant, HapticType | false> = {
-  default: 'impact',
-  destructive: 'warning',
-  outline: false,
-  secondary: false,
-  ghost: false,
-  link: false,
-  custom: false,
-};
 
 /** Container background / border per variant. Foreground colour is separate. */
 const buttonVariants = cva('relative flex flex-row rounded-button', {
@@ -235,7 +211,6 @@ export function Button({
   height,
   className,
   textClassName,
-  haptic,
   children,
   accessibilityRole = 'button',
   onPress,
@@ -243,13 +218,6 @@ export function Button({
 }: ButtonProps) {
   const isLoading = status === 'loading';
   const isDisabled = status === 'disabled' || isLoading;
-
-  const feedback = useHaptics();
-  const hapticType = haptic ?? defaultHaptic[variant];
-  const handlePress: PressableProps['onPress'] = (event) => {
-    if (hapticType) feedback[hapticType]();
-    onPress?.(event);
-  };
 
   const gapClass = gap != null ? `gap-[${gap}rem]` : 'gap-2';
   const iconColorClass = cn(foregroundColor[variant], iconClassName);
@@ -339,7 +307,7 @@ export function Button({
         className,
       )}
       disabled={isDisabled}
-      onPress={handlePress}
+      onPress={onPress}
       {...pressableProps}
     >
       {leftIcon}

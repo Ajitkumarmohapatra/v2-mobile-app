@@ -28,6 +28,7 @@ import {
   otpErrorCopy,
 } from '@/lib/auth/otp-errors';
 import { isInfraError } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -72,6 +73,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   const [helpVisible, setHelpVisible] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string>();
+  const [errorNonce, setErrorNonce] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
   const canResend = secondsRemaining <= 0 && !trigger.isPending;
   const canContinue = useMemo(
@@ -120,6 +122,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
       // The request is spent. Clearing it here means a back-navigation or a
       // resumed journey cannot present a consumed OTP as if it were live.
       setDraft({ requestId: null, requestFundId: null, requestAmount: null });
+      haptics.success();
       onContinue();
     } catch (failure) {
       logApiError(failure, {
@@ -141,6 +144,8 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           'wealth/redemptions/consent/verify',
         ),
       );
+      setErrorNonce((nonce) => nonce + 1);
+      haptics.error();
       setOtp('');
     }
   }, [
@@ -190,6 +195,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           'wealth/redemptions/consent/trigger',
         ),
       );
+      haptics.error();
     }
   }, [attemptLimit, canResend, draft.amount, draft.fundId, setDraft, trigger]);
   const resend = useSubmitGuard(runResend);
@@ -206,7 +212,6 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           </Text>
           <Button
             // Backing out to re-enter the amount — navigation, not a confirm.
-            haptic={false}
             size="lg"
             widthStyle="fill"
             onPress={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
@@ -254,6 +259,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
                 ? 'Too many wrong tries. Request a new code.'
                 : undefined)
             }
+            shakeSignal={errorNonce}
             value={otp}
             onChange={(value) => {
               setError(undefined);

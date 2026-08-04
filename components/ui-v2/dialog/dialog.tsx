@@ -19,7 +19,6 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -129,7 +128,6 @@ const BACKDROP_BLUR_INTENSITY = 10;
 /* -------------------------------------------------------------------------- */
 
 export type DialogPosition = 'center' | 'top' | 'bottom';
-export type DialogTone = 'neutral' | 'destructive';
 
 export interface DialogProps {
   /** Controlled visibility. */
@@ -166,12 +164,6 @@ export interface DialogProps {
   dismissable?: boolean;
   animation?: DialogAnimation;
   animationDuration?: DialogAnimationDuration;
-  /**
-   * `destructive` fires the Warning haptic as the dialog appears — the prompt
-   * that asks before discarding, cancelling or exiting. `neutral` (default) is
-   * silent: an informational dialog is not something to brace for.
-   */
-  tone?: DialogTone;
   accessibilityLabel?: string;
   testID?: string;
 }
@@ -203,12 +195,10 @@ export function Dialog({
   dismissable = true,
   animation = 'scale',
   animationDuration = 'normal',
-  tone = 'neutral',
   accessibilityLabel,
   testID,
 }: DialogProps) {
   const durationMs = DURATIONS[animationDuration];
-  const { warning } = useHaptics();
 
   // Open/close is driven by a shared value + `useAnimatedStyle` (works on web,
   // iOS and Android). Reanimated `entering`/`exiting` layout presets are NOT
@@ -218,11 +208,6 @@ export function Dialog({
   const [mounted, setMounted] = useState(open);
   const progress = useSharedValue(open ? 1 : 0);
   const translateY = useSharedValue(0);
-
-  // On the open edge only — a re-render while the prompt is up is not a new ask.
-  useEffect(() => {
-    if (open && tone === 'destructive') warning();
-  }, [open, tone, warning]);
 
   useEffect(() => {
     if (open) {

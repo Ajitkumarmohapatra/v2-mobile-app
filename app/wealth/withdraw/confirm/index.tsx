@@ -19,6 +19,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -102,6 +103,7 @@ function WithdrawConfirmFlow() {
   const runSubmit = useCallback(async () => {
     if (!fundId || amount <= 0) return;
     setError(undefined);
+    haptics.confirm();
 
     // Resume, not a re-request: this exact fund and amount already has a live
     // request, so its OTP is still the valid one. Re-triggering would send a
@@ -140,6 +142,7 @@ function WithdrawConfirmFlow() {
       if (getErrorStatus(cause) === 409) {
         setBlocked(true);
         setError(ALREADY_PROCESSING_COPY);
+        haptics.error();
         return;
       }
       setError(
@@ -148,6 +151,7 @@ function WithdrawConfirmFlow() {
           fallback: TRIGGER_FAILED_COPY,
         }),
       );
+      haptics.error();
     }
   }, [amount, draft, fundId, maxAmount, setDraft, trigger]);
 

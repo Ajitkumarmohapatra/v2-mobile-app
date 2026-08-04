@@ -111,8 +111,10 @@ function PersonalDetailsFlow() {
         {flow.shows.family ? (
           <TextInput
             disabled={flow.loading}
+            error={flow.fieldErrors.fatherName}
             label="Father's name"
             required
+            shakeSignal={flow.shakeSignal.fatherName}
             value={flow.fatherName}
             onChangeText={flow.setFatherName}
           />
@@ -122,7 +124,7 @@ function PersonalDetailsFlow() {
             <TextInput
               autoCapitalize="words"
               disabled={flow.loading}
-              error={flow.addressError}
+              error={flow.fieldErrors.address ?? flow.addressError}
               helperText={
                 flow.addressCharsDropped
                   ? 'Only letters, numbers, spaces, hyphens, commas and / are allowed'
@@ -134,6 +136,7 @@ function PersonalDetailsFlow() {
               maxLength={flow.addressMaxLength}
               placeholder="Flat 402, Palm Residency, MG Road"
               required
+              shakeSignal={flow.shakeSignal.address}
               // Multi-line so a pasted address stays readable; newlines are
               // flattened to spaces on input, and Enter submits rather than
               // inserting a line break.
@@ -148,8 +151,10 @@ function PersonalDetailsFlow() {
               disabled={flow.loading}
               keyboardType="number-pad"
               label="Pin code"
+              error={flow.fieldErrors.pincode}
               maxLength={6}
               required
+              shakeSignal={flow.shakeSignal.pincode}
               value={flow.pincode}
               onChangeText={flow.setPincode}
             />
@@ -160,8 +165,10 @@ function PersonalDetailsFlow() {
             disabled={flow.loading}
             keyboardType="number-pad"
             label="Last 4 digits of Aadhaar"
+            error={flow.fieldErrors.aadhaarLastFour}
             maxLength={4}
             required
+            shakeSignal={flow.shakeSignal.aadhaarLastFour}
             value={flow.aadhaarLastFour}
             onChangeText={flow.setAadhaarLastFour}
           />
@@ -177,9 +184,7 @@ function PersonalDetailsFlow() {
         <Button
           size="lg"
           widthStyle="fill"
-          status={
-            flow.loading ? 'loading' : !flow.canSubmit ? 'disabled' : 'default'
-          }
+          status={flow.loading ? 'loading' : 'default'}
           onPress={() => void flow.submit()}
         >
           Continue

@@ -118,12 +118,12 @@ function SignupVerifyMobileFlow() {
 
   return (
     <MobileInputScreen
-      canSubmit={input.canSubmit}
       consent={input.consent}
       detectedReferral={input.detectedReferral}
       error={input.error}
       loading={input.loading}
       mobile={input.mobile}
+      mobileShakeSignal={input.mobileShakeSignal}
       referralCode={input.referralCode}
       referralInvalid={input.referralInvalid}
       referralOpen={input.referralOpen}

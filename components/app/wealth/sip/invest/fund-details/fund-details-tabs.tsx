@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -37,7 +38,11 @@ export function FundDetailsTabs({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             className="min-w-0 flex-1 items-center pt-1"
-            onPress={() => onValueChange(tab.value)}
+            onPress={() => {
+              if (selected) return;
+              haptics.selection();
+              onValueChange(tab.value);
+            }}
           >
             <Text
               className={cn(

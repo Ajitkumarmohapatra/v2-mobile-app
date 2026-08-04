@@ -21,6 +21,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
@@ -77,6 +78,7 @@ function SignatureFlow() {
         safePayload: { camera_permission: Boolean(permission?.granted) },
       });
       setError("We couldn't capture your signature. Please retry.");
+      haptics.error();
     } finally {
       setCapturing(false);
     }
@@ -90,6 +92,7 @@ function SignatureFlow() {
     const validated = validateSignatureBase64Input(captured?.base64 ?? '');
     if (!validated.ok) {
       setError(validated.message);
+      haptics.error();
       return;
     }
     setError(undefined);
@@ -117,6 +120,7 @@ function SignatureFlow() {
           fallback: "We couldn't upload your signature. Please retry.",
         }),
       );
+      haptics.error();
     }
   }, [captured?.base64, setSession, sipRoute, upload]);
 
@@ -136,6 +140,7 @@ function SignatureFlow() {
         safePayload: {},
       });
       setError("We couldn't open the camera permission prompt.");
+      haptics.error();
     });
   }, [requestPermission]);
 
@@ -149,6 +154,7 @@ function SignatureFlow() {
         safePayload: {},
       });
       setError('Open Settings › BlinkMoney and turn on Camera access.');
+      haptics.error();
     });
   }, []);
 

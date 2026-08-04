@@ -8,7 +8,7 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { useUserStore } from '@/store/user';
@@ -70,16 +70,24 @@ export function useAddBankAccount(
   const [reAccountNumber, setReAccountNumber] = useState('');
   const [ifsc, setIfsc] = useState('');
   const [error, setError] = useState<string>();
-  const { success: buzzSuccess, error: buzzError } = useHaptics();
+  const [fieldErrors, setFieldErrors] = useState<{
+    holderName?: string;
+    accountNumber?: string;
+    reAccountNumber?: string;
+    ifsc?: string;
+  }>({});
+  const [shakeSignal, setShakeSignal] = useState({
+    holderName: 0,
+    accountNumber: 0,
+    reAccountNumber: 0,
+    ifsc: 0,
+  });
 
   /** Every rejection of the form buzzes, whichever branch produced the copy. */
-  const fail = useCallback(
-    (copy: string) => {
-      setError(copy);
-      buzzError();
-    },
-    [buzzError],
-  );
+  const fail = useCallback((copy: string) => {
+    setError(copy);
+    haptics.error();
+  }, []);
 
   const ifscQuery = useIfscLookupQuery(ifsc);
   const createMutation = useCreateBankAccountMutation(userId);
@@ -131,6 +139,37 @@ export function useAddBankAccount(
   );
 
   const runSubmit = useCallback(async () => {
+    const nextErrors = {
+      holderName:
+        holderName.trim().length < 2 ||
+        holderName.trim().length > 100 ||
+        !HOLDER_NAME_REGEX.test(holderName.trim())
+          ? 'Enter the account holder name as shown in bank records'
+          : undefined,
+      accountNumber: !/^\d{9,18}$/.test(accountNumber)
+        ? 'Enter a valid 9–18 digit account number'
+        : undefined,
+      reAccountNumber:
+        accountNumber !== reAccountNumber
+          ? 'Account numbers do not match'
+          : undefined,
+      ifsc:
+        !IFSC_REGEX.test(ifsc) || !ifscQuery.data
+          ? 'Enter a valid IFSC code'
+          : undefined,
+    };
+    setFieldErrors(nextErrors);
+    const firstInvalid = (
+      ['holderName', 'accountNumber', 'reAccountNumber', 'ifsc'] as const
+    ).find((field) => Boolean(nextErrors[field]));
+    if (firstInvalid) {
+      setShakeSignal((current) => ({
+        ...current,
+        [firstInvalid]: current[firstInvalid] + 1,
+      }));
+      haptics.error();
+      return;
+    }
     if (!canSubmit || !ifscQuery.data) return;
     if (!userId) {
       fail(SESSION_EXPIRED_COPY);
@@ -166,7 +205,6 @@ export function useAddBankAccount(
           },
         });
       }
-      buzzSuccess();
       onCreated();
     } catch (cause) {
       logApiError(cause, {
@@ -204,7 +242,6 @@ export function useAddBankAccount(
   }, [
     accountNumber,
     bankAccountId,
-    buzzSuccess,
     canSubmit,
     createMutation,
     editedAccount?.accountType,
@@ -214,6 +251,7 @@ export function useAddBankAccount(
     ifscQuery.data,
     isEditing,
     onCreated,
+    reAccountNumber,
     updateMutation,
     userId,
   ]);
@@ -272,21 +310,35 @@ export function useAddBankAccount(
     /** The account being edited, once the list has loaded. */
     editedAccount,
     holderName,
-    setHolderName: (v: string) => setHolderName(normalizeHolderNameInput(v)),
+    setHolderName: (v: string) => {
+      setHolderName(normalizeHolderNameInput(v));
+      setFieldErrors((current) => ({ ...current, holderName: undefined }));
+    },
     accountNumber,
-    setAccountNumber: (v: string) =>
-      setAccountNumber(v.replace(/\D/g, '').slice(0, 18)),
+    setAccountNumber: (v: string) => {
+      setAccountNumber(v.replace(/\D/g, '').slice(0, 18));
+      setFieldErrors((current) => ({ ...current, accountNumber: undefined }));
+    },
     reAccountNumber,
-    setReAccountNumber: (v: string) =>
-      setReAccountNumber(v.replace(/\D/g, '').slice(0, 18)),
+    setReAccountNumber: (v: string) => {
+      setReAccountNumber(v.replace(/\D/g, '').slice(0, 18));
+      setFieldErrors((current) => ({
+        ...current,
+        reAccountNumber: undefined,
+      }));
+    },
     ifsc,
-    setIfsc: (v: string) =>
+    setIfsc: (v: string) => {
       setIfsc(
         v
           .replace(/[^a-zA-Z0-9]/g, '')
           .toUpperCase()
           .slice(0, 11),
-      ),
+      );
+      setFieldErrors((current) => ({ ...current, ifsc: undefined }));
+    },
+    fieldErrors,
+    shakeSignal,
     ifscLoading: ifscQuery.isFetching,
     /**
      * Bank identified by the typed IFSC. Present only once the lookup has

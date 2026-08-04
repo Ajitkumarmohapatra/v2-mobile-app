@@ -6,6 +6,7 @@ import { DrawerSheet } from '@/components/app/_shared/drawer-sheet';
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import {
   getFirstInstallmentDate,
@@ -138,7 +139,11 @@ export function InvestDayRow({
                     !selectable && 'opacity-40',
                   )}
                   disabled={!selectable}
-                  onPress={() => setDraftDay(day)}
+                  onPress={() => {
+                    if (selected) return;
+                    haptics.selection();
+                    setDraftDay(day);
+                  }}
                 >
                   <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
                     {day}

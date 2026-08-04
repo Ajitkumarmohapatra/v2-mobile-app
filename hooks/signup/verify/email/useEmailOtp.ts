@@ -16,6 +16,7 @@ import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -51,6 +52,8 @@ export interface UseEmailOtp {
   otp: string;
   otpError: string | undefined;
   actionError: string | undefined;
+  emailShakeSignal: number;
+  otpShakeSignal: number;
   otpSent: boolean;
   secondsRemaining: number;
   canSubmit: boolean;
@@ -107,6 +110,8 @@ export function useEmailOtp(): UseEmailOtp {
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState<string | undefined>();
   const [actionError, setActionError] = useState<string | undefined>();
+  const [emailShakeSignal, setEmailShakeSignal] = useState(0);
+  const [otpShakeSignal, setOtpShakeSignal] = useState(0);
   const [otpSent, setOtpSent] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
   const [actionLoading, setActionLoading] = useState(false);
@@ -218,8 +223,10 @@ export function useEmailOtp(): UseEmailOtp {
   const normalizedEmail = normalizeEmail(email);
   const validEmail = validateEmailAddress(normalizedEmail);
   const emailError =
-    emailTouched && normalizedEmail.length > 0 && !validEmail
-      ? 'Enter a valid email address'
+    emailTouched && !validEmail
+      ? normalizedEmail.length > 0
+        ? 'Enter a valid email address'
+        : 'Enter your email address'
       : undefined;
 
   const resetOtpState = useCallback(() => {
@@ -267,6 +274,7 @@ export function useEmailOtp(): UseEmailOtp {
           safePayload: { is_email: true, has_email: true },
         });
         setActionError('Failed to send OTP. Please try again.');
+        haptics.error();
         return false;
       } catch (error) {
         logApiError(error, {
@@ -280,6 +288,7 @@ export function useEmailOtp(): UseEmailOtp {
         setActionError(
           otpErrorCopy(error, 'Failed to send OTP. Please try again.'),
         );
+        haptics.error();
         return false;
       }
     },
@@ -289,7 +298,12 @@ export function useEmailOtp(): UseEmailOtp {
   const runSendOtp = useCallback(async () => {
     setEmailTouched(true);
     setActionError(undefined);
-    if (!validEmail || !userId || actionLoading) return;
+    if (!validEmail) {
+      setEmailShakeSignal((signal) => signal + 1);
+      haptics.error();
+      return;
+    }
+    if (!userId || actionLoading) return;
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_SEND_OTP, {
       has_email: true,
@@ -325,6 +339,7 @@ export function useEmailOtp(): UseEmailOtp {
           fallback: "We couldn't save your email. Please try again.",
         }),
       );
+      haptics.error();
     } finally {
       setActionLoading(false);
     }
@@ -366,6 +381,7 @@ export function useEmailOtp(): UseEmailOtp {
         setOtpSent(false);
         setOtp('');
         setActionError('OTP session expired. Request a new code.');
+        haptics.error();
         clearOtpRequest();
         return;
       }
@@ -400,6 +416,7 @@ export function useEmailOtp(): UseEmailOtp {
           mergeUser({ email: normalizedEmail, isEmailVerified: true });
         }
 
+        haptics.success();
         setStep('success');
       } catch (error) {
         logApiError(error, {
@@ -436,8 +453,11 @@ export function useEmailOtp(): UseEmailOtp {
           setOtp('');
           attempts.reset();
           setActionError(justLocked ? LOCKED_COPY : failure.message);
+          haptics.error();
         } else {
           setOtpError(failure.message);
+          setOtpShakeSignal((signal) => signal + 1);
+          haptics.error();
           if (failure.resendNow) setSecondsRemaining(0);
         }
       } finally {
@@ -515,6 +535,7 @@ export function useEmailOtp(): UseEmailOtp {
           safePayload: { unexpected: true },
         });
         setActionError('Something went wrong. Please try again.');
+        haptics.error();
         setRetrying(false);
       }
     },
@@ -559,6 +580,8 @@ export function useEmailOtp(): UseEmailOtp {
     otp,
     otpError,
     actionError,
+    emailShakeSignal,
+    otpShakeSignal,
     otpSent,
     secondsRemaining,
     canSubmit,

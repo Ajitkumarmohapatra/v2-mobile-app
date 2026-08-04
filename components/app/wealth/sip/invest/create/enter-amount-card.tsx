@@ -4,7 +4,7 @@ import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { useHaptics } from '@/lib/haptics';
+import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
@@ -45,6 +45,7 @@ export interface EnterAmountCardProps {
   presets?: AmountPreset[];
   /** Range message for the typed amount, shown under the field. */
   error?: string;
+  shakeSignal?: number;
   dailyAmountLabel: string;
   projectionTotal: string;
   projectionYears: number;
@@ -103,6 +104,7 @@ export function EnterAmountCard({
   max = Number.POSITIVE_INFINITY,
   presets = defaultPresets,
   error,
+  shakeSignal,
   dailyAmountLabel,
   projectionTotal,
   projectionYears,
@@ -114,7 +116,7 @@ export function EnterAmountCard({
   // Mid-grey reads as a drop shadow in light and as depth in dark; a fixed
   // one would glow against the dark canvas.
   const shadowColour = useThemeColors().border.strong;
-  const { selection } = useHaptics();
+  const shakeStyle = useShakeOnSignal(shakeSignal);
 
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
@@ -192,19 +194,19 @@ export function EnterAmountCard({
       const floor = Math.max(1, min);
       const next = Math.min(Math.max(floor, amount + delta), max);
       // Silent at the ends of the range, where the press changes nothing.
-      if (next !== amount) selection();
+      if (next !== amount) haptics.selection();
       setDraftText(String(next));
       onAmountChange(next);
     },
-    [amount, max, min, onAmountChange, selection],
+    [amount, max, min, onAmountChange],
   );
 
   const selectPreset = useCallback(
     (value: number) => {
-      selection();
+      if (value !== amount) haptics.selection();
       onAmountChange(value);
     },
-    [onAmountChange, selection],
+    [amount, onAmountChange],
   );
 
   const atMin = amount <= Math.max(1, min);
@@ -229,7 +231,10 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <View className="z-[2] -mb-3 w-full rounded-2xl  border border-border-input bg-bg-card px-4 py-4">
+      <Animated.View
+        className="z-[2] -mb-3 w-full rounded-2xl border border-border-input bg-bg-card px-4 py-4"
+        style={shakeStyle}
+      >
         <View className="items-center gap-6 px-2">
           <View className="w-full items-center gap-2">
             <View className="w-full flex-row items-center justify-between">
@@ -333,7 +338,7 @@ export function EnterAmountCard({
             ))}
           </View>
         </View>
-      </View>
+      </Animated.View>
 
       <Pressable
         accessibilityRole="button"

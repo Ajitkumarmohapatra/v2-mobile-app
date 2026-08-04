@@ -16,7 +16,9 @@ import {
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +53,7 @@ export interface DateInputProps {
   iconClassName?: string;
   dropdownClassName?: string;
   error?: string;
+  shakeSignal?: number;
   testID?: string;
 }
 
@@ -361,6 +364,7 @@ export function DateInput({
   iconClassName,
   dropdownClassName,
   error,
+  shakeSignal,
   testID,
 }: DateInputProps) {
   const colors = useThemeColors();
@@ -396,6 +400,7 @@ export function DateInput({
     ...placeholder,
   };
   const invalid = Boolean(error);
+  const shakeStyle = useShakeOnSignal(shakeSignal);
   const calendarCells = useMemo(
     () => generateCalendarMonthGrid(visibleMonth),
     [visibleMonth],
@@ -572,7 +577,7 @@ export function DateInput({
 
   return (
     <View className={cn(rootVariants({ disabled }), className)} testID={testID}>
-      <View className="flex w-full flex-row gap-1">
+      <Animated.View className="flex w-full flex-row gap-1" style={shakeStyle}>
         <TextInput
           ref={dayRef}
           accessibilityLabel="Day"
@@ -647,7 +652,7 @@ export function DateInput({
             size={18}
           />
         </Pressable>
-      </View>
+      </Animated.View>
 
       {open && !disabled ? (
         <View className={cn(dropdownVariants(), dropdownClassName)}>

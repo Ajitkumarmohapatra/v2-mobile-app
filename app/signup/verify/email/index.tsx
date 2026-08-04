@@ -45,9 +45,11 @@ function SignupVerifyEmailFlow() {
       canSubmit={flow.canSubmit}
       email={flow.email}
       emailError={flow.emailError}
+      emailShakeSignal={flow.emailShakeSignal}
       loading={flow.actionLoading}
       otp={flow.otp}
       otpError={flow.otpError}
+      otpShakeSignal={flow.otpShakeSignal}
       otpSent={flow.otpSent}
       secondsRemaining={flow.secondsRemaining}
       onEditEmail={flow.editEmail}

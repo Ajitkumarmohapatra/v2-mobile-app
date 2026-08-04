@@ -2,7 +2,6 @@ import type { IntentFlow } from '@/components/app/signup/intent/intent-card';
 import { SliderInput } from '@/components/ui-v2/input/slider-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { useHaptics } from '@/lib/haptics';
 import {
   BORROW_DEFAULT_PORTFOLIO,
   BORROW_FOOTNOTE,
@@ -60,7 +59,6 @@ export function IntentCalculator({
   onExpandedChange,
   className,
 }: IntentCalculatorProps) {
-  const { selection } = useHaptics();
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
@@ -82,7 +80,6 @@ export function IntentCalculator({
   );
 
   const toggle = () => {
-    selection();
     setExpanded(!expanded);
   };
 

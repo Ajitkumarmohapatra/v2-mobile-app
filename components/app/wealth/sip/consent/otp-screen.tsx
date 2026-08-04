@@ -105,9 +105,9 @@ export function InvestmentOtpScreen({
         <View className="w-full gap-2">
           <InvestmentOtpInput
             autoFocus
-            key={`sip-otp-${errorNonce}`}
             disabled={locked}
             error={error}
+            shakeSignal={errorNonce}
             value={otp}
             onChange={onOtpChange}
           />

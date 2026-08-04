@@ -39,6 +39,7 @@ import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { getErrorStatus } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
@@ -483,6 +484,7 @@ function FundDetailFlow() {
                   logEvent(
                     ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
                   );
+                  haptics.warning();
                   setCancelOpen(true);
                 },
               },

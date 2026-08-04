@@ -75,17 +75,21 @@ function AddBankForm() {
         </View>
         <View className="gap-6 rounded-small-card bg-bg-card p-4">
           <TextInput
+            error={flow.fieldErrors.holderName}
             label="Account holder name"
             placeholder="Name as per bank records"
             required
+            shakeSignal={flow.shakeSignal.holderName}
             value={flow.holderName}
             onChangeText={flow.setHolderName}
           />
           <TextInput
+            error={flow.fieldErrors.accountNumber}
             keyboardType="number-pad"
             label="Account number"
             placeholder="Enter 9–18 digit account number"
             required
+            shakeSignal={flow.shakeSignal.accountNumber}
             value={flow.accountNumber}
             onChangeText={flow.setAccountNumber}
           />
@@ -96,20 +100,17 @@ function AddBankForm() {
             required
             value={flow.reAccountNumber}
             onChangeText={flow.setReAccountNumber}
-            error={
-              flow.reAccountNumber &&
-              flow.reAccountNumber !== flow.accountNumber
-                ? 'Account numbers do not match'
-                : undefined
-            }
+            error={flow.fieldErrors.reAccountNumber}
+            shakeSignal={flow.shakeSignal.reAccountNumber}
           />
           <TextInput
             autoCapitalize="characters"
-            error={flow.ifscError}
+            error={flow.fieldErrors.ifsc ?? flow.ifscError}
             helperText={flow.ifscLoading ? 'Looking up IFSC…' : undefined}
             label="IFSC code"
             placeholder="e.g. HDFC0001234"
             required
+            shakeSignal={flow.shakeSignal.ifsc}
             value={flow.ifsc}
             onChangeText={flow.setIfsc}
           />
@@ -153,7 +154,7 @@ function AddBankForm() {
         <Button
           size="lg"
           widthStyle="fill"
-          status={!flow.canSubmit || flow.loading ? 'disabled' : 'default'}
+          status={flow.loading ? 'disabled' : 'default'}
           onPress={() => void flow.submit()}
         >
           {flow.loading

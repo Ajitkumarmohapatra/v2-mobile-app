@@ -10,6 +10,7 @@ import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
 import { OTP_ERROR_COPY, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { GENERIC_ERROR_COPY } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { isValidIndianMobile } from '@/lib/utils';
@@ -45,6 +46,7 @@ export interface UseMobileInput {
   /** Set when the lookup failed — the verdict is unknown, not negative. */
   referralUnavailable: boolean;
   error: string | undefined;
+  mobileShakeSignal: number;
   canSubmit: boolean;
   loading: boolean;
   setMobile: (value: string) => void;
@@ -75,6 +77,7 @@ export function useMobileInput({
   const [referralOpen, setReferralOpen] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const [submitError, setSubmitError] = useState<string | undefined>();
+  const [mobileShakeSignal, setMobileShakeSignal] = useState(0);
   const [resolvingReferral, setResolvingReferral] = useState(false);
   // A submit-time lookup can fail for a code the debounced query never ran
   // (CTA tapped mid-debounce), so that failure is tracked separately.
@@ -89,8 +92,10 @@ export function useMobileInput({
 
   const error = useMemo(() => {
     if (submitError) return submitError;
-    if (touched && digits.length === 10 && !isValid) {
-      return 'Enter a valid 10-digit Indian mobile number';
+    if (touched && !isValid) {
+      return digits.length < 10
+        ? 'Enter your 10-digit mobile number'
+        : 'Enter a valid 10-digit Indian mobile number';
     }
     return undefined;
   }, [digits.length, isValid, submitError, touched]);
@@ -171,6 +176,11 @@ export function useMobileInput({
   const runSendOtp = useCallback(async () => {
     setTouched(true);
     setSubmitError(undefined);
+    if (!isValid) {
+      setMobileShakeSignal((signal) => signal + 1);
+      haptics.error();
+      return;
+    }
     if (!canSubmit) return;
 
     // Re-entering a blocked number after "change number" must not start a new
@@ -181,6 +191,7 @@ export function useMobileInput({
       ] ?? 0;
     if (blockedUntil > Date.now()) {
       setSubmitError(OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED);
+      haptics.error();
       return;
     }
 
@@ -216,6 +227,7 @@ export function useMobileInput({
           safePayload: { channel: 'mobile', has_referral: !!referralForOtp },
         });
         setSubmitError(response.error ?? 'Could not send OTP. Try again.');
+        haptics.error();
         return;
       }
       onOtpSent(digits);
@@ -228,11 +240,13 @@ export function useMobileInput({
         safePayload: { channel: 'mobile', has_referral: !!referralForOtp },
       });
       setSubmitError(otpErrorCopy(err, 'Could not send OTP. Try again.'));
+      haptics.error();
     }
   }, [
     canSubmit,
     captureLead,
     digits,
+    isValid,
     onOtpSent,
     requestOtp,
     resolveReferralForSubmit,
@@ -253,6 +267,7 @@ export function useMobileInput({
         safePayload: { unexpected: true },
       });
       setSubmitError(GENERIC_ERROR_COPY);
+      haptics.error();
     }
   }, [guardedSendOtp]);
 
@@ -266,6 +281,7 @@ export function useMobileInput({
     referralInvalid: referral.invalidCode,
     referralUnavailable: referral.unavailable || submitReferralFailed,
     error,
+    mobileShakeSignal,
     canSubmit,
     loading,
     setMobile,

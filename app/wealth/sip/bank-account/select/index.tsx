@@ -19,7 +19,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { getErrorStatus } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import {
   AppRoute,
   href,
@@ -73,7 +73,6 @@ function SelectLinkedBankAccounts() {
     mandateLookup,
   );
 
-  const { selection } = useHaptics();
   const flow = useBankAccounts({
     investmentOrderId: sipOrder.investmentOrderId,
     order: sipOrder.order,
@@ -257,7 +256,7 @@ function SelectLinkedBankAccounts() {
               }
               onPress={() => {
                 // Re-tapping the row already chosen changes nothing.
-                if (flow.selectedId !== account.id) selection();
+                if (flow.selectedId !== account.id) haptics.selection();
                 flow.setSelectedId(account.id);
               }}
             />

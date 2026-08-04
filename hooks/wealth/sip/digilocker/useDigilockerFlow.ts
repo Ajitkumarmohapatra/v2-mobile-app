@@ -13,7 +13,7 @@ import {
 import type { InitWealthKycResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -47,7 +47,6 @@ export function useDigilockerFlow(investmentOrderId: string) {
   );
 
   const [error, setError] = useState<string>();
-  const { success: buzzSuccess, error: buzzError } = useHaptics();
   const pollFailures = useRef(0);
   const pendingPolls = useRef(0);
   const resuming = useRef(false);
@@ -57,17 +56,6 @@ export function useDigilockerFlow(investmentOrderId: string) {
     evaluation.data?.kycNeeded === false || statusOutcome === 'success';
   const failed = statusOutcome === 'failure';
 
-  // KYC resolves from a poll after the user comes back from DigiLocker, so the
-  // buzz keys off the verdict landing. Latched, so re-polling the same answer
-  // does not buzz again.
-  const buzzedOutcome = useRef<'success' | 'failure' | null>(null);
-  useEffect(() => {
-    const outcome = complete ? 'success' : failed ? 'failure' : null;
-    if (!outcome || buzzedOutcome.current === outcome) return;
-    buzzedOutcome.current = outcome;
-    if (outcome === 'success') buzzSuccess();
-    else buzzError();
-  }, [buzzError, buzzSuccess, complete, failed]);
   const shouldPoll =
     hydrated &&
     session.awaitingExternalReturn &&
@@ -90,16 +78,29 @@ export function useDigilockerFlow(investmentOrderId: string) {
         setError(
           'Your KYC is taking longer than expected. Retry to check again.',
         );
+        haptics.error();
         return;
       }
     } else {
       pendingPolls.current = 0;
     }
+    const outcome = getKycStatusOutcome(status.data.status);
+    if (session.awaitingExternalReturn && outcome === 'success') {
+      haptics.success();
+    } else if (session.awaitingExternalReturn && outcome === 'failure') {
+      haptics.error();
+    }
     setSession({
       lastStatus: status.data.status,
       completedSteps: status.data.completedSteps,
+      awaitingExternalReturn: outcome === 'pending',
     });
-  }, [setSession, status.data, status.dataUpdatedAt]);
+  }, [
+    session.awaitingExternalReturn,
+    setSession,
+    status.data,
+    status.dataUpdatedAt,
+  ]);
 
   useEffect(() => {
     if (!status.error) return;
@@ -114,17 +115,19 @@ export function useDigilockerFlow(investmentOrderId: string) {
     if (pollFailures.current >= MAX_POLL_FAILURES) {
       setSession({ awaitingExternalReturn: false });
       setError("We couldn't confirm your KYC status. Please retry.");
+      haptics.error();
     }
   }, [setSession, status.error]);
 
   const routeFromMissingFields = useCallback(
-    (fields: readonly string[]) => {
+    (fields: readonly string[], tactile: boolean) => {
       const classified = classifyAdditionalDetailFields(fields);
       const stage = resolveAdditionalDetailsStage(classified);
       if (stage === 'blocked') {
         setError(
           'Some identity details need support before KYC can continue. Contact us for help.',
         );
+        if (tactile) haptics.error();
         return;
       }
       router.replace(
@@ -140,7 +143,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
   );
 
   const applyInitResult = useCallback(
-    async (result: InitWealthKycResponse) => {
+    async (result: InitWealthKycResponse, tactile: boolean) => {
       setSession({
         nextStep: result.nextStep,
         completedSteps: result.completedSteps,
@@ -158,7 +161,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       }
       if (action === 'details') {
         setSession({ awaitingExternalReturn: false });
-        routeFromMissingFields(result.missingFields);
+        routeFromMissingFields(result.missingFields, tactile);
         return;
       }
       if (action === 'signature') {
@@ -207,7 +210,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       if (fresh) resetSession();
       try {
         const initialized = await init.mutateAsync();
-        await applyInitResult(initialized);
+        await applyInitResult(initialized, fresh);
       } catch (cause) {
         logApiError(cause, {
           api: 'wealth/kyc/initiation',
@@ -223,6 +226,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
             fallback: "We couldn't continue KYC. Please retry.",
           }),
         );
+        if (fresh) haptics.error();
       }
     },
     [

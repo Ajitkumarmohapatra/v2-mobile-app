@@ -11,6 +11,7 @@ import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWea
 import type { UpdateUserDto } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import {
@@ -56,6 +57,18 @@ export function usePersonalDetails(onComplete: () => void) {
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    fatherName?: string;
+    address?: string;
+    pincode?: string;
+    aadhaarLastFour?: string;
+  }>({});
+  const [shakeSignal, setShakeSignal] = useState({
+    fatherName: 0,
+    address: 0,
+    pincode: 0,
+    aadhaarLastFour: 0,
+  });
 
   const classified = useMemo(
     () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
@@ -134,6 +147,7 @@ export function usePersonalDetails(onComplete: () => void) {
     // Tell the user why characters disappeared instead of dropping them
     // silently. Cleared as soon as they type something acceptable.
     setAddressCharsDropped(hasUnsupportedAddressChars(value));
+    setFieldErrors((current) => ({ ...current, address: undefined }));
     setAddress(sanitized);
   }, []);
 
@@ -145,6 +159,33 @@ export function usePersonalDetails(onComplete: () => void) {
   }, []);
 
   const runSubmit = useCallback(async () => {
+    const nextErrors = {
+      fatherName:
+        shows.family && fatherName.trim().length < 2
+          ? "Enter your father's name"
+          : undefined,
+      address: shows.address && addressError ? addressError : undefined,
+      pincode:
+        shows.address && !/^\d{6}$/.test(pincode)
+          ? 'Enter a valid 6-digit pin code'
+          : undefined,
+      aadhaarLastFour:
+        shows.aadhaar && !/^\d{4}$/.test(aadhaarLastFour)
+          ? 'Enter the last 4 digits of Aadhaar'
+          : undefined,
+    };
+    setFieldErrors(nextErrors);
+    const firstInvalid = (
+      ['fatherName', 'address', 'pincode', 'aadhaarLastFour'] as const
+    ).find((field) => Boolean(nextErrors[field]));
+    if (firstInvalid) {
+      setShakeSignal((current) => ({
+        ...current,
+        [firstInvalid]: current[firstInvalid] + 1,
+      }));
+      haptics.error();
+      return;
+    }
     if (!canSubmit || !user?.id) return;
     setError(undefined);
     setSubmitting(true);
@@ -196,12 +237,16 @@ export function usePersonalDetails(onComplete: () => void) {
               fallback: "We couldn't save your personal details. Please retry.",
             }),
       );
+      // The API does not identify which field it rejected. Keep the inline
+      // error and semantic feedback, but do not shake an arbitrary field.
+      haptics.error();
     } finally {
       setSubmitting(false);
     }
   }, [
     aadhaarLastFour,
     address,
+    addressError,
     canSubmit,
     evaluation,
     fatherName,
@@ -229,6 +274,7 @@ export function usePersonalDetails(onComplete: () => void) {
         safePayload: { unexpected: true },
       });
       setError("We couldn't save your personal details. Please retry.");
+      haptics.error();
       setSubmitting(false);
     }
   }, [guardedSubmit]);
@@ -263,8 +309,13 @@ export function usePersonalDetails(onComplete: () => void) {
 
   return {
     shows,
+    fieldErrors,
+    shakeSignal,
     fatherName,
-    setFatherName,
+    setFatherName: (value: string) => {
+      setFieldErrors((current) => ({ ...current, fatherName: undefined }));
+      setFatherName(value);
+    },
     address,
     setAddress: changeAddress,
     blurAddress,
@@ -272,11 +323,18 @@ export function usePersonalDetails(onComplete: () => void) {
     addressCharsDropped,
     addressMaxLength: ADDRESS_MAX_LENGTH,
     pincode,
-    setPincode: (value: string) =>
-      setPincode(value.replace(/\D/g, '').slice(0, 6)),
+    setPincode: (value: string) => {
+      setFieldErrors((current) => ({ ...current, pincode: undefined }));
+      setPincode(value.replace(/\D/g, '').slice(0, 6));
+    },
     aadhaarLastFour,
-    setAadhaarLastFour: (value: string) =>
-      setAadhaarLastFour(value.replace(/\D/g, '').slice(0, 4)),
+    setAadhaarLastFour: (value: string) => {
+      setFieldErrors((current) => ({
+        ...current,
+        aadhaarLastFour: undefined,
+      }));
+      setAadhaarLastFour(value.replace(/\D/g, '').slice(0, 4));
+    },
     canSubmit,
     submit,
     error,

@@ -19,7 +19,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useHaptics } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 
 export type SliderInputWidthStyle = 'fit' | 'fill' | 'fixed';
@@ -54,8 +53,6 @@ export interface SliderInputProps extends Omit<
   trackClassName?: string;
   fillClassName?: string;
   thumbClassName?: string;
-  /** Selection haptic each time the drag crosses a step. Default `true`. */
-  haptic?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -157,7 +154,6 @@ export function SliderInput({
   trackClassName,
   fillClassName,
   thumbClassName,
-  haptic = true,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -177,9 +173,6 @@ export function SliderInput({
       : snapToStep(rawSelected, resolvedMin, resolvedMax, step);
   const [trackWidth, setTrackWidth] = useState(0);
   const trackWidthRef = useRef(0);
-  const { selection } = useHaptics();
-  /** The step the last tick fired on, so a drag ticks once per step crossed. */
-  const lastHapticValue = useRef(selectedValue);
   const progress = useSharedValue(
     valueToRatio(selectedValue, resolvedMin, resolvedMax),
   );
@@ -199,23 +192,15 @@ export function SliderInput({
         snapPoints && snapPoints.length > 0
           ? nearestSnap(nextValue, snapPoints, resolvedMin, resolvedMax)
           : snapToStep(nextValue, resolvedMin, resolvedMax, step);
-      // One tick per step crossed, not per gesture frame: a drag reports many
-      // positions inside the same step, and buzzing on each would be a rattle.
-      if (haptic && snapped !== lastHapticValue.current) {
-        lastHapticValue.current = snapped;
-        selection();
-      }
       if (!isControlled) setInternalValue(snapped);
       onValueChange?.(snapped);
     },
     [
       disabled,
-      haptic,
       isControlled,
       onValueChange,
       resolvedMax,
       resolvedMin,
-      selection,
       snapPoints,
       step,
     ],

@@ -75,12 +75,12 @@ export function MobileOtpScreen({
 
         <OTPInput
           autoFocus
-          key={`otp-${errorNonce}`}
           disabled={loading || locked}
           error={error}
           onChange={onOtpChange}
           onComplete={onOtpComplete}
           status={error ? 'error' : 'default'}
+          shakeSignal={errorNonce}
           value={otp}
         />
 

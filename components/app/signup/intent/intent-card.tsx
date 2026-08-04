@@ -4,7 +4,7 @@ import { Tag } from '@/components/app/signup/intent/tag';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { AmcLogo, amcLogoSource } from '@/lib/assets';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import { logWarn } from '@/lib/observability';
 import { cn } from '@/lib/utils';
 import { Image } from 'expo-image';
@@ -87,10 +87,9 @@ export function IntentCard({
   onPress,
   ...pressableProps
 }: IntentCardProps) {
-  const { selection } = useHaptics();
   // Re-tapping the card already showing is not a selection, so it stays silent.
   const handlePress: PressableProps['onPress'] = (event) => {
-    if (!selected) selection();
+    if (!selected) haptics.selection();
     onPress?.(event);
   };
 

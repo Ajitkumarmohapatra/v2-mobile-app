@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
@@ -39,7 +40,11 @@ export function TopSelection<T extends string>({
               'h-full min-h-10 min-w-0 flex-1 items-center justify-center rounded-[48px]',
               selected ? 'bg-brand-secondary' : 'bg-transparent',
             )}
-            onPress={() => onValueChange(option.value)}
+            onPress={() => {
+              if (selected) return;
+              haptics.selection();
+              onValueChange(option.value);
+            }}
           >
             <Text
               className={cn(

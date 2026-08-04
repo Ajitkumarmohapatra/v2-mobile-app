@@ -11,7 +11,7 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
-import { useHaptics } from '@/lib/haptics';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import {
@@ -66,7 +66,6 @@ export function useMandateFlow(investmentOrderId: string) {
     enabled: Boolean(investmentOrderId),
   });
   const [error, setError] = useState<string>();
-  const { success: buzzSuccess, error: buzzError } = useHaptics();
 
   // A mandate belongs to *this* order and has been created — persisted, so it
   // survives the hand-off to a bank app or an app restart mid-authorization.
@@ -84,17 +83,6 @@ export function useMandateFlow(investmentOrderId: string) {
     ? normalizeMandateStatus(session.status)
     : null;
   const terminal = isMandateTerminal(status);
-
-  // The mandate settles from a webhook while the user waits, so the buzz keys
-  // off the status landing rather than off any press. Latched on the status
-  // itself, so re-polling the same terminal answer does not buzz twice.
-  const buzzedStatus = useRef<string | null>(null);
-  useEffect(() => {
-    if (!terminal || !status || buzzedStatus.current === status) return;
-    buzzedStatus.current = status;
-    if (isMandateApproved(status)) buzzSuccess();
-    else buzzError();
-  }, [buzzError, buzzSuccess, status, terminal]);
 
   // The bank can leave a mandate unresolved indefinitely, and the status
   // endpoint can start failing. Either way the screen must stop waiting and
@@ -174,6 +162,14 @@ export function useMandateFlow(investmentOrderId: string) {
   useEffect(() => {
     const polled = normalizeMandateStatus(statusQuery.data?.status);
     if (polled) {
+      const currentWasActive =
+        sessionMatchesOrder &&
+        Boolean(session.startedAt) &&
+        !isMandateTerminal(status);
+      if (currentWasActive && isMandateTerminal(polled)) {
+        if (isMandateApproved(polled)) haptics.success();
+        else haptics.error();
+      }
       setMandateMissing(false);
       setSession({
         investmentOrderId: investmentOrderId ?? null,
@@ -181,7 +177,14 @@ export function useMandateFlow(investmentOrderId: string) {
         failureReason: statusQuery.data?.failureReason ?? null,
       });
     }
-  }, [investmentOrderId, setSession, statusQuery.data]);
+  }, [
+    investmentOrderId,
+    session.startedAt,
+    sessionMatchesOrder,
+    setSession,
+    status,
+    statusQuery.data,
+  ]);
 
   // Without a bound, a failing status endpoint leaves the screen on "Waiting
   // for bank confirmation" with no CTA — a dead end with no way forward.
@@ -212,7 +215,12 @@ export function useMandateFlow(investmentOrderId: string) {
     });
 
     pollFailures.current += 1;
-    if (pollFailures.current >= MAX_POLL_FAILURES) setPollExhausted(true);
+    if (pollFailures.current === MAX_POLL_FAILURES) {
+      setPollExhausted(true);
+      // Individual poll failures stay silent. The single terminal transition
+      // into the visible retry state is the meaningful outcome.
+      haptics.error();
+    }
   }, [
     investmentOrderId,
     resetSession,
@@ -232,6 +240,7 @@ export function useMandateFlow(investmentOrderId: string) {
         isMandateWaitExhausted(live)
       ) {
         setWaitExhausted(true);
+        haptics.error();
       }
     }, 5000);
     return () => clearInterval(timer);
@@ -277,6 +286,7 @@ export function useMandateFlow(investmentOrderId: string) {
         setError(
           "We couldn't identify this in-progress investment. Return to Home and resume it again.",
         );
+        haptics.error();
         return;
       }
       setError(undefined);
@@ -344,12 +354,14 @@ export function useMandateFlow(investmentOrderId: string) {
               setError(
                 'AutoPay already exists for this SIP. Continue the existing bank authorization.',
               );
+              if (!isMandateTerminal(refreshedStatus)) haptics.error();
             }
             return;
           }
           setError(
             "AutoPay already exists, but we couldn't confirm its status. Check your connection and retry.",
           );
+          haptics.error();
           return;
         }
 
@@ -375,6 +387,7 @@ export function useMandateFlow(investmentOrderId: string) {
                 ? undefined
                 : REOPEN_FAILED_COPY,
             );
+            if (!isMandateTerminal(refreshedStatus)) haptics.error();
             return;
           }
           if (orderRefresh.data) {
@@ -383,17 +396,20 @@ export function useMandateFlow(investmentOrderId: string) {
             setError(
               "We couldn't start AutoPay with the linked bank. Return to the SIP and check the bank account before retrying.",
             );
+            haptics.error();
             return;
           }
           if (getErrorStatus(orderRefresh.error) === 404) {
             resetSession();
             setOrderGone(true);
             setError(ORDER_GONE_COPY);
+            haptics.error();
             return;
           }
           setError(
             "We couldn't confirm whether this SIP is still available. Check your connection and retry.",
           );
+          haptics.error();
           return;
         }
 
@@ -409,6 +425,7 @@ export function useMandateFlow(investmentOrderId: string) {
             fallback: mode === 'start' ? START_FAILED_COPY : REOPEN_FAILED_COPY,
           }),
         );
+        haptics.error();
       }
     },
     [
@@ -460,6 +477,7 @@ export function useMandateFlow(investmentOrderId: string) {
           safePayload: { unexpected: true },
         });
         setError(START_FAILED_COPY);
+        haptics.error();
       }
     },
     [],

@@ -91,6 +91,7 @@ function PanDetailsScreenBody() {
           onBlur={pan.onPanBlur}
           onChangeText={pan.setPanValue}
           placeholder="ABCDE1234F"
+          shakeSignal={pan.panShakeSignal}
         />
 
         <TextInput
@@ -101,6 +102,7 @@ function PanDetailsScreenBody() {
           value={pan.fullName}
           onChangeText={pan.setNameValue}
           placeholder="Name as per aadhaar card"
+          shakeSignal={pan.nameShakeSignal}
         />
 
         <View className="gap-1">
@@ -113,6 +115,7 @@ function PanDetailsScreenBody() {
             error={pan.dobError}
             maxDate={dobRange.maxDate}
             minDate={dobRange.minDate}
+            shakeSignal={pan.dobShakeSignal}
             onChange={pan.onDobChange}
           />
         </View>
@@ -143,13 +146,7 @@ function PanDetailsScreenBody() {
               icon={pan.variant === 'enter' ? ArrowRight : undefined}
               size="lg"
               widthStyle="fill"
-              status={
-                pan.submitting
-                  ? 'loading'
-                  : !pan.canSubmit
-                    ? 'disabled'
-                    : 'default'
-              }
+              status={pan.submitting ? 'loading' : 'default'}
               onPress={pan.handleContinue}
             >
               Verify PAN

@@ -6,9 +6,8 @@ import {
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import { useHaptics } from '@/lib/haptics';
 import { AppRoute, href } from '@/lib/routes';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
@@ -20,15 +19,6 @@ import { useWealthRedemptionFlowStore } from '@/store/wealth';
 /** Track withdrawal status view (`4960:26806`). */
 export function WithdrawStatusScreen() {
   const [helpVisible, setHelpVisible] = useState(false);
-  const { success } = useHaptics();
-
-  // The redemption is done by the time this screen exists, so entering it is
-  // the completion. Fires once for the screen, not once per render.
-  useEffect(() => {
-    success();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const amount = useWealthRedemptionFlowStore((state) => state.draft.amount);
   const reset = useWealthRedemptionFlowStore(
     (state) => state.resetRedemptionFlow,
@@ -92,7 +82,7 @@ export function WithdrawStatusScreen() {
         </View>
 
         <PageFooter>
-          <Button haptic={false} size="lg" widthStyle="fill" onPress={onBack}>
+          <Button size="lg" widthStyle="fill" onPress={onBack}>
             Go to home
           </Button>
         </PageFooter>

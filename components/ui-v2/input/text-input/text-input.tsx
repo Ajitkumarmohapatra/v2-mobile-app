@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useErrorShake } from '@/lib/haptics';
+import { useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -80,12 +80,8 @@ export interface TextInputProps extends Omit<
   helperClassName?: string;
   errorClassName?: string;
   addonClassName?: string;
-  /**
-   * Shake the field and fire the Error haptic when `error` appears. Default
-   * `true`. Turn off where the screen drives the feedback itself, or where an
-   * error is shown as standing state rather than as the result of an action.
-   */
-  haptic?: boolean;
+  /** Increment to replay the visual validation cue for this field. */
+  shakeSignal?: number;
 }
 
 type FocusEvent = Parameters<NonNullable<RNTextInputProps['onFocus']>>[0];
@@ -221,7 +217,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
       helperClassName,
       errorClassName,
       addonClassName,
-      haptic = true,
+      shakeSignal,
       accessibilityLabel,
       placeholder,
       onBlur,
@@ -246,9 +242,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     const isInvalid = resolvedVariant === 'error';
     const activeValue = isControlled ? value : internalValue;
     // Wobbles the box and its addons, not the label or the message below it.
-    // Edge-triggered, so a field that validates as the user types shakes once
-    // when the value turns invalid rather than on every keystroke after it.
-    const { shakeStyle } = useErrorShake(isInvalid, haptic);
+    const shakeStyle = useShakeOnSignal(shakeSignal);
 
     useImperativeHandle(forwardedRef, () => inputRef.current as RNTextInput);
 

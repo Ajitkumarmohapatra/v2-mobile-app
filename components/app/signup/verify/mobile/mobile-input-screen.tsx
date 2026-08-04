@@ -48,6 +48,7 @@ export interface MobileInputScreenProps {
   mobile: string;
   consent: boolean;
   error?: string;
+  mobileShakeSignal?: number;
   detectedReferral?: DetectedReferral | null;
   referralOpen?: boolean;
   referralCode?: string;
@@ -57,7 +58,6 @@ export interface MobileInputScreenProps {
   referralInvalid?: boolean;
   /** True when the check itself failed — offer a retry, never call it invalid. */
   referralUnavailable?: boolean;
-  canSubmit: boolean;
   loading?: boolean;
   onMobileBlur: () => void;
   onMobileChange: (mobile: string) => void;
@@ -72,13 +72,13 @@ export function MobileInputScreen({
   mobile,
   consent,
   error,
+  mobileShakeSignal,
   detectedReferral,
   referralOpen = false,
   referralCode = '',
   referralResolving = false,
   referralInvalid = false,
   referralUnavailable = false,
-  canSubmit,
   loading = false,
   onMobileBlur,
   onMobileChange,
@@ -88,7 +88,7 @@ export function MobileInputScreen({
   onReferralRetry,
   onSubmit,
 }: MobileInputScreenProps) {
-  const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
+  const buttonStatus = loading ? 'loading' : consent ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
@@ -128,6 +128,7 @@ export function MobileInputScreen({
               </View>
             }
             prefixPosition="inside"
+            shakeSignal={mobileShakeSignal}
             suffix={
               <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-secondary">
                 {digitCount}/10

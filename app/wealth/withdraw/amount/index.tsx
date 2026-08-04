@@ -26,11 +26,13 @@ import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message'
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { cn, formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
+import Animated from 'react-native-reanimated';
 
 const FLOW = 'wealth_withdraw';
 /** Longest amount the field accepts. */
@@ -72,6 +74,9 @@ function WithdrawAmountFlow() {
   const [amountText, setAmountText] = useState(() =>
     draft.amount && draft.amount > 0 ? String(Math.round(draft.amount)) : '',
   );
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [amountShakeSignal, setAmountShakeSignal] = useState(0);
+  const amountShakeStyle = useShakeOnSignal(amountShakeSignal);
   const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
   const { width: windowWidth } = useWindowDimensions();
 
@@ -151,7 +156,9 @@ function WithdrawAmountFlow() {
    * one here would block withdrawals the backend would have accepted.
    */
   const amountError = !touched
-    ? undefined
+    ? submitAttempted
+      ? 'Enter an amount greater than ₹0.'
+      : undefined
     : amount <= 0
       ? 'Enter an amount greater than ₹0.'
       : amount > maxAmount
@@ -173,6 +180,7 @@ function WithdrawAmountFlow() {
         screen: 'amount',
         action: 'retry',
       });
+      haptics.error();
     }
   }, [fundsQuery, query]);
   const retry = useSubmitGuard(runRetry);
@@ -182,10 +190,16 @@ function WithdrawAmountFlow() {
     // so a separator can never be re-parsed as value and the caret cannot land
     // inside a comma the user did not type.
     setAmountText(text.replace(/\D/g, '').slice(0, MAX_AMOUNT_DIGITS));
+    setSubmitAttempted(false);
   }, []);
 
   const goToConfirm = useCallback(() => {
-    if (!selected || !canContinue) return;
+    setSubmitAttempted(true);
+    if (!selected || !canContinue) {
+      setAmountShakeSignal((signal) => signal + 1);
+      haptics.error();
+      return;
+    }
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
       screen_is_overview: false,
       amount_is_maximum: amount === maxAmount,
@@ -263,7 +277,10 @@ function WithdrawAmountFlow() {
         </View>
 
         <View className="w-full items-center gap-2">
-          <View className="w-full flex-row items-center justify-center">
+          <Animated.View
+            className="w-full flex-row items-center justify-center"
+            style={amountShakeStyle}
+          >
             {/*
               No leading utility: the size here is an inline style, and a class
               line height resolves against the *class* font size, not this one.
@@ -292,7 +309,7 @@ function WithdrawAmountFlow() {
               value={displayAmount}
               onChangeText={handleAmountChange}
             />
-          </View>
+          </Animated.View>
 
           <InputErrorMessage className="text-center">
             {amountError}
@@ -320,6 +337,8 @@ function WithdrawAmountFlow() {
                       : 'border-transparent',
                   )}
                   onPress={() => {
+                    if (isSelected) return;
+                    haptics.selection();
                     setDraft({ fundId: fund.fundId });
                     // A different fund has a different ceiling, so an amount
                     // typed against the old one must not carry over.
@@ -344,7 +363,7 @@ function WithdrawAmountFlow() {
         <PageFooter>
           <Button
             size="lg"
-            status={canContinue ? 'default' : 'disabled'}
+            status="default"
             widthStyle="fill"
             onPress={goToConfirm}
           >

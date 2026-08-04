@@ -135,8 +135,14 @@ function AdditionalDetailsFlow() {
         {flow.shows.maritalStatus ? (
           <McqFieldGroup
             label="Marital status"
+            error={
+              flow.invalidField === 'maritalStatus'
+                ? 'Select your marital status'
+                : undefined
+            }
             options={MARITAL_OPTIONS}
             required
+            shakeSignal={flow.shakeSignal.maritalStatus}
             value={flow.maritalStatus}
             disabled={flow.actionLoading}
             onChange={flow.setMaritalStatus}
@@ -145,8 +151,12 @@ function AdditionalDetailsFlow() {
         {flow.shows.gender ? (
           <McqFieldGroup
             label="Gender"
+            error={
+              flow.invalidField === 'gender' ? 'Select your gender' : undefined
+            }
             options={GENDER_OPTIONS}
             required
+            shakeSignal={flow.shakeSignal.gender}
             value={flow.gender}
             disabled={flow.actionLoading}
             onChange={flow.setGender}
@@ -155,8 +165,14 @@ function AdditionalDetailsFlow() {
         {flow.shows.income ? (
           <McqFieldGroup
             label="Annual Income"
+            error={
+              flow.invalidField === 'income'
+                ? 'Select your annual income'
+                : undefined
+            }
             options={INCOME_OPTIONS}
             required
+            shakeSignal={flow.shakeSignal.income}
             value={flow.income}
             disabled={flow.actionLoading}
             onChange={flow.setIncome}
@@ -165,8 +181,14 @@ function AdditionalDetailsFlow() {
         {flow.shows.occupation ? (
           <McqFieldGroup
             label="Your occupation"
+            error={
+              flow.invalidField === 'occupation'
+                ? 'Select your occupation'
+                : undefined
+            }
             options={OCCUPATION_OPTIONS}
             required
+            shakeSignal={flow.shakeSignal.occupation}
             value={flow.occupation}
             disabled={flow.actionLoading}
             onChange={flow.setOccupation}
@@ -201,7 +223,7 @@ function AdditionalDetailsFlow() {
             status={
               flow.actionLoading
                 ? 'loading'
-                : !flow.canSubmit
+                : !flow.pepDeclarationAccepted
                   ? 'disabled'
                   : 'default'
             }

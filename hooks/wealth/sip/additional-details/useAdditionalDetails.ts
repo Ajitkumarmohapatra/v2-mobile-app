@@ -17,6 +17,7 @@ import {
 import type { AdditionalDetailField } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import {
@@ -106,6 +107,15 @@ export function useAdditionalDetails(
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [shakeSignal, setShakeSignal] = useState({
+    maritalStatus: 0,
+    gender: 0,
+    income: 0,
+    occupation: 0,
+  });
+  const [invalidField, setInvalidField] = useState<
+    'maritalStatus' | 'gender' | 'income' | 'occupation'
+  >();
 
   const classified = useMemo(
     () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
@@ -177,6 +187,22 @@ export function useAdditionalDetails(
   });
 
   const runSubmit = useCallback(async () => {
+    const firstMissing = (
+      ['maritalStatus', 'gender', 'income', 'occupation'] as const
+    ).find(
+      (field) =>
+        shows[field] && !{ maritalStatus, gender, income, occupation }[field],
+    );
+    if (firstMissing) {
+      setInvalidField(firstMissing);
+      setError('Select an option for each required detail.');
+      setShakeSignal((current) => ({
+        ...current,
+        [firstMissing]: current[firstMissing] + 1,
+      }));
+      haptics.error();
+      return;
+    }
     if (!canSubmit || !user?.id) return;
     setError(undefined);
     setSubmitting(true);
@@ -229,6 +255,7 @@ export function useAdditionalDetails(
           fallback: "We couldn't save these details. Please retry.",
         }),
       );
+      haptics.error();
     } finally {
       setSubmitting(false);
     }
@@ -260,6 +287,7 @@ export function useAdditionalDetails(
         safePayload: { unexpected: true },
       });
       setError("We couldn't save these details. Please retry.");
+      haptics.error();
       setSubmitting(false);
     }
   }, [guardedSubmit]);
@@ -295,14 +323,32 @@ export function useAdditionalDetails(
 
   return {
     shows,
+    shakeSignal,
+    invalidField,
     maritalStatus,
-    setMaritalStatus,
+    setMaritalStatus: (value: DetailChoice | null) => {
+      setError(undefined);
+      if (invalidField === 'maritalStatus') setInvalidField(undefined);
+      setMaritalStatus(value);
+    },
     gender,
-    setGender,
+    setGender: (value: GenderChoice | null) => {
+      setError(undefined);
+      if (invalidField === 'gender') setInvalidField(undefined);
+      setGender(value);
+    },
     income,
-    setIncome,
+    setIncome: (value: IncomeChoice | null) => {
+      setError(undefined);
+      if (invalidField === 'income') setInvalidField(undefined);
+      setIncome(value);
+    },
     occupation,
-    setOccupation,
+    setOccupation: (value: OccupationChoice | null) => {
+      setError(undefined);
+      if (invalidField === 'occupation') setInvalidField(undefined);
+      setOccupation(value);
+    },
     pepDeclarationAccepted,
     setPepDeclarationAccepted,
     canSubmit,

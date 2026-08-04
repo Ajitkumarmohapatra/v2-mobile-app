@@ -74,16 +74,10 @@ export function AddBankChoiceDrawer({
           />
         </View>
         <View className="w-full gap-2">
-          <Button
-            haptic="selection"
-            size="lg"
-            widthStyle="fill"
-            onPress={onFetchUpi}
-          >
+          <Button size="lg" widthStyle="fill" onPress={onFetchUpi}>
             Fetch using UPI
           </Button>
           <Button
-            haptic="selection"
             size="lg"
             widthStyle="fill"
             variant="secondary"
