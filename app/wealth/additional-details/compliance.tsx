@@ -181,7 +181,7 @@ function AdditionalDetailsFlow() {
             checked={flow.pepDeclarationAccepted}
             disabled={flow.actionLoading}
             label={
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 I confirm the above information is accurate, I am an Indian
                 Resident and I am not a politically exposed person (PEP) or
                 related to one.

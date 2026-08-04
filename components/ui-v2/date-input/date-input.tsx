@@ -97,7 +97,7 @@ const rootVariants = cva('relative w-full gap-2', {
 });
 
 const inputBoxVariants = cva(
-  'h-12 min-w-0 shrink rounded-input border bg-bg-input-field px-3 text-center text-text-primary',
+  'min-h-12 min-w-0 shrink rounded-xl border bg-bg-input-field px-3 py-4 text-center text-text-primary',
   {
     variants: {
       invalid: {
@@ -114,7 +114,7 @@ const inputBoxVariants = cva(
 );
 
 const iconButtonVariants = cva(
-  'h-12 shrink items-center justify-center rounded-input border bg-bg-input-field',
+  'min-h-12 shrink self-stretch items-center justify-center rounded-xl border bg-bg-input-field',
   {
     variants: {
       invalid: {
@@ -176,7 +176,7 @@ const calendarDayCellVariants = cva(
 );
 
 const inputTextClass =
-  'font-mulish text-mobile-heading-3 leading-[150%] py-2 text-text-primary';
+  'font-mulish text-mobile-heading-3 leading-[150%] text-text-primary';
 
 const calendarTextClass =
   'font-mulish text-mobile-secondary-text leading-[150%] text-text-primary';

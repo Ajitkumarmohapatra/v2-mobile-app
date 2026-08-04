@@ -55,10 +55,8 @@ export interface OTPInputProps {
 }
 
 const textClass = {
-  label: cn(
-    'font-mulish text-mobile-body-text leading-[150%]',
-    'font-mulish text-text-secondary',
-  ),
+  label:
+    'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
   digit:
     'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary',
   helper: cn(
@@ -181,7 +179,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
     );
 
     return (
-      <View className={cn('w-full gap-2', className)} testID={testID}>
+      <View className={cn('w-full gap-1', className)} testID={testID}>
         {renderText(label, textClass.label)}
 
         <Animated.View className="w-full" style={shakeStyle}>

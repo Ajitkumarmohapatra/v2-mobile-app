@@ -31,7 +31,7 @@ function AmcLogoMark({ source }: { source: { uri: string } }) {
 function ComplianceTag({ children }: { children: string }) {
   return (
     <Badge
-      className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-0"
+      className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-2"
       shape="pill"
       size="xs"
       variant="custom"

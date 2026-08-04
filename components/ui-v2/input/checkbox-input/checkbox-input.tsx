@@ -82,25 +82,23 @@ const sizeClass: Record<
   sm: {
     box: 'h-4 w-4 rounded-[4px]',
     icon: 12,
-    rootGap: 'gap-2',
+    rootGap: 'gap-1',
   },
   md: {
     box: 'h-6 w-6 rounded-input',
     icon: 16,
-    rootGap: 'gap-2',
+    rootGap: 'gap-1',
   },
   lg: {
     box: 'h-8 w-8 rounded-button',
     icon: 24,
-    rootGap: 'gap-3',
+    rootGap: 'gap-1',
   },
 };
 
 const textClass = {
-  label: cn(
-    'font-mulish text-mobile-secondary-text leading-[150%]',
-    'font-mulish-bold text-text-primary',
-  ),
+  label:
+    'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
   description: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',
@@ -397,7 +395,7 @@ export function CheckboxGroup({
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      className={cn('w-full gap-2', disabled && 'opacity-60', className)}
+      className={cn('w-full gap-1', disabled && 'opacity-60', className)}
       testID={testID}
     >
       {groupLabel || (required && showRequiredIndicator) ? (

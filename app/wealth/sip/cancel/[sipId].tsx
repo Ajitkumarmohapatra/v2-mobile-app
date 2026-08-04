@@ -183,7 +183,7 @@ function CancelPlanFlow() {
             boxClassName="h-5 w-5 rounded-[4px]"
             checked={acknowledged}
             label={
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 I understand cancelling is permanent and all future debits will
                 stop immediately after processing.
               </Text>

@@ -51,10 +51,10 @@ export interface SwitchInputProps extends Omit<
 }
 
 const rootClass: Record<SwitchInputLabelPosition, string> = {
-  left: 'flex-row items-center gap-2',
-  right: 'flex-row items-center gap-2',
-  top: 'flex-col items-start gap-2',
-  bottom: 'flex-col items-start gap-2',
+  left: 'flex-row items-center gap-1',
+  right: 'flex-row items-center gap-1',
+  top: 'flex-col items-start gap-1',
+  bottom: 'flex-col items-start gap-1',
 };
 
 const labelStackClass: Record<SwitchInputLabelPosition, string> = {
@@ -65,10 +65,8 @@ const labelStackClass: Record<SwitchInputLabelPosition, string> = {
 };
 
 const textClass = {
-  label: cn(
-    'font-mulish text-mobile-secondary-text leading-[150%]',
-    'font-mulish-bold text-text-primary',
-  ),
+  label:
+    'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
   description: cn(
     'font-mulish text-mobile-tertiary-text leading-[150%]',
     'text-text-secondary',

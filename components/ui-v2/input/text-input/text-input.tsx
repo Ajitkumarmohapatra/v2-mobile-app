@@ -97,7 +97,8 @@ type BlurEvent = Parameters<NonNullable<RNTextInputProps['onBlur']>>[0];
  * clipped, and the field's height still comes from the box below.
  */
 const textClass = {
-  label: 'font-mulish text-mobile-body-text text-text-secondary leading-[150%]',
+  label:
+    'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
   input: 'text-mobile-heading-3 leading-[150%] text-text-primary',
   addon: 'text-mobile-heading-3 leading-[150%] text-text-secondary',
   helper:
@@ -299,7 +300,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     const valueFontClass = getValueFontClass(resolvedKeyboardType);
 
     return (
-      <View className={cn('w-full gap-2 ', className)}>
+      <View className={cn('w-full gap-1', className)}>
         {labelText || (required && showRequiredIndicator) ? (
           <View className="flex-row items-center gap-1">
             {labelText}

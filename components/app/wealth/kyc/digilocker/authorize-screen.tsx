@@ -79,7 +79,7 @@ export function DigilockerAuthorizeScreen({
             boxClassName="h-5 w-5 rounded-[4px]"
             error={error}
             label={
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
                 I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
                 Aadhaar KYC details from DigiLocker for the purpose of opening
                 my mutual fund account.

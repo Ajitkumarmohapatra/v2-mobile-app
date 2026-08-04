@@ -51,10 +51,8 @@ export interface SelectInputProps {
 }
 
 const textClass = {
-  label: cn(
-    'font-mulish text-mobile-secondary-text leading-[150%]',
-    'font-mulish-bold text-text-primary',
-  ),
+  label:
+    'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
   value: 'font-mulish text-mobile-heading-3 leading-[150%] text-text-primary',
   placeholder:
     'font-mulish text-mobile-heading-3 leading-[150%] text-text-placeholder',
@@ -162,7 +160,7 @@ export function SelectInput({
     : renderText(placeholder, textClass.placeholder);
 
   return (
-    <View className={cn('relative w-full gap-2', className)} testID={testID}>
+    <View className={cn('relative w-full gap-1', className)} testID={testID}>
       {labelText || (required && showRequiredIndicator) ? (
         <View className="flex-row items-center gap-1">
           {labelText}

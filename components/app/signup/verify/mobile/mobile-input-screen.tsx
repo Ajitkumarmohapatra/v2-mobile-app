@@ -203,7 +203,7 @@ export function MobileInputScreen({
           checked={consent}
           disabled={loading}
           label={
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               I agree to the{' '}
               <Text
                 accessibilityRole="link"

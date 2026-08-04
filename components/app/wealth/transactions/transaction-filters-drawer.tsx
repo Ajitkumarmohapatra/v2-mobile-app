@@ -55,8 +55,8 @@ function FilterSection({
   children: ReactNode;
 }) {
   return (
-    <View className="gap-2 rounded-small-card border border-border-subtle bg-bg-page p-3">
-      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
+    <View className="gap-1 rounded-small-card border border-border-subtle bg-bg-page p-3">
+      <Text className="font-mulish-bold text-mobile-secondary-text uppercase leading-[150%] text-text-secondary">
         {title}
       </Text>
       {children}
@@ -119,45 +119,47 @@ export function TransactionFiltersDrawer({
           </Text>
         </View>
 
-        <FilterSection title="Type">
-          <SelectInput
-            options={TYPE_OPTIONS}
-            value={draft.type}
-            onValueChange={(value) =>
-              setDraft((current) => ({
-                ...current,
-                type: value as WealthTransactionTypeFilter,
-              }))
-            }
-          />
-        </FilterSection>
+        <View className="gap-6">
+          <FilterSection title="Type">
+            <SelectInput
+              options={TYPE_OPTIONS}
+              value={draft.type}
+              onValueChange={(value) =>
+                setDraft((current) => ({
+                  ...current,
+                  type: value as WealthTransactionTypeFilter,
+                }))
+              }
+            />
+          </FilterSection>
 
-        <FilterSection title="Investment order">
-          {/*
-            Disabled on the rendered options, not the raw ones: a filter carried
-            in from a route is the one case where there is something to clear
-            but nothing in the data to have picked it.
-          */}
-          <SelectInput
-            disabled={orderSelectOptions.length <= 1}
-            options={orderSelectOptions}
-            value={draft.orderId}
-            onValueChange={(orderId) =>
-              setDraft((current) => ({ ...current, orderId }))
-            }
-          />
-        </FilterSection>
+          <FilterSection title="Investment order">
+            {/*
+              Disabled on the rendered options, not the raw ones: a filter carried
+              in from a route is the one case where there is something to clear
+              but nothing in the data to have picked it.
+            */}
+            <SelectInput
+              disabled={orderSelectOptions.length <= 1}
+              options={orderSelectOptions}
+              value={draft.orderId}
+              onValueChange={(orderId) =>
+                setDraft((current) => ({ ...current, orderId }))
+              }
+            />
+          </FilterSection>
 
-        <FilterSection title="Fund scheme">
-          <SelectInput
-            disabled={fundSelectOptions.length <= 1}
-            options={fundSelectOptions}
-            value={draft.fund}
-            onValueChange={(fund) =>
-              setDraft((current) => ({ ...current, fund }))
-            }
-          />
-        </FilterSection>
+          <FilterSection title="Fund scheme">
+            <SelectInput
+              disabled={fundSelectOptions.length <= 1}
+              options={fundSelectOptions}
+              value={draft.fund}
+              onValueChange={(fund) =>
+                setDraft((current) => ({ ...current, fund }))
+              }
+            />
+          </FilterSection>
+        </View>
 
         <View className="flex-row gap-2">
           <Button

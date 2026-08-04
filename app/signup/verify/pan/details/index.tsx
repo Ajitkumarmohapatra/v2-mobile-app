@@ -31,7 +31,7 @@ const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
 };
 
 const fieldLabelClass =
-  'font-mulish text-mobile-secondary-text leading-[150%] font-mulish-bold text-text-primary';
+  'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
 const requiredMarkClass =
   'font-mulish text-mobile-tertiary-text leading-[150%] font-mulish-bold text-semantic-error';
 

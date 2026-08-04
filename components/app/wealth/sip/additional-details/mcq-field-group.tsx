@@ -20,14 +20,14 @@ export function McqFieldGroup<T extends string>({
   onChange,
 }: McqFieldGroupProps<T>) {
   return (
-    <View className="w-full gap-0.5">
+    <View className="w-full gap-1">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
         {required ? (
           <Text className="font-mulish-bold text-semantic-error"> *</Text>
         ) : null}
       </Text>
-      <View className="w-full flex-row flex-wrap gap-2 py-1">
+      <View className="w-full flex-row flex-wrap gap-2">
         {options.map((option) => (
           <McqButton
             key={option.value}

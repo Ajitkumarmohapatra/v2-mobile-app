@@ -73,7 +73,7 @@ function AddBankForm() {
             </Numerals>
           </Text>
         </View>
-        <View className="gap-4 rounded-small-card bg-bg-card p-4">
+        <View className="gap-6 rounded-small-card bg-bg-card p-4">
           <TextInput
             label="Account holder name"
             placeholder="Name as per bank records"

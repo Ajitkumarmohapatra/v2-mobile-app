@@ -80,10 +80,8 @@ const trackWidthClass: Record<SliderInputWidthStyle, string> = {
   fixed: 'w-full',
 };
 
-const labelTextClass = cn(
-  'font-mulish text-mobile-secondary-text leading-[150%]',
-  'font-mulish-bold text-text-primary',
-);
+const labelTextClass =
+  'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
 
 const helperTextClass = cn(
   'font-mulish text-mobile-tertiary-text leading-[150%]',
@@ -283,7 +281,7 @@ export function SliderInput({
       accessibilityState={{ disabled }}
       accessibilityValue={{ text: String(selectedValue) }}
       className={cn(
-        'relative flex gap-2',
+        'relative flex gap-1',
         rootWidthClass,
         disabled && 'opacity-50',
         className,
