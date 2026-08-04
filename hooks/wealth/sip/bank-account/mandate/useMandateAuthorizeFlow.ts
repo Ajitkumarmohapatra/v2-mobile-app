@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { BackHandler } from 'react-native';
+import { AppState, BackHandler, type AppStateStatus } from 'react-native';
 
 import { useFocusEffect } from 'expo-router';
 
+import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { AppRoute, href } from '@/lib/routes';
+import { resolveMandateAuthorizationReturn } from '@/lib/wealth/mandate-status';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import { useWealthMandateSessionStore } from '@/store/wealth';
 
@@ -20,6 +22,12 @@ export function useMandateAuthorizeFlow(investmentOrderId: string) {
   const setSession = useWealthMandateSessionStore((s) => s.setMandateSession);
 
   const closed = useRef(false);
+  const returnCheckInFlight = useRef(false);
+  const appState = useRef<AppStateStatus>(AppState.currentState);
+  const { refetch: refetchMandateStatus } = useMandateStatusQuery(
+    investmentOrderId,
+    { enabled: false, retry: false },
+  );
 
   const url = session.redirectUrl;
   // Only an https page may be rendered — see getInAppNavigationAction.
@@ -51,6 +59,52 @@ export function useMandateAuthorizeFlow(investmentOrderId: string) {
         : href(AppRoute.Home),
     );
   }, [investmentOrderId, setSession]);
+
+  const checkStatusAfterExternalReturn = useCallback(async () => {
+    if (
+      closed.current ||
+      returnCheckInFlight.current ||
+      !investmentOrderId ||
+      !validUrl
+    ) {
+      return;
+    }
+
+    returnCheckInFlight.current = true;
+    try {
+      const result = await refetchMandateStatus();
+      if (!result.isSuccess) return;
+
+      const decision = resolveMandateAuthorizationReturn(result.data?.status);
+      if (!decision.status) return;
+
+      setSession({
+        investmentOrderId,
+        status: decision.status,
+        failureReason: result.data?.failureReason ?? null,
+      });
+
+      if (decision.shouldClose) close();
+    } finally {
+      returnCheckInFlight.current = false;
+    }
+  }, [close, investmentOrderId, refetchMandateStatus, setSession, validUrl]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const previousState = appState.current;
+      appState.current = nextState;
+
+      if (
+        nextState === 'active' &&
+        (previousState === 'background' || previousState === 'inactive')
+      ) {
+        void checkStatusAfterExternalReturn();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [checkStatusAfterExternalReturn]);
 
   useFocusEffect(
     useCallback(() => {

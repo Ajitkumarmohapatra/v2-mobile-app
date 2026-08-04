@@ -14,36 +14,17 @@ import type {
   ShouldStartLoadRequest,
   WebViewErrorEvent,
   WebViewHttpErrorEvent,
+  WebViewOpenWindowEvent,
 } from 'react-native-webview/lib/WebViewTypes';
 
 import { Dialog } from '@/components/ui-v2/dialog';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
 import { openExternalTarget } from '@/lib/navigation/external-target';
-import { getInAppNavigationAction } from '@/lib/navigation/in-app-browser';
-
-function parseReturnUrl(
-  rawUrl: string,
-  returnScheme: string,
-  returnParamKeys: readonly string[],
-): { isReturn: boolean; params: Record<string, string> } {
-  const proto = `${returnScheme.toLowerCase()}:`;
-  const trimmed = rawUrl.trim();
-  try {
-    const url = new URL(trimmed);
-    const params: Record<string, string> = {};
-    url.searchParams.forEach((value, key) => {
-      params[key] = value;
-    });
-    if (url.protocol !== proto) return { isReturn: false, params };
-    const isReturn = returnParamKeys.some(
-      (key) => params[key] !== undefined && params[key] !== '',
-    );
-    return { isReturn, params };
-  } catch {
-    return { isReturn: false, params: {} };
-  }
-}
+import {
+  getInAppNavigationDecision,
+  type InAppNavigationDecision,
+} from '@/lib/navigation/in-app-browser';
 
 /** Keep provider portals from downgrading or rejecting an embedded WebView. */
 function getAppWebViewUserAgent(): string {
@@ -94,6 +75,7 @@ export function InAppWebView({
   notice,
 }: InAppWebViewProps) {
   const completionRef = useRef(false);
+  const externalTargetsInFlight = useRef(new Set<string>());
   const [displayUrl, setDisplayUrl] = useState(() => withHideDownloadCta(url));
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [fatalMessage, setFatalMessage] = useState<string | null>(null);
@@ -116,74 +98,95 @@ export function InAppWebView({
     [onComplete],
   );
 
-  const onShouldStartLoadWithRequest = useCallback(
-    (event: ShouldStartLoadRequest): boolean => {
-      const navUrl = event.url;
-      const { isReturn, params } = parseReturnUrl(
-        navUrl,
+  const decideNavigation = useCallback(
+    (navUrl: string): InAppNavigationDecision =>
+      getInAppNavigationDecision(navUrl, {
         returnScheme,
         returnParamKeys,
-      );
-      const navigationAction = getInAppNavigationAction(navUrl);
-      if (isReturn || navigationAction === 'complete') {
-        runComplete(params);
-        return false;
-      }
+        getCompletionParams,
+      }),
+    [getCompletionParams, returnParamKeys, returnScheme],
+  );
 
-      const completionParams = getCompletionParams?.(navUrl);
-      if (completionParams) {
-        runComplete(completionParams);
-        return false;
-      }
+  const openExternal = useCallback(
+    (targetUrl: string) => {
+      if (externalTargetsInFlight.current.has(targetUrl)) return;
+      externalTargetsInFlight.current.add(targetUrl);
 
-      if (navigationAction === 'external') {
-        void openExternalTarget(navUrl).then((result) => {
+      void openExternalTarget(targetUrl)
+        .then((result) => {
           if (result.kind === 'intent_fallback') {
-            setDisplayUrl(result.fallbackUrl);
+            const fallbackDecision = decideNavigation(result.fallbackUrl);
+            if (fallbackDecision.action === 'complete') {
+              runComplete(fallbackDecision.params);
+            } else if (fallbackDecision.action === 'web') {
+              setDisplayUrl(withHideDownloadCta(fallbackDecision.url));
+            }
           } else if (result.kind === 'failed' && onContinueInBrowser) {
             setNoExternalAppVisible(true);
           }
+        })
+        .finally(() => {
+          externalTargetsInFlight.current.delete(targetUrl);
         });
+    },
+    [decideNavigation, onContinueInBrowser, runComplete],
+  );
+
+  const applyNavigationDecision = useCallback(
+    (
+      decision: InAppNavigationDecision,
+      source: 'current-window' | 'new-window',
+    ): boolean => {
+      if (decision.action === 'complete') {
+        runComplete(decision.params);
         return false;
       }
 
-      if (navigationAction === 'block') return false;
+      if (decision.action === 'external') {
+        openExternal(decision.url);
+        return false;
+      }
 
-      const tagged =
-        navigationAction === 'web' ? withHideDownloadCta(navUrl) : navUrl;
-      if (tagged !== navUrl) {
+      if (decision.action === 'block') return false;
+
+      const tagged = withHideDownloadCta(decision.url);
+      if (source === 'new-window' || tagged !== decision.url) {
         setDisplayUrl(tagged);
         return false;
       }
 
       return true;
     },
-    [
-      getCompletionParams,
-      onContinueInBrowser,
-      returnParamKeys,
-      returnScheme,
-      runComplete,
-    ],
+    [openExternal, runComplete],
+  );
+
+  const onShouldStartLoadWithRequest = useCallback(
+    (event: ShouldStartLoadRequest): boolean =>
+      applyNavigationDecision(decideNavigation(event.url), 'current-window'),
+    [applyNavigationDecision, decideNavigation],
+  );
+
+  const onOpenWindow = useCallback(
+    (event: WebViewOpenWindowEvent) => {
+      applyNavigationDecision(
+        decideNavigation(event.nativeEvent.targetUrl),
+        'new-window',
+      );
+    },
+    [applyNavigationDecision, decideNavigation],
   );
 
   const onNavigationStateChange = useCallback(
     (navigation: WebViewNavigation) => {
       if (!navigation.url || completionRef.current) return;
-      const { isReturn, params } = parseReturnUrl(
-        navigation.url,
-        returnScheme,
-        returnParamKeys,
-      );
-      if (isReturn || getInAppNavigationAction(navigation.url) === 'complete') {
-        runComplete(params);
-        return;
-      }
-
-      const completionParams = getCompletionParams?.(navigation.url);
-      if (completionParams) runComplete(completionParams);
+      // Fallback only: primary navigation and every OS handoff are owned by
+      // onShouldStartLoadWithRequest/onOpenWindow. Some provider redirects are
+      // reported only after state changes, so completion is re-checked here.
+      const decision = decideNavigation(navigation.url);
+      if (decision.action === 'complete') runComplete(decision.params);
     },
-    [getCompletionParams, returnParamKeys, returnScheme, runComplete],
+    [decideNavigation, runComplete],
   );
 
   const handleRetry = useCallback(() => {
@@ -290,7 +293,7 @@ export function InAppWebView({
           originWhitelist={['*']}
           pullToRefreshEnabled={false}
           setBuiltInZoomControls={false}
-          setSupportMultipleWindows={false}
+          setSupportMultipleWindows
           sharedCookiesEnabled
           source={{ uri: displayUrl }}
           thirdPartyCookiesEnabled={Platform.OS === 'android'}
@@ -299,6 +302,7 @@ export function InAppWebView({
           onHttpError={onHttpError}
           onLoadEnd={() => setFirstLoadDone(true)}
           onNavigationStateChange={onNavigationStateChange}
+          onOpenWindow={onOpenWindow}
           onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         />
       </View>

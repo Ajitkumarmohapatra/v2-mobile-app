@@ -1,5 +1,13 @@
 import { AppRoute } from '@/lib/routes';
 
+import {
+  classifyInAppNavigation,
+  type InAppNavigationAction,
+  type InAppNavigationDecision,
+} from './in-app-navigation-decision';
+
+export type { InAppNavigationAction, InAppNavigationDecision };
+
 /**
  * How the in-app browser should treat a navigation request.
  *
@@ -8,8 +16,6 @@ import { AppRoute } from '@/lib/routes';
  * `external` — a non-web scheme (UPI, tel, mailto); the OS must handle it.
  * `block`    — anything else, including plain http.
  */
-export type InAppNavigationAction = 'web' | 'complete' | 'external' | 'block';
-
 /** Our own deep-link scheme, used by providers to signal completion. */
 const APP_SCHEME = 'blinkmoney:';
 
@@ -39,33 +45,27 @@ function isAppCallback(url: URL): boolean {
   return CALLBACK_PATHS.has(url.pathname.replace(/\/+$/, '') || '/');
 }
 
-/**
- * Schemes we are willing to hand to the OS. Anything outside this list is
- * blocked rather than launched: a provider page should not be able to open
- * arbitrary apps on the user's device.
- */
-const ALLOWED_EXTERNAL_SCHEMES = new Set([
-  'upi:',
-  'tel:',
-  'mailto:',
-  'intent:',
-]);
+export interface GetInAppNavigationDecisionOptions {
+  returnScheme: string;
+  returnParamKeys: readonly string[];
+  getCompletionParams?: (url: string) => Record<string, string> | null;
+}
+
+export function getInAppNavigationDecision(
+  rawUrl: string,
+  options: GetInAppNavigationDecisionOptions,
+): InAppNavigationDecision {
+  return classifyInAppNavigation(rawUrl, {
+    ...options,
+    isHttpsCallback: isAppCallback,
+  });
+}
 
 export function getInAppNavigationAction(
   rawUrl: string,
 ): InAppNavigationAction {
-  try {
-    const url = new URL(rawUrl.trim());
-    if (url.protocol === 'https:') {
-      // A return URL on our own domain means the provider is done. Rendering
-      // it would show the app's own 404 inside the browser instead of closing.
-      return isAppCallback(url) ? 'complete' : 'web';
-    }
-    if (url.protocol === APP_SCHEME) return 'complete';
-    // Plain http would downgrade a flow that carries identity or payment data.
-    if (url.protocol === 'http:') return 'block';
-    return ALLOWED_EXTERNAL_SCHEMES.has(url.protocol) ? 'external' : 'block';
-  } catch {
-    return 'block';
-  }
+  return getInAppNavigationDecision(rawUrl, {
+    returnScheme: APP_SCHEME.slice(0, -1),
+    returnParamKeys: [],
+  }).action;
 }

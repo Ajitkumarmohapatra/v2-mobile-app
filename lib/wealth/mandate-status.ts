@@ -40,6 +40,22 @@ export function isMandateTerminal(value: string | null | undefined): boolean {
   return isMandateApproved(value) || isMandateFailed(value);
 }
 
+export interface MandateAuthorizationReturnDecision {
+  status: string | null;
+  shouldClose: boolean;
+}
+
+/**
+ * Returning from a UPI app proves only that BlinkMoney regained foreground.
+ * The provider/backend status alone decides whether authorization may close.
+ */
+export function resolveMandateAuthorizationReturn(
+  value: string | null | undefined,
+): MandateAuthorizationReturnDecision {
+  const status = normalizeMandateStatus(value);
+  return { status, shouldClose: isMandateTerminal(status) };
+}
+
 export type MandateLookupState =
   'idle' | 'loading' | 'missing' | 'locked' | 'approved' | 'failed' | 'error';
 
