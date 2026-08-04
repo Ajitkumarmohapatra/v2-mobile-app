@@ -1,5 +1,4 @@
 import BestForYouTag from '@/assets/images/best-for-you.svg';
-import { InlineTextLink } from '@/components/app/wealth/sip/invest/create/text-link';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -346,7 +345,7 @@ export function EnterAmountCard({
         className="z-[1] items-start justify-center overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-4 pt-6"
         onPress={() => setExpanded(!expanded)}
       >
-        <View className="flex-row flex-wrap items-center justify-center">
+        <View className="flex-row flex-wrap items-center justify-start">
           <Text
             className={cn(
               'font-mulish-bold',
@@ -372,19 +371,18 @@ export function EnterAmountCard({
             {` in `}
           </Text>
 
-          <InlineTextLink
-            className="flex-row items-center justify-center font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link"
-            onPress={() => setExpanded(!expanded)}
-          >
-            <Numerals className="font-mulish-bold">
-              {`${projectionYears} years`}
-            </Numerals>
+          <View className="flex-row items-center justify-center gap-1">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link underline">
+              <Numerals className="font-mulish-bold">
+                {`${projectionYears} years`}
+              </Numerals>
+            </Text>
             <NativeWindLucideIcon
-              className="items-center justify-center text-text-link"
+              className="text-text-link"
               icon={expanded ? ChevronUp : ChevronDown}
               size={16}
             />
-          </InlineTextLink>
+          </View>
         </View>
 
         {expanded ? (
