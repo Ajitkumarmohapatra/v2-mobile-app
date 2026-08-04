@@ -356,11 +356,6 @@ export function Drawer({
       visible={mounted}
       onRequestClose={requestHardwareBackClose}
     >
-      {/*
-        Rendered for as long as the Modal is mounted, not only while `open`.
-        Tearing the tree down on `open === false` cut the slide-out off at frame
-        one: the sheet vanished and an empty modal sat there for its duration.
-      */}
       <View
         className="absolute inset-0 flex flex-col"
         pointerEvents={open ? 'box-none' : 'none'}

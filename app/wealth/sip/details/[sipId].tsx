@@ -381,159 +381,166 @@ function FundDetailFlow() {
   };
 
   return (
-    <Page className="bg-bg-page" contentClassName="gap-6 py-2">
-      <PageHeader
-        pageName="SIP details"
-        leftContent={<IconButton variant="back" onPress={onBack} />}
-        rightContent={
-          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-        }
-      />
+    <>
+      <Page className="bg-bg-page" contentClassName="gap-6 py-2">
+        <PageHeader
+          pageName="SIP details"
+          leftContent={<IconButton variant="back" onPress={onBack} />}
+          rightContent={
+            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+          }
+        />
 
-      <SipOrderCard
-        accumulatedValue={accumulatedValue}
-        amount={amount}
-        checkingMandate={mandateStatusQuery.isLoading}
-        currentValue={currentValue}
-        frequency={frequency}
-        gainAmount={gain}
-        gainPercentage={gainPercentage}
-        nextPayment={nextPayment}
-        setupStage={setupStage}
-        onContinueSetup={continueSetup}
-      />
-      {setupResolutionError ? (
-        <View className="w-full gap-2 rounded-small-card bg-semantic-error-bg p-4">
-          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-            We couldn&apos;t resolve the current setup step. Your SIP is
-            unaffected; check your connection and retry.
-          </Text>
-          <Button
-            status={setupResolutionFetching ? 'loading' : 'default'}
-            variant="secondary"
-            onPress={() => void retrySetupResolution()}
-          >
-            Retry setup check
-          </Button>
-        </View>
-      ) : null}
-      {/*
+        <SipOrderCard
+          accumulatedValue={accumulatedValue}
+          amount={amount}
+          checkingMandate={mandateStatusQuery.isLoading}
+          currentValue={currentValue}
+          frequency={frequency}
+          gainAmount={gain}
+          gainPercentage={gainPercentage}
+          nextPayment={nextPayment}
+          setupStage={setupStage}
+          onContinueSetup={continueSetup}
+        />
+        {setupResolutionError ? (
+          <View className="w-full gap-2 rounded-small-card bg-semantic-error-bg p-4">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+              We couldn&apos;t resolve the current setup step. Your SIP is
+              unaffected; check your connection and retry.
+            </Text>
+            <Button
+              status={setupResolutionFetching ? 'loading' : 'default'}
+              variant="secondary"
+              onPress={() => void retrySetupResolution()}
+            >
+              Retry setup check
+            </Button>
+          </View>
+        ) : null}
+        {/*
         Split against what this order has actually debited, not the holding's
         scheme-wide invested amount: the two disagree whenever a debit is still
         awaiting allotment, and a basket that adds up to a different figure than
         the card above it reads as one of them being wrong.
       */}
-      <FundBasketCard
-        allocation={data.fund.allocation}
-        amount={allocationAmount}
-        amountLabel={
-          setupStage
-            ? `Where your ${money(amount)} will go`
-            : allocationAmount == null
-              ? undefined
-              : `Where your ${money(allocationAmount)} is invested`
-        }
-        fundName={fundName}
-        manager={fundSheet.data?.manager ?? null}
-        returnsLabel={`~${annualReturn.percent}% p.a.*`}
-        onPress={data.isin ? openFundDetails : undefined}
-      />
-      {/*
+        <FundBasketCard
+          allocation={data.fund.allocation}
+          amount={allocationAmount}
+          amountLabel={
+            setupStage
+              ? `Where your ${money(amount)} will go`
+              : allocationAmount == null
+                ? undefined
+                : `Where your ${money(allocationAmount)} is invested`
+          }
+          fundName={fundName}
+          manager={fundSheet.data?.manager ?? null}
+          returnsLabel={`~${annualReturn.percent}% p.a.*`}
+          onPress={data.isin ? openFundDetails : undefined}
+        />
+        {/*
         This fund against a typical FD. Both figures are real: the fund's own
         published return and the shared benchmark rate — the card previously
         hardcoded 39.1% for every fund, on bars whose lengths were unrelated to
         the numbers beside them.
       */}
-      <ReturnsComparisonCard
-        disclosure={
-          annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
-        }
-        rows={[
-          {
-            key: 'fund',
-            label: 'This fund',
-            rate: annualReturn.rate,
-            highlighted: true,
-          },
-          {
-            key: FD_BENCHMARK.key,
-            label: FD_BENCHMARK.label,
-            rate: FD_BENCHMARK.rate,
-          },
-        ]}
-      />
+        <ReturnsComparisonCard
+          disclosure={
+            annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
+          }
+          rows={[
+            {
+              key: 'fund',
+              label: 'This fund',
+              rate: annualReturn.rate,
+              highlighted: true,
+            },
+            {
+              key: FD_BENCHMARK.key,
+              label: FD_BENCHMARK.label,
+              rate: FD_BENCHMARK.rate,
+            },
+          ]}
+        />
 
-      {isActive ? (
-        <View className="w-full gap-2">
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-            Quick actions
-          </Text>
-          <View className="w-full flex-row gap-2">
-            {[
-              {
-                label: canEditThisOrdersAmount
-                  ? 'Increase\namount'
-                  : 'Invest\nmore',
-                Icon: CirclePlus,
-                onPress: increaseAmount,
-              },
-              {
-                label: 'Cancel plan',
-                Icon: Ban,
-                onPress: () => {
-                  logEvent(
-                    ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
-                  );
-                  haptics.warning();
-                  setCancelOpen(true);
+        {isActive ? (
+          <View className="w-full gap-2">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+              Quick actions
+            </Text>
+            <View className="w-full flex-row gap-2">
+              {[
+                {
+                  label: canEditThisOrdersAmount
+                    ? 'Increase\namount'
+                    : 'Invest\nmore',
+                  Icon: CirclePlus,
+                  onPress: increaseAmount,
                 },
-              },
-            ].map((action) => (
-              <Pressable
-                key={action.label}
-                accessibilityRole="button"
-                className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-4"
-                onPress={action.onPress}
-              >
-                <View className="flex-row items-center gap-2">
-                  <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-                    <NativeWindLucideIcon
-                      className="text-brand-secondary"
-                      icon={action.Icon}
-                      size={16}
-                    />
+                {
+                  label: 'Cancel plan',
+                  Icon: Ban,
+                  onPress: () => {
+                    logEvent(
+                      ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
+                    );
+                    haptics.warning();
+                    setCancelOpen(true);
+                  },
+                },
+              ].map((action) => (
+                <Pressable
+                  key={action.label}
+                  accessibilityRole="button"
+                  className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-4"
+                  onPress={action.onPress}
+                >
+                  <View className="flex-row items-center gap-2">
+                    <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+                      <NativeWindLucideIcon
+                        className="text-brand-secondary"
+                        icon={action.Icon}
+                        size={16}
+                      />
+                    </View>
+                    <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+                      {action.label}
+                    </Text>
                   </View>
-                  <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-                    {action.label}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      {isActive ? (
-        <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-4">
-          <ActionRow
-            Icon={List}
-            label="View all transactions"
-            showDivider
-            onPress={() => {
-              logEvent(
-                ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
-              );
-              router.push(
-                wealthTransactionsRoute({
-                  orderId: details.investmentOrderId || orderId,
-                }),
-              );
-            }}
-          />
-          {/* <ActionRow Icon={Download} label="Download investment certificate" /> */}
-        </View>
-      ) : null}
-
+        {isActive ? (
+          <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-4">
+            <ActionRow
+              Icon={List}
+              label="View all transactions"
+              showDivider
+              onPress={() => {
+                logEvent(
+                  ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
+                );
+                router.push(
+                  wealthTransactionsRoute({
+                    orderId: details.investmentOrderId || orderId,
+                  }),
+                );
+              }}
+            />
+            {/* <ActionRow Icon={Download} label="Download investment certificate" /> */}
+          </View>
+        ) : null}
+      </Page>
+      <HelpDrawer
+        items={SIP_HELP_ITEMS}
+        supportContext={{ flow: FLOW, screen: 'details' }}
+        visible={helpVisible}
+        onClose={() => setHelpVisible(false)}
+      />
       <CancelPlanDrawer
         dailyAmount={money(amount)}
         nextDate={nextPayment}
@@ -554,14 +561,7 @@ function FundDetailFlow() {
           router.replace(href(AppRoute.Home));
         }}
       />
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{ flow: FLOW, screen: 'details' }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
-    </Page>
+    </>
   );
 }
 

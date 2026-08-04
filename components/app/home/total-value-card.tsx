@@ -66,14 +66,22 @@ function SectionLabel({ children }: { children: string }) {
   return <Text className={LABEL_CLASS}>{children}</Text>;
 }
 
-function Hairline() {
-  return <View className="h-px w-full bg-neutrals-white/15" />;
+function HairlineHor() {
+  return <View className="h-px w-full bg-neutrals-white/30" />;
 }
-
+function HairlineVert() {
+  return <View className="h-full w-px bg-neutrals-white/30" />;
+}
 function StreakChip({ days }: { days: number }) {
   return (
-    <View className="flex-row items-center gap-1">
-      <Text className={LABEL_CLASS}> 🔥 {`${days}-day streak`}</Text>
+    <View className="flex-row items-center gap-1 rounded-full bg-neutrals-white/75 px-1 py-0.5">
+      <Text
+        className={
+          'font-mulish-bold text-mobile-tertiary-text leading-[150%] text-brand-secondary'
+        }
+      >
+        🔥 {`${days} days`}
+      </Text>
     </View>
   );
 }
@@ -359,7 +367,7 @@ export function TotalValueCard({
         />
       </View>
 
-      <View className="w-full gap-2">
+      <View className="w-full gap-0">
         <View className="w-full flex-row items-center justify-between gap-2">
           <SectionLabel>TOTAL VALUE</SectionLabel>
           {model.streakDays == null ? null : (
@@ -378,17 +386,17 @@ export function TotalValueCard({
         </Text>
       </View>
 
-      <Hairline />
+      <HairlineHor />
 
       <View className="w-full flex-row items-stretch">
         <InvestedCell compact={compact} invested={model.invested} />
-        <View className="w-px bg-neutrals-white/15" />
+        <HairlineVert />
         <ReturnsCell compact={compact} returns={model.returns} />
       </View>
 
       {model.row ? (
         <>
-          <Hairline />
+          <HairlineHor />
           <ContextRowView onRetry={onRetry} row={model.row} />
         </>
       ) : null}

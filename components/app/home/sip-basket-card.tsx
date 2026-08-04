@@ -47,7 +47,7 @@ const SETUP_TONE: Record<HomeSipSetup['tone'], { dot: string; text: string }> =
   };
 
 function MetaDivider() {
-  return <View className="h-3 w-px bg-border" />;
+  return <View className="h-4 w-px bg-text-secondary" />;
 }
 
 export function SipBasketCard({
@@ -73,10 +73,11 @@ export function SipBasketCard({
         disabled={!onPress}
         onPress={onPress}
       >
-        <FundLogo fundName={item.name} size="md" />
-
-        <View className="min-w-0 flex-1 gap-2">
-          <View className="w-full flex-row items-start justify-between gap-8">
+        <View className="rounded-full border border-text-highlighted-text p-1">
+          <FundLogo fundName={item.name} size="md" />
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <View className="w-full flex-row items-start justify-between gap-4">
             <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {item.name}
             </Text>

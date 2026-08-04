@@ -97,12 +97,6 @@ export function SipOrderCard({
             </Text>
           </View>
         </View>
-
-        {/*
-          A SIP still in setup has no value to report; what it has is a next
-          step. Showing both would give a pending order the appearance of an
-          investment that is already working.
-        */}
         {setupStage ? (
           <View className="w-full gap-3 px-4">
             <View className="flex-row items-center justify-between">

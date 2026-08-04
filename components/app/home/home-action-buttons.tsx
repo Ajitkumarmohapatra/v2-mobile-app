@@ -32,7 +32,7 @@ export function HomeActionButtons() {
         iconPosition="left"
         size="lg"
         widthStyle="fill"
-        variant="outline"
+        variant="secondary"
         onPress={startNewSip}
       >
         🎁 Refer

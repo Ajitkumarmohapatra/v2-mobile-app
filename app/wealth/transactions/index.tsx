@@ -14,8 +14,7 @@ import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Numerals } from '@/components/ui-v2/numerals';
-import { Page, PageHeader } from '@/components/ui-v2/page';
+import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
@@ -27,45 +26,6 @@ const FLOW = 'wealth_transactions';
 
 function getRouteParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
-}
-
-function TransactionsHeader({
-  totalCount,
-  filteredCount,
-  activeFilterCount,
-}: {
-  totalCount: number;
-  filteredCount: number;
-  activeFilterCount: number;
-}) {
-  const label =
-    activeFilterCount > 0
-      ? `${filteredCount} of ${totalCount} rows`
-      : `${totalCount} movement${totalCount === 1 ? '' : 's'}`;
-
-  return (
-    <Card
-      bg="card"
-      border
-      className="mb-2 rounded-small-card"
-      contentClassName="gap-2 p-4"
-    >
-      <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-        Wealth transactions
-      </Text>
-      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-        <Numerals>{label}</Numerals> across SIP instalments and withdrawals.
-      </Text>
-      {activeFilterCount > 0 ? (
-        <View className="self-start rounded-full bg-brand-tint-light px-3 py-1">
-          <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-brand-secondary">
-            <Text className="font-mulish-bold">{activeFilterCount}</Text> active
-            filter{activeFilterCount === 1 ? '' : 's'}
-          </Text>
-        </View>
-      ) : null}
-    </Card>
-  );
 }
 
 function EmptyTransactionsState({
@@ -203,7 +163,7 @@ function WealthTransactionsFlow() {
             </Pressable>
           }
         />
-
+        <PageHeading highlightedText="Wealth" trailingText="transactions" />
         {transactions.isLoading ? (
           <View className="gap-2">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -238,13 +198,6 @@ function WealthTransactionsFlow() {
                 hasFilters={transactions.activeFilterCount > 0}
                 onResetFilters={transactions.resetFilters}
                 onStartSip={startSip}
-              />
-            }
-            ListHeaderComponent={
-              <TransactionsHeader
-                activeFilterCount={transactions.activeFilterCount}
-                filteredCount={transactions.filteredTransactions.length}
-                totalCount={transactions.transactions.length}
               />
             }
             refreshing={transactions.isRefetching}

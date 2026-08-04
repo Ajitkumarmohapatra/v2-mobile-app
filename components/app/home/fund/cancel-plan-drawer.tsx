@@ -1,7 +1,8 @@
+import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { cn } from '@/lib/utils';
+import { PageHeading } from '@/components/ui-v2/page';
 import { Car, Frown, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
@@ -47,14 +48,11 @@ export function CancelPlanDrawer({
 }: CancelPlanDrawerProps) {
   return (
     <Drawer
-      // Blurred, non-dismissible backdrop — tapping it does nothing.
       backdropClassName="bg-black/40"
       blurIntensity={18}
-      // `overflow-visible`: the alert badge deliberately hangs over the top
-      // edge, and the sheet's default clipping would cut it in half.
-      className="mx-auto max-w-[390px] overflow-visible rounded-t-[24px] border-t-2 border-border-strong bg-bg-card"
+      className="overflow-visible rounded-t-3xl bg-bg-card"
       closeOnBackdropPress={false}
-      contentClassName="px-4 pb-8 pt-4"
+      contentClassName="px-4 pb-8 pt-8"
       maxHeight="fit"
       open={visible}
       padding="custom"
@@ -65,9 +63,8 @@ export function CancelPlanDrawer({
       variant="custom"
       onClose={onClose}
     >
-      {/* Alert badge overlapping the top edge */}
       <Image
-        className="absolute self-center"
+        className="absolute self-center rounded-full bg-bg-icon-bg "
         source={CANCEL_ALERT}
         style={{ top: -31, height: 62, width: 62 }}
       />
@@ -88,13 +85,12 @@ export function CancelPlanDrawer({
       </Pressable>
 
       <View className="mt-2 w-full gap-4">
-        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          Cancel this{' '}
-          <Text className="font-mulish-regular-italic text-semantic-error">
-            plan?
-          </Text>
-        </Text>
-
+        <PageHeading
+          className="text-center"
+          leadingText="Cancel this"
+          highlightedText="plan?"
+          highlightedTextClassName="text-semantic-error"
+        />
         <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           Your daily <Text className="font-mulish">{dailyAmount}</Text>{' '}
           auto-payment stops permanently. Units you already own stay safe.
@@ -151,36 +147,19 @@ export function CancelPlanDrawer({
           One final payment will still be deducted on{' '}
           <Text className="font-mulish">{nextDate}</Text>
         </Text>
-
-        <Pressable
-          accessibilityRole="button"
-          className="w-full items-center rounded-button bg-buttons-primary px-6 py-4"
-          onPress={onGoHome}
-        >
-          <Text
-            className={cn(
-              'font-mulish-bold text-mobile-button-text leading-[150%]',
-              'text-text-on-accent',
-            )}
-          >
-            Go to home
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          className="w-full items-center rounded-button border border-semantic-error bg-semantic-error-bg px-6 py-4"
+        <Button
+          className="border border-semantic-error bg-semantic-warn-bg"
+          size="lg"
+          textClassName="text-semantic-error"
+          variant="custom"
+          widthStyle="fill"
           onPress={onContinueCancel}
         >
-          <Text
-            className={cn(
-              'font-mulish-bold text-mobile-button-text leading-[150%]',
-              'text-semantic-error',
-            )}
-          >
-            Continue to cancel
-          </Text>
-        </Pressable>
+          Continue to cancel
+        </Button>
+        <Button size="lg" widthStyle="fill" onPress={onGoHome}>
+          Go to home
+        </Button>
       </View>
     </Drawer>
   );

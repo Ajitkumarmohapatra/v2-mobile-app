@@ -50,7 +50,7 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapRegion: '',
   },
   uat: {
-    apiUrl: 'http://10.0.2.2:8080',
+    apiUrl: 'https://prod.blinkmoney.in',
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {},
     firebaseWeb: null,

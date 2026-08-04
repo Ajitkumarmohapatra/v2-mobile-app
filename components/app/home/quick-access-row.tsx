@@ -1,7 +1,7 @@
 import {
+  BanknoteArrowDown,
   History,
   Plus,
-  WalletCards,
   type LucideIcon,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -20,7 +20,7 @@ type QuickAction = {
 };
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { id: 'withdraw', label: 'Withdraw', Icon: WalletCards },
+  { id: 'withdraw', label: 'Withdraw', Icon: BanknoteArrowDown },
   { id: 'transactions', label: 'Transactions', Icon: History },
   { id: 'invest', label: 'Invest more', Icon: Plus },
 ];
@@ -49,7 +49,6 @@ export function QuickAccessRow() {
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Quick access
       </Text>
-
       <View className="flex-row items-start justify-between px-6">
         {QUICK_ACTIONS.map(({ id, label, Icon }) => (
           <Pressable
@@ -65,7 +64,7 @@ export function QuickAccessRow() {
                 size={25}
               />
             </View>
-            <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold text-mobile-tertiary-text leading-[auto] text-text-primary">
               {label}
             </Text>
           </Pressable>
