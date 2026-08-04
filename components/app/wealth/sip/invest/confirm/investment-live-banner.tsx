@@ -1,119 +1,35 @@
-import { CirclePlay } from 'lucide-react-native';
-import { Image, Text, View } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import {
+  cdnAssetUrl,
+  findVideo,
+  useVideoManifest,
+} from '@/api/queries/useVideoManifest';
+import { AppRoute, href } from '@/lib/routes';
+import { router } from 'expo-router';
+import { Image, Pressable } from 'react-native';
 
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-
-const QUESTION_MARK = require('@/assets/images/wealth/investment-question-mark.webp');
-
-const BANNER_HEIGHT = 122;
-
-function ComplianceTag({ label }: { label: string }) {
-  return (
-    <View className="rounded-pill bg-brand-secondary px-1 py-0.5">
-      <Text className="font-mulish-heavy text-mobile-chip-text leading-[120%] text-neutrals-white">
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function BannerBackground() {
-  return (
-    <Svg
-      height="100%"
-      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-      width="100%"
-    >
-      <Defs>
-        <RadialGradient
-          cx="77.5%"
-          cy="62.7%"
-          gradientUnits="objectBoundingBox"
-          id="investmentLiveGradient"
-          rx="55%"
-          ry="90%"
-        >
-          <Stop offset="0" stopColor="#112B00" />
-          <Stop offset="0.33" stopColor="#14210C" />
-          <Stop offset="0.66" stopColor="#171717" />
-        </RadialGradient>
-      </Defs>
-      <Rect fill="url(#investmentLiveGradient)" height="100%" width="100%" />
-    </Svg>
-  );
-}
-
-/** “Your investment is Live / NOW WHAT?” banner (`5723:20426`). */
+/** First-SIP video thumbnail shown after the investment goes live. */
 export function InvestmentLiveBanner() {
+  const { data: videoManifest } = useVideoManifest();
+  const videoThumbnailUrl = cdnAssetUrl(
+    videoManifest,
+    findVideo(videoManifest, 'first_sip')?.thumbnailPath,
+  );
+
+  if (!videoThumbnailUrl) return null;
+
   return (
-    <View className="w-full items-center gap-2">
-      <View
-        className="w-full overflow-hidden rounded-small-card"
-        style={{ height: BANNER_HEIGHT }}
-      >
-        <BannerBackground />
-
-        <View className="absolute left-[15.9px] top-1/2 w-[156px] -translate-y-1/2 gap-3">
-          <View className="gap-2">
-            <Text className="font-mulish-bold text-mobile-heading-2 italic leading-[130%] text-brand-accent">
-              Your investment Is Live
-            </Text>
-
-            <View className="w-full rounded-[8px] bg-brand-secondary px-2 py-0.5">
-              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-neutrals-white">
-                NOW WHAT?
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-row gap-1">
-            <ComplianceTag label="AMFI registered" />
-            <ComplianceTag label="ISO certified" />
-          </View>
-        </View>
-
-        <View
-          className="absolute items-center justify-center"
-          style={{
-            left: '50%',
-            top: '50%',
-            width: 43,
-            height: 43,
-            transform: [{ translateX: -21.5 }, { translateY: -21.5 }],
-          }}
-        >
-          <NativeWindLucideIcon
-            className="text-neutrals-black"
-            icon={CirclePlay}
-            size={43}
-            strokeWidth={1.5}
-          />
-        </View>
-
-        <Image
-          accessibilityIgnoresInvertColors
-          accessibilityLabel="Question mark illustration"
-          resizeMode="cover"
-          source={QUESTION_MARK}
-          style={{
-            position: 'absolute',
-            left: '76.7%',
-            top: '54%',
-            width: 100,
-            height: 100,
-            transform: [{ translateX: -50 }, { translateY: -50 }],
-          }}
-        />
-      </View>
-
-      <View className="flex-row items-center justify-center gap-2">
-        <View className="h-2 w-6 overflow-hidden rounded-[200px]">
-          <View className="h-full w-full bg-brand-accent" />
-        </View>
-        <View className="h-2 w-2 rounded-[200px] bg-brand-secondary" />
-        <View className="h-2 w-2 rounded-[200px] bg-brand-secondary" />
-      </View>
-    </View>
+    <Pressable
+      accessibilityLabel="Watch a message from our founder"
+      accessibilityRole="button"
+      className="w-full overflow-hidden rounded-3xl bg-bg-card"
+      onPress={() => router.push(href(AppRoute.SipFirstSipCongrats))}
+    >
+      <Image
+        accessibilityIgnoresInvertColors
+        resizeMode="cover"
+        source={{ uri: videoThumbnailUrl }}
+        style={{ width: '100%', aspectRatio: 1440 / 491 }}
+      />
+    </Pressable>
   );
 }

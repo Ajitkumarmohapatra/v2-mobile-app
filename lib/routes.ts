@@ -64,6 +64,7 @@ export enum AppRoute {
   WealthKycSignature = '/wealth/kyc/signature',
   SipCreate = '/wealth/sip/create',
   SipConsent = '/wealth/sip/consent',
+  SipFirstSipCongrats = '/wealth/sip/first-sip-congrats',
   WealthKycVerifyWebView = '/webview/wealth/kyc/verify',
 }
 
