@@ -22,9 +22,21 @@ function VerifyMandate() {
 
   useEffect(() => {
     if (!sipOrder.investmentOrderId) return;
-    // Only adopt the order id. The status is left alone so the mandate screen
-    // polls for the real one rather than trusting the redirect.
-    setSession({ investmentOrderId: sipOrder.investmentOrderId });
+    const live = useWealthMandateSessionStore.getState().session;
+    // A callback may cold-start the app. Never attach a different order's
+    // persisted status to this callback; preserve status only when the session
+    // already belongs to the exact order and let the mandate screen re-read it.
+    setSession(
+      live.investmentOrderId === sipOrder.investmentOrderId
+        ? { redirectUrl: null }
+        : {
+            investmentOrderId: sipOrder.investmentOrderId,
+            status: null,
+            failureReason: null,
+            redirectUrl: null,
+            startedAt: Date.now(),
+          },
+    );
   }, [setSession, sipOrder.investmentOrderId]);
 
   return <Redirect href={sipOrder.route(AppRoute.SipBankAccountMandate)} />;

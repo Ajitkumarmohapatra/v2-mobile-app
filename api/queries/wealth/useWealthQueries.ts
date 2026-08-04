@@ -61,6 +61,11 @@ import type {
   WealthPreVerificationResponse,
 } from '@/api/types/wealth';
 import { WealthOrderStatus } from '@/api/types/wealth';
+import { getErrorStatus } from '@/lib/errors';
+import {
+  classifyMandateLookup,
+  type MandateLookupState,
+} from '@/lib/wealth/mandate-status';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -399,7 +404,11 @@ export function useAdditionalDetailsEvaluationQuery(options?: {
 
 export function useMandateStatusQuery(
   investmentOrderId: string,
-  options?: { enabled?: boolean; refetchInterval?: number | false },
+  options?: {
+    enabled?: boolean;
+    refetchInterval?: number | false;
+    retry?: false;
+  },
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
@@ -410,6 +419,7 @@ export function useMandateStatusQuery(
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
+    retry: options?.retry,
   });
 }
 
@@ -420,9 +430,14 @@ export function useMandateStatusQuery(
  * Returns a map of order id → status string (as the bank reports it).
  * Orders whose status has not arrived are simply absent from the map.
  */
+export interface MandateStatusLookup {
+  status: string | null;
+  lookup: MandateLookupState;
+}
+
 export function useMandateStatuses(
   investmentOrderIds: readonly string[],
-): Record<string, string> {
+): Record<string, MandateStatusLookup> {
   const ids = useMemo(
     () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
     [investmentOrderIds],
@@ -440,21 +455,42 @@ export function useMandateStatuses(
       // Coming back to a screen is exactly when someone checks whether the
       // bank has approved their mandate yet.
       refetchOnMount: 'always' as const,
+      retry: false,
     })),
   });
 
   // A joined string, not the results array: `useQueries` returns a new array
   // every render, and a spread dep list would change size as orders load.
   const statusKey = results
-    .map((result) => result.data?.status ?? '')
+    .map(
+      (result) =>
+        `${result.data?.status ?? ''}~${result.isLoading ? '1' : ''}~${
+          result.isError ? (getErrorStatus(result.error) ?? 'error') : ''
+        }`,
+    )
     .join('|');
 
   return useMemo(() => {
-    const statuses = statusKey.split('|');
-    const map: Record<string, string> = {};
+    const entries = statusKey.split('|');
+    const map: Record<string, MandateStatusLookup> = {};
     ids.forEach((id, index) => {
-      const status = statuses[index]?.trim();
-      if (status) map[id] = status;
+      const [rawStatus, loading, rawError] = (entries[index] ?? '').split('~');
+      const status = rawStatus?.trim() || null;
+      const parsedError = rawError ? Number(rawError) : undefined;
+      map[id] = {
+        status,
+        lookup: classifyMandateLookup({
+          enabled: true,
+          loading: loading === '1',
+          errorStatus:
+            rawError === 'error'
+              ? 0
+              : Number.isFinite(parsedError)
+                ? parsedError
+                : undefined,
+          status,
+        }),
+      };
     });
     return map;
   }, [ids, statusKey]);

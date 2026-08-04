@@ -38,6 +38,33 @@ export function isTerminalBankVerification(
   );
 }
 
+export interface BankVerificationPollingState {
+  bankAccountId: string;
+  selectedBankAccountId: string;
+  screenFocused: boolean;
+  terminal: boolean;
+  stalled: boolean;
+}
+
+/**
+ * The selected account is the only verification poll owner.
+ *
+ * Other cards are bootstrapped once so their badges are useful, but a pending
+ * account the user is not acting on must never keep a background interval
+ * alive. Changing selection transfers ownership on the next render.
+ */
+export function shouldPollBankVerification(
+  state: BankVerificationPollingState,
+): boolean {
+  return (
+    Boolean(state.bankAccountId) &&
+    state.bankAccountId === state.selectedBankAccountId &&
+    state.screenFocused &&
+    !state.terminal &&
+    !state.stalled
+  );
+}
+
 /**
  * Resolve the one state a screen should render for an account.
  *

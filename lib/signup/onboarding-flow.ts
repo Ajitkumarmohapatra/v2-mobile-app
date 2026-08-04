@@ -63,11 +63,11 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
       return 'amount';
     }
   }
-  // Email before PAN: the amount screen hands off to the email OTP, and PAN and
-  // the basic details that follow it come after. Resolving PAN first sent a
-  // brand-new user straight past the OTP they had not completed.
-  if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
+  // PAN verification always precedes email verification for both onboarding
+  // branches. The verified PAN screen then resolves the next missing step and
+  // hands off to the email OTP without losing the investment-order identity.
   if (!panVerified) return 'pan';
+  if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
   if (bankAccountCount <= 0) return 'bank';
   return 'done';
 }

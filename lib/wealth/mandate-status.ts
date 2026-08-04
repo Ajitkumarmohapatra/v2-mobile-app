@@ -40,6 +40,91 @@ export function isMandateTerminal(value: string | null | undefined): boolean {
   return isMandateApproved(value) || isMandateFailed(value);
 }
 
+export type MandateLookupState =
+  'idle' | 'loading' | 'missing' | 'locked' | 'approved' | 'failed' | 'error';
+
+export interface MandateLookupInput {
+  enabled: boolean;
+  loading?: boolean;
+  errorStatus?: number;
+  status?: string | null;
+}
+
+/**
+ * Classify the exact-order mandate lookup without collapsing failures into
+ * "no mandate". Only the endpoint's documented 404 unlocks bank selection;
+ * every unreadable state fails closed.
+ */
+export function classifyMandateLookup(
+  input: MandateLookupInput,
+): MandateLookupState {
+  if (!input.enabled) return 'idle';
+  if (input.loading) return 'loading';
+  if (input.errorStatus != null) {
+    return input.errorStatus === 404 ? 'missing' : 'error';
+  }
+
+  const status = normalizeMandateStatus(input.status);
+  if (!status) return 'loading';
+  if (isMandateApproved(status)) return 'approved';
+  if (isMandateFailed(status)) return 'failed';
+  return MANDATE_BANK_LOCKING.has(status) ? 'locked' : 'error';
+}
+
+/** Non-invest bank onboarding has no order/mandate to look up. */
+export function isMandateLookupBlockingBankSelection(
+  hasInvestmentOrder: boolean,
+  lookup: MandateLookupState,
+): boolean {
+  return (
+    hasInvestmentOrder &&
+    (lookup === 'loading' || lookup === 'error' || lookup === 'failed')
+  );
+}
+
+export interface MandatePollingState {
+  hasInvestmentOrder: boolean;
+  verificationFocused: boolean;
+  authorizationOpen: boolean;
+  terminal: boolean;
+  stalled: boolean;
+  mandateMissing: boolean;
+  orderGone: boolean;
+}
+
+/** The focused mandate verification screen is the only status-poll owner. */
+export function shouldPollMandateStatus(state: MandatePollingState): boolean {
+  return (
+    state.hasInvestmentOrder &&
+    state.verificationFocused &&
+    !state.authorizationOpen &&
+    !state.terminal &&
+    !state.stalled &&
+    !state.mandateMissing &&
+    !state.orderGone
+  );
+}
+
+export type MandateRetryAction =
+  | 'retry_additional_details'
+  | 'retry_kyc'
+  | 'retry_status'
+  | 'authorize_existing'
+  | 'authorize_new';
+
+/** Choose one retry target; never dispatch status and authorization together. */
+export function resolveMandateRetryAction(state: {
+  additionalDetailsFailed: boolean;
+  kycFailed: boolean;
+  statusStalled: boolean;
+  mandateExists: boolean;
+}): MandateRetryAction {
+  if (state.additionalDetailsFailed) return 'retry_additional_details';
+  if (state.kycFailed) return 'retry_kyc';
+  if (state.statusStalled) return 'retry_status';
+  return state.mandateExists ? 'authorize_existing' : 'authorize_new';
+}
+
 /**
  * True when a mandate exists in a state that stops the order's bank from being
  * changed. The bank-account screen must not offer an edit that can only 400.

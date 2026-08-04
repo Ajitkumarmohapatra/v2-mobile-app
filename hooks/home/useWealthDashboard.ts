@@ -3,9 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
+  useAdditionalDetailsEvaluationQuery,
   useHoldingsQuery,
   useMandateStatuses,
   usePortfolioSummaryQuery,
+  useWealthKycEvaluationQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
@@ -97,16 +99,32 @@ export function useWealthDashboard() {
     [holdings.data?.holdings, orders.data?.data],
   );
 
-  // Only orders parked on `mandate_pending` need the extra call; everything
-  // else already carries a status that distinguishes it.
-  const mandatePendingIds = useMemo(
+  // `bank_linked` is also ambiguous: provider creation can succeed before the
+  // order transition lands, so an existing mandate must win over restarting
+  // bank selection.
+  const mandateLookupIds = useMemo(
     () =>
       dashboardItems
-        .filter((item) => item.status === 'mandate_pending')
+        .filter(
+          (item) =>
+            item.status === 'bank_linked' || item.status === 'mandate_pending',
+        )
         .map((item) => item.id),
     [dashboardItems],
   );
-  const mandateStatuses = useMandateStatuses(mandatePendingIds);
+  const mandateStatuses = useMandateStatuses(mandateLookupIds);
+  const needsPostMandateReadiness = dashboardItems.some(
+    (item) =>
+      item.status === 'consent_pending' ||
+      mandateStatuses[item.id]?.lookup === 'approved',
+  );
+  const additionalDetails = useAdditionalDetailsEvaluationQuery({
+    enabled: needsPostMandateReadiness,
+  });
+  const kyc = useWealthKycEvaluationQuery({
+    enabled:
+      needsPostMandateReadiness && additionalDetails.data?.complete === true,
+  });
 
   const items = useMemo(
     () =>
@@ -125,8 +143,15 @@ export function useWealthDashboard() {
         // they are left undefined and the card omits those rows, exactly as it
         // already does for a pending mandate. Never substitute a stand-in
         // figure: an invented balance reads as fact.
+        const mandate = mandateStatuses[item.id];
         const stage = incomplete
-          ? getSipStageModel(item.status, mandateStatuses[item.id])
+          ? getSipStageModel(item.status, {
+              mandateLookup: mandate?.lookup,
+              mandateStatus: mandate?.status,
+              additionalDetailsComplete:
+                additionalDetails.data?.complete ?? null,
+              kycNeeded: kyc.data?.kycNeeded ?? null,
+            })
           : null;
 
         return {
@@ -143,7 +168,7 @@ export function useWealthDashboard() {
           // order to one label hid the difference between a mandate the bank
           // has approved and one still waiting on it.
           status: pending
-            ? (refineMandateStatus(item.status, mandateStatuses[item.id]) ?? {
+            ? (refineMandateStatus(item.status, mandate?.status) ?? {
                 label: item.statusLabel,
                 tone: item.statusTone,
               })
@@ -160,7 +185,13 @@ export function useWealthDashboard() {
             : undefined,
         };
       }),
-    [dashboardItems, mandateStatuses, resumeSip],
+    [
+      additionalDetails.data?.complete,
+      dashboardItems,
+      kyc.data?.kycNeeded,
+      mandateStatuses,
+      resumeSip,
+    ],
   );
 
   const pending = useMemo(

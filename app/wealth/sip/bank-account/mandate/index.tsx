@@ -10,7 +10,7 @@ import {
 import { useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, BackHandler, Text, View } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -57,28 +57,28 @@ const STATE_VIEWS: Record<
   MandateStateView
 > = {
   approved: {
-    headingLead: 'AutoPay ',
+    headingLead: 'AutoPay',
     headingAccent: 'approved',
     icon: CircleCheckBig,
     iconClass: 'text-semantic-success',
     iconWrapClass: 'bg-semantic-succ-bg',
   },
   declined: {
-    headingLead: 'AutoPay was ',
+    headingLead: 'AutoPay was',
     headingAccent: 'not approved',
     icon: CircleX,
     iconClass: 'text-semantic-error',
     iconWrapClass: 'bg-semantic-error-bg',
   },
   stalled: {
-    headingLead: "Couldn't confirm ",
+    headingLead: "Couldn't confirm",
     headingAccent: 'AutoPay',
     icon: CircleAlert,
     iconClass: 'text-semantic-warning',
     iconWrapClass: 'bg-semantic-warn-bg',
   },
   ready: {
-    headingLead: 'Set up ',
+    headingLead: 'Set up',
     headingAccent: 'AutoPay',
     icon: ShieldCheck,
     iconClass: 'text-brand-secondary',
@@ -93,16 +93,11 @@ function Mandate() {
   const leave = flow.leave;
   const approved = flow.approved;
 
-  // Android hardware back must reach the same place as the header button.
-  // The default pop leaves the SIP flow entirely: this screen replaced the
-  // account list, so there is no valid step beneath it to pop back onto.
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
-          // Approved: the forward transition is already scheduled, so back
-          // would yank the user out of a step that just succeeded.
           if (approved) return true;
           leave();
           return true;
@@ -116,9 +111,6 @@ function Mandate() {
     const next = flow.nextRoute;
     if (!next || navigated.current) return;
     const timer = setTimeout(() => {
-      // Latch inside the timer: the route can resolve, clear and resolve again
-      // while the KYC gate settles, and two replaces mid-transition tear down
-      // the screen underneath itself.
       if (navigated.current) return;
       navigated.current = true;
       router.replace(next);
@@ -149,11 +141,32 @@ function Mandate() {
 
   const showCta =
     !flow.orderClosed &&
-    ((!flow.approved && !flow.pending) || Boolean(flow.error));
+    !flow.pending &&
+    (!flow.approved || Boolean(flow.error));
 
   // After the hooks, never before them: this screen must not create a mandate
   // for an order it cannot name.
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
+  if (sipOrder.orderQuery.isLoading && !sipOrder.order) {
+    return (
+      <Page contentClassName="items-center justify-center">
+        <ActivityIndicator size="large" />
+      </Page>
+    );
+  }
+  if (sipOrder.orderQuery.isError) {
+    return (
+      <Page>
+        <FeedbackState
+          actionLabel="Retry"
+          description="We need the current investment order before AutoPay can continue. Check your connection and try again."
+          loading={sipOrder.orderQuery.isFetching}
+          title="Couldn't load this SIP"
+          onAction={() => void sipOrder.orderQuery.refetch()}
+        />
+      </Page>
+    );
+  }
 
   return (
     <Page contentClassName="gap-6">

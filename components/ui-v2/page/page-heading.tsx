@@ -20,7 +20,7 @@ export function PageHeading({
   return (
     <Text
       className={cn(
-        'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary',
+        'gap-1 font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary',
         className,
       )}
     >

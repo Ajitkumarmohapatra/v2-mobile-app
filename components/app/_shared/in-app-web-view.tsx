@@ -19,10 +19,7 @@ import type {
 import { Dialog } from '@/components/ui-v2/dialog';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
-import {
-  openExternalTarget,
-  shouldOpenExternally,
-} from '@/lib/navigation/external-target';
+import { openExternalTarget } from '@/lib/navigation/external-target';
 import { getInAppNavigationAction } from '@/lib/navigation/in-app-browser';
 
 function parseReturnUrl(
@@ -32,16 +29,13 @@ function parseReturnUrl(
 ): { isReturn: boolean; params: Record<string, string> } {
   const proto = `${returnScheme.toLowerCase()}:`;
   const trimmed = rawUrl.trim();
-  if (!trimmed.toLowerCase().startsWith(proto)) {
-    return { isReturn: false, params: {} };
-  }
   try {
     const url = new URL(trimmed);
-    if (url.protocol !== proto) return { isReturn: false, params: {} };
     const params: Record<string, string> = {};
     url.searchParams.forEach((value, key) => {
       params[key] = value;
     });
+    if (url.protocol !== proto) return { isReturn: false, params };
     const isReturn = returnParamKeys.some(
       (key) => params[key] !== undefined && params[key] !== '',
     );
@@ -130,7 +124,8 @@ export function InAppWebView({
         returnScheme,
         returnParamKeys,
       );
-      if (isReturn) {
+      const navigationAction = getInAppNavigationAction(navUrl);
+      if (isReturn || navigationAction === 'complete') {
         runComplete(params);
         return false;
       }
@@ -141,7 +136,7 @@ export function InAppWebView({
         return false;
       }
 
-      if (shouldOpenExternally(navUrl)) {
+      if (navigationAction === 'external') {
         void openExternalTarget(navUrl).then((result) => {
           if (result.kind === 'intent_fallback') {
             setDisplayUrl(result.fallbackUrl);
@@ -152,10 +147,10 @@ export function InAppWebView({
         return false;
       }
 
+      if (navigationAction === 'block') return false;
+
       const tagged =
-        getInAppNavigationAction(navUrl) === 'web'
-          ? withHideDownloadCta(navUrl)
-          : navUrl;
+        navigationAction === 'web' ? withHideDownloadCta(navUrl) : navUrl;
       if (tagged !== navUrl) {
         setDisplayUrl(tagged);
         return false;
@@ -180,7 +175,10 @@ export function InAppWebView({
         returnScheme,
         returnParamKeys,
       );
-      if (isReturn) runComplete(params);
+      if (isReturn || getInAppNavigationAction(navigation.url) === 'complete') {
+        runComplete(params);
+        return;
+      }
 
       const completionParams = getCompletionParams?.(navigation.url);
       if (completionParams) runComplete(completionParams);

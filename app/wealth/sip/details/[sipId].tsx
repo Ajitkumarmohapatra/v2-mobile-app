@@ -12,7 +12,11 @@ import { Pressable, Text, View } from 'react-native';
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
-import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  useAdditionalDetailsEvaluationQuery,
+  useMandateStatusQuery,
+  useWealthKycEvaluationQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import {
   getSipCapabilities,
   getSipLifecyclePhase,
@@ -27,12 +31,14 @@ import { ReturnsComparisonCard } from '@/components/app/wealth/sip/details/retur
 import { SipOrderCard } from '@/components/app/wealth/sip/details/sip-order-card';
 import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { getErrorStatus } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
@@ -43,6 +49,7 @@ import {
 } from '@/lib/routes';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
+import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
 import {
   continueSip,
   sipInvestmentOrderRoute,
@@ -130,9 +137,60 @@ function FundDetailFlow() {
   // that cannot say whether the bank has answered yet, so it is the only one
   // worth the extra call.
   const orderStatus = state.kind === 'ready' ? state.data.order.status : null;
+  const needsMandateLookup =
+    orderStatus === 'bank_linked' || orderStatus === 'mandate_pending';
   const mandateStatusQuery = useMandateStatusQuery(orderId, {
-    enabled: Boolean(orderId) && orderStatus === 'mandate_pending',
+    enabled: Boolean(orderId) && needsMandateLookup,
+    retry: false,
   });
+  const mandateLookup = classifyMandateLookup({
+    enabled: Boolean(orderId) && needsMandateLookup,
+    loading:
+      mandateStatusQuery.isLoading ||
+      (mandateStatusQuery.isFetching && !mandateStatusQuery.data),
+    errorStatus: mandateStatusQuery.isError
+      ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
+      : undefined,
+    status: mandateStatusQuery.data?.status,
+  });
+  const needsPostMandateReadiness =
+    orderStatus === 'consent_pending' || mandateLookup === 'approved';
+  const additionalDetailsQuery = useAdditionalDetailsEvaluationQuery({
+    enabled: needsPostMandateReadiness,
+  });
+  const kycQuery = useWealthKycEvaluationQuery({
+    enabled:
+      needsPostMandateReadiness &&
+      additionalDetailsQuery.data?.complete === true,
+  });
+  const mandateResolutionError =
+    mandateStatusQuery.isError &&
+    getErrorStatus(mandateStatusQuery.error) !== 404;
+  const setupResolutionError =
+    mandateResolutionError ||
+    additionalDetailsQuery.isError ||
+    kycQuery.isError;
+  const runRetrySetupResolution = useCallback(async () => {
+    if (mandateResolutionError) {
+      await mandateStatusQuery.refetch();
+      return;
+    }
+    if (additionalDetailsQuery.isError) {
+      await additionalDetailsQuery.refetch();
+      return;
+    }
+    if (kycQuery.isError) await kycQuery.refetch();
+  }, [
+    additionalDetailsQuery,
+    kycQuery,
+    mandateResolutionError,
+    mandateStatusQuery,
+  ]);
+  const retrySetupResolution = useSubmitGuard(runRetrySetupResolution);
+  const setupResolutionFetching =
+    mandateStatusQuery.isFetching ||
+    additionalDetailsQuery.isFetching ||
+    kycQuery.isFetching;
 
   // The fund's own fact sheet — its published return and who runs it. Shared
   // cache with the fund-details screen, so opening it from here is warm.
@@ -249,7 +307,13 @@ function FundDetailFlow() {
    * mandate status, never a user-level one.
    */
   const setupStage = isSetupIncompleteSipStatus(details.status)
-    ? getSipStageModel(details.status, mandateStatusQuery.data?.status)
+    ? getSipStageModel(details.status, {
+        mandateLookup,
+        mandateStatus: mandateStatusQuery.data?.status,
+        additionalDetailsComplete:
+          additionalDetailsQuery.data?.complete ?? null,
+        kycNeeded: kycQuery.data?.kycNeeded ?? null,
+      })
     : null;
 
   const continueSetup = (): void => {
@@ -331,6 +395,21 @@ function FundDetailFlow() {
         setupStage={setupStage}
         onContinueSetup={continueSetup}
       />
+      {setupResolutionError ? (
+        <View className="w-full gap-2 rounded-small-card bg-semantic-error-bg p-4">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+            We couldn&apos;t resolve the current setup step. Your SIP is
+            unaffected; check your connection and retry.
+          </Text>
+          <Button
+            status={setupResolutionFetching ? 'loading' : 'default'}
+            variant="secondary"
+            onPress={() => void retrySetupResolution()}
+          >
+            Retry setup check
+          </Button>
+        </View>
+      ) : null}
       {/*
         Split against what this order has actually debited, not the holding's
         scheme-wide invested amount: the two disagree whenever a debit is still

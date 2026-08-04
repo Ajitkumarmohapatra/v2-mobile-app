@@ -42,7 +42,7 @@ function AddBankForm() {
     return (
       <Page contentClassName="gap-6">
         <Stepper currentStep={3} totalSteps={7} />
-        <PageHeading leadingText="Enter your" highlightedText="bank details" />
+        <PageHeading leadingText="Enter your " highlightedText="bank details" />
         <FeedbackState
           actionLabel="Cancel"
           description="Approve the ₹1 request in your UPI app. It's refunded automatically. Keep this screen open."

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { router } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 
 import {
   useAdditionalDetailsEvaluationQuery,
+  useInvestmentOrderQuery,
   useMandateStatusQuery,
   useMandateUrlMutation,
   useWealthKycEvaluationQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy, errorMessageIncludes, getErrorStatus } from '@/lib/errors';
+import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
@@ -17,9 +18,10 @@ import {
   isMandateApproved,
   isMandateFailed,
   isMandateTerminal,
-  MANDATE_APPROVED,
   normalizeMandateStatus,
+  resolveMandateRetryAction,
   sanitizeMandateFailureReason,
+  shouldPollMandateStatus,
 } from '@/lib/wealth/mandate-status';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import {
@@ -27,6 +29,7 @@ import {
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
+import { resolvePostMandateRoute } from '@/lib/wealth/sip-stage';
 import {
   isMandateWaitExhausted,
   useWealthMandateSessionStore,
@@ -59,6 +62,9 @@ export function useMandateFlow(investmentOrderId: string) {
     (s) => s.resetMandateSession,
   );
   const urlMutation = useMandateUrlMutation();
+  const orderQuery = useInvestmentOrderQuery(investmentOrderId, {
+    enabled: Boolean(investmentOrderId),
+  });
   const [error, setError] = useState<string>();
   const { success: buzzSuccess, error: buzzError } = useHaptics();
 
@@ -109,6 +115,24 @@ export function useMandateFlow(investmentOrderId: string) {
   const [mandateMissing, setMandateMissing] = useState(false);
   /** The investment order itself is gone — see {@link ORDER_GONE_COPY}. */
   const [orderGone, setOrderGone] = useState(false);
+  const verificationFocused = useIsFocused();
+
+  // V1 starts verification only after focus returns from its WebView. Keep that
+  // ownership rule explicit in V2 as well: an unfocused/mounted screen never
+  // keeps a polling observer alive underneath the authorization route.
+  useFocusEffect(
+    useCallback(() => {
+      const liveSession = useWealthMandateSessionStore.getState().session;
+      if (
+        liveSession.investmentOrderId === investmentOrderId &&
+        liveSession.redirectUrl
+      ) {
+        // A URL is spent once no WebView owns it. Clearing it also recovers an
+        // app restart or hardware-back return without creating a new mandate.
+        setSession({ redirectUrl: null });
+      }
+    }, [investmentOrderId, setSession]),
+  );
 
   const stalled = !terminal && (pollExhausted || waitExhausted);
 
@@ -116,18 +140,24 @@ export function useMandateFlow(investmentOrderId: string) {
   // after a reinstall or a device switch an already-approved order looked
   // brand new, and the only CTA on offer (create a mandate) could then do
   // nothing but 409. The status endpoint is the one thing that knows.
-  const shouldPoll =
-    Boolean(investmentOrderId) &&
-    !terminal &&
-    !stalled &&
-    !mandateMissing &&
-    !orderGone;
+  const shouldPoll = shouldPollMandateStatus({
+    hasInvestmentOrder: Boolean(investmentOrderId),
+    verificationFocused,
+    authorizationOpen: Boolean(session.redirectUrl) || urlMutation.isPending,
+    terminal,
+    stalled,
+    mandateMissing,
+    orderGone,
+  });
 
   const statusQuery = useMandateStatusQuery(investmentOrderId ?? '', {
     enabled: shouldPoll,
     // Only keep re-asking for a mandate we know exists; the bootstrap read
     // above is a single call.
     refetchInterval: shouldPoll && sessionMatchesOrder ? 2500 : false,
+    // The explicit five-failure budget counts requests, not React Query's
+    // hidden retries multiplied by each interval tick.
+    retry: false,
   });
 
   const approved = isMandateApproved(status);
@@ -136,7 +166,9 @@ export function useMandateFlow(investmentOrderId: string) {
   const detailsQuery = useAdditionalDetailsEvaluationQuery({
     enabled: approved,
   });
-  const kycQuery = useWealthKycEvaluationQuery({ enabled: approved });
+  const kycQuery = useWealthKycEvaluationQuery({
+    enabled: approved && detailsQuery.data?.complete === true,
+  });
 
   // Fold each poll result into the persisted session (single source of truth).
   useEffect(() => {
@@ -163,6 +195,7 @@ export function useMandateFlow(investmentOrderId: string) {
     // must not burn the failure budget or read as "we lost the status".
     if (getErrorStatus(statusQuery.error) === 404) {
       pollFailures.current = 0;
+      if (sessionMatchesOrder) resetSession();
       setMandateMissing(true);
       return;
     }
@@ -180,7 +213,13 @@ export function useMandateFlow(investmentOrderId: string) {
 
     pollFailures.current += 1;
     if (pollFailures.current >= MAX_POLL_FAILURES) setPollExhausted(true);
-  }, [investmentOrderId, statusQuery.data, statusQuery.error]);
+  }, [
+    investmentOrderId,
+    resetSession,
+    sessionMatchesOrder,
+    statusQuery.data,
+    statusQuery.error,
+  ]);
 
   // The bank may simply never resolve. Re-check on every poll tick rather than
   // with a timer, so a backgrounded app still notices on return.
@@ -284,27 +323,77 @@ export function useMandateFlow(investmentOrderId: string) {
           safePayload: { investment_order_id: investmentOrderId },
         });
 
-        // Already approved (409): the mandate this screen was about to create
-        // exists and the bank has said yes. Adopt that answer and carry on —
-        // re-asking can only 409 again, one step short of a working SIP.
-        if (
-          getErrorStatus(cause) === 409 ||
-          errorMessageIncludes(cause, 'already approved')
-        ) {
-          setSession({
-            investmentOrderId,
-            status: MANDATE_APPROVED,
-            failureReason: null,
-          });
+        const errorStatus = getErrorStatus(cause);
+
+        // A conflict says a mandate already exists, not what state it is in.
+        // Read the exact mandate before advancing; local inference here could
+        // skip authorization or show approval for the wrong outcome.
+        if (errorStatus === 409) {
+          const refreshed = await statusQuery.refetch();
+          const refreshedStatus = normalizeMandateStatus(
+            refreshed.data?.status,
+          );
+          if (refreshedStatus) {
+            setMandateMissing(false);
+            setSession({
+              investmentOrderId,
+              status: refreshedStatus,
+              failureReason: refreshed.data?.failureReason ?? null,
+            });
+            if (!isMandateApproved(refreshedStatus)) {
+              setError(
+                'AutoPay already exists for this SIP. Continue the existing bank authorization.',
+              );
+            }
+            return;
+          }
+          setError(
+            "AutoPay already exists, but we couldn't confirm its status. Check your connection and retry.",
+          );
           return;
         }
 
-        // The order is gone. Core-server deletes an order whose mandate was
-        // rejected or cancelled, so every retry against this id is a 404 loop.
-        if (getErrorStatus(cause) === 404) {
-          resetSession();
-          setOrderGone(true);
-          setError(ORDER_GONE_COPY);
+        // This endpoint also 404s for a missing/old bank reference, so verify
+        // the exact order and mandate before declaring the SIP dead.
+        if (errorStatus === 404) {
+          const [mandateRefresh, orderRefresh] = await Promise.all([
+            statusQuery.refetch(),
+            orderQuery.refetch(),
+          ]);
+          const refreshedStatus = normalizeMandateStatus(
+            mandateRefresh.data?.status,
+          );
+          if (refreshedStatus) {
+            setMandateMissing(false);
+            setSession({
+              investmentOrderId,
+              status: refreshedStatus,
+              failureReason: mandateRefresh.data?.failureReason ?? null,
+            });
+            setError(
+              isMandateApproved(refreshedStatus)
+                ? undefined
+                : REOPEN_FAILED_COPY,
+            );
+            return;
+          }
+          if (orderRefresh.data) {
+            setMandateMissing(true);
+            if (mode === 'start') resetSession();
+            setError(
+              "We couldn't start AutoPay with the linked bank. Return to the SIP and check the bank account before retrying.",
+            );
+            return;
+          }
+          if (getErrorStatus(orderRefresh.error) === 404) {
+            resetSession();
+            setOrderGone(true);
+            setError(ORDER_GONE_COPY);
+            return;
+          }
+          setError(
+            "We couldn't confirm whether this SIP is still available. Check your connection and retry.",
+          );
           return;
         }
 
@@ -322,49 +411,40 @@ export function useMandateFlow(investmentOrderId: string) {
         );
       }
     },
-    [investmentOrderId, resetSession, setSession, urlMutation],
-  );
-
-  const runStart = useCallback(
-    () => requestAuthorization('start'),
-    [requestAuthorization],
+    [
+      investmentOrderId,
+      orderQuery,
+      resetSession,
+      setSession,
+      statusQuery,
+      urlMutation,
+    ],
   );
 
   const resolvingNextStep =
     approved &&
     (detailsQuery.isLoading ||
       detailsQuery.isFetching ||
-      kycQuery.isLoading ||
-      kycQuery.isFetching);
-  const nextStepFailed = approved && (detailsQuery.isError || kycQuery.isError);
+      (detailsQuery.data?.complete === true &&
+        (kycQuery.isLoading || kycQuery.isFetching)));
+  const nextStepFailed =
+    approved &&
+    (detailsQuery.isError ||
+      (detailsQuery.data?.complete === true && kycQuery.isError));
 
+  const nextRouteBase = resolvePostMandateRoute({
+    additionalDetailsComplete: detailsQuery.data?.complete ?? null,
+    kycNeeded: kycQuery.data?.kycNeeded ?? null,
+  });
   const nextRoute =
-    !approved || resolvingNextStep || nextStepFailed
-      ? null
-      : !detailsQuery.data?.complete
-        ? sipInvestmentOrderRoute(
-            AppRoute.WealthAdditionalDetailsCompliance,
-            investmentOrderId,
-          )
-        : kycQuery.data?.kycNeeded
-          ? sipInvestmentOrderRoute(
-              AppRoute.WealthKycDigilocker,
-              investmentOrderId,
-            )
-          : sipInvestmentOrderRoute(AppRoute.SipConsent, investmentOrderId);
+    approved && !resolvingNextStep && !nextStepFailed && nextRouteBase
+      ? sipInvestmentOrderRoute(nextRouteBase, investmentOrderId)
+      : null;
 
-  const runRetry = useCallback(async () => {
-    if (nextStepFailed) {
-      await Promise.all([detailsQuery.refetch(), kycQuery.refetch()]);
-      return;
-    }
-    await runStart();
-  }, [detailsQuery, kycQuery, nextStepFailed, runStart]);
-
-  // Ref latches, not `isPending`: React Query flips that on a re-render, so a
-  // double tap could otherwise create two mandates against the user's bank.
-  const guardedStart = useSubmitGuard(runStart);
-  const guardedRetry = useSubmitGuard(runRetry);
+  // Every URL request for this order shares one ref latch. Separate guards for
+  // start/retry/reopen allowed two differently-labelled buttons to dispatch
+  // the same mutation before either React Query state had re-rendered.
+  const guardedAuthorization = useSubmitGuard(requestAuthorization);
 
   /** Last-resort catch so an unexpected throw never escapes to the console. */
   const runSafely = useCallback(
@@ -386,13 +466,54 @@ export function useMandateFlow(investmentOrderId: string) {
   );
 
   const start = useCallback(
-    () => runSafely(() => guardedStart(), 'start_mandate'),
-    [guardedStart, runSafely],
+    () =>
+      runSafely(
+        () => guardedAuthorization(sessionMatchesOrder ? 'reopen' : 'start'),
+        'start_mandate',
+      ),
+    [guardedAuthorization, runSafely, sessionMatchesOrder],
   );
 
   const retry = useCallback(
-    () => runSafely(() => guardedRetry(), 'retry_mandate'),
-    [guardedRetry, runSafely],
+    () =>
+      runSafely(async () => {
+        const action = resolveMandateRetryAction({
+          additionalDetailsFailed: detailsQuery.isError,
+          kycFailed: kycQuery.isError,
+          statusStalled: stalled,
+          mandateExists: sessionMatchesOrder,
+        });
+        switch (action) {
+          case 'retry_additional_details':
+            await detailsQuery.refetch();
+            return;
+          case 'retry_kyc':
+            await kycQuery.refetch();
+            return;
+          case 'retry_status':
+            setPollExhausted(false);
+            setWaitExhausted(false);
+            pollFailures.current = 0;
+            if (sessionMatchesOrder) setSession({ startedAt: Date.now() });
+            await statusQuery.refetch();
+            return;
+          case 'authorize_existing':
+            await guardedAuthorization('reopen');
+            return;
+          case 'authorize_new':
+            await guardedAuthorization('start');
+        }
+      }, 'retry_mandate'),
+    [
+      detailsQuery,
+      guardedAuthorization,
+      kycQuery,
+      runSafely,
+      setSession,
+      sessionMatchesOrder,
+      stalled,
+      statusQuery,
+    ],
   );
 
   /**
@@ -408,18 +529,16 @@ export function useMandateFlow(investmentOrderId: string) {
     investmentOrderId && sessionMatchesOrder && !terminal && !orderGone,
   );
 
-  const runReopen = useCallback(async () => {
-    if (!canReopen) return;
-    await requestAuthorization('reopen');
-  }, [canReopen, requestAuthorization]);
-
-  // Ref latch, not `isPending`: React Query flips that on a re-render, so a
-  // double tap could otherwise fire two authorization requests.
-  const guardedReopen = useSubmitGuard(runReopen);
-
   const reopen = useCallback(
-    () => runSafely(() => guardedReopen(), 'reopen_mandate'),
-    [guardedReopen, runSafely],
+    () =>
+      runSafely(
+        () =>
+          canReopen
+            ? guardedAuthorization('reopen')
+            : Promise.resolve(undefined),
+        'reopen_mandate',
+      ),
+    [canReopen, guardedAuthorization, runSafely],
   );
 
   /**

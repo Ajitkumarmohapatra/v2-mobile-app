@@ -25,6 +25,7 @@ export interface BankAccountItem {
 export interface BankAccountCardProps {
   account: BankAccountItem;
   selected: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }
 
@@ -145,16 +146,19 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 export function BankAccountCard({
   account,
   selected,
+  disabled = false,
   onPress,
 }: BankAccountCardProps) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ disabled, selected }}
       className={cn(
         'w-full items-start rounded-small-card bg-bg-card p-4',
         selected && 'border border-border-accent',
+        disabled && 'opacity-60',
       )}
+      disabled={disabled}
       onPress={onPress}
     >
       <View className="w-full flex-row items-center gap-3">

@@ -1,9 +1,53 @@
 const DEFAULT_DOB_YEARS = 120;
 
-interface DateInputParts {
+export interface DateInputParts {
   day: string;
   month: string;
   year: string;
+}
+
+export type DateInputPart = keyof DateInputParts;
+
+function isLeapYear(year: number) {
+  return year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0);
+}
+
+function getDaysInMonth(month: number, year: number | null) {
+  if (month === 2) {
+    if (year == null) return 29;
+    return isLeapYear(year) ? 29 : 28;
+  }
+  if ([4, 6, 9, 11].includes(month)) return 30;
+  return 31;
+}
+
+export function resolveNextDateParts(
+  currentParts: DateInputParts,
+  key: DateInputPart,
+  nextValue: string,
+) {
+  const maxLength = key === 'year' ? 4 : 2;
+  const sanitized = nextValue.replace(/\D/g, '').slice(0, maxLength);
+  const nextParts = { ...currentParts, [key]: sanitized };
+
+  if (nextParts.day.length === 2) {
+    const day = Number(nextParts.day);
+    if (day < 1 || day > 31) return currentParts;
+  }
+
+  if (nextParts.month.length === 2) {
+    const month = Number(nextParts.month);
+    if (month < 1 || month > 12) return currentParts;
+  }
+
+  if (nextParts.day.length === 2 && nextParts.month.length === 2) {
+    const day = Number(nextParts.day);
+    const month = Number(nextParts.month);
+    const year = nextParts.year.length === 4 ? Number(nextParts.year) : null;
+    if (day > getDaysInMonth(month, year)) return currentParts;
+  }
+
+  return nextParts;
 }
 
 function startOfDay(date: Date) {

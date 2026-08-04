@@ -16,10 +16,7 @@ interface SplitHeadingProps {
 function SplitHeading({ firstLine, accentLine, className }: SplitHeadingProps) {
   return (
     <View className={cn('w-full', className)}>
-      <PageHeading
-        highlightedText={accentLine}
-        leadingText={`${firstLine}\n`}
-      />
+      <PageHeading highlightedText={accentLine} leadingText={firstLine} />
     </View>
   );
 }

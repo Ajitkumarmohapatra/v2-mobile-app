@@ -58,7 +58,7 @@ export function DigilockerAuthorizeScreen({
         <IdentityShieldIcon />
         <PageHeading
           className="text-center"
-          highlightedText="Identity"
+          highlightedText="identity"
           leadingText="Verify your"
         />
         <Text

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  useBankFetchStatusQuery,
   useBankVerificationStatuses,
   useGetUserBankAccountsQuery,
 } from '@/api/queries/user/useUsersQueries';
@@ -11,6 +10,10 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
+import {
+  useBankFetchStatusOwner,
+  type BankFetchOutcome,
+} from '@/hooks/wealth/sip/bank-account/add/useBankFetchStatusOwner';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import {
@@ -22,7 +25,6 @@ import {
 import { useUserStore } from '@/store/user';
 import {
   isBankFetchCompletionFresh,
-  isBankFetchSessionActive,
   useInvestmentOrderFlowStore,
   useWealthBankFetchStore,
 } from '@/store/wealth';
@@ -61,6 +63,7 @@ export function useBankAccounts({
   orderError,
   retryOrder,
   mandateLocked = false,
+  screenFocused,
 }: {
   investmentOrderId: string;
   order?: InvestmentOrderDetailsResponse;
@@ -73,19 +76,13 @@ export function useBankAccounts({
    * was created for is the only one that can go forward.
    */
   mandateLocked?: boolean;
+  /** Only the visible bank screen may own background polling. */
+  screenFocused: boolean;
 }) {
   const userId = useUserStore((s) => s.user?.id);
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
-  const bankFetchSession = useWealthBankFetchStore((s) => s.session);
   const bankFetchHydrated = useWealthBankFetchStore((s) => s._hasHydrated);
-  const bankFetchActive =
-    bankFetchHydrated && isBankFetchSessionActive(bankFetchSession);
-
-  const bankFetchStatus = useBankFetchStatusQuery({
-    enabled: Boolean(userId) && bankFetchActive,
-    refetchInterval: bankFetchActive ? 2500 : false,
-  });
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
@@ -116,7 +113,10 @@ export function useBankAccounts({
   const preVerificationRequested = useRef<Set<string>>(new Set());
 
   const statuses = useBankVerificationStatuses(unverifiedIds, {
-    refetchInterval: verificationStalled ? false : VERIFICATION_POLL_MS,
+    refetchInterval: VERIFICATION_POLL_MS,
+    pollingBankAccountId: selectedId,
+    screenFocused,
+    stalled: verificationStalled,
   });
 
   const stateByAccountId = useMemo(() => {
@@ -136,13 +136,20 @@ export function useBankAccounts({
     : 'verifying';
   const selectedStatusEntry = selectedId ? statuses[selectedId] : undefined;
 
-  const setSelectedId = useCallback((id: string) => {
-    setActionError(undefined);
-    setVerificationStalled(false);
-    setVerificationUnavailable(false);
-    waitStartedAt.current = null;
-    setSelectedIdState(id);
-  }, []);
+  const setSelectedId = useCallback(
+    (id: string) => {
+      if (lockedBankId && id !== lockedBankId) {
+        setActionError(BANK_LOCKED_COPY);
+        return;
+      }
+      setActionError(undefined);
+      setVerificationStalled(false);
+      setVerificationUnavailable(false);
+      waitStartedAt.current = null;
+      setSelectedIdState(id);
+    },
+    [lockedBankId],
+  );
 
   /**
    * Ask core-server to run verification for an account that has none.
@@ -177,13 +184,16 @@ export function useBankAccounts({
   );
 
   useEffect(() => {
-    if (!selectedId || selectedState !== 'not_started') return;
+    if (!screenFocused || !selectedId || selectedState !== 'not_started') {
+      return;
+    }
     void requestVerification(selectedId);
-  }, [requestVerification, selectedId, selectedState]);
+  }, [requestVerification, screenFocused, selectedId, selectedState]);
 
   // Bound the wait. Re-checked on a timer rather than with a one-shot timeout
   // so a backgrounded app still notices as soon as it comes back.
   const awaitingVerification =
+    screenFocused &&
     Boolean(selectedId) &&
     (selectedState === 'verifying' || selectedState === 'not_started');
 
@@ -221,15 +231,19 @@ export function useBankAccounts({
   // have to tap a different card.
   useEffect(() => {
     if (!rawAccounts.length) return;
-    if (rawAccounts.some((a) => a.id === selectedId)) return;
-
     const locked = lockedBankId
       ? rawAccounts.find((a) => a.id === lockedBankId)
       : undefined;
+    if (locked) {
+      if (selectedId !== locked.id) setSelectedId(locked.id);
+      return;
+    }
+    if (rawAccounts.some((a) => a.id === selectedId)) return;
+
     const verified = rawAccounts.find(
       (a) => stateByAccountId[a.id] === 'verified',
     );
-    setSelectedId((locked ?? verified ?? rawAccounts[0]).id);
+    setSelectedId((verified ?? rawAccounts[0]).id);
   }, [lockedBankId, rawAccounts, selectedId, setSelectedId, stateByAccountId]);
 
   useEffect(() => {
@@ -244,13 +258,27 @@ export function useBankAccounts({
     }
   }, [accountsQuery.error]);
 
-  useEffect(() => {
-    if (bankFetchStatus.data?.status === 'SUCCESS') {
-      void accountsQuery.refetch();
-    }
-    // Refetch function is stable; only transition to SUCCESS should trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bankFetchStatus.data?.status]);
+  const handleBankFetchOutcome = useCallback(
+    (outcome: BankFetchOutcome) => {
+      if (outcome.kind === 'success') {
+        void accountsQuery.refetch();
+        return;
+      }
+      setActionError(
+        outcome.status === 'EXPIRED'
+          ? 'That bank verification expired. Add the account again to retry.'
+          : "We couldn't confirm the bank fetch. Add the account again to retry.",
+      );
+    },
+    [accountsQuery],
+  );
+
+  const { active: bankFetchActive, status: bankFetchStatus } =
+    useBankFetchStatusOwner({
+      enabled: screenFocused && Boolean(userId),
+      owner: 'bank_select',
+      onOutcome: handleBankFetchOutcome,
+    });
 
   // ── Settling window after a successful ₹1 fetch ──────────────────────────
   // The bank row is written asynchronously, so arriving here with an empty list
@@ -267,6 +295,7 @@ export function useBankAccounts({
   const hasAccounts = rawAccounts.length > 0;
 
   const awaitingRow =
+    screenFocused &&
     bankFetchHydrated &&
     isBankFetchCompletionFresh(completion) &&
     !hasAccounts &&
@@ -395,6 +424,12 @@ export function useBankAccounts({
     // the account it was created for. No upsert at all — re-sending the same
     // bankId is a server-side no-op and a different one is a guaranteed 400.
     if (mandateLocked) {
+      if (!lockedBankId) {
+        setActionError(
+          "We couldn't identify the bank linked to this AutoPay mandate. Return to the SIP and retry.",
+        );
+        return false;
+      }
       if (lockedBankId && selectedId !== lockedBankId) {
         setActionError(BANK_LOCKED_COPY);
         return false;
@@ -516,7 +551,7 @@ export function useBankAccounts({
       accounts.length === 0 &&
       !awaitingRow &&
       !settleFailed &&
-      !(bankFetchActive && bankFetchStatus.data?.status === 'CREATED'),
+      !(bankFetchActive && bankFetchStatus === 'CREATED'),
     /** Waiting for the row a successful ₹1 fetch is about to create. */
     awaitingRow,
     /** The fetch reported success but no account ever appeared. */
@@ -527,7 +562,7 @@ export function useBankAccounts({
       upsert.isPending ||
       orderLoading ||
       preVerification.isPending ||
-      (bankFetchActive && bankFetchStatus.data?.status === 'CREATED'),
+      (bankFetchActive && bankFetchStatus === 'CREATED'),
     retry: accountsQuery.refetch,
     selectForOrder,
   };

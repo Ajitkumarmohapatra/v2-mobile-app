@@ -70,7 +70,7 @@ export function AddBankChoiceDrawer({
           <PageHeading
             className="text-center"
             highlightedText="bank account"
-            leadingText={'Add your\n'}
+            leadingText="Add your"
           />
         </View>
         <View className="w-full gap-2">

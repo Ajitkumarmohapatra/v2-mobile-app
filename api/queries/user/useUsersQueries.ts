@@ -21,7 +21,10 @@ import type {
   UpdateBankAccountDto,
   UpdateUserDto,
 } from '@/api/types/user.types';
-import { isTerminalBankVerification } from '@/lib/wealth/bank-verification-status';
+import {
+  isTerminalBankVerification,
+  shouldPollBankVerification,
+} from '@/lib/wealth/bank-verification-status';
 import type { UseQueryResult } from '@tanstack/react-query';
 import {
   useMutation,
@@ -84,9 +87,14 @@ export function useGetUserBankAccountsQuery(userId: string | undefined) {
 export function useBankFetchStatusQuery(options?: {
   enabled?: boolean;
   refetchInterval?: number | false;
+  transactionId?: string | null;
 }) {
   return useQuery({
-    queryKey: [...USERS_QUERY_KEYS.all, 'bank-fetch-status'],
+    queryKey: [
+      ...USERS_QUERY_KEYS.all,
+      'bank-fetch-status',
+      options?.transactionId || 'none',
+    ],
     queryFn: getBankFetchStatusApi,
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
@@ -126,7 +134,12 @@ export interface BankVerificationStatusEntry {
  */
 export function useBankVerificationStatuses(
   bankAccountIds: readonly string[],
-  options?: { refetchInterval?: number | false },
+  options?: {
+    refetchInterval?: number | false;
+    pollingBankAccountId?: string;
+    screenFocused?: boolean;
+    stalled?: boolean;
+  },
 ): Record<string, BankVerificationStatusEntry> {
   const ids = useMemo(
     () => Array.from(new Set(bankAccountIds.filter(Boolean))).sort(),
@@ -146,7 +159,15 @@ export function useBankVerificationStatuses(
       refetchInterval: (query: {
         state: { data?: BankVerificationStatusResponseDto };
       }) =>
-        isTerminalBankVerification(query.state.data?.status) ? false : interval,
+        shouldPollBankVerification({
+          bankAccountId,
+          selectedBankAccountId: options?.pollingBankAccountId ?? '',
+          screenFocused: options?.screenFocused ?? true,
+          terminal: isTerminalBankVerification(query.state.data?.status),
+          stalled: options?.stalled ?? false,
+        })
+          ? interval
+          : false,
       retry: false,
       staleTime: 0,
     })),

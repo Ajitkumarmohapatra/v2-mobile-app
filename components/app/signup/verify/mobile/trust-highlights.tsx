@@ -23,9 +23,7 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
 /** Figma `4960:19863` — overlapping avatars + "5Cr+ Indians already growing wealth". */
 export function SocialProofStrip({ className }: { className?: string }) {
   return (
-    <View
-      className={cn('w-full flex-row items-center gap-2 px-[10px]', className)}
-    >
+    <View className={cn('w-full flex-row items-center gap-2', className)}>
       <View className="flex-row items-center">
         <View className="-mr-2">
           <AvatarInitial bg={AVATARS[0].bg} initial={AVATARS[0].initial} />

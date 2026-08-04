@@ -198,7 +198,7 @@ function WithdrawFlow() {
           }
         />
 
-        <PageHeading highlightedText="Redeem" trailingText=" your funds" />
+        <PageHeading highlightedText="Redeem" trailingText="your funds" />
 
         <ReadyToWithdrawCard
           amount={totalAvailable}

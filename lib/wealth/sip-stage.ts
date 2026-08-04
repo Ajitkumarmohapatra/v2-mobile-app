@@ -13,6 +13,7 @@
  */
 
 import { AppRoute } from '@/lib/routes';
+import type { MandateLookupState } from '@/lib/wealth/mandate-status';
 
 /** Where the order sits in the setup journey. */
 export type SipStageKey =
@@ -48,7 +49,21 @@ export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
   | AppRoute.SipBankAccountMandate
   | AppRoute.WealthAdditionalDetailsCompliance
+  | AppRoute.WealthKycDigilocker
+  | AppRoute.SipConsent
   | AppRoute.SipCreate;
+
+export interface PostMandateReadiness {
+  additionalDetailsComplete: boolean | null;
+  kycNeeded: boolean | null;
+}
+
+export interface SipStageContext {
+  mandateLookup?: MandateLookupState;
+  mandateStatus?: string | null;
+  additionalDetailsComplete?: boolean | null;
+  kycNeeded?: boolean | null;
+}
 
 /** Setup steps the user progresses through, for "Step x of 4". */
 export const SIP_SETUP_STEPS = 4;
@@ -84,14 +99,97 @@ function isMandateApproved(mandateStatus: string | null | undefined): boolean {
 }
 
 /**
+ * One post-mandate routing policy for live authorization and resumed orders.
+ * Null means the next dependency is still loading or unreadable, so callers
+ * must wait/fail closed instead of guessing a screen.
+ */
+export function resolvePostMandateRoute(
+  readiness: PostMandateReadiness,
+): SipResumeRoute | null {
+  if (readiness.additionalDetailsComplete == null) return null;
+  if (!readiness.additionalDetailsComplete) {
+    return AppRoute.WealthAdditionalDetailsCompliance;
+  }
+  if (readiness.kycNeeded == null) return null;
+  return readiness.kycNeeded
+    ? AppRoute.WealthKycDigilocker
+    : AppRoute.SipConsent;
+}
+
+function normalizeContext(
+  contextOrMandateStatus?: SipStageContext | string | null,
+): SipStageContext {
+  if (
+    typeof contextOrMandateStatus === 'string' ||
+    contextOrMandateStatus == null
+  ) {
+    return {
+      mandateStatus: contextOrMandateStatus,
+      mandateLookup: contextOrMandateStatus ? 'locked' : undefined,
+    };
+  }
+  return contextOrMandateStatus;
+}
+
+function postMandateStage(context: SipStageContext): SipStageModel {
+  const route = resolvePostMandateRoute({
+    additionalDetailsComplete: context.additionalDetailsComplete ?? null,
+    kycNeeded: context.kycNeeded ?? null,
+  });
+  return {
+    stage: 'consent',
+    state: route ? 'action_required' : 'in_progress',
+    tone: route ? 'action' : 'progress',
+    label: route ? 'Finish verification' : 'Resolving next step',
+    subtext: route
+      ? 'Mandate approved. Complete the remaining checks to start this SIP.'
+      : 'AutoPay is approved. We are checking what remains for this SIP.',
+    step: 3,
+    ctaLabel: route ? 'Finish setup' : null,
+    route,
+  };
+}
+
+function mandateInProgressStage(): SipStageModel {
+  return {
+    stage: 'mandate',
+    state: 'in_progress',
+    tone: 'progress',
+    label: 'Waiting for bank approval',
+    subtext:
+      'Your bank is approving the auto-debit mandate. This can take a little time.',
+    step: 2,
+    ctaLabel: 'Check mandate',
+    route: AppRoute.SipBankAccountMandate,
+  };
+}
+
+function mandateLookupPendingStage(): SipStageModel {
+  return {
+    stage: 'mandate',
+    state: 'in_progress',
+    tone: 'progress',
+    label: 'Checking AutoPay',
+    subtext: 'We are checking the current mandate before resuming this SIP.',
+    step: 2,
+    ctaLabel: null,
+    route: null,
+  };
+}
+
+/**
  * Derive the stage from the backend status. `mandateStatus` is optional and
  * only consulted for `mandate_pending`; while it is unknown the card stays on
  * the safe "waiting on the bank" reading rather than inventing progress.
  */
 export function getSipStageModel(
   status: string | null | undefined,
-  mandateStatus?: string | null,
+  contextOrMandateStatus?: SipStageContext | string | null,
 ): SipStageModel {
+  const context = normalizeContext(contextOrMandateStatus);
+  const mandateApproved =
+    context.mandateLookup === 'approved' ||
+    isMandateApproved(context.mandateStatus);
   switch (normalize(status)) {
     case 'amount_selected':
       return {
@@ -106,6 +204,24 @@ export function getSipStageModel(
       };
 
     case 'bank_linked':
+      if (mandateApproved) return postMandateStage(context);
+      if (context.mandateLookup === 'locked') return mandateInProgressStage();
+      if (context.mandateLookup === 'failed') {
+        return {
+          stage: 'failed',
+          state: 'failed',
+          tone: 'danger',
+          label: 'AutoPay was not approved',
+          subtext:
+            'Start a new SIP to try again with a fresh investment order.',
+          step: 2,
+          ctaLabel: 'Start again',
+          route: AppRoute.SipCreate,
+        };
+      }
+      if (context.mandateLookup !== 'missing') {
+        return mandateLookupPendingStage();
+      }
       return {
         stage: 'mandate',
         state: 'action_required',
@@ -121,46 +237,18 @@ export function getSipStageModel(
     case 'mandate_pending':
       // Approved by the bank but consent not yet collected: the user is now
       // blocked on the final step, not on the bank.
-      if (isMandateApproved(mandateStatus)) {
-        return {
-          stage: 'consent',
-          state: 'action_required',
-          tone: 'action',
-          label: 'Finish verification',
-          subtext: 'Mandate approved. Complete your details to start this SIP.',
-          step: 3,
-          ctaLabel: 'Finish setup',
-          route: AppRoute.WealthAdditionalDetailsCompliance,
-        };
-      }
+      if (mandateApproved) return postMandateStage(context);
       // A mandate already exists for this order, and core-server refuses to
       // move its bank while one does. Resuming on the account list therefore
       // offered a change that could only 400 — the mandate screen is the one
       // step that can still act on this order.
-      return {
-        stage: 'mandate',
-        state: 'in_progress',
-        tone: 'progress',
-        label: 'Waiting for bank approval',
-        subtext:
-          'Your bank is approving the auto-debit mandate. This can take a little time.',
-        step: 2,
-        ctaLabel: 'Check mandate',
-        route: AppRoute.SipBankAccountMandate,
-      };
+      return context.mandateLookup === 'error' ||
+        context.mandateLookup === 'loading'
+        ? mandateLookupPendingStage()
+        : mandateInProgressStage();
 
     case 'consent_pending':
-      return {
-        stage: 'consent',
-        state: 'action_required',
-        tone: 'action',
-        label: 'Finish verification',
-        subtext:
-          'Mandate approved. Complete your details and confirm to start this SIP.',
-        step: 3,
-        ctaLabel: 'Finish setup',
-        route: AppRoute.WealthAdditionalDetailsCompliance,
-      };
+      return postMandateStage(context);
 
     case 'consent_verified':
     case 'order_placed':

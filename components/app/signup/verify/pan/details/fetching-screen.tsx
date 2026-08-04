@@ -22,7 +22,7 @@ export function PanFetchingScreen() {
           <PageHeading
             className="text-center"
             highlightedText="PAN details"
-            leadingText={'Fetching your\n'}
+            leadingText="Fetching your"
           />
 
           <Text className={`${bodyClass} text-center`}>

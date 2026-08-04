@@ -4,8 +4,9 @@ import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import type { Href } from 'expo-router';
 
 /**
- * Every screen a SIP reaches after its bank is linked — the point past which
- * its amount, fund and bank can no longer change.
+ * SIP setup screens whose Back action must not depend on whatever route happens
+ * to sit underneath them. Most are after bank linkage; selection is included
+ * because it can be resumed directly from an order details page.
  *
  * The header button and Android hardware back both `replace` to that order's
  * details page (see {@link sipLockedBackHref}). The iOS swipe would bypass
@@ -15,9 +16,12 @@ import type { Href } from 'expo-router';
  * Route names as `expo-router` knows them, for `Stack.Screen`.
  */
 export const SIP_LOCKED_SCREENS = [
+  'wealth/bank-account/add/index',
+  'wealth/sip/bank-account/select/index',
   'wealth/sip/bank-account/mandate/index',
   'wealth/sip/bank-account/mandate/create',
   'wealth/sip/bank-account/mandate/verify',
+  'wealth/sip/bank-account/verify-mandate',
   'wealth/additional-details/index',
   'wealth/additional-details/compliance',
   'wealth/kyc/digilocker/index',

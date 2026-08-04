@@ -57,6 +57,8 @@ export enum AppRoute {
   SipBankAccountMandateCreate = '/wealth/sip/bank-account/mandate/create',
   /** Return URL the bank redirects to after AutoPay authorisation. */
   SipBankAccountMandateVerify = '/wealth/sip/bank-account/mandate/verify',
+  /** Existing core-server callback contract; keep this exact path routable. */
+  SipBankAccountMandateCallback = '/wealth/sip/bank-account/verify-mandate',
   WealthKycDigilocker = '/wealth/kyc/digilocker',
   WealthKycDigilockerRedirect = '/wealth/kyc/digilocker/redirect',
   WealthKycSignature = '/wealth/kyc/signature',

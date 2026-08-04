@@ -28,13 +28,12 @@ function MandateAuthorize() {
 
   return (
     <InAppWebView
-      notice={flow.statusError}
       preferInlineFrame
       returnParamKeys={['success', 'ref', 'mandateId', 'status', 'message']}
       returnScheme="blinkmoney"
       title="E-Mandate"
       url={url}
-      onComplete={() => void flow.refreshStatus()}
+      onComplete={flow.close}
       onContinueInBrowser={async () => {
         await openSystemBrowser(url);
       }}

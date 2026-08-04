@@ -99,12 +99,7 @@ export function BankVerificationDrawer({
             <>
               <Text className="text-center font-mulish-medium text-mobile-heading-1 leading-[120%] text-text-primary">
                 <Text className="text-text-primary">Bank account{'\n'}</Text>
-                <Text
-                  className="text-brand-secondary"
-                  style={{ fontStyle: 'italic' }}
-                >
-                  verified
-                </Text>
+                <Text className="text-brand-secondary">verified</Text>
               </Text>
               <Text
                 className={cn(

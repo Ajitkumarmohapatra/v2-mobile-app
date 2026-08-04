@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback } from 'react';
-import { Text, View } from 'react-native';
+import { BackHandler, Text, View } from 'react-native';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
@@ -18,6 +18,7 @@ import {
 import { useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { getErrorStatus } from '@/lib/errors';
 import { useHaptics } from '@/lib/haptics';
 import {
   AppRoute,
@@ -27,13 +28,23 @@ import {
 } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
-import { isBankLockedByMandate } from '@/lib/wealth/mandate-status';
+import {
+  classifyMandateLookup,
+  isMandateLookupBlockingBankSelection,
+} from '@/lib/wealth/mandate-status';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
+  const screenFocused = useIsFocused();
+  const orderRequired = Boolean(sipOrder.investmentOrderId);
+  const orderLoading =
+    orderRequired &&
+    (sipOrder.orderQuery.isLoading ||
+      (sipOrder.orderQuery.isFetching && !sipOrder.order));
+  const orderFailed = orderRequired && sipOrder.orderQuery.isError;
 
   /**
    * Does this order already have a mandate?
@@ -43,8 +54,24 @@ function SelectLinkedBankAccounts() {
    */
   const mandateStatusQuery = useMandateStatusQuery(sipOrder.investmentOrderId, {
     enabled: Boolean(sipOrder.investmentOrderId),
+    retry: false,
   });
-  const mandateLocked = isBankLockedByMandate(mandateStatusQuery.data?.status);
+  const mandateLookup = classifyMandateLookup({
+    enabled: Boolean(sipOrder.investmentOrderId),
+    loading:
+      mandateStatusQuery.isLoading ||
+      (mandateStatusQuery.isFetching && !mandateStatusQuery.data),
+    errorStatus: mandateStatusQuery.isError
+      ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
+      : undefined,
+    status: mandateStatusQuery.data?.status,
+  });
+  const mandateLocked =
+    mandateLookup === 'locked' || mandateLookup === 'approved';
+  const mandateLookupBlocked = isMandateLookupBlockingBankSelection(
+    Boolean(sipOrder.investmentOrderId),
+    mandateLookup,
+  );
 
   const { selection } = useHaptics();
   const flow = useBankAccounts({
@@ -55,7 +82,15 @@ function SelectLinkedBankAccounts() {
     orderError: sipOrder.orderQuery.isError,
     retryOrder: sipOrder.orderQuery.refetch,
     mandateLocked,
+    screenFocused,
   });
+  const mandateBankUnavailable =
+    mandateLocked &&
+    !flow.loading &&
+    !flow.error &&
+    (!flow.lockedBankId ||
+      !flow.accounts.some((account) => account.id === flow.lockedBankId));
+  const selectionBlocked = mandateLookupBlocked || mandateBankUnavailable;
 
   const leadProductInterest = useLeadStore(
     (s) => s.currentLead?.productInterest,
@@ -68,7 +103,7 @@ function SelectLinkedBankAccounts() {
 
   const proceed = useSubmitGuard(
     useCallback(async () => {
-      if (!flow.isVerified) return;
+      if (!flow.isVerified || selectionBlocked) return;
       // The borrow hand-off belongs to bank setup entered *without* an order.
       // Carrying an investment order here means the user is mid-SIP, and a
       // stale `lamf` lead must not abandon it one step before the mandate.
@@ -81,7 +116,7 @@ function SelectLinkedBankAccounts() {
       }
       if (!(await flow.selectForOrder())) return;
       router.replace(sipOrder.route(AppRoute.SipBankAccountMandate));
-    }, [flow, productInterest, sipOrder]),
+    }, [flow, productInterest, selectionBlocked, sipOrder]),
   );
 
   const editSelectedAccount = useCallback(() => {
@@ -111,6 +146,19 @@ function SelectLinkedBankAccounts() {
     returnToScreen(sipDetailsRoute(sipOrder.investmentOrderId));
   }, [sipOrder.investmentOrderId]);
 
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          goBackToOrder();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [goBackToOrder]),
+  );
+
   const footerMessage = flow.verificationMessage ?? flow.actionError;
 
   return (
@@ -120,15 +168,46 @@ function SelectLinkedBankAccounts() {
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
       <Stepper currentStep={3} totalSteps={7} />
-      <PageHeading highlightedText="Bank Account" leadingText="Select" />
-      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-        Your linked bank accounts
-      </Text>
-      {flow.loading || flow.awaitingRow ? (
+      <PageHeading highlightedText="bank account" leadingText="Select" />
+      {flow.loading ||
+      flow.awaitingRow ||
+      orderLoading ||
+      mandateLookup === 'loading' ? (
         <View className="gap-2">
           <CardSkeleton height={7} />
           <CardSkeleton height={7} />
         </View>
+      ) : orderFailed ? (
+        <FeedbackState
+          actionLabel="Retry"
+          description="We need the current investment order before a bank can be linked. Check your connection and try again."
+          loading={sipOrder.orderQuery.isFetching}
+          title="Couldn't load this SIP"
+          onAction={() => void sipOrder.orderQuery.refetch()}
+        />
+      ) : mandateLookup === 'error' ? (
+        <FeedbackState
+          actionLabel="Retry"
+          description="We need the current AutoPay status before this bank can be changed. Check your connection and try again."
+          loading={mandateStatusQuery.isFetching}
+          title="Couldn't confirm AutoPay"
+          onAction={() => void mandateStatusQuery.refetch()}
+        />
+      ) : mandateLookup === 'failed' ? (
+        <FeedbackState
+          actionLabel="Back to SIP"
+          description="This investment order can no longer reuse the declined AutoPay mandate."
+          title="AutoPay was not approved"
+          onAction={goBackToOrder}
+        />
+      ) : mandateBankUnavailable ? (
+        <FeedbackState
+          actionLabel="Retry"
+          description="AutoPay is tied to a bank account that is not available in the current account list."
+          loading={flow.fetching}
+          title="Linked bank unavailable"
+          onAction={() => void flow.retry()}
+        />
       ) : flow.settleFailed ? (
         <FeedbackState
           actionLabel="Check again"
@@ -156,6 +235,9 @@ function SelectLinkedBankAccounts() {
         />
       ) : (
         <View className="gap-2">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+            Your linked bank accounts
+          </Text>
           {flow.accounts.map((account) => (
             <BankAccountCard
               key={account.id}
@@ -169,6 +251,10 @@ function SelectLinkedBankAccounts() {
                 verificationState: flow.stateByAccountId[account.id],
               }}
               selected={flow.selectedId === account.id}
+              disabled={
+                selectionBlocked ||
+                (mandateLocked && account.id !== flow.lockedBankId)
+              }
               onPress={() => {
                 // Re-tapping the row already chosen changes nothing.
                 if (flow.selectedId !== account.id) selection();
@@ -192,7 +278,7 @@ function SelectLinkedBankAccounts() {
               ) : null}
             </>
           ) : null}
-          {mandateLocked ? null : (
+          {mandateLocked || selectionBlocked ? null : (
             <Button
               variant="link"
               onPress={() =>
@@ -215,7 +301,10 @@ function SelectLinkedBankAccounts() {
             size="lg"
             widthStyle="fill"
             status={
-              !flow.selectedId || !flow.isVerified || flow.actionLoading
+              !flow.selectedId ||
+              !flow.isVerified ||
+              flow.actionLoading ||
+              selectionBlocked
                 ? 'disabled'
                 : 'default'
             }

@@ -26,6 +26,7 @@ const APP_HOST_SUFFIX = 'blinkmoney.in';
  */
 const CALLBACK_PATHS = new Set<string>([
   AppRoute.SipBankAccountMandateVerify,
+  AppRoute.SipBankAccountMandateCallback,
   AppRoute.WealthKycVerifyWebView,
 ]);
 

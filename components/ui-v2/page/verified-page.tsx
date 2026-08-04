@@ -78,7 +78,7 @@ export function VerifiedPage({
           <PageHeading
             className="text-center"
             highlightedText={accent}
-            leadingText={`${heading}\n`}
+            leadingText={heading}
           />
         ) : (
           <Text className={cn('text-center', headingClass)}>{heading}</Text>

@@ -269,7 +269,7 @@ function CreateSipScreenBody() {
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 Refreshing…
               </Text>
-            ) : (
+            ) : sip.funds.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 className="flex-row items-center gap-1"
@@ -289,7 +289,7 @@ function CreateSipScreenBody() {
                   size={16}
                 />
               </Pressable>
-            )}
+            ) : null}
           </View>
 
           {sip.fetchError || sip.empty || !sip.selectedFund ? (

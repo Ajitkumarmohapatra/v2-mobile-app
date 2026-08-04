@@ -1,25 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
+import { useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 
-import {
-  useBankFetchStatusQuery,
-  useInitiateBankFetchMutation,
-} from '@/api/queries/user/useUsersQueries';
+import { useInitiateBankFetchMutation } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
 import { useHaptics } from '@/lib/haptics';
 import { logApiError } from '@/lib/observability';
+import { canResumeBankFetch, useWealthBankFetchStore } from '@/store/wealth';
+
 import {
-  canResumeBankFetch,
-  isBankFetchSessionActive,
-  useWealthBankFetchStore,
-} from '@/store/wealth';
+  type BankFetchOutcome,
+  useBankFetchStatusOwner,
+} from './useBankFetchStatusOwner';
 
 const FLOW = 'wealth_bank_setup';
-const POLL_INTERVAL_MS = 2500;
-/** Give up reading the status after this many consecutive poll failures. */
-const MAX_POLL_FAILURES = 5;
 
 /** Copy per terminal status. Core-server sends no failure reason, only a status. */
 const FAILURE_COPY: Record<
@@ -62,112 +58,38 @@ export interface UseBankFetchParams {
  * and so we never poll before an attempt exists (that endpoint 404s otherwise).
  */
 export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
-  const session = useWealthBankFetchStore((s) => s.session);
-  const hydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const setSession = useWealthBankFetchStore((s) => s.setBankFetchSession);
   const resetSession = useWealthBankFetchStore((s) => s.resetBankFetchSession);
-  const markCompleted = useWealthBankFetchStore(
-    (s) => s.markBankFetchCompleted,
-  );
 
   const initiate = useInitiateBankFetchMutation();
   const { success: buzzSuccess, error: buzzError } = useHaptics();
+  const isFocused = useIsFocused();
   const [error, setError] = useState<string | undefined>();
   // The user closed the waiting UI while the attempt is still live.
   const [dismissed, setDismissed] = useState(false);
 
-  const active = hydrated && isBankFetchSessionActive(session);
-  const statusQuery = useBankFetchStatusQuery({
-    enabled: active,
-    refetchInterval: active ? POLL_INTERVAL_MS : false,
-  });
-
-  // Only trust a status that belongs to the attempt we started — react-query
-  // keeps the previous result cached, which would otherwise resurface an old
-  // FAILURE the moment a retry begins.
-  const status: BankFetchStatus | undefined =
-    active && statusQuery.data?.transactionId === session.transactionId
-      ? statusQuery.data.status
-      : undefined;
-
-  // Every terminal outcome of the fetch passes through here, so this is the one
-  // place the buzz belongs — success and each failure copy alike.
-  const finish = useCallback(
-    (message?: string) => {
-      resetSession();
-      if (message) {
-        setError(message);
-        buzzError();
+  const handleOutcome = useCallback(
+    (outcome: BankFetchOutcome) => {
+      if (outcome.kind === 'success') {
+        buzzSuccess();
+        onSuccess();
         return;
       }
-      buzzSuccess();
+      setError(
+        outcome.status === 'UNREADABLE'
+          ? FAILURE_COPY.ERROR
+          : FAILURE_COPY[outcome.status],
+      );
+      buzzError();
     },
-    [buzzError, buzzSuccess, resetSession],
+    [buzzError, buzzSuccess, onSuccess],
   );
 
-  useEffect(() => {
-    if (!status) return;
-    if (status === 'CREATED') return;
-
-    if (status === 'SUCCESS') {
-      // The bank row is created asynchronously by the RPD_SUCCEEDED listener,
-      // so the account list can still be empty on the next screen. Record the
-      // completed attempt before clearing the session, so that screen knows to
-      // wait for the row instead of reporting "no linked bank account".
-      markCompleted(session.transactionId);
-      finish();
-      onSuccess();
-      return;
-    }
-    finish(FAILURE_COPY[status]);
-  }, [finish, markCompleted, onSuccess, session.transactionId, status]);
-
-  // The provider can leave an attempt CREATED past its window; without this the
-  // poll would run forever.
-  useEffect(() => {
-    if (!hydrated) return;
-    if (session.transactionId && !isBankFetchSessionActive(session)) {
-      finish(FAILURE_COPY.EXPIRED);
-    }
-  }, [finish, hydrated, session]);
-
-  // Consecutive poll failures. The session expiry already bounds the wait, but
-  // that can be minutes away — without this the user watches a spinner that has
-  // no way of ever resolving, because the status can no longer be read.
-  const pollFailures = useRef(0);
-
-  useEffect(() => {
-    if (!active) {
-      pollFailures.current = 0;
-      return;
-    }
-    if (!statusQuery.error) {
-      if (statusQuery.data) pollFailures.current = 0;
-      return;
-    }
-
-    logApiError(statusQuery.error, {
-      api: 'bank/verification/status',
-      flow: FLOW,
-      screen: 'bank_add',
-      action: 'poll_bank_fetch',
-      safePayload: {
-        transaction_id_present: Boolean(session.transactionId),
-        consecutive_failures: pollFailures.current + 1,
-      },
-    });
-
-    pollFailures.current += 1;
-    if (pollFailures.current >= MAX_POLL_FAILURES) {
-      finish(FAILURE_COPY.ERROR);
-    }
-  }, [
-    active,
-    finish,
-    session.transactionId,
-    statusQuery.data,
-    statusQuery.error,
-  ]);
+  const { active, status } = useBankFetchStatusOwner({
+    enabled: isFocused,
+    owner: 'bank_add',
+    onOutcome: handleOutcome,
+  });
 
   const start = useCallback(async () => {
     setError(undefined);

@@ -27,6 +27,7 @@ import {
   getSelectableYears,
   resolveDateInputRange,
   resolveDatePartsInput,
+  resolveNextDateParts,
 } from './date-input-calendar';
 
 export type DateInputValue = Date | string | null;
@@ -347,10 +348,6 @@ function generateCalendarMonthGrid(month: Date): CalendarCell[] {
   return cells;
 }
 
-function onlyDigits(value: string, maxLength: number) {
-  return value.replace(/\D/g, '').slice(0, maxLength);
-}
-
 export function DateInput({
   value,
   defaultValue,
@@ -466,9 +463,10 @@ export function DateInput({
 
   const updatePart = useCallback(
     (key: keyof DateParts, nextValue: string) => {
-      const maxLength = key === 'year' ? 4 : 2;
-      const sanitized = onlyDigits(nextValue, maxLength);
-      const nextParts = { ...parts, [key]: sanitized };
+      const nextParts = resolveNextDateParts(parts, key, nextValue);
+      if (nextParts === parts) return;
+
+      const sanitized = nextParts[key];
       setParts(nextParts);
 
       if (key === 'day' && sanitized.length === 2) {
