@@ -2,6 +2,8 @@ import type {
   InvestmentOrderListItem,
   WealthHolding,
 } from '../../api/types/wealth/portfolio.types';
+import type { WealthTransactionItem } from '../../api/types/wealth/transaction.types';
+import { resolveAccumulatedValue } from './sip-accumulated-value';
 
 export type DashboardStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 
@@ -16,11 +18,28 @@ export interface WealthDashboardSipItem {
   status: string;
   statusLabel: string;
   statusTone: DashboardStatusTone;
+  /** Successfully debited amount for this investment order alone. */
+  sipValue: number | null;
   investedAmount: number | null;
   currentMarketValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
   holdingAsOn: string | null;
+}
+
+/**
+ * Value displayed on an active SIP card.
+ *
+ * Keeping the choice explicit prevents fund-level market value or the next
+ * recurring debit from being substituted for this order's accumulated debit.
+ */
+export function selectSipCardValue(
+  item: Pick<
+    WealthDashboardSipItem,
+    'sipValue' | 'currentMarketValue' | 'sipAmount'
+  >,
+): number | null {
+  return item.sipValue;
 }
 
 /**
@@ -97,6 +116,7 @@ function getStatusMeta(status: string) {
 export function buildDashboardSipItems(
   orders: readonly InvestmentOrderListItem[],
   holdings: readonly WealthHolding[],
+  transactions: readonly WealthTransactionItem[] = [],
 ): WealthDashboardSipItem[] {
   const holdingsByIsin = new Map(
     holdings.map((holding) => [normalizeToken(holding.isin), holding]),
@@ -139,6 +159,7 @@ export function buildDashboardSipItems(
         status,
         statusLabel: statusMeta.label,
         statusTone: statusMeta.tone,
+        sipValue: resolveAccumulatedValue(transactions, order.id),
         investedAmount,
         currentMarketValue,
         gainAmount,

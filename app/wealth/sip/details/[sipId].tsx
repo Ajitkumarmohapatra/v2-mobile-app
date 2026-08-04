@@ -50,6 +50,7 @@ import {
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
+import { resolveSipAllocationAmount } from '@/lib/wealth/sip-accumulated-value';
 import {
   continueSip,
   sipInvestmentOrderRoute,
@@ -315,6 +316,11 @@ function FundDetailFlow() {
         kycNeeded: kycQuery.data?.kycNeeded ?? null,
       })
     : null;
+  const allocationAmount = resolveSipAllocationAmount(
+    accumulatedValue,
+    amount,
+    setupStage !== null,
+  );
 
   const continueSetup = (): void => {
     if (!setupStage?.route) return;
@@ -418,11 +424,13 @@ function FundDetailFlow() {
       */}
       <FundBasketCard
         allocation={data.fund.allocation}
-        amount={accumulatedValue ?? amount}
+        amount={allocationAmount}
         amountLabel={
-          accumulatedValue == null
+          setupStage
             ? `Where your ${money(amount)} will go`
-            : `Where your ${money(accumulatedValue)} is invested`
+            : allocationAmount == null
+              ? undefined
+              : `Where your ${money(allocationAmount)} is invested`
         }
         fundName={fundName}
         manager={fundSheet.data?.manager ?? null}

@@ -31,7 +31,8 @@ export interface FundBasketCardProps {
   subtitle?: string;
   returnsLabel: string;
   allocation: AllocationItem[] | null | undefined;
-  amount: number;
+  /** Null when there is no truthful amount to split across the allocation. */
+  amount: number | null;
   /**
    * Heading over the split. Defaults to the instalment wording used while a SIP
    * is being set up; a live SIP passes what has actually been invested, and the
@@ -99,7 +100,7 @@ export function FundBasketCard({
   const slices = toAllocationSlices(allocation).sort(
     (a, b) => b.percent - a.percent,
   );
-  const values = apportionAmount(slices, amount);
+  const values = amount == null ? [] : apportionAmount(slices, amount);
 
   return (
     <View className={cn('w-full', recommended && 'pt-2', className)}>
@@ -160,7 +161,7 @@ export function FundBasketCard({
             {returnsLabel}
           </Text>
         </View>
-        {slices.length ? (
+        {amount != null && slices.length ? (
           <View className="w-full gap-3">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
               <Numerals className="font-mulish-bold">

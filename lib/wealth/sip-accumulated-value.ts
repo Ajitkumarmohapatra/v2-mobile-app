@@ -18,6 +18,21 @@ const ACCUMULATED_STATUSES = new Set([
 /** Transaction types that take money out rather than put it in. */
 const OUTBOUND_TYPES = new Set(['withdrawal', 'redemption', 'redeem']);
 
+/**
+ * Amount whose fund allocation may be presented for one SIP.
+ *
+ * Before setup completes, the configured instalment describes where the first
+ * debit will go. Once live, only this order's accumulated debits are truthful;
+ * a missing total must not fall back to the recurring amount.
+ */
+export function resolveSipAllocationAmount(
+  accumulatedValue: number | null,
+  recurringAmount: number,
+  isSetupIncomplete: boolean,
+): number | null {
+  return isSetupIncomplete ? recurringAmount : accumulatedValue;
+}
+
 function isOutbound(item: WealthTransactionItem): boolean {
   const type = token(item.type);
   return (

@@ -7,6 +7,7 @@ import {
   useHoldingsQuery,
   useMandateStatuses,
   usePortfolioSummaryQuery,
+  useTransactionsQuery,
   useWealthKycEvaluationQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
@@ -17,6 +18,7 @@ import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import {
   buildDashboardSipItems,
   refineMandateStatus,
+  selectSipCardValue,
 } from '@/lib/wealth/dashboard-model';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
 import {
@@ -44,6 +46,7 @@ export function useWealthDashboard() {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
   const holdings = useHoldingsQuery();
+  const transactions = useTransactionsQuery();
   const [retrying, setRetrying] = useState(false);
 
   /**
@@ -66,6 +69,7 @@ export function useWealthDashboard() {
       ['wealth/portfolio/summary', summary.error],
       ['wealth/investment-order', orders.error],
       ['wealth/holdings', holdings.error],
+      ['wealth/transactions', transactions.error],
     ] as const) {
       if (!error) continue;
       logApiError(error, {
@@ -75,7 +79,7 @@ export function useWealthDashboard() {
         action: 'load',
       });
     }
-  }, [holdings.error, orders.error, summary.error]);
+  }, [holdings.error, orders.error, summary.error, transactions.error]);
 
   const invalidOrderCount =
     orders.data?.data.filter((order) => !order.id?.trim()).length ?? 0;
@@ -95,8 +99,9 @@ export function useWealthDashboard() {
       buildDashboardSipItems(
         orders.data?.data ?? [],
         holdings.data?.holdings ?? [],
+        transactions.data?.data ?? [],
       ),
-    [holdings.data?.holdings, orders.data?.data],
+    [holdings.data?.holdings, orders.data?.data, transactions.data?.data],
   );
 
   // `bank_linked` is also ambiguous: provider creation can succeed before the
@@ -133,6 +138,7 @@ export function useWealthDashboard() {
         const incomplete = isSetupIncompleteSipStatus(item.status);
         const gain = item.gainAmount;
         const gainPercent = item.gainPercentage;
+        const sipValue = selectSipCardValue(item);
         const backendReturns =
           gain != null && gainPercent != null
             ? `${gain >= 0 ? '+' : '-'}${money(Math.abs(gain))} (${gain >= 0 ? '+' : ''}${gainPercent.toFixed(2)}%)`
@@ -159,10 +165,7 @@ export function useWealthDashboard() {
           name: item.name || 'Fund Basket',
           amount: money(item.sipAmount),
           cadence: cadence(item.frequency),
-          value:
-            pending || item.currentMarketValue == null
-              ? undefined
-              : money(item.currentMarketValue),
+          value: pending || sipValue == null ? undefined : money(sipValue),
           returns: pending ? undefined : backendReturns,
           // The chip carries this order's own status. Collapsing every pending
           // order to one label hid the difference between a mandate the bank
@@ -217,15 +220,13 @@ export function useWealthDashboard() {
       void queryClient.invalidateQueries({
         queryKey: ['wealth', 'mandate-status'],
       });
-      // The total-value card's streak and next-debit row read transactions, so
-      // a retry that left them stale would visibly fix half the card.
-      void queryClient.invalidateQueries({
-        queryKey: ['wealth', 'transactions'],
-      });
       await Promise.all([
         summary.refetch({ throwOnError: true }),
         orders.refetch({ throwOnError: true }),
         holdings.refetch({ throwOnError: true }),
+        // Shared with the total-value card, so one refetch refreshes both its
+        // streak and every active order's accumulated SIP value.
+        transactions.refetch({ throwOnError: true }),
       ]);
     } catch (error) {
       logApiError(error, {
@@ -237,7 +238,7 @@ export function useWealthDashboard() {
     } finally {
       setRetrying(false);
     }
-  }, [holdings, orders, queryClient, summary]);
+  }, [holdings, orders, queryClient, summary, transactions]);
   const guardedRetry = useSubmitGuard(runRetry);
   const retry = useCallback(async () => {
     await guardedRetry();
@@ -254,14 +255,20 @@ export function useWealthDashboard() {
       (!summary.data && summary.isLoading) ||
       (!orders.data && orders.isLoading),
     fatalError: summaryUnavailable && ordersUnavailable,
-    hasError: summary.isError || orders.isError || holdings.isError,
+    hasError:
+      summary.isError ||
+      orders.isError ||
+      holdings.isError ||
+      transactions.isError,
     ordersUnavailable,
-    error: summary.error ?? orders.error ?? holdings.error,
+    error:
+      summary.error ?? orders.error ?? holdings.error ?? transactions.error,
     retry,
     refreshing:
       retrying ||
       summary.isFetching ||
       orders.isFetching ||
-      holdings.isFetching,
+      holdings.isFetching ||
+      transactions.isFetching,
   };
 }
