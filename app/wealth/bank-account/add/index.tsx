@@ -22,6 +22,10 @@ import {
   HOLDER_NAME_MAX_LENGTH,
   IFSC_LENGTH,
 } from '@/lib/wealth/bank-account-input';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
@@ -46,7 +50,10 @@ function AddBankForm() {
   if (flow.fetching) {
     return (
       <Page contentClassName="gap-6">
-        <Stepper currentStep={3} totalSteps={7} />
+        <Stepper
+          currentStep={SIP_SETUP_STEP.bankAccount}
+          totalSteps={SIP_SETUP_TOTAL_STEPS}
+        />
         <PageHeading leadingText="Enter your " highlightedText="bank details" />
         <FeedbackState
           actionLabel="Cancel"
@@ -63,7 +70,10 @@ function AddBankForm() {
       <PageHeader
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
-      <Stepper currentStep={3} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.bankAccount}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
       <View className="mt-4 w-full flex-1 gap-6">
         <View className="gap-1">
           <PageHeading

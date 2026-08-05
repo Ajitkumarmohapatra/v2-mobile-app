@@ -123,7 +123,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
     (fields: readonly string[], tactile: boolean) => {
       const classified = classifyAdditionalDetailFields(fields);
       const stage = resolveAdditionalDetailsStage(classified);
-      if (stage === 'blocked') {
+      if (stage === 'blocked' || stage === 'kyc') {
         setError(
           'Some identity details need support before KYC can continue. Contact us for help.',
         );

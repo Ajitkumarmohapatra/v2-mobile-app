@@ -37,6 +37,10 @@ import {
   resolveSipBankSelectionCtaState,
 } from '@/lib/wealth/sip-bank-selection-cta';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
@@ -171,7 +175,10 @@ function SelectLinkedBankAccounts() {
         pageName=""
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
-      <Stepper currentStep={3} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.bankAccount}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
       <PageHeading highlightedText="bank account" leadingText="Select" />
       {flow.loading ||
       flow.awaitingRow ||

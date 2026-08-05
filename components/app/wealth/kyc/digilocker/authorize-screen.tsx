@@ -1,20 +1,23 @@
-import { ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
   Page,
   PageFooter,
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
+import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 
 export interface DigilockerAuthorizeScreenProps {
   authorised: boolean;
@@ -52,7 +55,10 @@ export function DigilockerAuthorizeScreen({
         rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
 
-      <Stepper currentStep={6} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.identityKyc}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
       <View className="items-center gap-2">
         <IdentityShieldIcon />
@@ -97,17 +103,7 @@ export function DigilockerAuthorizeScreen({
           >
             {submitLabel}
           </Button>
-          <View className="flex-row items-center justify-center gap-1">
-            <NativeWindLucideIcon
-              className="text-brand-decorative"
-              icon={ShieldCheck}
-              size={16}
-              strokeWidth={1.9}
-            />
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-              Secured by DigiLocker. Government of India
-            </Text>
-          </View>
+          <SecuredNote>Secured by DigiLocker. Government of India</SecuredNote>
         </View>
       </PageFooter>
     </Page>

@@ -4,6 +4,10 @@ import { Stepper } from '@/components/app/signup/_shared';
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeading } from '@/components/ui-v2/page';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 
 const labelClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -28,7 +32,10 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function MandateSuccessScreen() {
   return (
     <Page className="bg-bg-page">
-      <Stepper currentStep={4} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.mandate}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
       <View className="flex-1 items-center justify-center">
         <View className="w-full items-center gap-6">

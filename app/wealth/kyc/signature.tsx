@@ -25,6 +25,10 @@ import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 import { useWealthKycSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_kyc';
@@ -180,7 +184,10 @@ function SignatureFlow() {
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         rightContent={<IconButton variant="help" onPress={openHelp} />}
       />
-      <Stepper currentStep={6} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.identityKyc}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
       <View className="gap-2">
         <Text className="font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary">

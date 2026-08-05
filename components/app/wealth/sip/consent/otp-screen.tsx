@@ -18,6 +18,10 @@ import {
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
@@ -87,7 +91,10 @@ export function InvestmentOtpScreen({
           }
         />
 
-        <Stepper currentStep={7} totalSteps={7} />
+        <Stepper
+          currentStep={SIP_SETUP_STEP.consent}
+          totalSteps={SIP_SETUP_TOTAL_STEPS}
+        />
 
         <View className="gap-2">
           <PageHeading

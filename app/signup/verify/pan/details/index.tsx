@@ -16,10 +16,8 @@ import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import {
-  getPanDobRange,
-  usePanDetails,
-} from '@/hooks/signup/verify/pan/details';
+import { usePanDetails } from '@/hooks/signup/verify/pan/details';
+import { getPanDobRange } from '@/lib/utils';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 

@@ -15,6 +15,13 @@ import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import {
+  displayDateToIso,
+  getInvestmentAgeError,
+  isCompleteDisplayDate,
+  normalizeIsoDate,
+  toIsoDate,
+} from '@/lib/utils';
+import {
   ADDRESS_MAX_LENGTH,
   getAddressError,
   hasUnsupportedAddressChars,
@@ -33,6 +40,38 @@ import { useQueryClient } from '@tanstack/react-query';
 const FLOW = 'wealth_additional_details';
 
 const KYC_GATE_ERROR = "We couldn't check your KYC status. Please retry.";
+
+/** Every text field this screen can be asked for, in the order it renders. */
+const TEXT_FIELDS = [
+  'dateOfBirth',
+  'fatherName',
+  'motherName',
+  'spouseName',
+  'address',
+  'pincode',
+  'aadhaarLastFour',
+] as const;
+
+type PersonalField = (typeof TEXT_FIELDS)[number];
+
+type FieldFlags = Record<PersonalField, boolean>;
+type FieldMessages = Partial<Record<PersonalField, string>>;
+type FieldSignals = Record<PersonalField, number>;
+
+const NO_SIGNALS: FieldSignals = {
+  dateOfBirth: 0,
+  fatherName: 0,
+  motherName: 0,
+  spouseName: 0,
+  address: 0,
+  pincode: 0,
+  aadhaarLastFour: 0,
+};
+
+/** A name the KYC provider will accept — two real characters, not a space. */
+function isUsableName(value: string): boolean {
+  return value.trim().length >= 2;
+}
 
 /**
  * Both outcomes mean "personal details are done". Which one it is depends on
@@ -75,7 +114,13 @@ export function usePersonalDetails(
       return step === 'kyc' ? 'kyc' : 'consent';
     }, [queryClient]);
 
+  const [dobIso, setDobIso] = useState<string | null>(() =>
+    normalizeIsoDate(user?.dateOfBirth),
+  );
+  const [typedDobError, setTypedDobError] = useState<string>();
   const [fatherName, setFatherName] = useState(user?.fatherName ?? '');
+  const [motherName, setMotherName] = useState(user?.motherName ?? '');
+  const [spouseName, setSpouseName] = useState(user?.spouseName ?? '');
   // Prefilled values come from KYC/CAS and can predate these rules, so they are
   // sanitised on the way in too — otherwise a stored address with unsupported
   // characters would sit in the field silently blocking submission.
@@ -97,30 +142,33 @@ export function usePersonalDetails(
   // Structural sharing means a refetch of unchanged truth keeps the same object
   // identity, so the retry needs its own signal to re-run the gate read.
   const [gateAttempt, setGateAttempt] = useState(0);
-  const [fieldErrors, setFieldErrors] = useState<{
-    fatherName?: string;
-    address?: string;
-    pincode?: string;
-    aadhaarLastFour?: string;
-  }>({});
-  const [shakeSignal, setShakeSignal] = useState({
-    fatherName: 0,
-    address: 0,
-    pincode: 0,
-    aadhaarLastFour: 0,
-  });
+  const [fieldErrors, setFieldErrors] = useState<FieldMessages>({});
+  const [shakeSignal, setShakeSignal] = useState<FieldSignals>(NO_SIGNALS);
 
   const classified = useMemo(
     () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
     [evaluation.data?.missingFields],
   );
-  const personalFields = new Set(classified.personal);
-  const shows = {
-    family:
-      personalFields.has('father_name') || personalFields.has('spouse_name'),
-    address: personalFields.has('address'),
-    aadhaar: personalFields.has('aadhaar_number'),
-  };
+
+  /**
+   * One flag per rendered field, each driven by its own requirement. Grouping
+   * several requirements behind one flag is what let a request for a spouse's
+   * name render a father's-name input — a field the user could fill without
+   * ever satisfying what the backend asked for.
+   */
+  const shows: FieldFlags = useMemo(() => {
+    const missing = new Set(classified.personal);
+    return {
+      dateOfBirth: missing.has('date_of_birth'),
+      fatherName: missing.has('father_name'),
+      motherName: missing.has('mother_name'),
+      spouseName: missing.has('spouse_name'),
+      address: missing.has('address'),
+      // The address is one requirement; the screen splits it into two inputs.
+      pincode: missing.has('address'),
+      aadhaarLastFour: missing.has('aadhaar_number'),
+    };
+  }, [classified.personal]);
 
   useEffect(() => {
     const current = profile.data;
@@ -130,7 +178,10 @@ export function usePersonalDetails(
     // not overwrite what the user is part-way through typing.
     if (seeded.current) return;
     seeded.current = true;
+    setDobIso(normalizeIsoDate(current.dateOfBirth));
     setFatherName(current.fatherName ?? '');
+    setMotherName(current.motherName ?? '');
+    setSpouseName(current.spouseName ?? '');
     setAddress(sanitizeAddressInput(current.addressLine1 ?? ''));
     setPincode(current.pincode ?? '');
     setAadhaarLastFour(current.aadhaarLastFour ?? '');
@@ -188,26 +239,79 @@ export function usePersonalDetails(
   const addressError = shows.address ? getAddressError(address) : null;
   /** Shown only once the user has committed the value, not while typing. */
   const visibleAddressError = addressTouched ? addressError : undefined;
+  const dobError = shows.dateOfBirth
+    ? !dobIso
+      ? 'Enter your date of birth'
+      : getInvestmentAgeError(dobIso)
+    : undefined;
+
+  /** Every reason the form cannot be submitted, in the order fields render. */
+  const validationErrors: FieldMessages = useMemo(
+    () => ({
+      dateOfBirth: shows.dateOfBirth ? (typedDobError ?? dobError) : undefined,
+      fatherName:
+        shows.fatherName && !isUsableName(fatherName)
+          ? "Enter your father's name"
+          : undefined,
+      motherName:
+        shows.motherName && !isUsableName(motherName)
+          ? "Enter your mother's name"
+          : undefined,
+      spouseName:
+        shows.spouseName && !isUsableName(spouseName)
+          ? "Enter your spouse's name"
+          : undefined,
+      address: shows.address && addressError ? addressError : undefined,
+      pincode:
+        shows.pincode && !/^\d{6}$/.test(pincode)
+          ? 'Enter a valid 6-digit pin code'
+          : undefined,
+      aadhaarLastFour:
+        shows.aadhaarLastFour && !/^\d{4}$/.test(aadhaarLastFour)
+          ? 'Enter the last 4 digits of Aadhaar'
+          : undefined,
+    }),
+    [
+      aadhaarLastFour,
+      addressError,
+      dobError,
+      fatherName,
+      motherName,
+      pincode,
+      shows,
+      spouseName,
+      typedDobError,
+    ],
+  );
 
   const canSubmit = Boolean(
     user?.id &&
     classified.personal.length > 0 &&
     classified.mcq.length === 0 &&
     classified.unsupported.length === 0 &&
-    (!shows.family || fatherName.trim().length >= 2) &&
-    (!shows.address || (!addressError && /^\d{6}$/.test(pincode))) &&
-    (!shows.aadhaar || /^\d{4}$/.test(aadhaarLastFour)) &&
+    !TEXT_FIELDS.some((field) => validationErrors[field]) &&
     !submitting,
   );
 
-  const changeAddress = useCallback((value: string) => {
-    const sanitized = sanitizeAddressInput(value);
-    // Tell the user why characters disappeared instead of dropping them
-    // silently. Cleared as soon as they type something acceptable.
-    setAddressCharsDropped(hasUnsupportedAddressChars(value));
-    setFieldErrors((current) => ({ ...current, address: undefined }));
-    setAddress(sanitized);
+  const clearFieldError = useCallback((field: PersonalField) => {
+    setFieldErrors((current) =>
+      current[field] === undefined
+        ? current
+        : { ...current, [field]: undefined },
+    );
   }, []);
+
+  const changeAddress = useCallback(
+    (value: string) => {
+      const sanitized = sanitizeAddressInput(value);
+      // Tell the user why characters disappeared instead of dropping them
+      // silently. Cleared as soon as they type something acceptable.
+      setAddressCharsDropped(hasUnsupportedAddressChars(value));
+      clearFieldError('address');
+      setAddress(sanitized);
+    },
+    [clearFieldError],
+  );
 
   const blurAddress = useCallback(() => {
     setAddressTouched(true);
@@ -216,26 +320,30 @@ export function usePersonalDetails(
     setAddress((current) => normalizeAddress(current));
   }, []);
 
+  const changeDob = useCallback(
+    (date: Date | null, formattedValue: string) => {
+      clearFieldError('dateOfBirth');
+      // While the user is still typing there is nothing to complain about; an
+      // unparseable date only becomes an error once all six digits are in.
+      const complete = isCompleteDisplayDate(formattedValue);
+      const typedIso = complete ? displayDateToIso(formattedValue) : null;
+      setTypedDobError(
+        date || !complete
+          ? undefined
+          : typedIso
+            ? getInvestmentAgeError(typedIso)
+            : 'Enter a valid date of birth',
+      );
+      setDobIso(date ? toIsoDate(date) : null);
+    },
+    [clearFieldError],
+  );
+
   const runSubmit = useCallback(async () => {
-    const nextErrors = {
-      fatherName:
-        shows.family && fatherName.trim().length < 2
-          ? "Enter your father's name"
-          : undefined,
-      address: shows.address && addressError ? addressError : undefined,
-      pincode:
-        shows.address && !/^\d{6}$/.test(pincode)
-          ? 'Enter a valid 6-digit pin code'
-          : undefined,
-      aadhaarLastFour:
-        shows.aadhaar && !/^\d{4}$/.test(aadhaarLastFour)
-          ? 'Enter the last 4 digits of Aadhaar'
-          : undefined,
-    };
-    setFieldErrors(nextErrors);
-    const firstInvalid = (
-      ['fatherName', 'address', 'pincode', 'aadhaarLastFour'] as const
-    ).find((field) => Boolean(nextErrors[field]));
+    setFieldErrors(validationErrors);
+    const firstInvalid = TEXT_FIELDS.find((field) =>
+      Boolean(validationErrors[field]),
+    );
     if (firstInvalid) {
       setShakeSignal((current) => ({
         ...current,
@@ -248,14 +356,17 @@ export function usePersonalDetails(
     setError(undefined);
     setSubmitting(true);
     const data: UpdateUserDto = {};
-    if (shows.family) data.fatherName = fatherName.trim();
+    if (shows.dateOfBirth && dobIso) data.dateOfBirth = dobIso;
+    if (shows.fatherName) data.fatherName = fatherName.trim();
+    if (shows.motherName) data.motherName = motherName.trim();
+    if (shows.spouseName) data.spouseName = spouseName.trim();
     if (shows.address) {
       // Already within the 110 the KYC provider accepts, so nothing is lost
       // downstream by its `.slice()`.
       data.addressLine1 = normalizeAddress(address);
       data.pincode = pincode;
     }
-    if (shows.aadhaar) data.aadhaarLastFour = aadhaarLastFour;
+    if (shows.aadhaarLastFour) data.aadhaarLastFour = aadhaarLastFour;
 
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_SUBMIT, {
       fields_count: Object.keys(data).length,
@@ -307,7 +418,7 @@ export function usePersonalDetails(
       if (rejected && shows.address) setAddressTouched(true);
       setError(
         rejected
-          ? 'Some details could not be accepted. Check your address and try again.'
+          ? 'Some details could not be accepted. Check your entries and try again.'
           : errorCopy(cause, {
               api: 'users/:id',
               fallback: "We couldn't save your personal details. Please retry.",
@@ -322,20 +433,21 @@ export function usePersonalDetails(
   }, [
     aadhaarLastFour,
     address,
-    addressError,
     canSubmit,
+    dobIso,
     evaluation,
     fatherName,
+    motherName,
     onComplete,
     pincode,
     profile,
     resolveDestination,
     setUser,
-    shows.aadhaar,
-    shows.address,
-    shows.family,
+    shows,
+    spouseName,
     update,
     user?.id,
+    validationErrors,
   ]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
@@ -393,10 +505,24 @@ export function usePersonalDetails(
     shows,
     fieldErrors,
     shakeSignal,
+    /** ISO, for `DateInput`'s uncontrolled seed. */
+    dateOfBirth: dobIso,
+    setDateOfBirth: changeDob,
+    dateOfBirthRangeError: typedDobError,
     fatherName,
     setFatherName: (value: string) => {
-      setFieldErrors((current) => ({ ...current, fatherName: undefined }));
+      clearFieldError('fatherName');
       setFatherName(value);
+    },
+    motherName,
+    setMotherName: (value: string) => {
+      clearFieldError('motherName');
+      setMotherName(value);
+    },
+    spouseName,
+    setSpouseName: (value: string) => {
+      clearFieldError('spouseName');
+      setSpouseName(value);
     },
     address,
     setAddress: changeAddress,
@@ -406,15 +532,12 @@ export function usePersonalDetails(
     addressMaxLength: ADDRESS_MAX_LENGTH,
     pincode,
     setPincode: (value: string) => {
-      setFieldErrors((current) => ({ ...current, pincode: undefined }));
+      clearFieldError('pincode');
       setPincode(value.replace(/\D/g, '').slice(0, 6));
     },
     aadhaarLastFour,
     setAadhaarLastFour: (value: string) => {
-      setFieldErrors((current) => ({
-        ...current,
-        aadhaarLastFour: undefined,
-      }));
+      clearFieldError('aadhaarLastFour');
       setAadhaarLastFour(value.replace(/\D/g, '').slice(0, 4));
     },
     canSubmit,

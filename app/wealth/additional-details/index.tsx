@@ -4,17 +4,15 @@ import {
   IconButton,
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { DetailsIntro } from '@/components/app/wealth/sip/additional-details/details-intro';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import {
-  Page,
-  PageFooter,
-  PageHeader,
-  PageHeading,
-} from '@/components/ui-v2/page';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import {
   usePersonalDetails,
   type PersonalDetailsDestination,
@@ -22,7 +20,13 @@ import {
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
+import { getPanDobRange } from '@/lib/utils';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 import { router } from 'expo-router';
+import { UserRoundCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -35,9 +39,12 @@ const DESTINATION_ROUTES: Record<PersonalDetailsDestination, AppRoute> = {
   consent: AppRoute.SipConsent,
 };
 
+const fieldLabelClass =
+  'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
+
 /**
  * App screen — personal KYC text fields (`4960:25552`).
- * Shown after MCQ additional-details step.
+ * Shown after the compliance additional-details step.
  */
 export default function PersonalDetailsScreen() {
   return (
@@ -53,6 +60,7 @@ function PersonalDetailsFlow() {
     router.replace(sipRoute(DESTINATION_ROUTES[destination])),
   );
   const [helpVisible, setHelpVisible] = useState(false);
+  const dobRange = getPanDobRange();
   // Past the mandate, back must not reach the amount screen. Without an order
   // ID there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
@@ -104,24 +112,39 @@ function PersonalDetailsFlow() {
         }
       />
 
-      <Stepper currentStep={5} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.personalDetails}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
-      <View className="gap-2">
-        <PageHeading highlightedText="details" leadingText="A few last" />
-        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          Required by SEBI to create your account
-        </Text>
-        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
-          Required fields are marked with an asterisk{' '}
-          <Text className="font-mulish-bold text-semantic-error">*</Text>
-        </Text>
-      </View>
+      <DetailsIntro
+        description="These go on your KYC record exactly as you enter them."
+        highlightedText="details"
+        icon={UserRoundCheck}
+        leadingText="A few personal"
+      />
 
-      <View className="h-px w-full bg-border-subtle" />
-
-      <View className="w-full gap-6">
-        {flow.shows.family ? (
+      <View className="w-full gap-6 rounded-small-card border border-border bg-bg-card px-4 py-6">
+        {flow.shows.dateOfBirth ? (
+          <View className="w-full gap-1">
+            <Text className={fieldLabelClass}>
+              Date of birth{' '}
+              <Text className="font-mulish-bold text-semantic-error">*</Text>
+            </Text>
+            <DateInput
+              defaultValue={flow.dateOfBirth}
+              disabled={flow.loading}
+              error={flow.fieldErrors.dateOfBirth ?? flow.dateOfBirthRangeError}
+              maxDate={dobRange.maxDate}
+              minDate={dobRange.minDate}
+              shakeSignal={flow.shakeSignal.dateOfBirth}
+              onChange={flow.setDateOfBirth}
+            />
+          </View>
+        ) : null}
+        {flow.shows.fatherName ? (
           <TextInput
+            autoCapitalize="words"
             disabled={flow.loading}
             error={flow.fieldErrors.fatherName}
             label="Father's name"
@@ -129,6 +152,30 @@ function PersonalDetailsFlow() {
             shakeSignal={flow.shakeSignal.fatherName}
             value={flow.fatherName}
             onChangeText={flow.setFatherName}
+          />
+        ) : null}
+        {flow.shows.motherName ? (
+          <TextInput
+            autoCapitalize="words"
+            disabled={flow.loading}
+            error={flow.fieldErrors.motherName}
+            label="Mother's name"
+            required
+            shakeSignal={flow.shakeSignal.motherName}
+            value={flow.motherName}
+            onChangeText={flow.setMotherName}
+          />
+        ) : null}
+        {flow.shows.spouseName ? (
+          <TextInput
+            autoCapitalize="words"
+            disabled={flow.loading}
+            error={flow.fieldErrors.spouseName}
+            label="Spouse's name"
+            required
+            shakeSignal={flow.shakeSignal.spouseName}
+            value={flow.spouseName}
+            onChangeText={flow.setSpouseName}
           />
         ) : null}
         {flow.shows.address ? (
@@ -172,12 +219,13 @@ function PersonalDetailsFlow() {
             />
           </>
         ) : null}
-        {flow.shows.aadhaar ? (
+        {flow.shows.aadhaarLastFour ? (
           <TextInput
             disabled={flow.loading}
             keyboardType="number-pad"
             label="Last 4 digits of Aadhaar"
             error={flow.fieldErrors.aadhaarLastFour}
+            helperText="We never store your full Aadhaar number"
             maxLength={4}
             required
             shakeSignal={flow.shakeSignal.aadhaarLastFour}
@@ -187,20 +235,29 @@ function PersonalDetailsFlow() {
         ) : null}
       </View>
 
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+        Fields marked{' '}
+        <Text className="font-mulish-bold text-semantic-error">*</Text> are
+        required.
+      </Text>
+
       <PageFooter>
-        {flow.error ? (
-          <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
-            {flow.error}
-          </Text>
-        ) : null}
-        <Button
-          size="lg"
-          widthStyle="fill"
-          status={flow.loading ? 'loading' : 'default'}
-          onPress={() => void flow.submit()}
-        >
-          Continue
-        </Button>
+        <View className="w-full gap-4">
+          {flow.error ? (
+            <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
+              {flow.error}
+            </Text>
+          ) : null}
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={flow.loading ? 'loading' : 'default'}
+            onPress={() => void flow.submit()}
+          >
+            Continue
+          </Button>
+          <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
+        </View>
       </PageFooter>
 
       <HelpDrawer

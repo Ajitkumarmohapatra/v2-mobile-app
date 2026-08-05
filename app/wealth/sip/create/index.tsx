@@ -37,6 +37,10 @@ import {
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
+import {
   formatCompactSipAmount,
   projectRecurringInvestment,
   projectSipGrowth,
@@ -204,7 +208,10 @@ function CreateSipScreenBody() {
           rightContent={<IconButton variant="help" onPress={openHelp} />}
         />
 
-        <Stepper currentStep={1} totalSteps={7} />
+        <Stepper
+          currentStep={SIP_SETUP_STEP.amount}
+          totalSteps={SIP_SETUP_TOTAL_STEPS}
+        />
 
         {/*
           The scheme this order was created with is no longer in the fund list.

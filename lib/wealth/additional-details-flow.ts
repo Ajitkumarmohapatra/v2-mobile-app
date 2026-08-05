@@ -16,29 +16,77 @@ const MCQ_FIELD_ORDER = [
 ] as const;
 
 const PERSONAL_FIELD_ORDER = [
+  'date_of_birth',
   'aadhaar_number',
   'address',
   'father_name',
+  'mother_name',
   'spouse_name',
 ] as const;
 
-const KNOWN_FIELDS = new Set<string>([
-  ...MCQ_FIELD_ORDER,
-  ...PERSONAL_FIELD_ORDER,
-]);
+/**
+ * Backend names one requirement several ways — snake_case, camelCase, SCREAMING
+ * case, an abbreviation, or one of the parts a single screen field covers
+ * (`city`, `pincode`, … are all "address"). Anything this map does not know is
+ * reported as unsupported, which blocks the user and routes them to support —
+ * so a spelling this app can in fact collect must never fall through it.
+ */
+const CANONICAL_FIELDS: Record<string, string> = {
+  dateofbirth: 'date_of_birth',
+  dob: 'date_of_birth',
+  gender: 'gender',
+  maritalstatus: 'marital_status',
+  occupationtype: 'occupation_type',
+  occupation: 'occupation_type',
+  sourceofwealth: 'source_of_wealth',
+  incomeslab: 'income_slab',
+  annualincome: 'income_slab',
+  pepdetails: 'pep_details',
+  fathername: 'father_name',
+  fathernameasperpan: 'father_name',
+  mothername: 'mother_name',
+  spousename: 'spouse_name',
+  aadhaarnumber: 'aadhaar_number',
+  aadhaarlastfour: 'aadhaar_number',
+  aadhaarlast4: 'aadhaar_number',
+  address: 'address',
+  addressline1: 'address',
+  addressline2: 'address',
+  houseno: 'address',
+  arealocality: 'address',
+  landmark: 'address',
+  city: 'address',
+  state: 'address',
+  district: 'address',
+  pincode: 'address',
+};
+
+/** `FATHER_NAME`, `fatherName` and `father_name` are the same requirement. */
+function canonicalize(field: string): string | null {
+  return (
+    CANONICAL_FIELDS[field.toLowerCase().replace(/[^a-z0-9]/g, '')] ?? null
+  );
+}
 
 export function classifyAdditionalDetailFields(
   fields: readonly string[],
 ): ClassifiedAdditionalDetailFields {
-  const unique = [
-    ...new Set(fields.map((field) => field.trim()).filter(Boolean)),
-  ];
+  const requested = new Set<string>();
+  const unsupported: string[] = [];
 
-  const requested = new Set(unique);
+  for (const raw of fields) {
+    const field = raw.trim();
+    if (!field) continue;
+    const canonical = canonicalize(field);
+    if (canonical) requested.add(canonical);
+    // Reported verbatim: the original spelling is what support has to look up.
+    else if (!unsupported.includes(field)) unsupported.push(field);
+  }
+
   return {
     mcq: MCQ_FIELD_ORDER.filter((field) => requested.has(field)),
     personal: PERSONAL_FIELD_ORDER.filter((field) => requested.has(field)),
-    unsupported: unique.filter((field) => !KNOWN_FIELDS.has(field)),
+    unsupported,
   };
 }
 

@@ -4,29 +4,30 @@ import {
   IconButton,
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { DetailsIntro } from '@/components/app/wealth/sip/additional-details/details-intro';
+import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import {
-  Page,
-  PageFooter,
-  PageHeader,
-  PageHeading,
-} from '@/components/ui-v2/page';
-import { AppRoute, href } from '@/lib/routes';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-
-import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import {
   useAdditionalDetails,
   type AdditionalDetailsDestination,
 } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { AppRoute, href } from '@/lib/routes';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
+import { router } from 'expo-router';
+import { ClipboardCheck } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 
 const MARITAL_OPTIONS = [
   { value: 'single' as const, label: 'Single' },
@@ -119,6 +120,75 @@ function AdditionalDetailsFlow() {
       </Page>
     );
 
+  const groups = [
+    flow.shows.maritalStatus ? (
+      <McqFieldGroup
+        key="maritalStatus"
+        label="Marital status"
+        error={
+          flow.invalidField === 'maritalStatus'
+            ? 'Select your marital status'
+            : undefined
+        }
+        options={MARITAL_OPTIONS}
+        required
+        shakeSignal={flow.shakeSignal.maritalStatus}
+        value={flow.maritalStatus}
+        disabled={flow.actionLoading}
+        onChange={flow.setMaritalStatus}
+      />
+    ) : null,
+    flow.shows.gender ? (
+      <McqFieldGroup
+        key="gender"
+        label="Gender"
+        error={
+          flow.invalidField === 'gender' ? 'Select your gender' : undefined
+        }
+        options={GENDER_OPTIONS}
+        required
+        shakeSignal={flow.shakeSignal.gender}
+        value={flow.gender}
+        disabled={flow.actionLoading}
+        onChange={flow.setGender}
+      />
+    ) : null,
+    flow.shows.income ? (
+      <McqFieldGroup
+        key="income"
+        label="Annual income"
+        error={
+          flow.invalidField === 'income'
+            ? 'Select your annual income'
+            : undefined
+        }
+        options={INCOME_OPTIONS}
+        required
+        shakeSignal={flow.shakeSignal.income}
+        value={flow.income}
+        disabled={flow.actionLoading}
+        onChange={flow.setIncome}
+      />
+    ) : null,
+    flow.shows.occupation ? (
+      <McqFieldGroup
+        key="occupation"
+        label="Your occupation"
+        error={
+          flow.invalidField === 'occupation'
+            ? 'Select your occupation'
+            : undefined
+        }
+        options={OCCUPATION_OPTIONS}
+        required
+        shakeSignal={flow.shakeSignal.occupation}
+        value={flow.occupation}
+        disabled={flow.actionLoading}
+        onChange={flow.setOccupation}
+      />
+    ) : null,
+  ].filter(Boolean);
+
   return (
     <Page contentClassName="gap-6">
       <PageHeader
@@ -129,80 +199,32 @@ function AdditionalDetailsFlow() {
         }
       />
 
-      <Stepper currentStep={5} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.complianceDetails}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
-      <View className="gap-2">
-        <PageHeading highlightedText="details" leadingText="A few last" />
-        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          Required by SEBI to create your account
-        </Text>
-      </View>
+      <DetailsIntro
+        description="SEBI asks every mutual fund investor for these. It takes about a minute."
+        highlightedText="details"
+        icon={ClipboardCheck}
+        leadingText="A few compliance"
+      />
 
-      <View className="h-px w-full bg-border-subtle" />
-
-      <View className="w-full gap-6 rounded-small-card border border-border bg-bg-card px-4 py-6">
-        {flow.shows.maritalStatus ? (
-          <McqFieldGroup
-            label="Marital status"
-            error={
-              flow.invalidField === 'maritalStatus'
-                ? 'Select your marital status'
-                : undefined
-            }
-            options={MARITAL_OPTIONS}
-            required
-            shakeSignal={flow.shakeSignal.maritalStatus}
-            value={flow.maritalStatus}
-            disabled={flow.actionLoading}
-            onChange={flow.setMaritalStatus}
-          />
-        ) : null}
-        {flow.shows.gender ? (
-          <McqFieldGroup
-            label="Gender"
-            error={
-              flow.invalidField === 'gender' ? 'Select your gender' : undefined
-            }
-            options={GENDER_OPTIONS}
-            required
-            shakeSignal={flow.shakeSignal.gender}
-            value={flow.gender}
-            disabled={flow.actionLoading}
-            onChange={flow.setGender}
-          />
-        ) : null}
-        {flow.shows.income ? (
-          <McqFieldGroup
-            label="Annual Income"
-            error={
-              flow.invalidField === 'income'
-                ? 'Select your annual income'
-                : undefined
-            }
-            options={INCOME_OPTIONS}
-            required
-            shakeSignal={flow.shakeSignal.income}
-            value={flow.income}
-            disabled={flow.actionLoading}
-            onChange={flow.setIncome}
-          />
-        ) : null}
-        {flow.shows.occupation ? (
-          <McqFieldGroup
-            label="Your occupation"
-            error={
-              flow.invalidField === 'occupation'
-                ? 'Select your occupation'
-                : undefined
-            }
-            options={OCCUPATION_OPTIONS}
-            required
-            shakeSignal={flow.shakeSignal.occupation}
-            value={flow.occupation}
-            disabled={flow.actionLoading}
-            onChange={flow.setOccupation}
-          />
-        ) : null}
+      {/*
+        Hairlines between groups, not gaps alone: with four stacked pill rows
+        the eye needs a boundary to tell where one question ends and the next
+        begins.
+      */}
+      <View className="w-full rounded-small-card border border-border bg-bg-card px-4 py-6">
+        {groups.map((group, index) => (
+          <View key={index} className="w-full">
+            {index > 0 ? (
+              <View className="my-5 h-px w-full bg-border-subtle" />
+            ) : null}
+            {group}
+          </View>
+        ))}
       </View>
 
       <PageFooter>
@@ -210,6 +232,7 @@ function AdditionalDetailsFlow() {
           <CheckboxInput
             accessibilityLabel="I confirm the above information is accurate, I am an Indian Resident and I am not a politically exposed person or related to one"
             checked={flow.pepDeclarationAccepted}
+            boxClassName="h-5 w-5 rounded-[4px]"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
@@ -240,6 +263,7 @@ function AdditionalDetailsFlow() {
           >
             Continue
           </Button>
+          <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
         </View>
       </PageFooter>
 

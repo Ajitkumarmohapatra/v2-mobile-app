@@ -3,6 +3,10 @@ import { Image, Text, View } from 'react-native';
 import { Stepper } from '@/components/app/signup/_shared';
 import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
+import {
+  SIP_SETUP_STEP,
+  SIP_SETUP_TOTAL_STEPS,
+} from '@/lib/wealth/sip-setup-steps';
 
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 
@@ -13,7 +17,10 @@ const bodyClass =
 export function DigilockerProcessingScreen() {
   return (
     <Page className="bg-bg-page" contentClassName="gap-6">
-      <Stepper currentStep={6} totalSteps={7} />
+      <Stepper
+        currentStep={SIP_SETUP_STEP.identityKyc}
+        totalSteps={SIP_SETUP_TOTAL_STEPS}
+      />
 
       <View className="w-full items-center gap-2 pb-8">
         <PanLoadingSpinner />
