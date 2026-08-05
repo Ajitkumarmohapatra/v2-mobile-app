@@ -415,9 +415,15 @@ export function useAddBankAccount(
       (isEditing && accountsQuery.isLoading),
     /** True while the ₹1 fetch is in flight/awaiting the UPI payment. */
     fetching: bankFetch.pending,
+    /** The user returned from the UPI app without the ₹1 request going through. */
+    fetchUnconfirmed: bankFetch.unconfirmed,
+    /** Outcome of the last manual "I've completed it" check. */
+    fetchRecheckMessage: bankFetch.recheckMessage,
+    fetchRechecking: bankFetch.rechecking,
     error: error ?? bankFetch.error,
     submit,
     fetchBank,
+    recheckFetch: bankFetch.recheck,
     resetFetch: bankFetch.reset,
   };
 }

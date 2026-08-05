@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useBankVerificationStatuses,
   useGetUserBankAccountsQuery,
@@ -34,7 +35,7 @@ const FLOW = 'wealth_bank_setup';
 /** How long to wait for the asynchronously-created bank row before giving up. */
 const SETTLE_WINDOW_MS = 10_000;
 const SETTLE_POLL_MS = 2_000;
-const VERIFICATION_POLL_MS = 2_500;
+const VERIFICATION_POLL_MS = USERS_STATUS_POLL_MS;
 /**
  * How long a `PENDING` verification may run before the screen stops waiting.
  *
@@ -274,12 +275,35 @@ export function useBankAccounts({
     [accountsQuery],
   );
 
-  const { active: bankFetchActive, status: bankFetchStatus } =
-    useBankFetchStatusOwner({
-      enabled: screenFocused && Boolean(userId),
-      owner: 'bank_select',
-      onOutcome: handleBankFetchOutcome,
-    });
+  const {
+    active: bankFetchActive,
+    status: bankFetchStatus,
+    unconfirmed: bankFetchUnconfirmed,
+    fetching: bankFetchChecking,
+    recheck: recheckBankFetchStatus,
+  } = useBankFetchStatusOwner({
+    enabled: screenFocused && Boolean(userId),
+    owner: 'bank_select',
+    onOutcome: handleBankFetchOutcome,
+  });
+
+  /**
+   * A ₹1 attempt is still genuinely running.
+   *
+   * Not the same as "an attempt exists": once the user is back without having
+   * approved it, this is over as far as the screen is concerned, however long
+   * the transaction itself stays alive server-side.
+   */
+  const bankFetchWaiting =
+    bankFetchActive && !bankFetchUnconfirmed && bankFetchStatus !== 'SUCCESS';
+
+  /** "I've completed it" — read the ₹1 status and the account list once, now. */
+  const recheckBankFetch = useCallback(async () => {
+    await recheckBankFetchStatus();
+    await accountsQuery.refetch();
+    // `refetch` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recheckBankFetchStatus]);
 
   // ── Settling window after a successful ₹1 fetch ──────────────────────────
   // The bank row is written asynchronously, so arriving here with an empty list
@@ -555,7 +579,15 @@ export function useBankAccounts({
       accounts.length === 0 &&
       !awaitingRow &&
       !settleFailed &&
-      !(bankFetchActive && bankFetchStatus === 'CREATED'),
+      !bankFetchWaiting &&
+      !bankFetchUnconfirmed,
+    /** A ₹1 UPI check is still running; the row it creates has not landed yet. */
+    bankFetchWaiting,
+    /** The user came back from the UPI app without completing the ₹1 request. */
+    bankFetchUnconfirmed,
+    /** True while the manual "I've completed it" check is in flight. */
+    bankFetchChecking,
+    recheckBankFetch,
     /** Waiting for the row a successful ₹1 fetch is about to create. */
     awaitingRow,
     /** The fetch reported success but no account ever appeared. */

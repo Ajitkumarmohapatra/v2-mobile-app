@@ -1,5 +1,6 @@
-import type { UpdateUserDto } from '@/api/types/user.types';
+import type { UpdateUserDto, User } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
+import { normalizeIsoDate } from '@/lib/utils';
 
 export interface SplitName {
   firstName: string;
@@ -34,6 +35,32 @@ export function buildPanProfilePayload(
     dateOfBirth,
     panNumber: panNumber.trim().toUpperCase(),
   };
+}
+
+/**
+ * True when the profile on file already carries exactly this identity.
+ *
+ * Submitting persists name/DOB/PAN before it verifies, so a second attempt
+ * re-sends values the server already holds. That write is one more request
+ * against a rate-limited route for no change, and after a 429 it is the call
+ * standing between the user and the retry they actually want.
+ */
+export function isIdentityAlreadySaved(
+  profile: User | null | undefined,
+  payload: UpdateUserDto,
+): boolean {
+  if (!profile) return false;
+
+  const same = (left?: string | null, right?: string | null): boolean =>
+    (left ?? '').trim().toUpperCase() === (right ?? '').trim().toUpperCase();
+
+  return (
+    same(profile.firstName, payload.firstName) &&
+    same(profile.middleName, payload.middleName) &&
+    same(profile.lastName, payload.lastName) &&
+    same(normalizeIsoDate(profile.dateOfBirth), payload.dateOfBirth) &&
+    same(profile.panNumber, payload.panNumber)
+  );
 }
 
 export function formatProfileName(

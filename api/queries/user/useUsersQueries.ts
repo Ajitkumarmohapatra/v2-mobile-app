@@ -265,8 +265,13 @@ export function usePopulateUserDetailsMutation(userId?: string) {
     mutationFn: populateUserDetailsApi,
     onSuccess: () => {
       if (userId) {
+        // Marked stale, not refetched: the PAN flow — the only caller — reads
+        // the refreshed profile itself right after this resolves, and an
+        // automatic refetch here just spends a second `/users/:id` call against
+        // the same rate-limit bucket.
         queryClient.invalidateQueries({
           queryKey: USERS_QUERY_KEYS.detail(userId),
+          refetchType: 'none',
         });
       }
     },
@@ -281,8 +286,11 @@ export function useVerifyPanMutation(userId?: string) {
     onSuccess: () => {
       logAnalyticsEvent('USER_PAN_VERIFIED');
       if (userId) {
+        // Same as populate-details: the caller refetches the profile to read
+        // `isPanVerified`, so refetching here too would only duplicate it.
         queryClient.invalidateQueries({
           queryKey: USERS_QUERY_KEYS.detail(userId),
+          refetchType: 'none',
         });
       }
     },

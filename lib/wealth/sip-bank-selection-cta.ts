@@ -29,6 +29,52 @@ export function isSipBankSelectionOrderFailure(
   return input.orderRequired && input.orderError && !input.orderLoaded;
 }
 
+export interface SipBankSelectionCtaLabelInput {
+  submitting: boolean;
+  /** The screen is still reading what it needs to say anything true. */
+  loading: boolean;
+  /** The order this screen needs could not be read. */
+  orderFailed: boolean;
+  hasAccounts: boolean;
+  /** A ₹1 UPI check is still running. */
+  bankFetchWaiting: boolean;
+  /** The user returned from the UPI app without completing the ₹1 request. */
+  bankFetchUnconfirmed: boolean;
+  selectedId: string;
+  verified: boolean;
+  failed: boolean;
+  unreadable: boolean;
+  unavailable: boolean;
+  stalled: boolean;
+}
+
+/**
+ * What the primary CTA says.
+ *
+ * The label is the only thing on the screen that explains why the button is
+ * disabled, so it must never describe work that is not happening: "Verification
+ * in progress" against an empty list, an unreadable order or an abandoned ₹1
+ * check is what left users staring at a dead button with nothing to act on.
+ */
+export function resolveSipBankSelectionCtaLabel(
+  input: SipBankSelectionCtaLabelInput,
+): string {
+  if (input.submitting) return 'Checking account…';
+  if (input.loading) return 'Loading your accounts…';
+  if (input.orderFailed) return 'Retry to continue';
+  if (!input.hasAccounts) {
+    if (input.bankFetchWaiting) return 'Waiting for your ₹1 approval';
+    if (input.bankFetchUnconfirmed) return 'Bank check not completed';
+    return 'Add a bank account';
+  }
+  if (!input.selectedId) return 'Select a bank account';
+  if (input.verified) return 'Continue';
+  if (input.failed) return 'Verification failed';
+  if (input.unreadable || input.unavailable) return 'Verification unavailable';
+  if (input.stalled) return 'Still verifying';
+  return 'Verification in progress';
+}
+
 /** Keep unrelated bank-fetch and verification polling out of the SIP CTA. */
 export function resolveSipBankSelectionCtaState(
   input: SipBankSelectionCtaInput,

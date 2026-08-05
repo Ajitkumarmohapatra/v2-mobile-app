@@ -7,10 +7,14 @@
  * Two backend rules make the terminal cases more than cosmetic:
  *
  * 1. `assertBankCanBeChanged` refuses to move an order's bank while a
- *    CREATED / SUBMITTED / APPROVED mandate exists.
- * 2. On REJECTED / CANCELLED the mandate webhook **cancels or soft-deletes the
- *    investment order itself** (`expired_by_mandate_failure`). The order id is
- *    dead from that moment, so retrying the mandate on it can only 404.
+ *    CREATED / SUBMITTED / APPROVED mandate exists. A REJECTED / CANCELLED one
+ *    does not lock the bank, so switching banks is a valid way to retry.
+ * 2. REJECTED / CANCELLED ends the **mandate**, not the investment order. The
+ *    order stays workable until its own status reaches `order_cancelled` /
+ *    `order_failed`, so a declined mandate is retried against the same order.
+ *    Reading a mandate failure as the death of the order is what put "Start a
+ *    new SIP" in front of users who only needed another mandate attempt — and
+ *    every one who took it left an orphaned order behind.
  */
 
 export const MANDATE_APPROVED = 'APPROVED';
@@ -30,7 +34,7 @@ export function isMandateApproved(value: string | null | undefined): boolean {
   return normalizeMandateStatus(value) === MANDATE_APPROVED;
 }
 
-/** Rejected or cancelled — and therefore the end of this investment order. */
+/** Rejected or cancelled — the end of this *mandate*, not of the order. */
 export function isMandateFailed(value: string | null | undefined): boolean {
   const status = normalizeMandateStatus(value);
   return status != null && MANDATE_FAILED.has(status);
@@ -87,15 +91,22 @@ export function classifyMandateLookup(
   return MANDATE_BANK_LOCKING.has(status) ? 'locked' : 'error';
 }
 
-/** Non-invest bank onboarding has no order/mandate to look up. */
+/**
+ * Non-invest bank onboarding has no order/mandate to look up.
+ *
+ * A declined mandate deliberately does *not* block selection: it leaves the
+ * bank unlocked and the order open, and "declined by the re-emitter bank" is
+ * exactly the case where choosing a different account is the fix. Only an order
+ * the backend has actually closed has nothing left to select for.
+ */
 export function isMandateLookupBlockingBankSelection(
   hasInvestmentOrder: boolean,
   lookup: MandateLookupState,
+  orderTerminal = false,
 ): boolean {
-  return (
-    hasInvestmentOrder &&
-    (lookup === 'loading' || lookup === 'error' || lookup === 'failed')
-  );
+  if (!hasInvestmentOrder) return false;
+  if (lookup === 'loading' || lookup === 'error') return true;
+  return lookup === 'failed' && orderTerminal;
 }
 
 export interface MandatePollingState {
@@ -134,10 +145,15 @@ export function resolveMandateRetryAction(state: {
   kycFailed: boolean;
   statusStalled: boolean;
   mandateExists: boolean;
+  /** The existing mandate was declined, so there is nothing to re-authorize. */
+  mandateFailed?: boolean;
 }): MandateRetryAction {
   if (state.additionalDetailsFailed) return 'retry_additional_details';
   if (state.kycFailed) return 'retry_kyc';
   if (state.statusStalled) return 'retry_status';
+  // Re-opening a declined mandate would re-authorize a dead one. The order is
+  // still open, so the retry is a *new* mandate against that same order.
+  if (state.mandateFailed) return 'authorize_new';
   return state.mandateExists ? 'authorize_existing' : 'authorize_new';
 }
 

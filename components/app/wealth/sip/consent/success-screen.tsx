@@ -6,6 +6,7 @@ import {
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
+import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -102,25 +103,17 @@ export function InvestmentSuccessScreen({
     );
   }
 
-  // Terminal: the order will not become a SIP. Retrying reads the same verdict,
-  // so support — not a retry button — is the way out.
+  // Terminal: the order will not become a SIP. Its own screen — the same order
+  // summary under a failure verdict, the likely causes, and a fresh start.
   if (outcome.outcome === 'failed') {
-    const cancelled =
-      outcome.status?.trim().toLowerCase() ===
-      WealthOrderStatus.ORDER_CANCELLED;
-    return shell(
-      <FeedbackState
-        actionLabel="Contact support"
-        description={
-          cancelled
-            ? "This investment order was cancelled, so no SIP was set up. If that wasn't you, our team can look into it."
-            : "This investment order didn't go through, so no SIP was set up. Our team can tell you why and help you set it up again."
+    return (
+      <InvestmentFailedScreen
+        cancelled={
+          outcome.status?.trim().toLowerCase() ===
+          WealthOrderStatus.ORDER_CANCELLED
         }
-        title={
-          cancelled ? 'Investment cancelled' : "Investment couldn't be set up"
-        }
-        onAction={() => setHelpVisible(true)}
-      />,
+        investmentOrderId={investmentOrderId}
+      />
     );
   }
 

@@ -61,6 +61,9 @@ export const ANALYTICS_EVENT_NAMES = {
     'wealth_sip_details_transactions_opened',
   WEALTH_WITHDRAW_RETRY: 'wealth_withdraw_retry',
   WEALTH_WITHDRAW_CONTINUE: 'wealth_withdraw_continue',
+  WEALTH_WITHDRAW_EMPTY_START_SIP: 'wealth_withdraw_empty_start_sip',
+  WEALTH_WITHDRAW_EMPTY_CONTACT_SUPPORT:
+    'wealth_withdraw_empty_contact_support',
   WEALTH_WITHDRAW_OTP_SUBMIT: 'wealth_withdraw_otp_submit',
   WEALTH_WITHDRAW_OTP_RESEND: 'wealth_withdraw_otp_resend',
   PROFILE_OPENED: 'profile_opened',

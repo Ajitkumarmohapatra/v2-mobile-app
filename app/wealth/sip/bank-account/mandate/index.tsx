@@ -111,7 +111,7 @@ function Mandate() {
 
   const view = flow.approved
     ? STATE_VIEWS.approved
-    : flow.orderClosed
+    : flow.orderClosed || flow.canRetryMandate
       ? STATE_VIEWS.declined
       : flow.stalled
         ? STATE_VIEWS.stalled
@@ -120,20 +120,28 @@ function Mandate() {
           : STATE_VIEWS.ready;
 
   const body = flow.orderClosed
-    ? // A declined mandate closes the investment order server-side, so this
-      // SIP cannot be retried — only replaced.
-      flow.failureReason
-      ? `${flow.failureReason} This SIP was cancelled, so start a new one to try again.`
-      : 'Your bank did not approve AutoPay, so this SIP was cancelled. Start a new SIP to try again.'
-    : (flow.failureReason ??
-      (flow.pending
-        ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
-        : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
+    ? flow.failureReason
+      ? `${flow.failureReason} This SIP is no longer available, so start a new one to invest.`
+      : 'This SIP is no longer available. Start a new SIP to invest.'
+    : flow.canRetryMandate
+      ? flow.failureReason
+        ? `${flow.failureReason} Your SIP is still open, so you can try AutoPay again on it.`
+        : 'Your bank did not approve AutoPay. Your SIP is still open, so you can try AutoPay again on it.'
+      : (flow.failureReason ??
+        (flow.pending
+          ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
+          : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
 
   const showCta =
     !flow.orderClosed &&
+    !flow.canRetryMandate &&
     !flow.pending &&
     (!flow.approved || Boolean(flow.error));
+
+  const errorLine =
+    flow.error && flow.error !== body && !body.includes(flow.error)
+      ? flow.error
+      : undefined;
 
   // After the hooks, never before them: this screen must not create a mandate
   // for an order it cannot name.
@@ -200,9 +208,9 @@ function Mandate() {
           {body}
         </Text>
 
-        {flow.error ? (
+        {errorLine ? (
           <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-            {flow.error}
+            {errorLine}
           </Text>
         ) : null}
       </View>
@@ -214,11 +222,22 @@ function Mandate() {
       */}
       <PageFooter>
         <View className="w-full gap-2">
-          {/*
-            A declined mandate takes its investment order with it server-side,
-            so "Retry" here could only ever 404 against a cancelled order. The
-            honest — and only working — action is a fresh SIP.
-          */}
+          {flow.canRetryMandate ? (
+            <>
+              <Button
+                size="lg"
+                status={flow.loading ? 'loading' : 'default'}
+                widthStyle="fill"
+                onPress={() => void flow.retry()}
+              >
+                Retry AutoPay
+              </Button>
+              <Button variant="link" onPress={flow.startAgain}>
+                Start a new SIP instead
+              </Button>
+            </>
+          ) : null}
+
           {flow.orderClosed ? (
             <Button size="lg" widthStyle="fill" onPress={flow.startAgain}>
               Start a new SIP

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useInitWealthKycMutation,
   useStartWealthKycIdentityVerificationMutation,
@@ -27,7 +28,8 @@ import { useWealthKycSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_kyc';
 const MAX_POLL_FAILURES = 5;
-const MAX_PENDING_POLLS = 48;
+/** Counted in polls, so it tracks the interval: ~2 minutes of waiting. */
+const MAX_PENDING_POLLS = 30;
 
 const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
   rejected:
@@ -65,7 +67,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
 
   const status = useWealthKycStatusQuery({
     enabled: shouldPoll,
-    refetchInterval: shouldPoll ? 2500 : false,
+    refetchInterval: shouldPoll ? WEALTH_STATUS_POLL_MS : false,
   });
 
   useEffect(() => {

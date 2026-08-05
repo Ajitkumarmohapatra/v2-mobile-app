@@ -31,6 +31,17 @@ export interface WealthBankFetchSession {
    * attempt is live would open a second ₹1 request against the user's account.
    */
   verificationLink: string | null;
+  /**
+   * Epoch ms the user came back from the UPI hand-off, with the attempt still
+   * unresolved.
+   *
+   * The ₹1 approval happens in another app, so nothing tells us the user walked
+   * away from it — the attempt simply stays `CREATED` until it expires. Their
+   * return is the one moment we can observe, and it is what bounds the wait:
+   * without it both bank screens sat on "verification in progress" for the
+   * whole session, with no way back and nothing to retry.
+   */
+  returnedAt: number | null;
 }
 
 const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
@@ -38,6 +49,7 @@ const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
   expiresAt: null,
   startedAt: null,
   verificationLink: null,
+  returnedAt: null,
 });
 
 /**
@@ -79,6 +91,10 @@ interface WealthBankFetchState {
   setHasHydrated: (value: boolean) => void;
   setBankFetchSession: (patch: Partial<WealthBankFetchSession>) => void;
   resetBankFetchSession: () => void;
+  /** The user is back from the UPI hand-off with no verdict yet. */
+  markBankFetchReturned: () => void;
+  /** Reopening the link starts the wait over. */
+  clearBankFetchReturn: () => void;
   /** Record a finished attempt so the select screen can wait for its row. */
   markBankFetchCompleted: (transactionId: string | null) => void;
   clearBankFetchCompletion: () => void;
@@ -96,6 +112,14 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
         set((state) => ({ session: { ...state.session, ...patch } })),
       resetBankFetchSession: () =>
         set({ session: createEmptyBankFetchSession() }),
+      markBankFetchReturned: () =>
+        set((state) =>
+          state.session.transactionId && state.session.returnedAt == null
+            ? { session: { ...state.session, returnedAt: Date.now() } }
+            : {},
+        ),
+      clearBankFetchReturn: () =>
+        set((state) => ({ session: { ...state.session, returnedAt: null } })),
       markBankFetchCompleted: (transactionId) =>
         set({ lastCompletion: { transactionId, completedAt: Date.now() } }),
       clearBankFetchCompletion: () =>

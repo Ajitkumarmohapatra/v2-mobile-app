@@ -12,7 +12,7 @@ import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
-import { errorCopy } from '@/lib/errors';
+import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
@@ -40,6 +40,7 @@ import {
   buildPanProfilePayload,
   formatProfileName,
   getPanVerificationError,
+  isIdentityAlreadySaved,
   splitFullName,
 } from './pan-details.helpers';
 
@@ -136,6 +137,14 @@ export function usePanDetails(): UsePanDetails {
   const [panInUseVisible, setPanInUseVisible] = useState(false);
   const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
+  /**
+   * Seconds left on a server-stated rate-limit cooldown.
+   *
+   * PAN verification is capped per user, and re-tapping into a closed window
+   * only earns another 429. Counting the wait down keeps the button honest
+   * about when it can be used again.
+   */
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [serverPanError, setServerPanError] = useState<string | undefined>();
   const [serverNameError, setServerNameError] = useState<string | undefined>();
@@ -154,6 +163,15 @@ export function usePanDetails(): UsePanDetails {
             investmentOrderId,
           ),
         });
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setTimeout(
+      () => setCooldownSeconds((seconds) => seconds - 1),
+      1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   useEffect(() => {
     if (
@@ -416,9 +434,14 @@ export function usePanDetails(): UsePanDetails {
     dobIso !== null &&
     isValidBirthDate(dobIso) &&
     isWithinInvestmentAge(dobIso) &&
-    !submitting;
+    !submitting &&
+    cooldownSeconds === 0;
 
   const runContinue = useCallback(async () => {
+    if (cooldownSeconds > 0) {
+      haptics.error();
+      return;
+    }
     setPanTouched(true);
     setDobTouched(true);
     setSubmitError(undefined);
@@ -471,10 +494,10 @@ export function usePanDetails(): UsePanDetails {
     let stage: 'update_identity' | 'verify_pan' | 'refresh_profile' =
       'update_identity';
     try {
-      await updateUser.mutateAsync({
-        id: userId,
-        data: buildPanProfilePayload(fullName, dobIso, pan),
-      });
+      const identity = buildPanProfilePayload(fullName, dobIso, pan);
+      if (!isIdentityAlreadySaved(profileQuery.data, identity)) {
+        await updateUser.mutateAsync({ id: userId, data: identity });
+      }
 
       stage = 'verify_pan';
       const verification = await verifyPan.mutateAsync({
@@ -513,6 +536,13 @@ export function usePanDetails(): UsePanDetails {
         },
       });
 
+      const retryAfter = getRetryAfterSeconds(error);
+      if (retryAfter && retryAfter > 0) {
+        setCooldownSeconds(retryAfter);
+        haptics.error();
+        return;
+      }
+
       const mapped = getPanVerificationError(error);
       if (mapped.kind === 'duplicate') {
         setPanInUseVisible(true);
@@ -533,6 +563,7 @@ export function usePanDetails(): UsePanDetails {
     }
   }, [
     canSubmit,
+    cooldownSeconds,
     dobIso,
     fullName,
     hydrateFromProfile,
@@ -638,7 +669,10 @@ export function usePanDetails(): UsePanDetails {
     panShakeSignal,
     nameShakeSignal,
     dobShakeSignal,
-    submitError,
+    submitError:
+      cooldownSeconds > 0
+        ? `Too many attempts. Please try again in ${cooldownSeconds}s.`
+        : submitError,
     loadError,
     retrying,
     verifiedRoute,

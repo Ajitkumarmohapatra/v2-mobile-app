@@ -22,13 +22,14 @@ import {
   HOLDER_NAME_MAX_LENGTH,
   IFSC_LENGTH,
 } from '@/lib/wealth/bank-account-input';
+import { canReturnToOrderScreen } from '@/lib/wealth/sip-navigation';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ShieldCheck } from 'lucide-react-native';
-import { useState } from 'react';
+import { ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_bank_setup';
@@ -39,7 +40,17 @@ function AddBankForm() {
   const nextRoute = sipOrder.investmentOrderId
     ? sipOrder.route(AppRoute.SipBankAccountSelect)
     : href(AppRoute.Home);
-  const { onBack } = useScreenBack(nextRoute);
+  // Back is not the flow's next step. The select screen reads this order back
+  // by ID, so sending Back there after that read failed only swaps this screen
+  // for "Couldn't load this SIP" — leave the order's screens instead.
+  const backRoute = canReturnToOrderScreen({
+    investmentOrderId: sipOrder.investmentOrderId,
+    orderLoaded: Boolean(sipOrder.order),
+    orderError: sipOrder.orderQuery.isError,
+  })
+    ? nextRoute
+    : href(AppRoute.Home);
+  const { onBack } = useScreenBack(backRoute);
   const flow = useAddBankAccount(() => router.replace(nextRoute), {
     bankAccountId: Array.isArray(bankAccountId)
       ? bankAccountId[0]
@@ -47,20 +58,88 @@ function AddBankForm() {
   });
   const [showBankChoice, setShowBankChoice] = useState(!flow.isEditing);
 
-  if (flow.fetching) {
+  // An abandoned ₹1 attempt has to be answered before anything else — the
+  // choice drawer over it would only offer to start the same thing again.
+  useEffect(() => {
+    if (flow.fetchUnconfirmed) setShowBankChoice(false);
+  }, [flow.fetchUnconfirmed]);
+
+  // The ₹1 check owns the whole screen while it is unresolved: one thing is
+  // happening, and the way out of it belongs in the footer with every other
+  // primary action in this flow — not as a small button inside a card.
+  if (flow.fetching || flow.fetchUnconfirmed) {
+    const waiting = flow.fetching;
+
     return (
       <Page contentClassName="gap-6">
+        <PageHeader
+          leftContent={<IconButton variant="back" onPress={onBack} />}
+        />
         <Stepper
           currentStep={SIP_SETUP_STEP.bankAccount}
           totalSteps={SIP_SETUP_TOTAL_STEPS}
         />
-        <PageHeading leadingText="Enter your " highlightedText="bank details" />
-        <FeedbackState
-          actionLabel="Cancel"
-          description="Approve the ₹1 request in your UPI app. It's refunded automatically. Keep this screen open."
-          title="Verifying your bank…"
-          onAction={flow.resetFetch}
+        <PageHeading
+          leadingText="Verify your "
+          highlightedText="bank account"
         />
+        <View className="flex-1 justify-center">
+          <FeedbackState
+            description={
+              waiting
+                ? "Approve the ₹1 request in your UPI app — it's refunded automatically. Keep this screen open and we'll continue the moment your bank confirms it."
+                : (flow.fetchRecheckMessage ??
+                  "Your bank hasn't confirmed the ₹1 request, so nothing has been added yet. Retry the check, tell us you've already approved it, or add the account by hand instead.")
+            }
+            icon={waiting ? Smartphone : TriangleAlert}
+            title={
+              waiting
+                ? 'Waiting for your ₹1 approval'
+                : 'Bank check not completed'
+            }
+            tone={waiting ? 'info' : 'warning'}
+          />
+        </View>
+        <PageFooter>
+          {waiting ? (
+            <View className="w-full gap-2">
+              <Button
+                size="lg"
+                status={flow.fetchRechecking ? 'loading' : 'default'}
+                widthStyle="fill"
+                onPress={() => void flow.recheckFetch()}
+              >
+                I&apos;ve completed it
+              </Button>
+              <Button variant="link" onPress={flow.resetFetch}>
+                Cancel and enter details manually
+              </Button>
+            </View>
+          ) : (
+            <View className="w-full gap-2">
+              <Button
+                size="lg"
+                status={flow.loading ? 'loading' : 'default'}
+                widthStyle="fill"
+                onPress={() => void flow.fetchBank()}
+              >
+                Retry ₹1 check
+              </Button>
+              <View className="flex-row items-center justify-center gap-4">
+                <Button
+                  status={flow.fetchRechecking ? 'disabled' : 'default'}
+                  variant="link"
+                  onPress={() => void flow.recheckFetch()}
+                >
+                  I&apos;ve completed it
+                </Button>
+                <Button variant="link" onPress={flow.resetFetch}>
+                  Enter details manually
+                </Button>
+              </View>
+            </View>
+          )}
+        </PageFooter>
       </Page>
     );
   }

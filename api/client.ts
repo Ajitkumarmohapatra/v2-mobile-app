@@ -12,7 +12,7 @@ import {
   RateLimitError,
   TimeoutError,
 } from '@/api/errors';
-import { scheduleRequest } from '@/api/request-scheduler';
+import { routeKeyFor, scheduleRequest } from '@/api/request-scheduler';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import { isKnownOffline } from '@/lib/device/network';
@@ -276,9 +276,11 @@ export function apiRequest<TResponse, TPayload = undefined>(
   // Every call in the app funnels through here, which makes this the one place
   // that can keep a launch burst from tripping the rate limiter — see
   // `scheduleRequest`.
-  return scheduleRequest(() =>
-    apiClient
-      .request<TResponse>({ ...config, url: endpoint, method, data: payload })
-      .then((res) => res.data),
+  return scheduleRequest(
+    () =>
+      apiClient
+        .request<TResponse>({ ...config, url: endpoint, method, data: payload })
+        .then((res) => res.data),
+    routeKeyFor(String(method), endpoint),
   );
 }

@@ -1,9 +1,20 @@
 import { router, useIsFocused } from 'expo-router';
+import {
+  Hourglass,
+  Landmark,
+  Smartphone,
+  TriangleAlert,
+  WifiOff,
+} from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  IconButton,
+  type FeedbackStateProps,
+} from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { Button } from '@/components/ui-v2/button';
@@ -34,9 +45,15 @@ import {
 } from '@/lib/wealth/mandate-status';
 import {
   isSipBankSelectionOrderFailure,
+  resolveSipBankSelectionCtaLabel,
   resolveSipBankSelectionCtaState,
 } from '@/lib/wealth/sip-bank-selection-cta';
-import { returnToScreen } from '@/lib/wealth/sip-navigation';
+import {
+  canReturnToOrderScreen,
+  returnToScreen,
+  startNewSip,
+} from '@/lib/wealth/sip-navigation';
+import { isTerminalSipStatus } from '@/lib/wealth/sip-order-status';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
@@ -44,6 +61,106 @@ import {
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
 const FLOW = 'wealth_bank_setup';
+
+/**
+ * The one state this screen is in.
+ *
+ * Named rather than decided inline twice, so the card and the footer button can
+ * never describe different problems — a card about an abandoned ₹1 check above
+ * a button offering to continue a verification is how these screens read today.
+ */
+type BankSelectState =
+  | 'loading'
+  | 'order_unreadable'
+  | 'mandate_unreadable'
+  | 'order_closed'
+  | 'mandate_bank_missing'
+  | 'account_settling'
+  | 'accounts_unreadable'
+  | 'fetch_waiting'
+  | 'fetch_unconfirmed'
+  | 'no_accounts'
+  | 'accounts';
+
+const FEEDBACK: Record<
+  Exclude<BankSelectState, 'loading' | 'accounts'>,
+  Pick<FeedbackStateProps, 'title' | 'description' | 'icon' | 'tone'>
+> = {
+  order_unreadable: {
+    icon: WifiOff,
+    tone: 'warning',
+    title: "Couldn't load this SIP",
+    description:
+      'We need the current investment order before a bank can be linked. Check your connection and try again.',
+  },
+  mandate_unreadable: {
+    icon: WifiOff,
+    tone: 'warning',
+    title: "Couldn't confirm AutoPay",
+    description:
+      'We need the current AutoPay status before this bank can be changed. Check your connection and try again.',
+  },
+  order_closed: {
+    icon: TriangleAlert,
+    tone: 'error',
+    title: 'This SIP is no longer available',
+    description:
+      'This investment order was cancelled, so it can no longer be continued. Start a new SIP to invest.',
+  },
+  mandate_bank_missing: {
+    icon: Landmark,
+    tone: 'warning',
+    title: 'Linked bank unavailable',
+    description:
+      'AutoPay is tied to a bank account that is not available in the current account list.',
+  },
+  account_settling: {
+    icon: Hourglass,
+    tone: 'info',
+    title: 'Still linking your account',
+    description:
+      'Your verification went through and the account is still being linked. This can take a moment.',
+  },
+  accounts_unreadable: {
+    icon: WifiOff,
+    tone: 'warning',
+    title: "Couldn't load your bank accounts",
+    description: 'Check your connection and try again.',
+  },
+  fetch_waiting: {
+    icon: Smartphone,
+    tone: 'info',
+    title: 'Waiting for your ₹1 approval',
+    description:
+      "Approve the ₹1 request in your UPI app — it's refunded automatically. Your account appears here as soon as your bank confirms it.",
+  },
+  fetch_unconfirmed: {
+    icon: TriangleAlert,
+    tone: 'warning',
+    title: 'Bank check not completed',
+    description:
+      "Your bank never confirmed the ₹1 request, so no account was added. Retry the check, or tell us you've already approved it and we'll look again.",
+  },
+  no_accounts: {
+    icon: Landmark,
+    tone: 'neutral',
+    title: 'No linked bank account',
+    description:
+      'Fetch it securely with a ₹1 UPI check, or enter the details manually.',
+  },
+};
+
+/** The way out of a state, always rendered in the footer where CTAs live. */
+interface RecoveryCta {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  /** Second, lesser way out. */
+  linkLabel?: string;
+  onLink?: () => void;
+  linkLoading?: boolean;
+}
+
 function SelectLinkedBankAccounts() {
   const sipOrder = useSipInvestmentOrderRoute();
   const screenFocused = useIsFocused();
@@ -80,9 +197,19 @@ function SelectLinkedBankAccounts() {
   });
   const mandateLocked =
     mandateLookup === 'locked' || mandateLookup === 'approved';
+  /**
+   * The order itself, not the mandate on it, is what ends a SIP.
+   *
+   * A declined mandate leaves the bank unlocked and the order open, so this
+   * screen stays usable: keeping the same account or picking another are both
+   * valid ways to get to a second mandate attempt.
+   */
+  const orderTerminal = isTerminalSipStatus(sipOrder.order?.status);
+  const mandateDeclined = mandateLookup === 'failed';
   const mandateLookupBlocked = isMandateLookupBlockingBankSelection(
     Boolean(sipOrder.investmentOrderId),
     mandateLookup,
+    orderTerminal,
   );
 
   const flow = useBankAccounts({
@@ -157,17 +284,160 @@ function SelectLinkedBankAccounts() {
       flow.verificationUnreadable ||
       flow.verificationUnavailable);
 
+  // The SIP details screen reads the same order this screen just failed to
+  // read, so Back must leave the order's screens entirely rather than hand the
+  // user the identical error one screen further along with no way out of it.
+  const canReturnToSip = canReturnToOrderScreen({
+    investmentOrderId: sipOrder.investmentOrderId,
+    orderLoaded: Boolean(sipOrder.order),
+    orderError: sipOrder.orderQuery.isError,
+  });
+
   const goBackToOrder = useCallback(() => {
-    if (!sipOrder.investmentOrderId) {
+    if (!canReturnToSip) {
       returnToScreen(href(AppRoute.Home));
       return;
     }
     returnToScreen(sipDetailsRoute(sipOrder.investmentOrderId));
-  }, [sipOrder.investmentOrderId]);
+  }, [canReturnToSip, sipOrder.investmentOrderId]);
 
   useScreenBackHandler(goBackToOrder);
 
-  const footerMessage = flow.verificationMessage ?? flow.actionError;
+  const openAddBank = useCallback(() => {
+    router.push(sipOrder.route(AppRoute.WealthBankAccountAdd));
+  }, [sipOrder]);
+
+  // Says why the user is back on this screen. Not a takeover state: the list
+  // below it is the way forward, whichever account they end up on.
+  const mandateDeclinedNotice =
+    mandateDeclined && !orderTerminal
+      ? 'Your bank did not approve AutoPay. Continue with this account, or pick another, to try AutoPay again.'
+      : undefined;
+  const footerMessage =
+    flow.verificationMessage ?? flow.actionError ?? mandateDeclinedNotice;
+  const noAccounts = flow.accounts.length === 0;
+  const leaveLabel = canReturnToSip ? 'Back to SIP' : 'Back to home';
+
+  const screenState: BankSelectState =
+    flow.loading ||
+    flow.awaitingRow ||
+    orderLoading ||
+    mandateLookup === 'loading'
+      ? 'loading'
+      : orderFailed
+        ? 'order_unreadable'
+        : mandateLookup === 'error'
+          ? 'mandate_unreadable'
+          : mandateDeclined && orderTerminal
+            ? 'order_closed'
+            : mandateBankUnavailable
+              ? 'mandate_bank_missing'
+              : flow.settleFailed
+                ? 'account_settling'
+                : flow.error
+                  ? 'accounts_unreadable'
+                  : noAccounts && flow.bankFetchWaiting
+                    ? 'fetch_waiting'
+                    : noAccounts && flow.bankFetchUnconfirmed
+                      ? 'fetch_unconfirmed'
+                      : flow.empty
+                        ? 'no_accounts'
+                        : 'accounts';
+
+  // Every state that is not the list itself carries its own way out, in the
+  // footer. A small outline button inside a card does not read as the way
+  // forward, and pairing one with a permanently disabled CTA below it reads as
+  // no way forward at all.
+  let recovery: RecoveryCta | null = null;
+  switch (screenState) {
+    case 'order_unreadable':
+      recovery = {
+        label: 'Retry',
+        loading: sipOrder.orderQuery.isFetching,
+        onPress: () => void sipOrder.orderQuery.refetch(),
+        linkLabel: leaveLabel,
+        onLink: goBackToOrder,
+      };
+      break;
+    case 'mandate_unreadable':
+      recovery = {
+        label: 'Retry',
+        loading: mandateStatusQuery.isFetching,
+        onPress: () => void mandateStatusQuery.refetch(),
+        linkLabel: leaveLabel,
+        onLink: goBackToOrder,
+      };
+      break;
+    case 'order_closed':
+      recovery = {
+        label: 'Start a new SIP',
+        onPress: startNewSip,
+        linkLabel: leaveLabel,
+        onLink: goBackToOrder,
+      };
+      break;
+    case 'mandate_bank_missing':
+      recovery = {
+        label: 'Retry',
+        loading: flow.fetching,
+        onPress: () => void flow.retry(),
+        linkLabel: leaveLabel,
+        onLink: goBackToOrder,
+      };
+      break;
+    case 'account_settling':
+      recovery = {
+        label: 'Check again',
+        loading: flow.fetching,
+        onPress: flow.retryFetch,
+      };
+      break;
+    case 'accounts_unreadable':
+      recovery = {
+        label: 'Retry',
+        loading: flow.fetching,
+        onPress: () => void flow.retry(),
+      };
+      break;
+    case 'fetch_waiting':
+      recovery = {
+        label: "I've completed it",
+        loading: flow.bankFetchChecking,
+        onPress: () => void flow.recheckBankFetch(),
+        linkLabel: 'Enter details manually',
+        onLink: openAddBank,
+      };
+      break;
+    case 'fetch_unconfirmed':
+      recovery = {
+        label: 'Retry ₹1 check',
+        onPress: openAddBank,
+        linkLabel: "I've completed it",
+        linkLoading: flow.bankFetchChecking,
+        onLink: () => void flow.recheckBankFetch(),
+      };
+      break;
+    case 'no_accounts':
+      recovery = { label: 'Add bank account', onPress: openAddBank };
+      break;
+    default:
+      break;
+  }
+
+  const ctaLabel = resolveSipBankSelectionCtaLabel({
+    submitting: ctaState.submitting,
+    loading: screenState === 'loading',
+    orderFailed,
+    hasAccounts: !noAccounts,
+    bankFetchWaiting: flow.bankFetchWaiting,
+    bankFetchUnconfirmed: flow.bankFetchUnconfirmed,
+    selectedId: flow.selectedId,
+    verified: flow.isVerified,
+    failed: flow.verificationFailed,
+    unreadable: flow.verificationUnreadable,
+    unavailable: flow.verificationUnavailable,
+    stalled: flow.verificationStalled,
+  });
 
   return (
     <Page contentClassName="gap-6">
@@ -180,70 +450,18 @@ function SelectLinkedBankAccounts() {
         totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
       <PageHeading highlightedText="bank account" leadingText="Select" />
-      {flow.loading ||
-      flow.awaitingRow ||
-      orderLoading ||
-      mandateLookup === 'loading' ? (
+      {screenState === 'loading' ? (
         <View className="gap-2">
           <CardSkeleton height={7} />
           <CardSkeleton height={7} />
         </View>
-      ) : orderFailed ? (
-        <FeedbackState
-          actionLabel="Retry"
-          description="We need the current investment order before a bank can be linked. Check your connection and try again."
-          loading={sipOrder.orderQuery.isFetching}
-          title="Couldn't load this SIP"
-          onAction={() => void sipOrder.orderQuery.refetch()}
-        />
-      ) : mandateLookup === 'error' ? (
-        <FeedbackState
-          actionLabel="Retry"
-          description="We need the current AutoPay status before this bank can be changed. Check your connection and try again."
-          loading={mandateStatusQuery.isFetching}
-          title="Couldn't confirm AutoPay"
-          onAction={() => void mandateStatusQuery.refetch()}
-        />
-      ) : mandateLookup === 'failed' ? (
-        <FeedbackState
-          actionLabel="Back to SIP"
-          description="This investment order can no longer reuse the declined AutoPay mandate."
-          title="AutoPay was not approved"
-          onAction={goBackToOrder}
-        />
-      ) : mandateBankUnavailable ? (
-        <FeedbackState
-          actionLabel="Retry"
-          description="AutoPay is tied to a bank account that is not available in the current account list."
-          loading={flow.fetching}
-          title="Linked bank unavailable"
-          onAction={() => void flow.retry()}
-        />
-      ) : flow.settleFailed ? (
-        <FeedbackState
-          actionLabel="Check again"
-          description="Your verification went through and the account is still being linked. This can take a moment."
-          loading={flow.fetching}
-          title="Still linking your account"
-          onAction={flow.retryFetch}
-        />
-      ) : flow.error ? (
-        <FeedbackState
-          actionLabel="Retry"
-          description="Check your connection and try again."
-          loading={flow.fetching}
-          title="Couldn't load your bank accounts"
-          onAction={() => void flow.retry()}
-        />
-      ) : flow.empty ? (
-        <FeedbackState
-          actionLabel="Add bank account"
-          description="Fetch it securely with a ₹1 UPI check, or enter the details manually."
-          title="No linked bank account"
-          onAction={() =>
-            router.push(sipOrder.route(AppRoute.WealthBankAccountAdd))
-          }
-        />
+      ) : screenState !== 'accounts' ? (
+        // Centred rather than parked under the heading: a lone card at the top
+        // of an otherwise empty screen reads as a page that failed to finish
+        // loading, which is exactly the wrong thing for a state to say.
+        <View className="flex-1 justify-center">
+          <FeedbackState {...FEEDBACK[screenState]} />
+        </View>
       ) : (
         <View className="gap-2">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
@@ -304,28 +522,40 @@ function SelectLinkedBankAccounts() {
       <PageFooter>
         <View className="w-full gap-2">
           {footerMessage ? (
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+            <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {footerMessage}
             </Text>
           ) : null}
-          <Button
-            size="lg"
-            widthStyle="fill"
-            status={ctaState.disabled ? 'disabled' : 'default'}
-            onPress={() => void proceed()}
-          >
-            {ctaState.submitting
-              ? 'Checking account…'
-              : flow.isVerified
-                ? 'Continue'
-                : flow.verificationFailed
-                  ? 'Verification failed'
-                  : flow.verificationUnreadable || flow.verificationUnavailable
-                    ? 'Verification unavailable'
-                    : flow.verificationStalled
-                      ? 'Still verifying'
-                      : 'Verification in progress'}
-          </Button>
+          {recovery ? (
+            <>
+              <Button
+                size="lg"
+                widthStyle="fill"
+                status={recovery.loading ? 'loading' : 'default'}
+                onPress={recovery.onPress}
+              >
+                {recovery.label}
+              </Button>
+              {recovery.linkLabel && recovery.onLink ? (
+                <Button
+                  status={recovery.linkLoading ? 'disabled' : 'default'}
+                  variant="link"
+                  onPress={recovery.onLink}
+                >
+                  {recovery.linkLabel}
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <Button
+              size="lg"
+              widthStyle="fill"
+              status={ctaState.disabled ? 'disabled' : 'default'}
+              onPress={() => void proceed()}
+            >
+              {ctaLabel}
+            </Button>
+          )}
         </View>
       </PageFooter>
     </Page>

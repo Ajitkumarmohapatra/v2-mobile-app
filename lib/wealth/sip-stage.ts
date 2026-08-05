@@ -83,9 +83,9 @@ function normalize(value: string | null | undefined): string {
  * `MandateStatus` in core-server is upper-case:
  * CREATED | SUBMITTED | APPROVED | REJECTED | CANCELLED.
  *
- * REJECTED / CANCELLED are not handled here: core-server treats a dead latest
- * mandate as `order_cancelled` and drops the order from the list response, so
- * such an order never reaches the dashboard.
+ * REJECTED / CANCELLED are handled by the caller's `mandateLookup`, not here: a
+ * declined mandate leaves the order open, so it stays on the dashboard with a
+ * retry rather than disappearing into a fresh SIP.
  */
 function isMandateApproved(mandateStatus: string | null | undefined): boolean {
   switch (normalize(mandateStatus)) {
@@ -206,17 +206,20 @@ export function getSipStageModel(
     case 'bank_linked':
       if (mandateApproved) return postMandateStage(context);
       if (context.mandateLookup === 'locked') return mandateInProgressStage();
+      // A declined mandate is not a dead order: the order is still
+      // `bank_linked`, so the fix is another mandate attempt on it — never a
+      // whole new SIP, which would leave this one orphaned.
       if (context.mandateLookup === 'failed') {
         return {
-          stage: 'failed',
-          state: 'failed',
+          stage: 'mandate',
+          state: 'action_required',
           tone: 'danger',
           label: 'AutoPay was not approved',
           subtext:
-            'Start a new SIP to try again with a fresh investment order.',
+            'Your bank declined the auto-debit mandate. This SIP is still open — try AutoPay again, with this bank or another one.',
           step: 2,
-          ctaLabel: 'Start again',
-          route: AppRoute.SipCreate,
+          ctaLabel: 'Retry AutoPay',
+          route: AppRoute.SipBankAccountMandate,
         };
       }
       if (context.mandateLookup !== 'missing') {
@@ -264,6 +267,8 @@ export function getSipStageModel(
         route: null,
       };
 
+    // The two statuses that really do end an order. Only here does a fresh SIP
+    // become the right answer — everything before this is retried in place.
     case 'order_failed':
       return {
         stage: 'failed',
@@ -273,6 +278,19 @@ export function getSipStageModel(
         subtext: 'This SIP could not be set up. Start again to retry.',
         step: 1,
         ctaLabel: 'Try again',
+        route: AppRoute.SipCreate,
+      };
+
+    case 'order_cancelled':
+      return {
+        stage: 'failed',
+        state: 'failed',
+        tone: 'danger',
+        label: 'SIP cancelled',
+        subtext:
+          'This investment order was cancelled and can no longer be resumed. Start a new SIP to invest.',
+        step: 1,
+        ctaLabel: 'Start a new SIP',
         route: AppRoute.SipCreate,
       };
 

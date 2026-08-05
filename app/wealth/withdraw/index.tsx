@@ -10,7 +10,9 @@ import {
   useHoldingsQuery,
   useRedemptionInfoQuery,
   useTransactionsQuery,
+  useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import { getSipLifecyclePhase } from '@/api/services/wealth/sip-status-policy';
 import {
   FeedbackState,
   HelpDrawer,
@@ -20,6 +22,7 @@ import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-com
 import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
 import { InvestedFundsCard } from '@/components/app/home/withdraw/invested-funds-card';
 import { ReadyToWithdrawCard } from '@/components/app/home/withdraw/ready-to-withdraw-card';
+import { WithdrawEmptyState } from '@/components/app/home/withdraw/withdraw-empty-state';
 import {
   Accordion,
   AccordionContent,
@@ -42,7 +45,9 @@ import { errorCopy } from '@/lib/errors';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
+import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
 const FLOW = 'wealth_withdraw';
@@ -116,6 +121,26 @@ function WithdrawFlow() {
     return total > 0 ? total : null;
   }, [transactionsQuery.data]);
 
+  /**
+   * How many SIPs are live right now.
+   *
+   * Only `order_active` counts: a cancelled or failed order is gone, and one
+   * still working through setup has never taken money, so both leave the user
+   * in the same place as someone who never started — the screen should offer
+   * them a SIP, not a support conversation. With a live SIP and nothing
+   * withdrawable, the settlement cycle is the only explanation the screen can
+   * offer, and anything beyond it is a support matter.
+   */
+  const ordersQuery = useWealthOrdersQuery();
+  const activeSipCount = useMemo(
+    () =>
+      (ordersQuery.data?.data ?? []).filter(
+        (order) => getSipLifecyclePhase(order.status) === 'active',
+      ).length,
+    [ordersQuery.data],
+  );
+  const hasActiveSip = activeSipCount > 0;
+
   useEffect(() => {
     if (!query.error) return;
     logApiError(query.error, {
@@ -177,14 +202,52 @@ function WithdrawFlow() {
     )
   ) {
     return (
-      <Page>
-        <FeedbackState
-          actionLabel="Go home"
-          description="Your redeemable funds will appear here once available."
-          title="No funds available to withdraw"
-          onAction={() => router.replace(href(AppRoute.Home))}
+      <>
+        <Page contentClassName="gap-6">
+          <PageHeader
+            leftContent={<IconButton variant="back" onPress={onBack} />}
+            rightContent={
+              <IconButton variant="help" onPress={() => setHelpVisible(true)} />
+            }
+          />
+
+          <WithdrawEmptyState />
+
+          <PageFooter>
+            <Button
+              size="lg"
+              status={ordersQuery.isLoading ? 'loading' : 'default'}
+              widthStyle="fill"
+              onPress={() => {
+                if (hasActiveSip) {
+                  logEvent(
+                    ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_EMPTY_CONTACT_SUPPORT,
+                    { active_sip_count: activeSipCount },
+                  );
+                  openSupportWhatsApp({ flow: FLOW, screen: 'overview_empty' });
+                  return;
+                }
+                logEvent(
+                  ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_EMPTY_START_SIP,
+                  { active_sip_count: activeSipCount },
+                );
+                startNewSip();
+              }}
+            >
+              {hasActiveSip ? 'Contact Support' : 'Start a ₹50 daily SIP'}
+            </Button>
+          </PageFooter>
+        </Page>
+
+        <HelpDrawer
+          items={WITHDRAW_FAQ_ITEMS.map((item) => ({
+            question: item.question,
+            answer: item.answer,
+          }))}
+          visible={helpVisible}
+          onClose={() => setHelpVisible(false)}
         />
-      </Page>
+      </>
     );
   }
 

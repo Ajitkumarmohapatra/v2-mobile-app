@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 
+import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useAdditionalDetailsEvaluationQuery,
   useInvestmentOrderQuery,
@@ -29,6 +30,7 @@ import {
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
+import { isTerminalSipStatus } from '@/lib/wealth/sip-order-status';
 import { resolvePostMandateRoute } from '@/lib/wealth/sip-stage';
 import {
   isMandateWaitExhausted,
@@ -46,14 +48,19 @@ const REOPEN_FAILED_COPY =
 const STALLED_COPY =
   "We couldn't confirm your AutoPay with the bank. If you approved it, it may still complete — otherwise tap retry.";
 /**
- * Copy for an order core-server has already closed.
+ * Copy for an order core-server has actually closed.
  *
- * A rejected or cancelled mandate takes its investment order with it
- * (`expired_by_mandate_failure`), so there is nothing left to retry against —
- * the only way forward is a fresh SIP.
+ * Reserved for exactly that: a 404 on the order, or an order whose own status
+ * has reached `order_cancelled` / `order_failed`. A declined *mandate* does not
+ * qualify — the order behind it is still open and still worth retrying, and
+ * telling those users their SIP was cancelled is what pushed them into
+ * creating duplicates.
  */
 const ORDER_GONE_COPY =
-  'AutoPay was not approved, so this SIP was cancelled. Start a new SIP to try again.';
+  'This SIP is no longer available. Start a new SIP to invest.';
+/** A declined mandate on an order that is still open. */
+const MANDATE_DECLINED_COPY =
+  'Your bank did not approve AutoPay. This SIP is still open — try AutoPay again.';
 
 export function useMandateFlow(investmentOrderId: string) {
   const session = useWealthMandateSessionStore((s) => s.session);
@@ -83,6 +90,8 @@ export function useMandateFlow(investmentOrderId: string) {
     ? normalizeMandateStatus(session.status)
     : null;
   const terminal = isMandateTerminal(status);
+  /** Declared with `terminal`: the retry policy below reads it. */
+  const failed = isMandateFailed(status);
 
   // The bank can leave a mandate unresolved indefinitely, and the status
   // endpoint can start failing. Either way the screen must stop waiting and
@@ -101,7 +110,7 @@ export function useMandateFlow(investmentOrderId: string) {
    * like before its first mandate. Stop asking until we create one.
    */
   const [mandateMissing, setMandateMissing] = useState(false);
-  /** The investment order itself is gone — see {@link ORDER_GONE_COPY}. */
+  /** The investment order itself 404s — see {@link ORDER_GONE_COPY}. */
   const [orderGone, setOrderGone] = useState(false);
   const verificationFocused = useIsFocused();
 
@@ -142,7 +151,8 @@ export function useMandateFlow(investmentOrderId: string) {
     enabled: shouldPoll,
     // Only keep re-asking for a mandate we know exists; the bootstrap read
     // above is a single call.
-    refetchInterval: shouldPoll && sessionMatchesOrder ? 2500 : false,
+    refetchInterval:
+      shouldPoll && sessionMatchesOrder ? WEALTH_STATUS_POLL_MS : false,
     // The explicit five-failure budget counts requests, not React Query's
     // hidden retries multiplied by each interval tick.
     retry: false,
@@ -501,6 +511,7 @@ export function useMandateFlow(investmentOrderId: string) {
           kycFailed: kycQuery.isError,
           statusStalled: stalled,
           mandateExists: sessionMatchesOrder,
+          mandateFailed: failed,
         });
         switch (action) {
           case 'retry_additional_details':
@@ -525,6 +536,7 @@ export function useMandateFlow(investmentOrderId: string) {
       }, 'retry_mandate'),
     [
       detailsQuery,
+      failed,
       guardedAuthorization,
       kycQuery,
       runSafely,
@@ -580,15 +592,43 @@ export function useMandateFlow(investmentOrderId: string) {
     returnToScreen(sipLockedBackHref(investmentOrderId));
   }, [investmentOrderId, orderGone]);
 
-  const failed = isMandateFailed(status);
+  /**
+   * Has the *order* ended, as opposed to the mandate on it?
+   *
+   * Only `order_cancelled` / `order_failed` — and a 404 — close an order. A
+   * declined mandate does not: the order stays at `bank_linked` /
+   * `mandate_pending` and accepts another mandate, which is why the retry is
+   * offered against this order instead of a new SIP.
+   */
+  const orderTerminal = isTerminalSipStatus(orderQuery.data?.status);
+  const orderClosed = orderGone || orderTerminal;
+
+  /**
+   * Confirm the order after a declined mandate.
+   *
+   * The webhook that fails a mandate is also what can cancel its order, and the
+   * order read here may predate it. One re-read decides which of the two things
+   * the user is actually looking at: a retryable order, or a closed one.
+   */
+  const declineChecked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!failed || !investmentOrderId) return;
+    if (declineChecked.current === investmentOrderId) return;
+    declineChecked.current = investmentOrderId;
+    void orderQuery.refetch();
+  }, [failed, investmentOrderId, orderQuery]);
+
+  /** Another mandate attempt is possible: the mandate died, the order did not. */
+  const canRetryMandate = failed && !orderClosed && Boolean(investmentOrderId);
 
   /**
    * Begin a brand-new SIP.
    *
-   * The only real way forward once the mandate was declined: core-server has
-   * already closed this investment order, so nothing on it can be retried.
+   * Correct once the order itself is closed, and offered as a lesser option
+   * beside {@link retry} while it is not — abandoning a live order is the
+   * user's call to make, never the screen's only way forward.
    * `startNewSip` clears every order-scoped store first, so the amount screen
-   * can only create — never silently edit the order that just died.
+   * can only create — never silently edit the order left behind.
    */
   const startAgain = useCallback(() => {
     resetSession();
@@ -607,13 +647,16 @@ export function useMandateFlow(investmentOrderId: string) {
     canReopen,
     /** Step back to the bank-account list — always a real screen. */
     leave,
-    /** Start a fresh SIP after a declined mandate closed this order. */
+    /** Abandon this order for a fresh SIP. Never the only way forward. */
     startAgain,
     /**
-     * This order can no longer be worked on: its mandate was declined, so
-     * core-server cancelled it. Only {@link startAgain} moves forward.
+     * The *order* is closed — cancelled, failed, or gone. This is the only
+     * state in which {@link startAgain} is the way forward rather than a
+     * choice, because there is genuinely nothing left to retry against.
      */
-    orderClosed: failed || orderGone,
+    orderClosed,
+    /** The mandate was declined but the order behind it is still workable. */
+    canRetryMandate,
     status,
     approved,
     failed,
@@ -633,7 +676,8 @@ export function useMandateFlow(investmentOrderId: string) {
       (nextStepFailed
         ? "AutoPay succeeded, but we couldn't resolve the next step. Tap retry."
         : failed
-          ? (failureReason ?? ORDER_GONE_COPY)
+          ? (failureReason ??
+            (orderClosed ? ORDER_GONE_COPY : MANDATE_DECLINED_COPY))
           : stalled
             ? STALLED_COPY
             : undefined),

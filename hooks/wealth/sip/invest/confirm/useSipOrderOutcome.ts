@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   getSipOrderOutcome,
@@ -8,7 +9,7 @@ import {
 import { logApiError } from '@/lib/observability';
 
 const FLOW = 'wealth_sip_consent';
-const POLL_INTERVAL_MS = 3000;
+const POLL_INTERVAL_MS = WEALTH_STATUS_POLL_MS;
 /** An order still settling after this long is not settling on this screen. */
 const MAX_POLL_MS = 60_000;
 

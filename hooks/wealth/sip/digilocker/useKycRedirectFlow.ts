@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useWealthKycStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
@@ -29,7 +30,7 @@ export function useKycRedirectFlow(investmentOrderId: string) {
   const validUrl = Boolean(url?.startsWith('https://'));
   const status = useWealthKycStatusQuery({
     enabled: hydrated && validUrl,
-    refetchInterval: hydrated && validUrl ? 2000 : false,
+    refetchInterval: hydrated && validUrl ? WEALTH_STATUS_POLL_MS : false,
   });
 
   const exitToDigilocker = useCallback(() => {
