@@ -175,9 +175,9 @@ function InputAddon({
   return (
     <View
       className={cn(
-        'items-center justify-center',
+        'shrink-0 items-center justify-center',
         position === 'outside' &&
-          'h-12 rounded-input border border-border-input bg-bg-input-field px-3',
+          'min-h-control rounded-input border border-border-input bg-bg-input-field px-3 py-3',
         className,
       )}
       pointerEvents="box-none"
@@ -320,7 +320,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
 
           <View
             className={cn(
-              'min-h-12 min-w-0 flex-1 flex-row items-center gap-2 rounded-xl border bg-bg-input-field px-3 py-4',
+              'min-h-control min-w-0 flex-1 flex-row items-center gap-2 rounded-xl border bg-bg-input-field px-3 py-4',
               fieldVariantClass[resolvedVariant],
               isFocused &&
                 resolvedVariant === 'default' &&

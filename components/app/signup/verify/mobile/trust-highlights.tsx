@@ -10,7 +10,7 @@ const AVATARS: { initial: string; bg: string }[] = [
 function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
   return (
     <View
-      className="h-[20px] w-[20px] items-center justify-center rounded-full border-[0.8px] border-text-secondary"
+      className="h-5 w-5 items-center justify-center rounded-full border-[0.8px] border-text-secondary"
       style={{ backgroundColor: bg }}
     >
       <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-neutrals-white">

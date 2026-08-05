@@ -87,7 +87,7 @@ export interface ButtonProps extends Omit<
 /* -------------------------------------------------------------------------- */
 
 /** Container background / border per variant. Foreground colour is separate. */
-const buttonVariants = cva('relative flex flex-row rounded-button', {
+const buttonVariants = cva('relative flex min-w-0 flex-row rounded-button', {
   variants: {
     variant: {
       default: 'bg-buttons-primary',
@@ -99,14 +99,14 @@ const buttonVariants = cva('relative flex flex-row rounded-button', {
       custom: '',
     },
     size: {
-      xs: 'px-2 py-1',
-      sm: 'px-3 py-2',
-      md: 'px-4 py-3',
-      lg: 'px-6 py-4',
-      'icon-xs': 'p-1',
-      'icon-sm': 'p-2',
-      'icon-md': 'p-3',
-      'icon-lg': 'p-4',
+      xs: 'min-h-control-compact px-2 py-1',
+      sm: 'min-h-control-compact px-3 py-2',
+      md: 'min-h-control px-4 py-3',
+      lg: 'min-h-control-large px-6 py-4',
+      'icon-xs': 'h-control-compact w-control-compact p-1',
+      'icon-sm': 'h-control-compact w-control-compact p-2',
+      'icon-md': 'h-control w-control p-3',
+      'icon-lg': 'h-control-large w-control-large p-4',
       custom: '',
     },
   },
@@ -243,9 +243,13 @@ export function Button({
   // Loading forces a spinning LoaderCircle in the right slot and strips icons.
   // Disabled strips icons entirely. Otherwise render the requested icon.
   const spinner = isLoading ? (
-    <Animated.View pointerEvents="none" style={spinnerStyle}>
+    <Animated.View
+      className="shrink-0"
+      pointerEvents="none"
+      style={spinnerStyle}
+    >
       <NativeWindLucideIcon
-        className={iconColorClass}
+        className={cn('shrink-0', iconColorClass)}
         icon={LoaderCircle}
         size={iconSize}
       />
@@ -277,9 +281,9 @@ export function Button({
         labelTextClass[size],
         foregroundColor[variant],
         variant === 'link' && 'underline',
+        'min-w-0 shrink text-center',
         textClassName,
       )}
-      numberOfLines={1}
     >
       {typeof children === 'string' ? (
         <Numerals className="font-mulish-bold">{children}</Numerals>

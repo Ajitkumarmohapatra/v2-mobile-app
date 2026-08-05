@@ -11,6 +11,7 @@ export type CardSizeStyle = 'fill' | 'fit' | 'fixed';
 export type CardJustify = 'center' | 'start' | 'end';
 export type CardAlign = 'center' | 'start' | 'end';
 export type CardOrientation = 'horizontal' | 'vertical';
+export type CardPadding = 'none' | 'card';
 
 export interface CardProps {
   /** Default `fill`. `fixed` emits no size class — set width via `className`. */
@@ -32,6 +33,8 @@ export interface CardProps {
   align?: CardAlign;
   /** Content box flex direction. Default `vertical`. */
   orientation?: CardOrientation;
+  /** Semantic content inset. Default `none` preserves explicitly padded cards. */
+  padding?: CardPadding;
   /** Outer container classes. Always wins conflicts (last into `cn`). */
   className?: string;
   /** Inner content-box classes (padding, gap, …). */
@@ -74,6 +77,11 @@ const orientationClass: Record<CardOrientation, string> = {
   vertical: 'flex-col',
 };
 
+const paddingClass: Record<CardPadding, string> = {
+  none: '',
+  card: 'p-card',
+};
+
 const bgTokenClass: Record<string, string> = {
   card: 'bg-bg-card',
   chip: 'bg-bg-chip',
@@ -111,6 +119,7 @@ export function Card({
   justify = 'start',
   align = 'start',
   orientation = 'vertical',
+  padding = 'none',
   className,
   contentClassName,
   style,
@@ -136,8 +145,9 @@ export function Card({
   const content = (
     <View
       className={cn(
-        'relative flex',
+        'relative flex min-w-0',
         orientationClass[orientation],
+        paddingClass[padding],
         justifyClass[justify],
         alignClass[align],
         width === 'fill' && 'w-full',

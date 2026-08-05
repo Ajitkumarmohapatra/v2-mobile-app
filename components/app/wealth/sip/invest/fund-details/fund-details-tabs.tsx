@@ -57,10 +57,10 @@ export function FundDetailsTabs({
             {selected ? (
               <>
                 <View className="h-2 w-full" />
-                <View className="-mb-px h-[2px] w-full rounded-t-[4px] bg-brand-decorative" />
+                <View className="-mb-px h-0.5 w-full rounded-t-[4px] bg-brand-decorative" />
               </>
             ) : (
-              <View className="h-[10px] w-full" />
+              <View className="h-2.5 w-full" />
             )}
           </Pressable>
         );

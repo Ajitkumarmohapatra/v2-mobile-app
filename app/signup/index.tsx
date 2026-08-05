@@ -1,11 +1,12 @@
 import { Button } from '@/components/ui-v2/button';
+import { HeroImage } from '@/components/ui-v2/image';
 import { AppRoute, href } from '@/lib/routes';
 import { useOnboardingStore } from '@/store/onboarding';
-import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const SPLASH_SCREEN = require('@/assets/images/splash-screen.webp');
 
@@ -30,22 +31,22 @@ export default function SignupWelcomeScreen() {
 
   return (
     <View className="w-full flex-1 bg-bg-page">
-      <Image
-        accessibilityIgnoresInvertColors
-        contentFit="cover"
-        source={SPLASH_SCREEN}
-        style={{ width: '100%', height: '100%' }}
-      />
-      <View className="absolute bottom-0 h-fit w-full px-6 pb-12">
-        <Button
-          icon={ArrowRight}
-          size="lg"
-          widthStyle="fill"
-          onPress={handleComplete}
-        >
-          Get started
-        </Button>
-      </View>
+      <HeroImage contentPosition="center" source={SPLASH_SCREEN} />
+      <SafeAreaView
+        className="absolute bottom-0 w-full"
+        edges={['bottom', 'left', 'right']}
+      >
+        <View className="mx-auto w-full max-w-readable px-page-gutter pb-8 pt-6 compact:px-page-gutter-compact wide:px-page-gutter-wide">
+          <Button
+            icon={ArrowRight}
+            size="lg"
+            widthStyle="fill"
+            onPress={handleComplete}
+          >
+            Get started
+          </Button>
+        </View>
+      </SafeAreaView>
     </View>
   );
 }

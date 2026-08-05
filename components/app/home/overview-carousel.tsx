@@ -185,7 +185,7 @@ function DailyAutoInvestCard() {
       </Text>
 
       <View className="w-full flex-row items-center justify-between">
-        <View className="flex-row items-baseline gap-[7px]">
+        <View className="flex-row items-baseline gap-2">
           <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>

@@ -1,32 +1,23 @@
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
+import { IllustrationImage } from '@/components/ui-v2/image';
 import { cn } from '@/lib/utils';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BankVerifyingSpinner } from '@/components/app/wealth/sip/bank-account/accounts/bank-verifying-spinner';
 
 const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
 
-const BANK_BOX = 78;
-
 export type BankVerificationDrawerPhase = 'verifying' | 'verified';
 
 function BankIllustration() {
   return (
-    <View style={{ height: BANK_BOX, width: BANK_BOX, overflow: 'hidden' }}>
-      <Image
-        resizeMode="stretch"
-        source={BANK_GREEN}
-        style={{
-          position: 'absolute',
-          width: BANK_BOX * 1.2236,
-          height: BANK_BOX * 1.7409,
-          left: BANK_BOX * -0.1106,
-          top: BANK_BOX * -0.368,
-        }}
-      />
-    </View>
+    <IllustrationImage
+      aspectRatio={1}
+      containerClassName="w-[4.875rem] max-w-none"
+      source={BANK_GREEN}
+    />
   );
 }
 

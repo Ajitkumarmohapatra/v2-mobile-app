@@ -213,6 +213,41 @@ export const space = {
   'space-48': '3rem',
   'space-64': '4rem',
   'space-96': '6rem',
+  /** Default phone page inset. Compact and wide variants are structural only. */
+  'page-gutter': '1rem',
+  'page-gutter-compact': '0.75rem',
+  'page-gutter-wide': '1.5rem',
+  /** Default vertical rhythm between page sections. */
+  section: '1.5rem',
+  /** Minimum 48 dp control; compact controls still retain a 44 dp touch target. */
+  control: '3rem',
+  'control-compact': '2.75rem',
+  'control-large': '3.5rem',
+  /** Shared card inset; opt in on cards that own their content padding. */
+  card: '1rem',
+  /** Clearance for the absolute phone bottom navigation, matching the old pb-32. */
+  'bottom-nav': '8rem',
+} as const;
+
+/** Semantic width constraints for container-driven layouts. */
+export const layoutWidths = {
+  readable: '42rem',
+  illustration: '22rem',
+  wordmark: '11rem',
+} as const;
+
+/** Viewport-relative caps are reserved for structural overflow behavior. */
+export const layoutHeights = {
+  drawer: '90%',
+} as const;
+
+/**
+ * Width breakpoints used for structural changes, never blanket scaling.
+ * `compact` is max-width so its variants only tighten constrained phones.
+ */
+export const responsiveScreens = {
+  compact: { max: '359px' },
+  wide: '430px',
 } as const;
 
 /** Border-radius tokens — mirrors `borderRadius` in `tailwind.config.js`. */

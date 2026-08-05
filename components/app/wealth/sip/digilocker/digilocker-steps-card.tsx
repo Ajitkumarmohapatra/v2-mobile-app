@@ -37,7 +37,7 @@ export function DigilockerStepsCard() {
     <View className="w-full rounded-small-card border border-border bg-bg-card px-4 py-6">
       {STEPS.map((step, index) => (
         <View key={step.title} className="w-full flex-row gap-2">
-          <View className="w-[29px] items-center">
+          <View className="w-7 items-center">
             <StepNumber value={index + 1} />
             {index < STEPS.length - 1 ? <StepConnector /> : null}
           </View>

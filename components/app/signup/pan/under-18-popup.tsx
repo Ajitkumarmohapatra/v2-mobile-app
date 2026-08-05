@@ -1,9 +1,9 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
+import { IllustrationImage } from '@/components/ui-v2/image';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 
 const UNDER_18_IMAGE = require('@/assets/images/wealth/puppy.png');
@@ -34,11 +34,10 @@ export function Under18Popup({ visible }: Under18PopupProps) {
       actionLabel="Go to home"
       description="You need to be 18+ to invest on BlinkMoney. We're not going anywhere though, see you on your 18th birthday."
       image={
-        <Image
-          accessibilityIgnoresInvertColors
-          contentFit="contain"
+        <IllustrationImage
+          aspectRatio={250 / 141}
+          containerClassName="max-w-[15.625rem]"
           source={UNDER_18_IMAGE}
-          style={{ height: 141, width: 250 }}
         />
       }
       secondaryActionLabel="Facing a problem? Contact us"

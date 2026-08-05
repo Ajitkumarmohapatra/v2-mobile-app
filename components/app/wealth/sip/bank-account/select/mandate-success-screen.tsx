@@ -27,7 +27,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 /** AutoPay mandate success view (`5723:19880`). */
 export function MandateSuccessScreen() {
   return (
-    <Page className="bg-bg-page" scrollable={false}>
+    <Page className="bg-bg-page">
       <Stepper currentStep={4} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">

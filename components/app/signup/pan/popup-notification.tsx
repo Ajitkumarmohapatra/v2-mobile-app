@@ -56,7 +56,7 @@ export function PopupNotification({
     >
       <View
         className={cn(
-          'pt-18 w-full max-w-[358px] flex-1 gap-6 rounded-large-card border-2 border-brand-accent bg-bg-page px-6 pb-6',
+          'pt-18 w-full max-w-[20rem] flex-1 gap-6 rounded-large-card border-2 border-brand-accent bg-bg-page px-6 pb-6',
           className,
         )}
       >

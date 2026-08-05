@@ -101,7 +101,7 @@ const rootVariants = cva('relative w-full gap-2', {
 });
 
 const inputBoxVariants = cva(
-  'min-h-12 min-w-0 shrink rounded-xl border bg-bg-input-field px-3 py-4 text-center text-text-primary',
+  'min-h-control min-w-0 shrink rounded-xl border bg-bg-input-field px-3 py-4 text-center text-text-primary',
   {
     variants: {
       invalid: {
@@ -118,7 +118,7 @@ const inputBoxVariants = cva(
 );
 
 const iconButtonVariants = cva(
-  'min-h-12 shrink self-stretch items-center justify-center rounded-xl border bg-bg-input-field',
+  'min-h-control shrink self-stretch items-center justify-center rounded-xl border bg-bg-input-field',
   {
     variants: {
       invalid: {
@@ -722,7 +722,7 @@ export function DateInput({
           </View>
 
           {yearSelectorOpen ? (
-            <View className="max-h-[220px] overflow-hidden rounded-input border border-border-subtle bg-bg-input-field">
+            <View className="max-h-[14rem] overflow-hidden rounded-input border border-border-subtle bg-bg-input-field">
               <ScrollView
                 ref={yearListRef}
                 keyboardShouldPersistTaps="handled"

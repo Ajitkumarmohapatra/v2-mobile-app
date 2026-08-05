@@ -1,8 +1,8 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
+import { IllustrationImage } from '@/components/ui-v2/image';
 import { openSupportEmail } from '@/lib/support';
-import { Image } from 'expo-image';
 
 const PAN_NOT_FOUND_IMAGE = require('@/assets/images/wealth/pan-not-found.webp');
 
@@ -31,11 +31,10 @@ export function PanNotFoundPopup({
       actionLabel="Re-check my PAN"
       description="This PAN number isn't showing up in the NSDL records. Double-check the number for a typo and try again. Even one wrong character will fail the lookup."
       image={
-        <Image
-          accessibilityIgnoresInvertColors
-          contentFit="contain"
+        <IllustrationImage
+          aspectRatio={250 / 141}
+          containerClassName="max-w-[15.625rem]"
           source={PAN_NOT_FOUND_IMAGE}
-          style={{ height: 141, width: 250 }}
         />
       }
       secondaryActionLabel="Facing a problem? Contact us"

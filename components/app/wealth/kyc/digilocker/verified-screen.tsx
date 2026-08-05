@@ -7,7 +7,7 @@ import { Page, PageHeading } from '@/components/ui-v2/page';
 /** DigiLocker identity verified view (`5723:19953`). */
 export function DigilockerVerifiedScreen() {
   return (
-    <Page className="bg-bg-page" scrollable={false}>
+    <Page className="bg-bg-page">
       <Stepper currentStep={7} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">

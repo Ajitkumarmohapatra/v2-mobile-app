@@ -22,7 +22,7 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   const monoClass = extrabold ? 'font-mulish-extrabold' : 'font-mulish-medium';
 
   return (
-    <View className="w-[110px] items-end">
+    <View className="w-28 items-end">
       {cell.lines.map((line, index) => (
         <Text
           key={`${line}-${index}`}
@@ -63,10 +63,10 @@ export function BorrowComparisonTable() {
           <Text className="flex-1 font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Feature
           </Text>
-          <Text className="w-[110px] text-right font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
+          <Text className="w-28 text-right font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Withdraw
           </Text>
-          <Text className="font-mulish-heavy w-[110px] text-right text-mobile-tertiary-text uppercase leading-[150%] text-brand-secondary">
+          <Text className="font-mulish-heavy w-28 text-right text-mobile-tertiary-text uppercase leading-[150%] text-brand-secondary">
             Borrow
           </Text>
         </View>

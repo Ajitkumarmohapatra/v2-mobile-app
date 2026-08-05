@@ -239,7 +239,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                       {secureTextEntry ? '•' : char}
                     </Text>
                   ) : isActive ? (
-                    <View className="h-6 w-[1.5px] rounded-full bg-border-focus" />
+                    <View className="h-6 w-[0.01rem] rounded-full bg-border-focus" />
                   ) : null}
                 </View>
               );

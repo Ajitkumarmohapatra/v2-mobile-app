@@ -1,7 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
-import { Image } from 'expo-image';
+import { IllustrationImage } from '@/components/ui-v2/image';
 
 const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/puppy.png');
 
@@ -29,11 +29,10 @@ export function PanAlreadyInUsePopup({
     <PopupNotification
       description={description}
       image={
-        <Image
-          accessibilityIgnoresInvertColors
-          contentFit="contain"
+        <IllustrationImage
+          aspectRatio={250 / 141}
+          containerClassName="max-w-[15.625rem]"
           source={PAN_IN_USE_IMAGE}
-          style={{ height: 141, width: 250 }}
         />
       }
       secondaryActionLabel="Change PAN"

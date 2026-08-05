@@ -84,7 +84,11 @@ function WealthDashboardFlow() {
 
   return (
     <>
-      <Page className="bg-bg-page" contentClassName="gap-8 pb-32">
+      <Page
+        bottomClearance="navigation"
+        className="bg-bg-page"
+        contentClassName="gap-8"
+      >
         <PageHeader
           leftContent={<HomeAvatarButton />}
           rightContent={

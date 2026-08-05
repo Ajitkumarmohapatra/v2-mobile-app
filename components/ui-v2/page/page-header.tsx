@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 
 import { useWordmarkSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
-import { Image } from 'expo-image';
+
+import { IllustrationImage } from '../image';
 
 export interface PageHeaderProps {
   /** Left slot — e.g. a back button. Renders an empty spacer when null. */
@@ -34,11 +35,11 @@ export function PageHeader({
   const center =
     centerContent ??
     (logo ? (
-      <Image
+      <IllustrationImage
+        aspectRatio={184 / 45}
+        containerClassName="max-w-wordmark"
         priority={'high'}
         source={wordmark}
-        contentFit={'contain'}
-        style={{ width: 140 * 1.25, height: 32 * 1.25 }}
         contentPosition={'center'}
       />
     ) : pageName ? (
@@ -50,17 +51,17 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'flex-3 relative flex w-full  flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
+        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
         className,
       )}
     >
-      <View className="flex flex-1 flex-row items-center justify-start">
+      <View className="min-w-0 flex-1 flex-row items-center justify-start">
         {leftContent}
       </View>
-      <View className="flex w-full flex-1 flex-row items-center justify-center">
+      <View className="min-w-0 flex-[2] flex-row items-center justify-center px-2">
         {center}
       </View>
-      <View className="flex flex-1  flex-row items-center justify-end">
+      <View className="min-w-0 flex-1 flex-row items-center justify-end">
         {rightContent}
       </View>
     </View>

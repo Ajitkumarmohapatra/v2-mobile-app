@@ -24,24 +24,11 @@ const UPDATING = 'Updating';
 const rupees = (value: number): string =>
   `₹${Math.round(value).toLocaleString('en-IN')}`;
 
-/**
- * Loss red for this card only.
- *
- * The card's surface is brand green in both colour schemes, so its foreground
- * cannot follow the theme. `semantic-error` is tuned for a light page — at
- * `#D92D20` it all but vanishes on the green. This is the dark-scheme error
- * value, the one in the palette that survives the surface.
- */
 const LOSS_CLASS = 'text-[#F97171]';
 
-/** Every small-caps label on the card is set identically. */
 const LABEL_CLASS =
   'font-mulish text-mobile-tertiary-text uppercase leading-[150%] text-neutrals-white';
 
-/**
- * Cell and hero sizes, chosen by glyph count rather than by value so a long
- * figure and a long word step down at the same point.
- */
 const HERO_CLASS = {
   regular: 'text-mobile-heading-1 leading-[120%]',
   compact: 'text-mobile-heading-1 leading-[120%]',

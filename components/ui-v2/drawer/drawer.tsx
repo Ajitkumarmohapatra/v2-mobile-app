@@ -30,11 +30,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const sheetVariants = cva('relative flex w-full flex-col overflow-hidden', {
   variants: {
     maxHeight: {
-      fit: '',
+      fit: 'max-h-drawer',
       'screen-sm': 'max-h-[45%]',
       'screen-md': 'max-h-[70%]',
       'screen-lg': 'max-h-[88%]',
-      custom: '',
+      custom: 'max-h-drawer',
     },
     // Top corners only — it sits flush against the bottom edge.
     radius: {
@@ -148,7 +148,7 @@ export interface DrawerProps {
   closeOnHardwareBackPress?: boolean;
   /** Wrap in KeyboardAvoidingView. Default `true`. */
   keyboardAvoiding?: boolean;
-  /** Scroll long content inside the sheet. Default `false`. */
+  /** Scroll long content inside the sheet. Default `true`. */
   scrollable?: boolean;
   /** Global dismissal switch. Default `true`. */
   dismissable?: boolean;
@@ -186,7 +186,7 @@ export function Drawer({
   closeOnBackdropPress = true,
   closeOnHardwareBackPress = true,
   keyboardAvoiding = true,
-  scrollable = false,
+  scrollable = true,
   dismissable = true,
   safeArea = true,
   blurIntensity = 10,
@@ -336,7 +336,7 @@ export function Drawer({
   ) : (
     <View
       className={cn(
-        'flex w-full flex-col',
+        'flex min-h-0 w-full shrink flex-col',
         paddingClass[padding],
         contentClassName,
       )}

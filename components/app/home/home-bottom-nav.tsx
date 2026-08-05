@@ -50,7 +50,7 @@ export function HomeBottomNav({
             onPress={() => selectTab(tab.id)}
           >
             <View
-              className={`h-[3.2] w-full max-w-[48px] ${isActive ? 'bg-brand-decorative' : 'bg-none'}`}
+              className={`h-[3.2] w-full max-w-12 ${isActive ? 'bg-brand-decorative' : 'bg-none'}`}
             />
             <View
               className={`flex w-full flex-col items-center justify-center`}

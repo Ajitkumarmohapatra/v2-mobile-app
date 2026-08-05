@@ -140,7 +140,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
         </View>
       </View>
 
-      <View className="-mt-2 w-full flex-row items-center justify-center gap-[240px]">
+      <View className="-mt-2 w-full flex-row items-center justify-center gap-60">
         <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
           Low Risk
         </Text>

@@ -14,6 +14,8 @@ export interface PageProps {
   contentClassName?: string;
   /** Default `true`. When false the body is a static (non-scrolling) column. */
   scrollable?: boolean;
+  /** Extra body clearance for an overlay that sits above the screen frame. */
+  bottomClearance?: 'none' | 'navigation';
   children?: ReactNode;
 }
 
@@ -26,6 +28,7 @@ export function Page({
   className,
   contentClassName,
   scrollable = true,
+  bottomClearance = 'none',
   children,
 }: PageProps) {
   let header: ReactNode = null;
@@ -44,16 +47,17 @@ export function Page({
 
   return (
     <SafeAreaView
-      edges={['top', 'bottom', 'left', 'right', 'bottom']}
-      className={cn('relative h-screen w-full bg-bg-page', className)}
+      edges={['top', 'bottom', 'left', 'right']}
+      className={cn('relative flex-1 bg-bg-page', className)}
     >
-      <View className="h-full w-full flex-col gap-6 px-4">
+      <View className="mx-auto w-full max-w-readable flex-1 flex-col gap-section px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide">
         {header}
         {scrollable ? (
           <ScrollView
-            className="w-full shrink grow"
+            className="min-h-0 w-full flex-1"
             contentContainerClassName={cn(
               'flex grow flex-col',
+              bottomClearance === 'navigation' && 'pb-bottom-nav',
               contentClassName,
             )}
             keyboardShouldPersistTaps="handled"
@@ -62,7 +66,13 @@ export function Page({
             {body}
           </ScrollView>
         ) : (
-          <View className={cn('w-full shrink grow flex-col', contentClassName)}>
+          <View
+            className={cn(
+              'min-h-0 w-full flex-1 flex-col',
+              bottomClearance === 'navigation' && 'pb-bottom-nav',
+              contentClassName,
+            )}
+          >
             {body}
           </View>
         )}

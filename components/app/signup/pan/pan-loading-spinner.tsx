@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-const SIZE = 59;
+const SIZE = 64;
 
 const TRACK_PATH =
   'M59 29.5C59 45.7924 45.7924 59 29.5 59C13.2076 59 0 45.7924 0 29.5C0 13.2076 13.2076 0 29.5 0C45.7924 0 59 13.2076 59 29.5ZM2.95 29.5C2.95 44.1632 14.8368 56.05 29.5 56.05C44.1632 56.05 56.05 44.1632 56.05 29.5C56.05 14.8368 44.1632 2.95 29.5 2.95C14.8368 2.95 2.95 14.8368 2.95 29.5Z';
@@ -37,7 +37,7 @@ export function PanLoadingSpinner() {
   return (
     <Animated.View
       accessibilityRole="progressbar"
-      className="h-[59px] w-[59px]"
+      className="h-16 w-16"
       style={spinnerStyle}
     >
       <Svg

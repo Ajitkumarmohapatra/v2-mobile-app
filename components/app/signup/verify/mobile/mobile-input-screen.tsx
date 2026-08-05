@@ -124,7 +124,7 @@ export function MobileInputScreen({
                 <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-primary">
                   🇮🇳 +91
                 </Text>
-                <View className="h-8 w-[1px] bg-border-input"></View>
+                <View className="h-8 w-px bg-border-input"></View>
               </View>
             }
             prefixPosition="inside"

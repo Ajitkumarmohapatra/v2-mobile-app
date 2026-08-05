@@ -176,7 +176,7 @@ export function SelectInput({
           accessibilityRole="button"
           accessibilityState={{ disabled, expanded: open }}
           className={cn(
-            'h-12 w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-3',
+            'min-h-control w-full flex-row items-center justify-between rounded-input border bg-bg-input-field px-3 py-3',
             open ? 'border-border-focus' : 'border-border-input',
             isInvalid && 'border-semantic-error bg-semantic-error-bg',
             disabled && 'opacity-50',
@@ -188,7 +188,7 @@ export function SelectInput({
           <View className="min-w-0 flex-1">{valueText}</View>
           <NativeWindLucideIcon
             className={cn(
-              'h-4 w-4 text-text-secondary',
+              'h-4 w-4 shrink-0 text-text-secondary',
               open && 'rotate-180 text-text-primary',
               iconClassName,
             )}
@@ -200,7 +200,7 @@ export function SelectInput({
       {open ? (
         <View
           className={cn(
-            'max-h-[220px] w-full overflow-hidden rounded-large-card border border-border-subtle bg-bg-input-field shadow-card',
+            'max-h-[14rem] w-full overflow-hidden rounded-large-card border border-border-subtle bg-bg-input-field shadow-card',
             dropdownClassName,
           )}
         >
@@ -221,7 +221,7 @@ export function SelectInput({
                   accessibilityRole="button"
                   accessibilityState={{ selected, disabled: optionDisabled }}
                   className={cn(
-                    'min-h-12 w-full flex-row items-center justify-between gap-3 border-b border-border-subtle px-3 py-3',
+                    'min-h-control w-full flex-row items-center justify-between gap-3 border-b border-border-subtle px-3 py-3',
                     selected && 'bg-brand-tint-light',
                     optionDisabled && 'opacity-50',
                     optionClassName,
@@ -247,7 +247,7 @@ export function SelectInput({
                   </View>
                   {selected ? (
                     <NativeWindLucideIcon
-                      className="h-4 w-4 text-brand-secondary"
+                      className="h-4 w-4 shrink-0 text-brand-secondary"
                       icon={Check}
                       strokeWidth={3}
                     />

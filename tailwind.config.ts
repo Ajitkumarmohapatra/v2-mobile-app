@@ -4,7 +4,10 @@ import type { Config } from 'tailwindcss';
 import {
   borderRadius,
   fontScale,
+  layoutHeights,
+  layoutWidths,
   lineHeights,
+  responsiveScreens,
   shadows,
   spacing,
   tailwindColors,
@@ -26,6 +29,9 @@ const config: Config = {
     extend: {
       colors: tailwindColors,
       spacing,
+      screens: responsiveScreens,
+      maxWidth: layoutWidths,
+      maxHeight: layoutHeights,
       borderRadius,
       fontFamily: tailwindFontFamily,
       boxShadow: shadows,

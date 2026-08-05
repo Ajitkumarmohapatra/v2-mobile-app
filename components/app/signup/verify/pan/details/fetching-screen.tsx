@@ -12,7 +12,7 @@ const bodyClass =
 /** Fetching PAN details interstitial view (`5174:235762`). */
 export function PanFetchingScreen() {
   return (
-    <Page className="bg-bg-page" contentClassName="px-4" scrollable={false}>
+    <Page className="bg-bg-page">
       <Stepper currentStep={6} totalSteps={7} />
 
       <View className="flex-1 items-center justify-center">

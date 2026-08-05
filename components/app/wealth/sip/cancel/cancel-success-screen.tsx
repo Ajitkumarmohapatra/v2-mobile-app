@@ -6,7 +6,7 @@ import { Page, PageHeading } from '@/components/ui-v2/page';
 /** Cancellation request raised view — parent auto-continues home. */
 export function CancelSuccessScreen() {
   return (
-    <Page className="bg-bg-page" scrollable={false}>
+    <Page className="bg-bg-page">
       <View className="flex-1 items-center justify-center">
         <View className="w-full items-center gap-6">
           <PanVerifiedBadge />

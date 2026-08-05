@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<
     if (this.props.fallback) return this.props.fallback;
 
     return (
-      <Page scrollable={false}>
+      <Page>
         <PageHeader logo={true} />
         <View className="w-full flex-1 justify-center gap-2">
           <Text className={headingClass}>Something went wrong</Text>

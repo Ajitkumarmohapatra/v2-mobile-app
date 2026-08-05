@@ -48,7 +48,7 @@ function StoryProgress({
       {Array.from({ length: total }, (_, index) => (
         <View
           key={index}
-          className="h-[3px] flex-1 overflow-hidden rounded-full bg-neutrals-white/40"
+          className="h-[0.75rem] flex-1 overflow-hidden rounded-full bg-neutrals-white/40"
         >
           {index < currentIndex ? (
             <View className="h-full w-full bg-neutrals-white" />

@@ -176,7 +176,7 @@ export const InvestmentOtpInput = forwardRef<
                       {char}
                     </Text>
                   ) : isActive ? (
-                    <View className="h-5 w-[1.5px] rounded-full bg-border-focus" />
+                    <View className="h-5 w-[0.01rem] rounded-full bg-border-focus" />
                   ) : null}
                 </View>
               );

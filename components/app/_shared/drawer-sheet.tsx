@@ -48,7 +48,7 @@ export function DrawerSheet({
       // The header and footer stay put while only the body scrolls, so the
       // sheet owns its own ScrollView rather than using `scrollable`.
       backdropClassName="bg-black/40"
-      className={cn('max-h-[90%] bg-bg-page', className)}
+      className={cn('max-h-drawer bg-bg-page', className)}
       contentClassName="min-h-0 shrink gap-4 p-4"
       maxHeight="custom"
       // This sheet has always drawn its own slimmer handle, and has never been
@@ -56,12 +56,13 @@ export function DrawerSheet({
       open={visible}
       padding="custom"
       showHandle={false}
+      scrollable={false}
       swipeToClose={false}
       variant="custom"
       onClose={onClose}
     >
       <View className="items-center">
-        <View className="h-1 w-[35px] rounded-pill bg-neutrals-grey" />
+        <View className="h-1 w-9 rounded-pill bg-neutrals-grey" />
       </View>
 
       {title || subtitle ? (

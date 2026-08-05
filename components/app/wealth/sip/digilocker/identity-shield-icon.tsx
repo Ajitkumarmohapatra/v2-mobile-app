@@ -10,7 +10,7 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
  */
 export function IdentityShieldIcon() {
   return (
-    <View className="h-[50px] w-[50px]">
+    <View className="h-12 w-12">
       <NativeWindLucideIcon
         className="text-semantic-warning"
         icon={ShieldEllipsis}
