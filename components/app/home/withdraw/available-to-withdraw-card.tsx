@@ -28,7 +28,7 @@ export function AvailableToWithdrawCard({
       </View>
 
       <View className="w-full">
-        <Text className="font-mulish-heavy text-mobile-chip-text uppercase leading-[120%]    text-bg-card">
+        <Text className="font-mulish-extrabold text-mobile-chip-text uppercase leading-[120%]    text-bg-card">
           Available to withdraw
         </Text>
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-bg-card">

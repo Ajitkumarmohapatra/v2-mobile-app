@@ -141,15 +141,15 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
       </View>
 
       <View className="-mt-2 w-full flex-row items-center justify-center gap-60">
-        <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           Low Risk
         </Text>
-        <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           High Risk
         </Text>
       </View>
 
-      <Text className="font-helvetica text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         SEBI standardized riskometer
       </Text>
     </View>

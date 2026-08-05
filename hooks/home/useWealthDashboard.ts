@@ -126,9 +126,10 @@ export function useWealthDashboard() {
   const additionalDetails = useAdditionalDetailsEvaluationQuery({
     enabled: needsPostMandateReadiness,
   });
+  // Read on its own condition, never derived from the details gate: a user can
+  // owe details with KYC already done, or the reverse.
   const kyc = useWealthKycEvaluationQuery({
-    enabled:
-      needsPostMandateReadiness && additionalDetails.data?.complete === true,
+    enabled: needsPostMandateReadiness,
   });
 
   const items = useMemo(

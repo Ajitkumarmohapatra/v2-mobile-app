@@ -15,13 +15,25 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
+import {
+  usePersonalDetails,
+  type PersonalDetailsDestination,
+} from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+
+/**
+ * Decided by the KYC gate, which the hook reads on its own — finishing these
+ * fields never implies KYC is still owed.
+ */
+const DESTINATION_ROUTES: Record<PersonalDetailsDestination, AppRoute> = {
+  kyc: AppRoute.WealthKycDigilocker,
+  consent: AppRoute.SipConsent,
+};
 
 /**
  * App screen — personal KYC text fields (`4960:25552`).
@@ -37,8 +49,8 @@ export default function PersonalDetailsScreen() {
 
 function PersonalDetailsFlow() {
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
-  const flow = usePersonalDetails(() =>
-    router.replace(sipRoute(AppRoute.WealthKycDigilocker)),
+  const flow = usePersonalDetails((destination) =>
+    router.replace(sipRoute(DESTINATION_ROUTES[destination])),
   );
   const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen. Without an order

@@ -11,6 +11,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_COMPLETED: 'signup_completed',
   SIGNUP_INTENT_OPTION_SELECTED: 'signup_intent_option_selected',
   SIGNUP_INTENT_CONTINUE: 'signup_intent_continue',
+  SIGNUP_INTENT_HELP_OPENED: 'signup_intent_help_opened',
   SIGNUP_INVEST_AMOUNT_FREQUENCY_SELECTED:
     'signup_invest_amount_frequency_selected',
   SIGNUP_INVEST_AMOUNT_FUND_SELECTED: 'signup_invest_amount_fund_selected',

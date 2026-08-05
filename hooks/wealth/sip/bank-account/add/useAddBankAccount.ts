@@ -10,14 +10,21 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import {
+  bankInputCopy,
+  IFSC_REGEX,
+  sanitizeAccountNumberInput,
+  sanitizeHolderNameInput,
+  sanitizeIfscInput,
+  validateAccountNumber,
+  validateHolderName,
+  validateIfsc,
+  validateReAccountNumber,
+} from '@/lib/wealth/bank-account-input';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { useUserStore } from '@/store/user';
 
 import { useBankFetch } from './useBankFetch';
-
-const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-/** Core-server's own account-holder rule (`bank-account.constants`). */
-const HOLDER_NAME_REGEX = /^[A-Za-z .'-]+$/;
 
 const FLOW = 'wealth_bank_setup';
 const CREATE_FAILED_COPY =
@@ -28,24 +35,6 @@ const DUPLICATE_COPY = 'You have already added this bank account.';
 const ALREADY_VERIFIED_COPY =
   'This bank account is already verified, so its details can no longer be edited.';
 const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';
-
-/**
- * Title-case a typed name the way core-server stores it, without fighting the
- * user mid-word: trailing spaces are preserved so the next word can be typed.
- */
-export function normalizeHolderNameInput(value: string): string {
-  const collapsed = value.replace(/\s+/g, ' ').replace(/^\s/, '');
-  const hasTrailingSpace = collapsed.endsWith(' ');
-  const normalized = collapsed
-    .trim()
-    .toLowerCase()
-    .replace(
-      /(^|[\s.'-])([a-z])/g,
-      (_match, separator: string, letter: string) =>
-        `${separator}${letter.toUpperCase()}`,
-    );
-  return hasTrailingSpace && normalized ? `${normalized} ` : normalized;
-}
 
 export interface UseAddBankAccountOptions {
   /**
@@ -111,20 +100,24 @@ export function useAddBankAccount(
   useEffect(() => {
     if (!isEditing || prefilled.current || !editedAccount) return;
     prefilled.current = true;
-    setHolderName(normalizeHolderNameInput(editedAccount.accountHolderName));
-    setIfsc((editedAccount.ifscCode ?? '').toUpperCase());
+    // Prefill goes through the same sanitizer as typing: a stored name that
+    // predates these rules must not slip in unchecked.
+    setHolderName(
+      sanitizeHolderNameInput(editedAccount.accountHolderName).value,
+    );
+    setIfsc(sanitizeIfscInput(editedAccount.ifscCode ?? '').value);
   }, [editedAccount, isEditing]);
 
   const canSubmit = useMemo(
     () =>
       Boolean(userId) &&
       (!isEditing || Boolean(editedAccount)) &&
-      holderName.trim().length >= 2 &&
-      holderName.trim().length <= 100 &&
-      HOLDER_NAME_REGEX.test(holderName.trim()) &&
-      /^\d{9,18}$/.test(accountNumber) &&
-      accountNumber === reAccountNumber &&
-      IFSC_REGEX.test(ifsc) &&
+      !validateHolderName(holderName) &&
+      !validateAccountNumber(accountNumber) &&
+      !validateReAccountNumber(accountNumber, reAccountNumber, {
+        final: true,
+      }) &&
+      !validateIfsc(ifsc) &&
       Boolean(ifscQuery.data),
     [
       accountNumber,
@@ -139,24 +132,20 @@ export function useAddBankAccount(
   );
 
   const runSubmit = useCallback(async () => {
+    const trimmedHolderName = holderName.trim();
+    const trimmedAccountNumber = accountNumber.trim();
+    const trimmedIfsc = ifsc.trim();
     const nextErrors = {
-      holderName:
-        holderName.trim().length < 2 ||
-        holderName.trim().length > 100 ||
-        !HOLDER_NAME_REGEX.test(holderName.trim())
-          ? 'Enter the account holder name as shown in bank records'
-          : undefined,
-      accountNumber: !/^\d{9,18}$/.test(accountNumber)
-        ? 'Enter a valid 9–18 digit account number'
-        : undefined,
-      reAccountNumber:
-        accountNumber !== reAccountNumber
-          ? 'Account numbers do not match'
-          : undefined,
+      holderName: validateHolderName(holderName),
+      accountNumber: validateAccountNumber(accountNumber),
+      reAccountNumber: validateReAccountNumber(accountNumber, reAccountNumber, {
+        final: true,
+      }),
+      // A well-formed IFSC that the lookup could not resolve is still not a
+      // usable one, so it fails the field the same way a malformed one does.
       ifsc:
-        !IFSC_REGEX.test(ifsc) || !ifscQuery.data
-          ? 'Enter a valid IFSC code'
-          : undefined,
+        validateIfsc(ifsc) ??
+        (ifscQuery.data ? undefined : bankInputCopy.ifscInvalid),
     };
     setFieldErrors(nextErrors);
     const firstInvalid = (
@@ -184,9 +173,9 @@ export function useAddBankAccount(
         await updateMutation.mutateAsync({
           bankAccountId,
           data: {
-            accountNumber,
-            accountHolderName: holderName.trim(),
-            ifscCode: ifsc,
+            accountNumber: trimmedAccountNumber,
+            accountHolderName: trimmedHolderName,
+            ifscCode: trimmedIfsc,
             // Keep whatever type the account already had; core-server derives
             // bank and branch itself from the IFSC.
             accountType: editedAccount?.accountType ?? 'SAVINGS',
@@ -196,10 +185,10 @@ export function useAddBankAccount(
         await createMutation.mutateAsync({
           id: userId,
           data: {
-            accountNumber,
-            accountHolderName: holderName.trim(),
+            accountNumber: trimmedAccountNumber,
+            accountHolderName: trimmedHolderName,
             accountType: 'SAVINGS',
-            ifscCode: ifsc,
+            ifscCode: trimmedIfsc,
             bankName: ifscQuery.data.bankName,
             branchName: ifscQuery.data.branchName,
           },
@@ -304,39 +293,103 @@ export function useAddBankAccount(
     [guardedFetchBank, runSafely],
   );
 
+  // Typing, pasting, predictive text and OS autofill all arrive through
+  // `onChangeText`, so sanitizing here is what makes the field rules
+  // unbypassable: what the sanitizer drops never reaches state, and the drop
+  // is reported inline at the moment it happens instead of at submit.
+  const handleHolderNameChange = useCallback((raw: string) => {
+    const { value, error } = sanitizeHolderNameInput(raw);
+    setHolderName(value);
+    setFieldErrors((current) => ({ ...current, holderName: error }));
+  }, []);
+
+  const handleAccountNumberChange = useCallback(
+    (raw: string) => {
+      const { value, error } = sanitizeAccountNumberInput(raw);
+      setAccountNumber(value);
+      setFieldErrors((current) => ({
+        ...current,
+        accountNumber: error,
+        // Correcting the first field re-judges the confirmation against it.
+        reAccountNumber: validateReAccountNumber(value, reAccountNumber),
+      }));
+    },
+    [reAccountNumber],
+  );
+
+  const handleReAccountNumberChange = useCallback(
+    (raw: string) => {
+      const { value, error } = sanitizeAccountNumberInput(raw);
+      setReAccountNumber(value);
+      setFieldErrors((current) => ({
+        ...current,
+        reAccountNumber: error ?? validateReAccountNumber(accountNumber, value),
+      }));
+    },
+    [accountNumber],
+  );
+
+  const handleIfscChange = useCallback((raw: string) => {
+    const { value, error } = sanitizeIfscInput(raw);
+    setIfsc(value);
+    setFieldErrors((current) => ({ ...current, ifsc: error }));
+  }, []);
+
+  // Blur judges the whole field — length included. A field left untouched
+  // stays quiet; emptiness is the submit's business, not the tab key's.
+  const handleHolderNameBlur = useCallback(() => {
+    setFieldErrors((current) => ({
+      ...current,
+      holderName: holderName.trim()
+        ? validateHolderName(holderName)
+        : undefined,
+    }));
+  }, [holderName]);
+
+  const handleAccountNumberBlur = useCallback(() => {
+    setFieldErrors((current) => ({
+      ...current,
+      accountNumber: accountNumber
+        ? validateAccountNumber(accountNumber)
+        : undefined,
+    }));
+  }, [accountNumber]);
+
+  const handleReAccountNumberBlur = useCallback(() => {
+    setFieldErrors((current) => ({
+      ...current,
+      reAccountNumber: reAccountNumber
+        ? validateReAccountNumber(accountNumber, reAccountNumber, {
+            final: true,
+          })
+        : undefined,
+    }));
+  }, [accountNumber, reAccountNumber]);
+
+  const handleIfscBlur = useCallback(() => {
+    setFieldErrors((current) => ({
+      ...current,
+      ifsc: ifsc ? validateIfsc(ifsc) : undefined,
+    }));
+  }, [ifsc]);
+
   return {
     /** True when this screen is correcting an existing account. */
     isEditing,
     /** The account being edited, once the list has loaded. */
     editedAccount,
     holderName,
-    setHolderName: (v: string) => {
-      setHolderName(normalizeHolderNameInput(v));
-      setFieldErrors((current) => ({ ...current, holderName: undefined }));
-    },
+    setHolderName: handleHolderNameChange,
+    onHolderNameBlur: handleHolderNameBlur,
     accountNumber,
-    setAccountNumber: (v: string) => {
-      setAccountNumber(v.replace(/\D/g, '').slice(0, 18));
-      setFieldErrors((current) => ({ ...current, accountNumber: undefined }));
-    },
+    setAccountNumber: handleAccountNumberChange,
+    onAccountNumberBlur: handleAccountNumberBlur,
     reAccountNumber,
-    setReAccountNumber: (v: string) => {
-      setReAccountNumber(v.replace(/\D/g, '').slice(0, 18));
-      setFieldErrors((current) => ({
-        ...current,
-        reAccountNumber: undefined,
-      }));
-    },
+    setReAccountNumber: handleReAccountNumberChange,
+    onReAccountNumberBlur: handleReAccountNumberBlur,
     ifsc,
-    setIfsc: (v: string) => {
-      setIfsc(
-        v
-          .replace(/[^a-zA-Z0-9]/g, '')
-          .toUpperCase()
-          .slice(0, 11),
-      );
-      setFieldErrors((current) => ({ ...current, ifsc: undefined }));
-    },
+    setIfsc: handleIfscChange,
+    onIfscBlur: handleIfscBlur,
     fieldErrors,
     shakeSignal,
     ifscLoading: ifscQuery.isFetching,

@@ -1,9 +1,6 @@
 import { Numerals } from '@/components/ui-v2/numerals';
-import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Pressable, Text, View } from 'react-native';
-
-import AntDesign from '@expo/vector-icons/AntDesign';
+import { Text, View } from 'react-native';
 
 const titleClass = cn(
   'min-w-0 flex-1 font-mulish-bold',
@@ -40,11 +37,9 @@ export function ProjectionCard({
   contributionLabel,
   futureValueLabel,
   years,
-  assumedReturnPercent = 12,
+  assumedReturnPercent = 15,
   disclosure,
 }: ProjectionCardProps) {
-  const colors = useThemeColors();
-
   return (
     <View className="w-full gap-4 rounded-small-card border border-border-accent bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-2">
@@ -52,23 +47,13 @@ export function ProjectionCard({
           <Numerals className="font-mulish-bold">{contributionLabel}</Numerals>{' '}
           could grow to
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          className="shrink-0 flex-row items-center gap-1 rounded-[8px] border border-text-tertiary bg-buttons-secondary px-2 py-1"
-          onPress={() => {}}
-        >
-          <AntDesign color={colors.text.primary} name="calculator" size={24} />
-          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
-            Calculator
-          </Text>
-        </Pressable>
       </View>
 
       <View className="w-full flex-row items-end gap-2">
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
           {futureValueLabel}
         </Text>
-        <Text className="font-mulish-heavy text-mobile-tertiary-text leading-[150%] text-text-secondary">
+        <Text className="font-mulish-extrabold text-mobile-tertiary-text leading-[150%] text-text-secondary">
           in <Text className="font-mulish-extrabold">{years}</Text> years
         </Text>
       </View>
@@ -79,11 +64,6 @@ export function ProjectionCard({
       </Text>
 
       <View className="h-px w-full bg-border-subtle" />
-
-      {/*
-        `~{rate}% p.a.` is the app's one Helvetica figure — only the horizon
-        beside it is set in mono.
-      */}
       <Text className={footerClass}>
         Assumes ~{assumedReturnPercent}% p.a. returns over{' '}
         <Text className="font-mulish">{years}</Text> years

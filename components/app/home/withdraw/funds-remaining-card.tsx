@@ -20,7 +20,7 @@ export function FundsRemainingCard({ amount }: { amount: string }) {
         />
       </View>
       <View className="w-full">
-        <Text className="font-mulish-heavy text-mobile-chip-text uppercase leading-[120%]    text-bg-card">
+        <Text className="font-mulish-extrabold text-mobile-chip-text uppercase leading-[120%]    text-bg-card">
           Funds remaining
         </Text>
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-bg-card">

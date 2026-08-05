@@ -18,7 +18,15 @@ export class AuthError extends ApiError {
 }
 
 export class RateLimitError extends ApiError {
-  constructor(public readonly retryAfter: number) {
+  constructor(
+    public readonly retryAfter: number,
+    /**
+     * Whether `retryAfter` came from the response's `Retry-After` header or is
+     * our own fallback. The transport waits out a short server-stated cooldown
+     * but only guesses a backoff when the server stated nothing.
+     */
+    public readonly retryAfterFromServer: boolean = false,
+  ) {
     super('Too many requests. Please try again later.', 429);
     this.name = 'RateLimitError';
   }

@@ -114,6 +114,49 @@ export function getSipLifecyclePhase(
   }
 }
 
+/**
+ * What the post-consent screen may claim about an order.
+ *
+ * Consent only *places* the order; activation happens server-side afterwards,
+ * so `order_placed` is not yet a SIP the user owns. `settling` is the honest
+ * answer until the backend commits one way or the other.
+ */
+export type SipOrderOutcome = 'settling' | 'succeeded' | 'failed';
+
+/**
+ * The order APIs are not consistent about the `order_` prefix — the dashboard
+ * filter above already carries `cancelled`/`canceled` aliases for the same
+ * reason. An unrecognised spelling here does not just mislabel a badge: it
+ * keeps the post-consent screen polling forever, so the aliases are mapped.
+ */
+const OUTCOME_STATUS_ALIASES: Record<string, string> = {
+  active: WealthOrderStatus.ORDER_ACTIVE,
+  paused: WealthOrderStatus.ORDER_PAUSED,
+  cancelled: WealthOrderStatus.ORDER_CANCELLED,
+  canceled: WealthOrderStatus.ORDER_CANCELLED,
+  failed: WealthOrderStatus.ORDER_FAILED,
+  failure: WealthOrderStatus.ORDER_FAILED,
+  rejected: WealthOrderStatus.ORDER_FAILED,
+};
+
+export function getSipOrderOutcome(
+  status: WealthOrderStatus | string | null | undefined,
+): SipOrderOutcome {
+  if (status == null || String(status).trim() === '') return 'settling';
+  const normalized = normalizeStatus(status);
+  const canonical = OUTCOME_STATUS_ALIASES[normalized] ?? normalized;
+  switch (getSipLifecyclePhase(canonical)) {
+    // A paused SIP exists and is the user's — it was set up successfully.
+    case 'active':
+    case 'paused':
+      return 'succeeded';
+    case 'terminal':
+      return 'failed';
+    default:
+      return 'settling';
+  }
+}
+
 export function getSipCapabilities(
   status: WealthOrderStatus | string,
 ): SipCapabilities {

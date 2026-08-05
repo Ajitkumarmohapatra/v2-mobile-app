@@ -17,6 +17,11 @@ import { useScreenBack } from '@/hooks/shared';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
+import {
+  ACCOUNT_NUMBER_MAX_LENGTH,
+  HOLDER_NAME_MAX_LENGTH,
+  IFSC_LENGTH,
+} from '@/lib/wealth/bank-account-input';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
@@ -75,43 +80,54 @@ function AddBankForm() {
         </View>
         <View className="gap-6 rounded-small-card bg-bg-card p-4">
           <TextInput
+            autoCapitalize="words"
+            autoComplete="name"
             error={flow.fieldErrors.holderName}
             label="Account holder name"
+            maxLength={HOLDER_NAME_MAX_LENGTH}
             placeholder="Name as per bank records"
             required
             shakeSignal={flow.shakeSignal.holderName}
             value={flow.holderName}
+            onBlur={flow.onHolderNameBlur}
             onChangeText={flow.setHolderName}
           />
           <TextInput
             error={flow.fieldErrors.accountNumber}
             keyboardType="number-pad"
             label="Account number"
+            maxLength={ACCOUNT_NUMBER_MAX_LENGTH}
             placeholder="Enter 9–18 digit account number"
             required
             shakeSignal={flow.shakeSignal.accountNumber}
             value={flow.accountNumber}
+            onBlur={flow.onAccountNumberBlur}
             onChangeText={flow.setAccountNumber}
           />
           <TextInput
+            error={flow.fieldErrors.reAccountNumber}
             keyboardType="number-pad"
             label="Re-enter account number"
+            maxLength={ACCOUNT_NUMBER_MAX_LENGTH}
             placeholder="Re-enter account number"
             required
-            value={flow.reAccountNumber}
-            onChangeText={flow.setReAccountNumber}
-            error={flow.fieldErrors.reAccountNumber}
             shakeSignal={flow.shakeSignal.reAccountNumber}
+            value={flow.reAccountNumber}
+            onBlur={flow.onReAccountNumberBlur}
+            onChangeText={flow.setReAccountNumber}
           />
           <TextInput
             autoCapitalize="characters"
+            autoCorrect={false}
             error={flow.fieldErrors.ifsc ?? flow.ifscError}
             helperText={flow.ifscLoading ? 'Looking up IFSC…' : undefined}
             label="IFSC code"
+            maxLength={IFSC_LENGTH}
             placeholder="e.g. HDFC0001234"
             required
             shakeSignal={flow.shakeSignal.ifsc}
             value={flow.ifsc}
+            onBlur={flow.onIfscBlur}
             onChangeText={flow.setIfsc}
           />
           {flow.resolvedBank ? (

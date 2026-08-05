@@ -12,5 +12,5 @@ config.resolver.sourceExts = [...config.resolver.sourceExts, 'svg'];
 
 module.exports = withNativeWind(config, {
   input: './app/global.css',
-  inlineRem: 16,
+  inlineRem: 14,
 });

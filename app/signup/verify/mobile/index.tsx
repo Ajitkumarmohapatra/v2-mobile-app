@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
+import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMobileInput,
   useMobileVerifiedRoute,
@@ -77,6 +78,18 @@ function SignupVerifyMobileFlow() {
     setScreen('mobile');
   }, [clearOtpRequest, otp]);
 
+  // OTP entry goes back to the number field, exactly as its "change number"
+  // control does. The number field itself is the app's entry point for a signed
+  // out user, so back there is left to the OS and closes the app; the success
+  // splash is mid-navigation and must not be interruptible.
+  useScreenBackHandler(
+    screen === 'otp'
+      ? handleChangeNumber
+      : screen === 'success'
+        ? null
+        : undefined,
+  );
+
   if (screen === null) {
     return <View className="flex-1 bg-bg-page" accessibilityLabel="Loading" />;
   }
@@ -118,6 +131,7 @@ function SignupVerifyMobileFlow() {
 
   return (
     <MobileInputScreen
+      canSubmit={input.canSubmit}
       consent={input.consent}
       detectedReferral={input.detectedReferral}
       error={input.error}

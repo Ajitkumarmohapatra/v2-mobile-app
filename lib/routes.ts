@@ -118,6 +118,19 @@ const withParam = (
 
 // ── Parameterised routes ────────────────────────────────────────────────────
 
+/**
+ * Help centre, carrying the screen to return to.
+ *
+ * It is opened from four unrelated places — the dashboard, the withdraw flow,
+ * profile and signup intent — so Back has to land on the caller by name. A pop
+ * resolves differently depending on how the caller itself was reached, and a
+ * signup user sent to Profile would be bounced straight back out.
+ */
+export const helpCenterRoute = (returnTo: Href): Href =>
+  routeWithSearchParams(href(AppRoute.HelpCenter), {
+    returnTo: String(returnTo),
+  });
+
 /** Email verify, carrying the post-verify redirect target. */
 export const verifyEmailRoute = (params: { redirect: Href }): Href =>
   r(

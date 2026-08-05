@@ -562,11 +562,10 @@ export function useBankAccounts({
     settleFailed,
     /** Dismiss the failed settle so the user can start a fresh fetch. */
     retryFetch,
-    actionLoading:
-      upsert.isPending ||
-      orderLoading ||
-      preVerification.isPending ||
-      (bankFetchActive && bankFetchStatus === 'CREATED'),
+    /** Only the bank-link upsert owns the primary CTA's submitting state. */
+    selectionSubmitting: upsert.isPending,
+    /** Verification recovery has its own action and loading state. */
+    verificationActionLoading: preVerification.isPending,
     retry: accountsQuery.refetch,
     selectForOrder,
   };

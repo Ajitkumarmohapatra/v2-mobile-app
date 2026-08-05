@@ -17,7 +17,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { getAppVersion } from '@/config/env';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import {
   getLocationPermissionStatus,
   hasLocationPermission,
@@ -30,7 +30,7 @@ import {
   requestNotificationsPermission,
 } from '@/lib/notifications';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import {
   formatIndiaMobile,
   fullNameFromUser,
@@ -116,6 +116,7 @@ function ProfileFlow() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const { onBack } = useScreenBack(href(AppRoute.Home));
 
   useEffect(() => {
     if (profileQuery.data) setUser(profileQuery.data);
@@ -260,12 +261,7 @@ function ProfileFlow() {
   return (
     <Page contentClassName="gap-6 pb-6">
       <PageHeader
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={() => router.replace(href(AppRoute.Home))}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
         pageName="Profile"
         rightContent={
           <Pressable
@@ -357,7 +353,7 @@ function ProfileFlow() {
           label="Support and FAQ's"
           onPress={() => {
             logEvent(ANALYTICS_EVENT_NAMES.PROFILE_HELP_OPENED);
-            router.push(href(AppRoute.HelpCenter));
+            router.push(helpCenterRoute(href(AppRoute.Profile)));
           }}
         />
       </ProfileSection>

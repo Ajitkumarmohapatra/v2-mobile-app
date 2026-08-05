@@ -7,6 +7,7 @@ import { Stepper } from '@/components/app/signup/_shared';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
   Page,
@@ -18,7 +19,6 @@ import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 
@@ -103,7 +103,7 @@ export function InvestmentOtpScreen({
         </View>
 
         <View className="w-full gap-2">
-          <InvestmentOtpInput
+          <OTPInput
             autoFocus
             disabled={locked}
             error={error}

@@ -13,7 +13,6 @@ import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
-import { SIP_LOCKED_SCREENS } from '@/lib/wealth/sip-back-routing';
 import { useAuthStore } from '@/store/auth';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
@@ -84,15 +83,7 @@ export default function RootLayout() {
                     headerShown: false,
                     contentStyle: { backgroundColor: themeColors.bg.page },
                   }}
-                >
-                  {SIP_LOCKED_SCREENS.map((name) => (
-                    <Stack.Screen
-                      key={name}
-                      name={name}
-                      options={{ gestureEnabled: false }}
-                    />
-                  ))}
-                </Stack>
+                />
               </ErrorBoundary>
             </HapticsProvider>
           </PostHogProvider>

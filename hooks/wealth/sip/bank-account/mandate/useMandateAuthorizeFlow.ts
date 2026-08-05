@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { AppState, BackHandler, type AppStateStatus } from 'react-native';
-
-import { useFocusEffect } from 'expo-router';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { AppRoute, href } from '@/lib/routes';
 import { resolveMandateAuthorizationReturn } from '@/lib/wealth/mandate-status';
@@ -106,18 +105,10 @@ export function useMandateAuthorizeFlow(investmentOrderId: string) {
     return () => subscription.remove();
   }, [checkStatusAfterExternalReturn]);
 
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener(
-        'hardwareBackPress',
-        () => {
-          close();
-          return true;
-        },
-      );
-      return () => subscription.remove();
-    }, [close]),
-  );
+  // Leaving the bank's page is a decision, not a dismissal: back closes the
+  // hand-off through `close`, which hands status authority back to the mandate
+  // screen instead of dropping the user out of the flow.
+  useScreenBackHandler(close);
 
   useEffect(() => {
     return () => {

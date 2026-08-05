@@ -363,27 +363,34 @@ export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
   });
 }
 
+/**
+ * The KYC gate's read, shared by the hook below and by the imperative reads in
+ * `lib/wealth/kyc-gate.ts`, so both paths report the same analytics and cache
+ * under the same key.
+ */
+export async function fetchKycEvaluation() {
+  const data = await evaluateKycApi();
+  logAnalyticsEventOnce(
+    'WEALTH_KYC_EVALUATION_COMPLETED',
+    'kyc-evaluation',
+    data.kycNeeded,
+    { kyc_needed: data.kycNeeded },
+  );
+  if (!data.kycNeeded) {
+    logAnalyticsEventOnce(
+      'WEALTH_READINESS_VERIFIED',
+      'kyc-evaluation',
+      'ready',
+      { kyc_needed: false },
+    );
+  }
+  return data;
+}
+
 export function useWealthKycEvaluationQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
-    queryFn: async () => {
-      const data = await evaluateKycApi();
-      logAnalyticsEventOnce(
-        'WEALTH_KYC_EVALUATION_COMPLETED',
-        'kyc-evaluation',
-        data.kycNeeded,
-        { kyc_needed: data.kycNeeded },
-      );
-      if (!data.kycNeeded) {
-        logAnalyticsEventOnce(
-          'WEALTH_READINESS_VERIFIED',
-          'kyc-evaluation',
-          'ready',
-          { kyc_needed: false },
-        );
-      }
-      return data;
-    },
+    queryFn: fetchKycEvaluation,
     enabled: options?.enabled ?? true,
     staleTime: 0,
     refetchOnMount: 'always',

@@ -26,10 +26,13 @@ import {
 } from '@/lib/wealth/additional-details-declaration';
 import {
   classifyAdditionalDetailFields,
+  resolveAdditionalDetailsNextStep,
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
 import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-details-selections';
+import { readKycGate } from '@/lib/wealth/kyc-gate';
 import { useUserStore } from '@/store/user';
+import { useQueryClient } from '@tanstack/react-query';
 
 const FLOW = 'wealth_additional_details';
 
@@ -37,7 +40,13 @@ export type DetailChoice = 'single' | 'married';
 export type GenderChoice = 'male' | 'female' | 'other';
 export type IncomeChoice = 'lt_5l' | '5_10l' | '10_25l' | 'gt_25l';
 export type OccupationChoice = 'salaried' | 'business' | 'other';
-export type AdditionalDetailsDestination = 'personal' | 'kyc';
+/**
+ * `'kyc'` and `'consent'` are both "details are done" outcomes — which one it
+ * is depends on the KYC gate alone, never on this step's own result.
+ */
+export type AdditionalDetailsDestination = 'personal' | 'kyc' | 'consent';
+
+const KYC_GATE_ERROR = "We couldn't check your KYC status. Please retry.";
 
 const incomeMap: Record<IncomeChoice, IncomeSlab> = {
   lt_5l: IncomeSlab.UPTO_RS_5_LAKHS,
@@ -68,14 +77,6 @@ const FIELD_TOKENS: Record<
   occupation: ['occupation_type', 'source_of_wealth'],
 };
 
-function destinationForFields(fields: readonly string[]) {
-  const classified = classifyAdditionalDetailFields(fields);
-  const stage = resolveAdditionalDetailsStage(classified);
-  if (stage === 'personal') return 'personal' as const;
-  if (stage === 'kyc') return 'kyc' as const;
-  return null;
-}
-
 export function useAdditionalDetails(
   onComplete: (destination: AdditionalDetailsDestination) => void,
 ) {
@@ -87,7 +88,38 @@ export function useAdditionalDetails(
     enabled: userHydrated && Boolean(user?.id),
   });
   const update = useUpdateUserMutation();
+  const queryClient = useQueryClient();
   const routed = useRef(false);
+  // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
+  // deps is what stops a re-render from tearing down an in-flight gate read.
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  });
+
+  /**
+   * Turn a details-gate answer into a screen, reading the KYC gate separately
+   * when — and only when — the details gate is satisfied.
+   */
+  const resolveDestination = useCallback(
+    async (
+      missingFields: readonly string[],
+    ): Promise<AdditionalDetailsDestination | null> => {
+      const stage = resolveAdditionalDetailsStage(
+        classifyAdditionalDetailFields(missingFields),
+      );
+      if (stage === 'personal') return 'personal';
+      // Still owed MCQ answers, or blocked on a field the app cannot collect:
+      // not this hook's decision to make.
+      if (stage !== 'kyc') return null;
+      const step = resolveAdditionalDetailsNextStep({
+        missingFields,
+        kycNeeded: await readKycGate(queryClient),
+      });
+      return step === 'kyc' || step === 'consent' ? step : null;
+    },
+    [queryClient],
+  );
 
   const [maritalStatus, setMaritalStatus] = useState<DetailChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.maritalStatus,
@@ -107,6 +139,12 @@ export function useAdditionalDetails(
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  /** Reading the KYC gate for a user who owes no details on arrival. */
+  const [resolvingNextStep, setResolvingNextStep] = useState(false);
+  const [nextStepError, setNextStepError] = useState<string>();
+  // Structural sharing means a refetch of unchanged truth keeps the same object
+  // identity, so the retry needs its own signal to re-run the gate read.
+  const [gateAttempt, setGateAttempt] = useState(0);
   const [shakeSignal, setShakeSignal] = useState({
     maritalStatus: 0,
     gender: 0,
@@ -144,11 +182,34 @@ export function useAdditionalDetails(
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
     }
-    const destination = destinationForFields(evaluation.data.missingFields);
-    if (!destination || classified.mcq.length > 0) return;
+    if (classified.mcq.length > 0) return;
+    // Latched before the await so a re-render mid-read cannot start a second.
     routed.current = true;
-    onComplete(destination);
-  }, [classified, evaluation.data, onComplete]);
+    setResolvingNextStep(true);
+    setNextStepError(undefined);
+    void resolveDestination(evaluation.data.missingFields)
+      .then((destination) => {
+        if (!destination) {
+          routed.current = false;
+          return;
+        }
+        onCompleteRef.current(destination);
+      })
+      .catch((cause) => {
+        logApiError(cause, {
+          api: 'wealth/kyc/evaluation',
+          flow: FLOW,
+          screen: 'details_mcq',
+          action: 'read_kyc_gate',
+          safePayload: {},
+        });
+        // Nothing was decided, so let a retry ask again rather than sending the
+        // user to a screen picked without an answer.
+        routed.current = false;
+        setNextStepError(KYC_GATE_ERROR);
+      })
+      .finally(() => setResolvingNextStep(false));
+  }, [classified, evaluation.data, gateAttempt, resolveDestination]);
 
   useEffect(() => {
     if (profile.error) {
@@ -235,7 +296,24 @@ export function useAdditionalDetails(
       if (refreshedProfile.data) setUser(refreshedProfile.data);
       const missing = refreshedEvaluation.data?.missingFields;
       if (!missing) throw new Error('Additional-details truth was unavailable');
-      const destination = destinationForFields(missing);
+      // The save landed. A KYC gate that will not answer is a separate failure
+      // from a rejected save, and must not be reported as one — the user's
+      // answers are stored and only the next screen is undecided.
+      let destination: AdditionalDetailsDestination | null;
+      try {
+        destination = await resolveDestination(missing);
+      } catch (cause) {
+        logApiError(cause, {
+          api: 'wealth/kyc/evaluation',
+          flow: FLOW,
+          screen: 'details_mcq',
+          action: 'read_kyc_gate',
+          safePayload: { after_save: true },
+        });
+        setError(`Your details are saved. ${KYC_GATE_ERROR}`);
+        haptics.error();
+        return;
+      }
       if (!destination) {
         throw new Error('Additional details remain incomplete');
       }
@@ -268,6 +346,7 @@ export function useAdditionalDetails(
     occupation,
     onComplete,
     profile,
+    resolveDestination,
     setUser,
     shows,
     update,
@@ -295,6 +374,11 @@ export function useAdditionalDetails(
   const runRetry = useCallback(async () => {
     setRetrying(true);
     setError(undefined);
+    // Re-arm the mount effect so a failed gate read is asked again rather than
+    // staying stuck on the error state.
+    setNextStepError(undefined);
+    routed.current = false;
+    setGateAttempt((attempt) => attempt + 1);
     try {
       await Promise.all([
         profile.refetch({ throwOnError: true }),
@@ -360,6 +444,7 @@ export function useAdditionalDetails(
     // `loadError` below instead.
     loading:
       !userHydrated ||
+      resolvingNextStep ||
       (Boolean(user?.id) &&
         (profile.isLoading ||
           evaluation.isLoading ||
@@ -372,7 +457,7 @@ export function useAdditionalDetails(
         ? "We couldn't load your required details."
         : classified.unsupported.length > 0
           ? 'Some required identity details need support before you can continue.'
-          : undefined,
+          : nextStepError,
     blocked: classified.unsupported.length > 0,
     sessionMissing: userHydrated && !user?.id,
     retrying,

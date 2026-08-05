@@ -10,7 +10,7 @@ import { DetailCard, ProfileAvatar } from '@/components/app/profile/profile-ui';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -56,6 +56,7 @@ function UserDetailsFlow() {
   const setUser = useUserStore((state) => state.setUser);
   const profileQuery = useGetUserQuery(storedUser?.id);
   const bankQuery = useGetUserBankAccountsQuery(storedUser?.id);
+  const { onBack } = useScreenBack(href(AppRoute.Profile));
 
   useEffect(() => {
     if (profileQuery.data) setUser(profileQuery.data);
@@ -169,12 +170,7 @@ function UserDetailsFlow() {
   return (
     <Page contentClassName="gap-6 pb-6">
       <PageHeader
-        leftContent={
-          <IconButton
-            variant="back"
-            onPress={() => router.replace(href(AppRoute.Profile))}
-          />
-        }
+        leftContent={<IconButton variant="back" onPress={onBack} />}
         pageName="Account Details"
       />
 

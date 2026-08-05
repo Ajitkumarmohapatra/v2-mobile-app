@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 
@@ -15,6 +16,9 @@ function KycRedirectWebFlow() {
   const { investmentOrderId } = useSipInvestmentOrderRoute();
   const flow = useKycRedirectFlow(investmentOrderId);
   const [loaded, setLoaded] = useState(false);
+  // Browser back tears the verification session down the same way the header
+  // control does, rather than leaving a half-finished KYC behind.
+  useScreenBackHandler(flow.cancel);
 
   useEffect(() => {
     if (!flow.url) return;

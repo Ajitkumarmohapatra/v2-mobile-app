@@ -72,7 +72,7 @@ function ReturnsSlide({
     <>
       <Text className="max-w-48 font-mulish-medium text-mobile-heading-3 leading-[150%] text-neutrals-white">
         {slide.title}
-        <Text className="font-mulish-medium italic text-[#9FE470]">
+        <Text className="font-mulish-medium text-[#9FE470]">
           {slide.titleAccent}
         </Text>
         {slide.titleSuffix}
@@ -83,9 +83,8 @@ function ReturnsSlide({
             ~
           </Text>
           {/*
-            The one figure in the app that stays Helvetica: the illustrative
-            `~15% p.a.` returns headline is set as display type, not as a
-            number the reader is meant to read off.
+            The illustrative `~15% p.a.` returns headline is set as display
+            type, not as a number the reader is meant to read off.
           */}
           <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-brand-accent">
             {slide.highlight}
@@ -114,7 +113,7 @@ function BorrowSlide({
       <View className="max-w-40 gap-2">
         <Text className="font-mulish-medium text-mobile-heading-3 leading-[150%] text-neutrals-white">
           {slide.title}
-          <Text className="font-mulish-medium italic text-[#296700]">
+          <Text className="font-mulish-medium text-[#296700]">
             {slide.titleAccent}
           </Text>
         </Text>
@@ -156,7 +155,7 @@ function FundsSlide({
       <FundPartnerLogos size={35} />
       <Text className="max-w-48 font-mulish-medium text-mobile-heading-3 leading-[150%] text-neutrals-white">
         {slide.title}
-        <Text className="font-mulish-medium italic text-[#9FE870]">
+        <Text className="font-mulish-medium text-[#9FE870]">
           {slide.titleAccent}
         </Text>
       </Text>

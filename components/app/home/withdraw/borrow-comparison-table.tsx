@@ -18,7 +18,7 @@ const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
 function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   const tone = cell.tone ?? 'primary';
   const extrabold = cell.emphasis === 'extrabold';
-  const fontClass = extrabold ? 'font-mulish-heavy' : 'font-mulish-medium';
+  const fontClass = extrabold ? 'font-mulish-extrabold' : 'font-mulish-medium';
   const monoClass = extrabold ? 'font-mulish-extrabold' : 'font-mulish-medium';
 
   return (
@@ -66,7 +66,7 @@ export function BorrowComparisonTable() {
           <Text className="w-28 text-right font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-primary">
             Withdraw
           </Text>
-          <Text className="font-mulish-heavy w-28 text-right text-mobile-tertiary-text uppercase leading-[150%] text-brand-secondary">
+          <Text className="w-28 text-right font-mulish-extrabold text-mobile-tertiary-text uppercase leading-[150%] text-brand-secondary">
             Borrow
           </Text>
         </View>

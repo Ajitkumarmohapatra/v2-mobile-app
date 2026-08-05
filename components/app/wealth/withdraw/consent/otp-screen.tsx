@@ -9,8 +9,8 @@ import {
   useVerifyRedemptionConsentMutation,
 } from '@/api/queries/wealth/useWealthQueries';
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { InvestmentOtpInput } from '@/components/app/wealth/sip/invest/confirm/investment-otp-input';
 import { Button } from '@/components/ui-v2/button';
+import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import {
   Page,
   PageFooter,
@@ -250,7 +250,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
         </View>
 
         <View className="w-full gap-2">
-          <InvestmentOtpInput
+          <OTPInput
             autoFocus
             disabled={attemptLimit.isLocked || verify.isPending}
             error={
@@ -259,6 +259,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
                 ? 'Too many wrong tries. Request a new code.'
                 : undefined)
             }
+            length={OTP_LENGTH}
             shakeSignal={errorNonce}
             value={otp}
             onChange={(value) => {

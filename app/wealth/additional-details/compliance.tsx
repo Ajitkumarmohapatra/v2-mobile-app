@@ -21,7 +21,10 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
-import { useAdditionalDetails } from '@/hooks/wealth/sip/additional-details';
+import {
+  useAdditionalDetails,
+  type AdditionalDetailsDestination,
+} from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 
@@ -50,6 +53,16 @@ const OCCUPATION_OPTIONS = [
 ];
 
 /**
+ * `kyc` and `consent` are decided by the KYC gate, which the hook reads on its
+ * own — completing this step never implies KYC is still owed.
+ */
+const DESTINATION_ROUTES: Record<AdditionalDetailsDestination, AppRoute> = {
+  personal: AppRoute.WealthAdditionalDetails,
+  kyc: AppRoute.WealthKycDigilocker,
+  consent: AppRoute.SipConsent,
+};
+
+/**
  * App screen — additional KYC details (`5176:235827`).
  * Shown after AutoPay mandate success.
  */
@@ -64,11 +77,7 @@ export default function AdditionalDetailsScreen() {
 function AdditionalDetailsFlow() {
   const sipOrder = useSipInvestmentOrderRoute();
   const flow = useAdditionalDetails((destination) =>
-    router.replace(
-      destination === 'personal'
-        ? sipOrder.route(AppRoute.WealthAdditionalDetails)
-        : sipOrder.route(AppRoute.WealthKycDigilocker),
-    ),
+    router.replace(sipOrder.route(DESTINATION_ROUTES[destination])),
   );
   const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen: the approved

@@ -47,6 +47,7 @@ export interface DetectedReferral {
 export interface MobileInputScreenProps {
   mobile: string;
   consent: boolean;
+  canSubmit: boolean;
   error?: string;
   mobileShakeSignal?: number;
   detectedReferral?: DetectedReferral | null;
@@ -71,6 +72,7 @@ export interface MobileInputScreenProps {
 export function MobileInputScreen({
   mobile,
   consent,
+  canSubmit,
   error,
   mobileShakeSignal,
   detectedReferral,
@@ -88,7 +90,7 @@ export function MobileInputScreen({
   onReferralRetry,
   onSubmit,
 }: MobileInputScreenProps) {
-  const buttonStatus = loading ? 'loading' : consent ? 'default' : 'disabled';
+  const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
 
@@ -161,7 +163,15 @@ export function MobileInputScreen({
                     ? "This referral code isn't valid."
                     : undefined
                 }
-                variant={detectedReferral ? 'success' : 'default'}
+                variant={
+                  detectedReferral
+                    ? 'success'
+                    : referralInvalid
+                      ? 'error'
+                      : referralUnavailable
+                        ? 'warning'
+                        : undefined
+                }
                 suffix={
                   detectedReferral ? (
                     <NativeWindLucideIcon

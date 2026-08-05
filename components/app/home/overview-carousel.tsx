@@ -213,7 +213,7 @@ function DailyAutoInvestCard() {
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <Text className="font-mulish-regular-italic text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text className="font-mulish-regular text-mobile-secondary-text leading-[150%] text-text-secondary">
         This is what you invest daily & doesn&apos;t include monthly & one-time
         investments.
       </Text>

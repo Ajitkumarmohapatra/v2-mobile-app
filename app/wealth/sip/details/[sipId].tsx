@@ -160,10 +160,10 @@ function FundDetailFlow() {
   const additionalDetailsQuery = useAdditionalDetailsEvaluationQuery({
     enabled: needsPostMandateReadiness,
   });
+  // Read on its own condition, never derived from the details gate: a user can
+  // owe details with KYC already done, or the reverse.
   const kycQuery = useWealthKycEvaluationQuery({
-    enabled:
-      needsPostMandateReadiness &&
-      additionalDetailsQuery.data?.complete === true,
+    enabled: needsPostMandateReadiness,
   });
   const mandateResolutionError =
     mandateStatusQuery.isError &&

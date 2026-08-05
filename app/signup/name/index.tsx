@@ -10,6 +10,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { useSignupName } from '@/hooks/signup/name';
 
 const subtitleClass =
@@ -18,6 +19,10 @@ const subtitleClass =
 const FLOW = 'signup_name';
 
 function SignupNameForm() {
+  // Mobile is already verified by the time this step renders, so there is
+  // nowhere to go back to — but back must not close the app either.
+  useScreenBackHandler(null);
+
   const {
     name,
     error,

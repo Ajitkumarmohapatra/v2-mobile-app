@@ -154,9 +154,10 @@ export function useMandateFlow(investmentOrderId: string) {
   const detailsQuery = useAdditionalDetailsEvaluationQuery({
     enabled: approved,
   });
-  const kycQuery = useWealthKycEvaluationQuery({
-    enabled: approved && detailsQuery.data?.complete === true,
-  });
+  // Read on its own condition. Chaining this on the details gate meant KYC
+  // truth only existed for users who already had every detail on file, so the
+  // step after details was picked without ever asking.
+  const kycQuery = useWealthKycEvaluationQuery({ enabled: approved });
 
   // Fold each poll result into the persisted session (single source of truth).
   useEffect(() => {

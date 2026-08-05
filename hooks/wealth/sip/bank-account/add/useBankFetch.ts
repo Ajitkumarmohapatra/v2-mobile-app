@@ -113,6 +113,7 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
       setSession({
         transactionId: result.transactionId,
         expiresAt: result.expiresAt,
+        startedAt: Date.now(),
         verificationLink: result.verificationLink,
       });
 

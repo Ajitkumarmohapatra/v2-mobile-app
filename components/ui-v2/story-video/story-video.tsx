@@ -2,7 +2,7 @@ import { useEventListener } from 'expo';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { Pause, Play, Volume2, VolumeOff } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '../button';
 
@@ -234,8 +234,10 @@ export default function StoryVideo({
 
   return (
     <View className="h-full w-full flex-1 overflow-hidden bg-neutrals-black">
+      {/* expo-video's VideoView is a native view without a cssInterop
+          registration — `className` is dropped, so size it with `style`. */}
       <VideoView
-        className="absolute inset-0 h-full w-full"
+        style={StyleSheet.absoluteFill}
         contentFit="cover"
         fullscreenOptions={{ enable: false }}
         nativeControls={false}

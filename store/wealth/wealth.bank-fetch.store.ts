@@ -16,6 +16,14 @@ export interface WealthBankFetchSession {
   /** ISO date from initiate; polling stops past it. Null when not provided. */
   expiresAt: string | null;
   /**
+   * Epoch ms the attempt was initiated at, set by the client.
+   *
+   * The server's `expiresAt` is optional, so this is what bounds an attempt it
+   * omits — without a floor of our own, an abandoned attempt stays "active"
+   * forever and every bank screen keeps polling it for the rest of the install.
+   */
+  startedAt: number | null;
+  /**
    * The UPI verification link from initiate.
    *
    * Persisted so a still-pending attempt can be resumed by reopening the same
@@ -28,6 +36,7 @@ export interface WealthBankFetchSession {
 const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
   transactionId: null,
   expiresAt: null,
+  startedAt: null,
   verificationLink: null,
 });
 
@@ -48,6 +57,14 @@ export interface WealthBankFetchCompletion {
 
 /** How long a completed attempt stays worth polling for. */
 export const BANK_FETCH_COMPLETION_TTL_MS = 2 * 60 * 1000;
+
+/**
+ * The longest an attempt may stay pollable when initiate returned no expiry.
+ *
+ * Comfortably past a UPI collect request's own timeout, so this only ever
+ * catches attempts the user has abandoned.
+ */
+export const BANK_FETCH_MAX_SESSION_MS = 15 * 60 * 1000;
 
 const createEmptyCompletion = (): WealthBankFetchCompletion => ({
   transactionId: null,
@@ -121,13 +138,28 @@ export function canResumeBankFetch(
   );
 }
 
-/** True when an attempt exists and hasn't passed its expiry. */
+/**
+ * True when an attempt exists and hasn't passed its expiry.
+ *
+ * An attempt with no usable server expiry falls back to
+ * {@link BANK_FETCH_MAX_SESSION_MS} from when the client started it. Trusting
+ * the server field alone meant a missing or unparseable `expiresAt` left the
+ * attempt active for good: the select screen kept polling a dead transaction
+ * and kept showing its in-progress state long after the user had walked away
+ * from the add-bank screen.
+ */
 export function isBankFetchSessionActive(
   session: WealthBankFetchSession,
   now: number = Date.now(),
 ): boolean {
   if (!session.transactionId) return false;
-  if (!session.expiresAt) return true;
-  const expiry = new Date(session.expiresAt).getTime();
-  return Number.isNaN(expiry) ? true : expiry > now;
+  const expiry = session.expiresAt
+    ? new Date(session.expiresAt).getTime()
+    : Number.NaN;
+  if (!Number.isNaN(expiry)) return expiry > now;
+  // No parseable expiry. A session persisted before `startedAt` existed cannot
+  // be dated, and any such attempt long predates this launch — treat it as
+  // spent rather than poll it forever.
+  if (session.startedAt == null) return false;
+  return now - session.startedAt < BANK_FETCH_MAX_SESSION_MS;
 }

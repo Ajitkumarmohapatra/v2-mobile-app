@@ -41,7 +41,7 @@ import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 
@@ -228,7 +228,9 @@ function WithdrawFlow() {
           <Pressable
             accessibilityRole="button"
             className="flex-row items-center gap-1"
-            onPress={() => router.replace('/help-center')}
+            onPress={() =>
+              router.push(helpCenterRoute(href(AppRoute.WealthWithdraw)))
+            }
           >
             <Text
               className={cn(

@@ -34,7 +34,7 @@ export function ReadyToWithdrawCard({
         className,
       )}
     >
-      <Text className="font-mulish-heavy text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
+      <Text className="font-mulish-extrabold text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
         Ready to withdraw
       </Text>
       <Text className="mt-2 font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">

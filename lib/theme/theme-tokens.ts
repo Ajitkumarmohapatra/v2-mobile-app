@@ -260,42 +260,69 @@ export const radius = {
 } as const;
 
 /**
- * The app ships exactly two families: Mulish for everything, and JetBrains Mono
- * for numerals, inputs and any tabular / code surface.
+ * The app ships exactly one family: Mulish, for prose, numerals, inputs and
+ * every tabular surface alike.
  *
  * Every name here is the key registered with `expo-font` in `useAppFonts` and
- * must stay in sync with the files under `assets/fonts`. Mulish ships as five
- * upright cuts only — there are no italic, condensed or extended files, so the
- * width/italic axes Helvetica Neue exposed no longer exist.
+ * must stay in sync with the files under `assets/fonts`. Mulish ships eight
+ * weights, each with an italic cut; there are no condensed or extended files,
+ * so width is not an axis this app can select.
+ *
+ * Selection is by family name, never by `fontWeight`: a numeric weight against
+ * a single-cut family is synthesised by the platform, so `font-mulish-bold`
+ * names the real Bold file rather than faux-bolding Regular.
  */
 export const mulishWeights = {
+  extralight: 'Mulish-ExtraLight',
+  light: 'Mulish-Light',
   regular: 'Mulish-Regular',
   medium: 'Mulish-Medium',
   semibold: 'Mulish-SemiBold',
   bold: 'Mulish-Bold',
   extrabold: 'Mulish-ExtraBold',
+  black: 'Mulish-Black',
 } as const;
 
 export type MulishWeight = keyof typeof mulishWeights;
 
+/**
+ * The italic cut of each weight. Regular italic is filed as `Mulish-Italic`,
+ * not `Mulish-RegularItalic` — the upright name cannot simply be suffixed.
+ */
+export const mulishItalicWeights = {
+  extralight: 'Mulish-ExtraLightItalic',
+  light: 'Mulish-LightItalic',
+  regular: 'Mulish-Italic',
+  medium: 'Mulish-MediumItalic',
+  semibold: 'Mulish-SemiBoldItalic',
+  bold: 'Mulish-BoldItalic',
+  extrabold: 'Mulish-ExtraBoldItalic',
+  black: 'Mulish-BlackItalic',
+} as const satisfies Record<MulishWeight, string>;
+
+/**
+ * `font-mono` and its weights survive as aliases onto Mulish: numerals are set
+ * in the same family as everything else, and the class stays available for the
+ * surfaces that already ask for it. `thin` has no Mulish cut, so it collapses
+ * to the lightest one there is.
+ */
 export const monoWeights = {
-  thin: 'JetBrainsMono-Thin',
-  extralight: 'JetBrainsMono-ExtraLight',
-  light: 'JetBrainsMono-Light',
-  regular: 'JetBrainsMono-Regular',
-  medium: 'JetBrainsMono-Medium',
-  semibold: 'JetBrainsMono-SemiBold',
-  bold: 'JetBrainsMono-Bold',
-  extrabold: 'JetBrainsMono-ExtraBold',
+  thin: mulishWeights.extralight,
+  ...mulishWeights,
 } as const;
 
 export type MonoWeight = keyof typeof monoWeights;
+
+export const monoItalicWeights = {
+  thin: mulishItalicWeights.extralight,
+  ...mulishItalicWeights,
+} as const satisfies Record<MonoWeight, string>;
 
 export const fontFamilies = {
   sans: mulishWeights.regular,
   mono: monoWeights.regular,
   mulish: mulishWeights,
-  jetbrains: monoWeights,
+  mulishItalic: mulishItalicWeights,
 } as const;
 
 /** Stack-level font tokens — prefer these class names for family selection. */
@@ -414,7 +441,7 @@ export const textStyles = withLineHeight({
   },
   'mobile-h1-nos-only': {
     figmaName: 'Mobile/H1 No.s only',
-    fontFamily: fontFamilies.jetbrains.bold,
+    fontFamily: fontFamilies.mulish.bold,
     fontSize: 32,
     lineHeightPercent: 120,
     letterSpacing: 0,
@@ -460,7 +487,7 @@ export const textStyles = withLineHeight({
   },
   'mobile-large-nos': {
     figmaName: 'Mobile/Large No.s',
-    fontFamily: fontFamilies.jetbrains.bold,
+    fontFamily: fontFamilies.mulish.bold,
     fontSize: 30,
     lineHeightPercent: 150,
     letterSpacing: 0,
@@ -629,51 +656,32 @@ export const lineHeights = Object.fromEntries(
 ) as Record<string, string>;
 
 const SANS_FALLBACK = ['Mulish', 'system-ui', 'sans-serif'];
-const MONO_FALLBACK = ['SFMono-Regular', 'Menlo', 'monospace'];
-
-const LEGACY_HELVETICA_WEIGHTS: Record<string, MulishWeight> = {
-  ultralight: 'regular',
-  thin: 'regular',
-  light: 'regular',
-  regular: 'regular',
-  medium: 'medium',
-  bold: 'bold',
-  heavy: 'extrabold',
-  black: 'extrabold',
-  extrablack: 'extrabold',
-};
-
-/** Width axes Helvetica Neue shipped; Mulish has none, so they all collapse. */
-const LEGACY_HELVETICA_WIDTHS = ['', '-condensed', '-extended'] as const;
 
 function buildFontFamilyMap(): Record<string, string[]> {
   const map: Record<string, string[]> = {
     sans: [fontFamilies.sans, ...SANS_FALLBACK],
-    mono: [fontFamilies.mono, ...MONO_FALLBACK],
+    mono: [fontFamilies.mono, ...SANS_FALLBACK],
     mulish: [fontFamilies.sans, ...SANS_FALLBACK],
+    'mulish-italic': [mulishItalicWeights.regular, ...SANS_FALLBACK],
+    'mono-italic': [monoItalicWeights.regular, ...SANS_FALLBACK],
   };
 
-  // `font-mulish-<weight>`
-  for (const [weight, family] of Object.entries(mulishWeights)) {
-    map[`mulish-${weight}`] = [family, ...SANS_FALLBACK];
-  }
-
-  map.helvetica = [fontFamilies.sans, ...SANS_FALLBACK];
-  for (const [legacy, weight] of Object.entries(LEGACY_HELVETICA_WEIGHTS)) {
-    for (const width of LEGACY_HELVETICA_WIDTHS) {
-      for (const italic of ['', '-italic']) {
-        map[`helvetica-${legacy}${width}${italic}`] = [
-          mulishWeights[weight],
-          ...SANS_FALLBACK,
-        ];
-      }
-    }
-  }
-
   // `font-mulish-<weight>[-italic]`
-  for (const [weight, family] of Object.entries(monoWeights)) {
-    map[`mono-${weight}`] = [family, ...MONO_FALLBACK];
-    map[`mono-${weight}-italic`] = [`${family}Italic`, ...MONO_FALLBACK];
+  for (const weight of Object.keys(mulishWeights) as MulishWeight[]) {
+    map[`mulish-${weight}`] = [mulishWeights[weight], ...SANS_FALLBACK];
+    map[`mulish-${weight}-italic`] = [
+      mulishItalicWeights[weight],
+      ...SANS_FALLBACK,
+    ];
+  }
+
+  // `font-mono-<weight>[-italic]` — aliases, each resolving to the Mulish cut.
+  for (const weight of Object.keys(monoWeights) as MonoWeight[]) {
+    map[`mono-${weight}`] = [monoWeights[weight], ...SANS_FALLBACK];
+    map[`mono-${weight}-italic`] = [
+      monoItalicWeights[weight],
+      ...SANS_FALLBACK,
+    ];
   }
 
   return map;

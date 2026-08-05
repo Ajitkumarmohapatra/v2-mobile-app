@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import {
   CircleAlert,
   CircleCheckBig,
@@ -7,8 +7,8 @@ import {
   Timer,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator, BackHandler, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
@@ -21,6 +21,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { cn } from '@/lib/utils';
@@ -93,19 +94,9 @@ function Mandate() {
   const leave = flow.leave;
   const approved = flow.approved;
 
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener(
-        'hardwareBackPress',
-        () => {
-          if (approved) return true;
-          leave();
-          return true;
-        },
-      );
-      return () => subscription.remove();
-    }, [approved, leave]),
-  );
+  // An approved mandate is the point of no return for this step: back is
+  // swallowed rather than dropped through to the OS, which would close the app.
+  useScreenBackHandler(approved ? null : leave);
 
   useEffect(() => {
     const next = flow.nextRoute;

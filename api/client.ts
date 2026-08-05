@@ -12,6 +12,7 @@ import {
   RateLimitError,
   TimeoutError,
 } from '@/api/errors';
+import { scheduleRequest } from '@/api/request-scheduler';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import { isKnownOffline } from '@/lib/device/network';
@@ -171,9 +172,18 @@ apiClient.interceptors.response.use(
 
     if (status === 429) {
       const header = error.response?.headers?.['retry-after'];
-      const retryAfter = header ? parseInt(String(header), 10) : 60;
+      const parsed = header ? parseInt(String(header), 10) : Number.NaN;
+      const fromServer = Number.isFinite(parsed);
+      if (__DEV__) {
+        logWarn(
+          `[api] ✗ 429 ${reqLabel(config)} (${elapsedMs(config)}ms)`,
+          fromServer ? `retry-after=${parsed}s` : 'no retry-after',
+        );
+      }
+      // The fallback stays a minute: it is what the resend timers count down
+      // when an OTP endpoint rate-limits without a header.
       return Promise.reject(
-        new RateLimitError(Number.isFinite(retryAfter) ? retryAfter : 60),
+        new RateLimitError(fromServer ? parsed : 60, fromServer),
       );
     }
 
@@ -263,7 +273,12 @@ export function apiRequest<TResponse, TPayload = undefined>(
   if (!apiClient.defaults.baseURL) {
     return Promise.reject(new ApiError('Missing API URL in configuration.'));
   }
-  return apiClient
-    .request<TResponse>({ ...config, url: endpoint, method, data: payload })
-    .then((res) => res.data);
+  // Every call in the app funnels through here, which makes this the one place
+  // that can keep a launch burst from tripping the rate limiter — see
+  // `scheduleRequest`.
+  return scheduleRequest(() =>
+    apiClient
+      .request<TResponse>({ ...config, url: endpoint, method, data: payload })
+      .then((res) => res.data),
+  );
 }

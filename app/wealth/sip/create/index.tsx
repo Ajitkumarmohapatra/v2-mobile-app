@@ -94,20 +94,21 @@ function CreateSipScreenBody() {
   const sip = useCreateSip(investmentOrderId);
   const routeParams = useLocalSearchParams();
   // The amount screen is where a SIP begins, so its Back is the dashboard —
-  // except on the one entry that does have a step behind it, signup intent,
-  // which says so in the route because these screens `replace` rather than push.
+  // except in onboarding, where intent is the step behind it. Two routes say so:
+  // the entry marker intent itself writes (these screens `replace`, so there is
+  // no stack to read), and the requirement flag the gate carries when it resumes
+  // a user mid-run — a relaunch lands here with the flag but no marker, and Back
+  // still belongs on intent.
+  const productInterestNeeded = parseProductInterestNeededParam(
+    routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as string | string[] | undefined,
+  );
   const fromIntent =
     parseSignupEntryParam(
       routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
     ) === 'intent';
   const { onBack } = useScreenBack(
-    fromIntent
-      ? intentRouteFromAmount(
-          parseProductInterestNeededParam(
-            routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as
-              string | string[] | undefined,
-          ),
-        )
+    fromIntent || productInterestNeeded === true
+      ? intentRouteFromAmount(productInterestNeeded)
       : href(AppRoute.Home),
   );
   // Router pushes are async; two quick taps would stack two detail screens.
@@ -270,7 +271,7 @@ function CreateSipScreenBody() {
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 Refreshing…
               </Text>
-            ) : sip.funds.length > 0 ? (
+            ) : sip.funds.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
                 className="flex-row items-center gap-1"

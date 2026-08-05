@@ -1,6 +1,6 @@
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback } from 'react';
-import { BackHandler, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
@@ -15,7 +15,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { getErrorStatus } from '@/lib/errors';
@@ -32,6 +32,10 @@ import {
   classifyMandateLookup,
   isMandateLookupBlockingBankSelection,
 } from '@/lib/wealth/mandate-status';
+import {
+  isSipBankSelectionOrderFailure,
+  resolveSipBankSelectionCtaState,
+} from '@/lib/wealth/sip-bank-selection-cta';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 
@@ -44,7 +48,11 @@ function SelectLinkedBankAccounts() {
     orderRequired &&
     (sipOrder.orderQuery.isLoading ||
       (sipOrder.orderQuery.isFetching && !sipOrder.order));
-  const orderFailed = orderRequired && sipOrder.orderQuery.isError;
+  const orderFailed = isSipBankSelectionOrderFailure({
+    orderRequired,
+    orderError: sipOrder.orderQuery.isError,
+    orderLoaded: Boolean(sipOrder.order),
+  });
 
   /**
    * Does this order already have a mandate?
@@ -76,8 +84,7 @@ function SelectLinkedBankAccounts() {
   const flow = useBankAccounts({
     investmentOrderId: sipOrder.investmentOrderId,
     order: sipOrder.order,
-    orderLoading:
-      sipOrder.orderQuery.isLoading || sipOrder.orderQuery.isFetching,
+    orderLoading,
     orderError: sipOrder.orderQuery.isError,
     retryOrder: sipOrder.orderQuery.refetch,
     mandateLocked,
@@ -90,6 +97,15 @@ function SelectLinkedBankAccounts() {
     (!flow.lockedBankId ||
       !flow.accounts.some((account) => account.id === flow.lockedBankId));
   const selectionBlocked = mandateLookupBlocked || mandateBankUnavailable;
+  const ctaState = resolveSipBankSelectionCtaState({
+    selectedId: flow.selectedId,
+    selectedVerified: flow.isVerified,
+    orderRequired,
+    initialOrderLoading: orderLoading,
+    orderLoaded: Boolean(sipOrder.order),
+    selectionBlocked,
+    upsertPending: flow.selectionSubmitting,
+  });
 
   const leadProductInterest = useLeadStore(
     (s) => s.currentLead?.productInterest,
@@ -145,18 +161,7 @@ function SelectLinkedBankAccounts() {
     returnToScreen(sipDetailsRoute(sipOrder.investmentOrderId));
   }, [sipOrder.investmentOrderId]);
 
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener(
-        'hardwareBackPress',
-        () => {
-          goBackToOrder();
-          return true;
-        },
-      );
-      return () => subscription.remove();
-    }, [goBackToOrder]),
-  );
+  useScreenBackHandler(goBackToOrder);
 
   const footerMessage = flow.verificationMessage ?? flow.actionError;
 
@@ -265,7 +270,7 @@ function SelectLinkedBankAccounts() {
             <>
               <Button
                 variant="link"
-                status={flow.actionLoading ? 'disabled' : 'default'}
+                status={flow.verificationActionLoading ? 'disabled' : 'default'}
                 onPress={() => void flow.recheckVerification()}
               >
                 Check verification again
@@ -299,17 +304,10 @@ function SelectLinkedBankAccounts() {
           <Button
             size="lg"
             widthStyle="fill"
-            status={
-              !flow.selectedId ||
-              !flow.isVerified ||
-              flow.actionLoading ||
-              selectionBlocked
-                ? 'disabled'
-                : 'default'
-            }
+            status={ctaState.disabled ? 'disabled' : 'default'}
             onPress={() => void proceed()}
           >
-            {flow.actionLoading
+            {ctaState.submitting
               ? 'Checking account…'
               : flow.isVerified
                 ? 'Continue'

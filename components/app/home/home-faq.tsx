@@ -6,6 +6,7 @@ import {
 } from '@/components/ui-v2/accordion/accordion';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ArrowRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -38,7 +39,7 @@ export function HomeFaq() {
       <Pressable
         accessibilityRole="button"
         className="flex-row items-center gap-1"
-        onPress={() => router.replace('/help-center')}
+        onPress={() => router.push(helpCenterRoute(href(AppRoute.Home)))}
       >
         <Text
           className={cn(

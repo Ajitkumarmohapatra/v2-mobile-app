@@ -1,6 +1,7 @@
 import { InAppWebView } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { getKycRedirectCompletionParams } from '@/lib/wealth/kyc-redirect-completion';
@@ -11,6 +12,9 @@ const FLOW = 'wealth_kyc';
 function KycRedirectFlow() {
   const { investmentOrderId } = useSipInvestmentOrderRoute();
   const flow = useKycRedirectFlow(investmentOrderId);
+  // Back tears the verification session down the same way the header dismiss
+  // does — leaving it open would strand a half-finished KYC behind.
+  useScreenBackHandler(flow.cancel);
 
   if (!flow.url) {
     return (

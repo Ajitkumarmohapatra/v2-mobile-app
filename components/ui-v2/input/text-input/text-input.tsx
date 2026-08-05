@@ -125,19 +125,8 @@ const messageVariantClass: Record<TextInputVariant, string> = {
   warning: textClass.warning,
 };
 
-const NUMERIC_KEYBOARD_TYPES = new Set([
-  'decimal-pad',
-  'number-pad',
-  'numeric',
-  'phone-pad',
-]);
-
-/** Digits read as data, so they get the mono face; prose keeps Helvetica. */
-function getValueFontClass(keyboardType: RNTextInputProps['keyboardType']) {
-  return keyboardType && NUMERIC_KEYBOARD_TYPES.has(keyboardType)
-    ? 'font-mulish'
-    : 'font-mulish';
-}
+/** One family app-wide, so a field's digits and its prose share the same face. */
+const VALUE_FONT_CLASS = 'font-mulish';
 
 function isTextLike(node: ReactNode) {
   return typeof node === 'string' || typeof node === 'number';
@@ -291,7 +280,7 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
     const resolvedTextContentType =
       textContentType ?? getTextInputTextContentType(type);
     const resolvedAutoComplete = autoComplete ?? getTextInputAutoComplete(type);
-    const valueFontClass = getValueFontClass(resolvedKeyboardType);
+    const valueFontClass = VALUE_FONT_CLASS;
 
     return (
       <View className={cn('w-full gap-1', className)}>
