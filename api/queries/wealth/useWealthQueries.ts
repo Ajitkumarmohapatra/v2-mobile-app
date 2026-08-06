@@ -1,5 +1,6 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import { logAnalyticsEventOnce } from '@/analytics/once';
+import { ApiError } from '@/api/errors';
 import {
   getFundsApi,
   pickFundFromList,
@@ -45,6 +46,7 @@ import {
 import { getTransactionsApi } from '@/api/services/wealth/transaction.service';
 import type {
   CancelInvestmentOrderPayload,
+  InvestmentOrderDetailsResponse,
   InvestmentOrderListItem,
   InvestmentOrderListResponse,
   MandateStatusResponse,
@@ -62,10 +64,13 @@ import type {
 } from '@/api/types/wealth';
 import { WealthOrderStatus } from '@/api/types/wealth';
 import { getErrorStatus } from '@/lib/errors';
+import { shouldRetryBlockingRead } from '@/lib/http/query-client';
+import { logApiError } from '@/lib/observability';
 import {
   classifyMandateLookup,
   type MandateLookupState,
 } from '@/lib/wealth/mandate-status';
+import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -329,10 +334,41 @@ export function useInvestmentOrderQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    queryFn: () => getSipDetailsApi(investmentOrderId),
+    queryFn: async () => {
+      try {
+        return await getSipDetailsApi(investmentOrderId);
+      } catch (error) {
+        /**
+         * Which half of the read failed.
+         *
+         * The transport rejects with an `ApiError`; anything else came out of
+         * the normalizer, which means the request succeeded and the body was
+         * not the documented shape. The two need opposite fixes and every
+         * screen renders them identically, so the distinction has to be
+         * recorded here — it cannot be recovered from the error copy.
+         */
+        const transportFailure = error instanceof ApiError;
+        logApiError(error, {
+          api: 'wealth/investment-order/:id',
+          flow: 'wealth_sip',
+          action: transportFailure ? 'read_order' : 'decode_order_response',
+          // Ours, not the backend's: `normalizeInvestmentOrderDetailsResponse`
+          // names the fields it was handed and nothing they contained.
+          detail:
+            !transportFailure && error instanceof Error
+              ? error.message
+              : undefined,
+          safePayload: { transport_failure: transportFailure },
+        });
+        throw error;
+      }
+    },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
+    // Every SIP screen is built around this one read, so a single dropped
+    // request must not end the flow. See `shouldRetryBlockingRead`.
+    retry: shouldRetryBlockingRead,
   });
 }
 
@@ -670,6 +706,31 @@ export function useUpsertInvestmentOrderMutation() {
             : [seeded, ...rows];
           return { ...(previous ?? { total: next.length }), data: next };
         },
+      );
+      /**
+       * And into this order's own cache, for the same reason.
+       *
+       * Every screen after the amount step reads the order back by ID. Without
+       * this they all started cold, one screen after the client had been handed
+       * the order it was about to ask for — so a single failed read on the way
+       * into bank selection surfaced "Couldn't load this SIP" for an order that
+       * had just been created successfully. The invalidation below still pulls
+       * the server's own record; this only guarantees there is something true
+       * to render until it lands, and something to fall back on if it does not.
+       */
+      queryClient.setQueryData<InvestmentOrderDetailsResponse>(
+        WEALTH_QUERY_KEYS.order(data.investmentOrderId),
+        (previous) =>
+          seedInvestmentOrderDetails({
+            previous,
+            response: data,
+            payload,
+            listRow: queryClient
+              .getQueryData<InvestmentOrderListResponse>(
+                WEALTH_QUERY_KEYS.orders,
+              )
+              ?.data.find((row) => row.id === data.investmentOrderId),
+          }),
       );
       invalidateInvestmentOrderState(queryClient, data.investmentOrderId);
     },

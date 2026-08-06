@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { FeedbackState, IconButton } from '@/components/app/_shared';
+import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -46,7 +47,7 @@ interface MandateStateView {
 }
 
 const WAITING_VIEW: MandateStateView = {
-  headingLead: 'Waiting for ',
+  headingLead: 'Waiting for',
   headingAccent: 'your bank',
   icon: Timer,
   iconClass: 'text-brand-secondary',
@@ -111,7 +112,7 @@ function Mandate() {
 
   const view = flow.approved
     ? STATE_VIEWS.approved
-    : flow.orderClosed || flow.canRetryMandate
+    : flow.canRetryMandate
       ? STATE_VIEWS.declined
       : flow.stalled
         ? STATE_VIEWS.stalled
@@ -119,21 +120,18 @@ function Mandate() {
           ? WAITING_VIEW
           : STATE_VIEWS.ready;
 
-  const body = flow.orderClosed
+  // A closed order never reaches here — it is a screen of its own, below — so
+  // the only failure this copy has to describe is a mandate that can be retried.
+  const body = flow.canRetryMandate
     ? flow.failureReason
-      ? `${flow.failureReason} This SIP is no longer available, so start a new one to invest.`
-      : 'This SIP is no longer available. Start a new SIP to invest.'
-    : flow.canRetryMandate
-      ? flow.failureReason
-        ? `${flow.failureReason} Your SIP is still open, so you can try AutoPay again on it.`
-        : 'Your bank did not approve AutoPay. Your SIP is still open, so you can try AutoPay again on it.'
-      : (flow.failureReason ??
-        (flow.pending
-          ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
-          : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
+      ? `${flow.failureReason} Your SIP is still open, so you can try AutoPay again on it.`
+      : 'Your bank did not approve AutoPay. Your SIP is still open, so you can try AutoPay again on it.'
+    : (flow.failureReason ??
+      (flow.pending
+        ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
+        : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
 
   const showCta =
-    !flow.orderClosed &&
     !flow.canRetryMandate &&
     !flow.pending &&
     (!flow.approved || Boolean(flow.error));
@@ -151,6 +149,23 @@ function Mandate() {
       <Page contentClassName="items-center justify-center">
         <ActivityIndicator size="large" />
       </Page>
+    );
+  }
+  /**
+   * The order itself is over — the one case a fresh SIP is the answer.
+   *
+   * Decided by `GET /investment-order/:id`, re-read on the way back from the
+   * bank page, and never by the mandate's own status: a mistyped UPI PIN kills
+   * an authorization attempt, not the SIP behind it. This is the same terminal
+   * screen the consent step shows, so a dead order reads identically wherever
+   * the user meets it — figures, likely causes, and a way to start again.
+   */
+  if (flow.orderClosed) {
+    return (
+      <InvestmentFailedScreen
+        cancelled={flow.orderCancelled}
+        investmentOrderId={sipOrder.investmentOrderId}
+      />
     );
   }
   if (sipOrder.orderQuery.isError) {
@@ -232,16 +247,7 @@ function Mandate() {
               >
                 Retry AutoPay
               </Button>
-              <Button variant="link" onPress={flow.startAgain}>
-                Start a new SIP instead
-              </Button>
             </>
-          ) : null}
-
-          {flow.orderClosed ? (
-            <Button size="lg" widthStyle="fill" onPress={flow.startAgain}>
-              Start a new SIP
-            </Button>
           ) : null}
 
           {showCta ? (

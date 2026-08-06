@@ -47,15 +47,6 @@ const REOPEN_FAILED_COPY =
   "We couldn't reopen your bank's page. Your AutoPay request is unaffected — please try again.";
 const STALLED_COPY =
   "We couldn't confirm your AutoPay with the bank. If you approved it, it may still complete — otherwise tap retry.";
-/**
- * Copy for an order core-server has actually closed.
- *
- * Reserved for exactly that: a 404 on the order, or an order whose own status
- * has reached `order_cancelled` / `order_failed`. A declined *mandate* does not
- * qualify — the order behind it is still open and still worth retrying, and
- * telling those users their SIP was cancelled is what pushed them into
- * creating duplicates.
- */
 const ORDER_GONE_COPY =
   'This SIP is no longer available. Start a new SIP to invest.';
 /** A declined mandate on an order that is still open. */
@@ -117,6 +108,8 @@ export function useMandateFlow(investmentOrderId: string) {
   // V1 starts verification only after focus returns from its WebView. Keep that
   // ownership rule explicit in V2 as well: an unfocused/mounted screen never
   // keeps a polling observer alive underneath the authorization route.
+  const { refetch: refetchOrder } = orderQuery;
+
   useFocusEffect(
     useCallback(() => {
       const liveSession = useWealthMandateSessionStore.getState().session;
@@ -127,8 +120,9 @@ export function useMandateFlow(investmentOrderId: string) {
         // A URL is spent once no WebView owns it. Clearing it also recovers an
         // app restart or hardware-back return without creating a new mandate.
         setSession({ redirectUrl: null });
+        void refetchOrder();
       }
-    }, [investmentOrderId, setSession]),
+    }, [investmentOrderId, refetchOrder, setSession]),
   );
 
   const stalled = !terminal && (pollExhausted || waitExhausted);
@@ -602,6 +596,11 @@ export function useMandateFlow(investmentOrderId: string) {
    */
   const orderTerminal = isTerminalSipStatus(orderQuery.data?.status);
   const orderClosed = orderGone || orderTerminal;
+  /** Cancelled and failed end the same way but did not happen for the same reason. */
+  const orderCancelled =
+    String(orderQuery.data?.status ?? '')
+      .trim()
+      .toLowerCase() === 'order_cancelled';
 
   /**
    * Confirm the order after a declined mandate.
@@ -618,15 +617,22 @@ export function useMandateFlow(investmentOrderId: string) {
     void orderQuery.refetch();
   }, [failed, investmentOrderId, orderQuery]);
 
-  /** Another mandate attempt is possible: the mandate died, the order did not. */
+  /**
+   * Another mandate attempt against this same order.
+   *
+   * The **order** decides this, never the mandate. A wrong UPI PIN ends the
+   * authorization attempt, not the SIP: core-server issues a fresh mandate for
+   * an order that is still open, so anything short of `order_failed` /
+   * `order_cancelled` is retried in place. Reading a dead mandate as a dead
+   * order is what put "Start a new SIP" in front of users who had mistyped a
+   * PIN — and taking it stacked a second order on the first, which is where
+   * "Couldn't load this SIP" came from one step later.
+   */
   const canRetryMandate = failed && !orderClosed && Boolean(investmentOrderId);
 
   /**
-   * Begin a brand-new SIP.
+   * Begin a brand-new SIP. Only ever correct once the order itself is closed.
    *
-   * Correct once the order itself is closed, and offered as a lesser option
-   * beside {@link retry} while it is not — abandoning a live order is the
-   * user's call to make, never the screen's only way forward.
    * `startNewSip` clears every order-scoped store first, so the amount screen
    * can only create — never silently edit the order left behind.
    */
@@ -647,14 +653,17 @@ export function useMandateFlow(investmentOrderId: string) {
     canReopen,
     /** Step back to the bank-account list — always a real screen. */
     leave,
-    /** Abandon this order for a fresh SIP. Never the only way forward. */
+    /** Abandon this order for a fresh SIP. Only valid once it is closed. */
     startAgain,
     /**
-     * The *order* is closed — cancelled, failed, or gone. This is the only
-     * state in which {@link startAgain} is the way forward rather than a
-     * choice, because there is genuinely nothing left to retry against.
+     * `GET /investment-order/:id` says this order is over — `order_failed`,
+     * `order_cancelled`, or gone. The only state where a fresh SIP is the
+     * answer, and the one the terminal screen renders. A declined mandate on an
+     * open order is never this.
      */
     orderClosed,
+    /** Which of the two closed states it is, for the terminal screen's copy. */
+    orderCancelled,
     /** The mandate was declined but the order behind it is still workable. */
     canRetryMandate,
     status,
@@ -677,7 +686,7 @@ export function useMandateFlow(investmentOrderId: string) {
         ? "AutoPay succeeded, but we couldn't resolve the next step. Tap retry."
         : failed
           ? (failureReason ??
-            (orderClosed ? ORDER_GONE_COPY : MANDATE_DECLINED_COPY))
+            (canRetryMandate ? MANDATE_DECLINED_COPY : ORDER_GONE_COPY))
           : stalled
             ? STALLED_COPY
             : undefined),

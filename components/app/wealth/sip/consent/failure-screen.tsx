@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 
 import {
@@ -20,6 +19,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_sip_consent';
 
@@ -63,14 +63,17 @@ export function InvestmentFailedScreen({
     />
   );
 
+  /*
+    `startNewSip`, not a bare route push: this order is dead, and every store
+    still scoped to it — the draft, its mandate session, its consent session —
+    has to go with it. Reaching the amount screen with them intact is what let a
+    fresh SIP be submitted carrying the dead order's identity. The label says
+    what the button does, too: nothing about this order is being retried.
+  */
   const footer = (
     <PageFooter>
-      <Button
-        size="lg"
-        widthStyle="fill"
-        onPress={() => router.replace(href(AppRoute.SipCreate))}
-      >
-        Retry
+      <Button size="lg" widthStyle="fill" onPress={startNewSip}>
+        Start a new SIP
       </Button>
     </PageFooter>
   );

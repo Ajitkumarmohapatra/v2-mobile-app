@@ -86,10 +86,15 @@ export function pickNumber(
 function pickRequiredNumber(
   raw: Record<string, unknown>,
   keys: string[],
+  shape?: string,
 ): number {
   const value = pickNumber(raw, keys, Number.NaN);
   if (!Number.isFinite(value)) {
-    throw new Error(`Missing numeric field: ${keys[0]}`);
+    throw new Error(
+      shape
+        ? `Missing numeric field: ${keys[0]} (response fields: ${shape})`
+        : `Missing numeric field: ${keys[0]}`,
+    );
   }
   return value;
 }
@@ -128,13 +133,30 @@ export function pickUpsertInvestmentOrderId(
   return pickIdFromKeys(raw, ['investmentOrderId', 'id']);
 }
 
+/**
+ * The field names a response arrived with — never the values.
+ *
+ * A rejected payload is otherwise indistinguishable from a dropped request:
+ * both surface as "could not load", and only one of them is worth calling the
+ * backend about. Names are safe to log; the values behind them are not.
+ */
+function describeShape(raw: unknown): string {
+  if (raw === null) return 'null';
+  if (Array.isArray(raw)) return `array[${raw.length}]`;
+  if (typeof raw !== 'object') return typeof raw;
+  const keys = Object.keys(raw as Record<string, unknown>);
+  return keys.length ? keys.slice(0, 15).join(',') : 'empty object';
+}
+
 export function normalizeInvestmentOrderDetailsResponse(
   raw: unknown,
 ): InvestmentOrderDetailsResponse {
   const r = asRecord(raw);
   const investmentOrderId = pickInvestmentOrderId(r);
   if (!investmentOrderId) {
-    throw new Error('Missing investment order id');
+    throw new Error(
+      `Missing investment order id (response fields: ${describeShape(raw)})`,
+    );
   }
   const holdingsRaw = r.holdings;
   const holdings =
@@ -155,7 +177,7 @@ export function normalizeInvestmentOrderDetailsResponse(
     isin: pickNullableString(r, 'isin'),
     fundName: pickString(r, ['fundName', 'schemeName'], ''),
     startDate: normalizeStartDateValue(r.startDate),
-    amount: pickRequiredNumber(r, ['amount']),
+    amount: pickRequiredNumber(r, ['amount'], describeShape(raw)),
     frequency: pickString(r, ['frequency'], ''),
     nextInstallmentDate:
       typeof nextRaw === 'string'

@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
-
 import { Numerals } from '@/components/ui-v2/numerals';
+import { cn } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 /**
  * Why a placed order turns terminal. Written as possibilities, never as a
@@ -22,7 +22,11 @@ export const ORDER_CANCELLED_REASONS = [
 function ReasonItem({ children }: { children: string }) {
   return (
     <View className="w-full flex-row gap-2">
-      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-highlighted-text">
+      <Text
+        className={cn(
+          'font-mulish text-mobile-body-text leading-[150%] text-semantic-error',
+        )}
+      >
         ✦
       </Text>
       <Text className="flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-secondary">

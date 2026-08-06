@@ -130,6 +130,18 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   return config;
 });
 
+/**
+ * Which endpoint failed, with identifiers folded away.
+ *
+ * A failure count with no endpoint on it says something is broken and nothing
+ * about what, which is the difference between a five-minute answer and a
+ * code-reading exercise. `routeKeyFor` is what the rate limiter already groups
+ * by, so the value matches the bucket the server rejected.
+ */
+function failureRoute(config?: { method?: string; url?: string }): string {
+  return routeKeyFor(config?.method ?? 'GET', config?.url ?? '');
+}
+
 /** Elapsed ms since the request interceptor stamped `startTime`, or `-1`. */
 function elapsedMs(config?: CustomInternalConfig): number {
   const start = config?.metadata?.startTime;
@@ -174,6 +186,17 @@ apiClient.interceptors.response.use(
       const header = error.response?.headers?.['retry-after'];
       const parsed = header ? parseInt(String(header), 10) : Number.NaN;
       const fromServer = Number.isFinite(parsed);
+      // A rate limit reported nothing at all until now, which made it the one
+      // failure the app could not see: the transport swallows the ones it can
+      // wait out, and the ones it cannot reach the user as somebody else's
+      // error copy. Whether a screen died on a 429 or a 500 is not something to
+      // find out by reading code.
+      logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
+        method: (config?.method ?? 'GET').toUpperCase(),
+        status: 429,
+        has_response: true,
+        route: failureRoute(config),
+      });
       if (__DEV__) {
         logWarn(
           `[api] ✗ 429 ${reqLabel(config)} (${elapsedMs(config)}ms)`,
@@ -203,6 +226,7 @@ apiClient.interceptors.response.use(
           method: error.config?.method?.toUpperCase(),
           status: 0,
           has_response: false,
+          route: failureRoute(config),
         },
       );
 
@@ -230,6 +254,7 @@ apiClient.interceptors.response.use(
       method: error.config?.method?.toUpperCase(),
       status: status ?? 0,
       has_response: true,
+      route: failureRoute(config),
     });
 
     if (__DEV__) {

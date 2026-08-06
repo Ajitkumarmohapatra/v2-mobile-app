@@ -27,8 +27,6 @@ export function OrderFailedCard({
   return (
     <View className="w-full overflow-hidden rounded-[12px] bg-bg-card">
       <View className="relative gap-4 bg-bg-card px-4 py-6">
-        {/* No `flex-1`: this column's parent is auto-height, and a flex-basis
-            of 0 lets the block settle at zero height on some layout passes. */}
         <View className="w-full min-w-0 gap-2">
           <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-semantic-error">
             {title}
@@ -38,7 +36,7 @@ export function OrderFailedCard({
             <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {amount}
             </Text>
-            <View className="size-2.5 rounded-[100%] bg-text-highlighted-text" />
+            <View className="size-2.5 rounded-[100%] bg-semantic-error" />
             <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
               {frequency}
             </Text>

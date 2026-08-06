@@ -26,7 +26,20 @@ export interface ApiErrorContext {
   action?: string;
   /** Non-identifying payload summary (flags/counts only — no PII). */
   safePayload?: AnalyticsParams;
+  /**
+   * A diagnostic the *client* wrote, e.g. which fields a response arrived with.
+   *
+   * Deliberately not the error's own message: a backend or provider string can
+   * carry user data, which is why `normalize` replaces it. This is the seam for
+   * detail the caller knows is safe, and without it every failure reaches the
+   * dashboard as "API request failed" — enough to count failures, never enough
+   * to tell a rejected response from a dropped one.
+   */
+  detail?: string;
 }
+
+/** Long enough for a field list, short enough to never carry a payload. */
+const MAX_DETAIL_LENGTH = 200;
 
 interface NormalizedError {
   errorCode?: string;
@@ -75,6 +88,7 @@ export function logApiError(error: unknown, ctx: ApiErrorContext): void {
     error_code: errorCode ?? null,
     status: status ?? null,
     message,
+    detail: ctx.detail ? ctx.detail.slice(0, MAX_DETAIL_LENGTH) : null,
     ...safePayload,
   });
 

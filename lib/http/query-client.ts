@@ -9,7 +9,7 @@ import { onlineManager, QueryClient } from '@tanstack/react-query';
 
 const MAX_QUERY_RETRIES = 2;
 
-function shouldRetry(failureCount: number, error: unknown): boolean {
+export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) return false;
   if (error instanceof NetworkError) return false;
   if (error instanceof AuthError) return false;
@@ -23,6 +23,24 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
     return false;
   }
   return true;
+}
+
+/**
+ * Retry policy for a read whose failure takes a whole screen over.
+ *
+ * The default policy gives up on a `NetworkError` immediately, which is right
+ * for a read that fails alongside its neighbours — the user is offline and one
+ * honest error beats three spinners. It is wrong for the single read a screen
+ * is built around: a momentary drop while a screen is mounting then reads as a
+ * dead end on data the server has. One extra attempt costs nothing when the
+ * device really is offline, because the transport short-circuits those locally.
+ */
+export function shouldRetryBlockingRead(
+  failureCount: number,
+  error: unknown,
+): boolean {
+  if (error instanceof NetworkError) return failureCount < 1;
+  return shouldRetry(failureCount, error);
 }
 
 // React Native has no `navigator.onLine`, so query online state has to come

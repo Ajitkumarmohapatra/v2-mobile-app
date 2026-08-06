@@ -102,13 +102,14 @@ export function FeedbackState({
       ) : null}
 
       {actionLabel && onAction ? (
-        <View className="pt-2">
+        <View className="pt-4">
           <Button
             icon={RefreshCw}
             iconPosition="left"
             size="sm"
+            widthStyle="fill"
             status={loading ? 'loading' : 'default'}
-            variant="outline"
+            variant="secondary"
             onPress={onAction}
           >
             {actionLabel}

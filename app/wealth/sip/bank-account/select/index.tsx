@@ -6,7 +6,7 @@ import {
   TriangleAlert,
   WifiOff,
 } from 'lucide-react-native';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
@@ -29,8 +29,9 @@ import {
 import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { getErrorStatus } from '@/lib/errors';
+import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
   href,
@@ -174,6 +175,22 @@ function SelectLinkedBankAccounts() {
     orderError: sipOrder.orderQuery.isError,
     orderLoaded: Boolean(sipOrder.order),
   });
+  const orderError = sipOrder.orderQuery.error;
+
+  // The one state here that ends the flow outright, and the only one that
+  // reported nothing. The read's own failure is logged where it happens; this
+  // records the separate fact that a user was shown a dead end because of it,
+  // which is what makes the state countable against the users who hit it.
+  useEffect(() => {
+    if (!orderFailed || !orderError) return;
+    logApiError(orderError, {
+      api: 'wealth/investment-order/:id',
+      flow: FLOW,
+      screen: 'bank_accounts',
+      action: 'order_unreadable_shown',
+      safePayload: { blocked_before_bank_selection: true },
+    });
+  }, [orderError, orderFailed]);
 
   /**
    * Does this order already have a mandate?
@@ -344,6 +361,23 @@ function SelectLinkedBankAccounts() {
                         ? 'no_accounts'
                         : 'accounts';
 
+  /**
+   * What actually went wrong, rather than what usually goes wrong.
+   *
+   * The static copy blames the connection, which is a guess this screen does
+   * not have to make: the error object says whether it was the network, a rate
+   * limit, or the server, and telling a user to check a connection that is
+   * working is how a backend failure turns into a support ticket about wifi.
+   */
+  const orderUnreadableFeedback = {
+    ...FEEDBACK.order_unreadable,
+    icon: isInfraError(orderError) ? WifiOff : TriangleAlert,
+    description: `We need the current investment order before a bank can be linked. ${errorCopy(
+      orderError,
+      { fallback: 'Please try again in a moment.' },
+    )}`,
+  };
+
   // Every state that is not the list itself carries its own way out, in the
   // footer. A small outline button inside a card does not read as the way
   // forward, and pairing one with a permanently disabled CTA below it reads as
@@ -460,7 +494,11 @@ function SelectLinkedBankAccounts() {
         // of an otherwise empty screen reads as a page that failed to finish
         // loading, which is exactly the wrong thing for a state to say.
         <View className="flex-1 justify-center">
-          <FeedbackState {...FEEDBACK[screenState]} />
+          <FeedbackState
+            {...(screenState === 'order_unreadable'
+              ? orderUnreadableFeedback
+              : FEEDBACK[screenState])}
+          />
         </View>
       ) : (
         <View className="gap-2">
