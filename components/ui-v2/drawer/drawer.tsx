@@ -1,17 +1,14 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Modal, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   runOnJS,
@@ -114,6 +111,8 @@ const OFFSCREEN_FALLBACK = 800;
 const DISMISS_DISTANCE = 80;
 /** Swipe-down velocity past which the drawer dismisses. */
 const DISMISS_VELOCITY = 800;
+/** Breathing room (px) between the focused input's caret and the keyboard. */
+const FOCUSED_INPUT_GAP = 16;
 
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */
@@ -146,7 +145,7 @@ export interface DrawerProps {
   closeOnBackdropPress?: boolean;
   /** Android hardware back closes. Default `true`. */
   closeOnHardwareBackPress?: boolean;
-  /** Wrap in KeyboardAvoidingView. Default `true`. */
+  /** Lift the sheet onto the keyboard's top edge. Default `true`. */
   keyboardAvoiding?: boolean;
   /** Scroll long content inside the sheet. Default `true`. */
   scrollable?: boolean;
@@ -320,7 +319,8 @@ export function Drawer({
   ) : null;
 
   const body = scrollable ? (
-    <ScrollView
+    <KeyboardAwareScrollView
+      bottomOffset={FOCUSED_INPUT_GAP}
       className="min-h-0 w-full shrink"
       contentContainerClassName={cn(
         'flex flex-col',
@@ -332,7 +332,7 @@ export function Drawer({
       showsVerticalScrollIndicator={false}
     >
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   ) : (
     <View
       className={cn(
@@ -356,66 +356,71 @@ export function Drawer({
       visible={mounted}
       onRequestClose={requestHardwareBackClose}
     >
-      <View
-        className="absolute inset-0 flex flex-col"
-        pointerEvents={open ? 'box-none' : 'none'}
-        testID={testID}
-      >
-        {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
-        <Animated.View
-          className="absolute inset-0"
-          pointerEvents="box-none"
-          style={backdropStyle}
+      {/* A Modal is its own window, which the root provider does not reach into
+          — keyboard frames inside the sheet are only reported if the subtree
+          hosts its own provider. */}
+      <KeyboardProvider>
+        <View
+          className="absolute inset-0 flex flex-col"
+          pointerEvents={open ? 'box-none' : 'none'}
+          testID={testID}
         >
-          {blurIntensity > 0 ? (
-            <BackdropBlur
-              className={cn('absolute inset-0', blurClassName)}
-              intensity={blurIntensity}
-            >
-              {scrim}
-            </BackdropBlur>
-          ) : (
-            scrim
-          )}
-        </Animated.View>
-
-        {/* Bottom-anchored, keyboard-aware positioning layer. */}
-        <KeyboardAvoidingView
-          behavior={
-            keyboardAvoiding && Platform.OS === 'ios' ? 'padding' : undefined
-          }
-          className="absolute inset-0 flex flex-col justify-end"
-          enabled={keyboardAvoiding}
-          pointerEvents="box-none"
-        >
+          {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
           <Animated.View
-            accessibilityLabel={accessibilityLabel}
-            accessibilityViewIsModal
-            aria-modal
-            className={cn(
-              sheetVariants({ maxHeight, radius, variant, shadow }),
-              className,
-            )}
-            style={sheetStyle}
-            onLayout={onSheetLayout}
+            className="absolute inset-0"
+            pointerEvents="box-none"
+            style={backdropStyle}
           >
-            {/* Only the handle drags — keeps body scroll/press intact. */}
-            {handle ? (
-              <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
-            ) : null}
-            {safeArea ? (
-              <SafeAreaView
-                className="flex min-h-0 w-full shrink flex-col"
-                edges={['bottom', 'left', 'right']}
+            {blurIntensity > 0 ? (
+              <BackdropBlur
+                className={cn('absolute inset-0', blurClassName)}
+                intensity={blurIntensity}
               >
-                {body}
-              </SafeAreaView>
+                {scrim}
+              </BackdropBlur>
             ) : (
-              body
+              scrim
             )}
           </Animated.View>
-        </KeyboardAvoidingView>
-      </View>
+
+          {/* Bottom-anchored, keyboard-aware positioning layer. `padding` (not
+              a sticky translate) so the sheet's `maxHeight` percentage resolves
+              against the shrunken box and a tall sheet cannot run off the top. */}
+          <KeyboardAvoidingView
+            behavior="padding"
+            className="absolute inset-0 flex flex-col justify-end"
+            enabled={keyboardAvoiding}
+            pointerEvents="box-none"
+          >
+            <Animated.View
+              accessibilityLabel={accessibilityLabel}
+              accessibilityViewIsModal
+              aria-modal
+              className={cn(
+                sheetVariants({ maxHeight, radius, variant, shadow }),
+                className,
+              )}
+              style={sheetStyle}
+              onLayout={onSheetLayout}
+            >
+              {/* Only the handle drags — keeps body scroll/press intact. */}
+              {handle ? (
+                <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
+              ) : null}
+              {safeArea ? (
+                <SafeAreaView
+                  className="flex min-h-0 w-full shrink flex-col"
+                  edges={['bottom', 'left', 'right']}
+                >
+                  {body}
+                </SafeAreaView>
+              ) : (
+                body
+              )}
+            </Animated.View>
+          </KeyboardAvoidingView>
+        </View>
+      </KeyboardProvider>
     </Modal>
   );
 }

@@ -22,6 +22,7 @@ import { useColorScheme } from 'nativewind';
 import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -74,20 +75,27 @@ export default function RootLayout() {
     >
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <PostHogProvider client={posthog}>
-            <HapticsProvider>
-              <ErrorBoundary flow="app">
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: themeColors.bg.page },
-                  }}
-                />
-              </ErrorBoundary>
-            </HapticsProvider>
-          </PostHogProvider>
-        </QueryClientProvider>
+        {/* Owns keyboard frame tracking for the whole tree. Translucency props
+            are deliberately omitted: Android runs edge-to-edge (Expo SDK 55),
+            which the library detects itself — passing them warns and is
+            ignored. `Modal` content (Drawer/Dialog) lives in its own window and
+            needs its own nested provider. */}
+        <KeyboardProvider>
+          <QueryClientProvider client={queryClient}>
+            <PostHogProvider client={posthog}>
+              <HapticsProvider>
+                <ErrorBoundary flow="app">
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: themeColors.bg.page },
+                    }}
+                  />
+                </ErrorBoundary>
+              </HapticsProvider>
+            </PostHogProvider>
+          </QueryClientProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

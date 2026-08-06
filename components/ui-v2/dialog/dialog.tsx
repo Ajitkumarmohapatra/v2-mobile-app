@@ -1,14 +1,8 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -19,6 +13,10 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -123,6 +121,9 @@ const SLIDE_OFFSET = 40;
 /** Backdrop blur strength on the 0-100 scale `BackdropBlur` takes. */
 const BACKDROP_BLUR_INTENSITY = 10;
 
+/** Breathing room (px) between the focused input's caret and the keyboard. */
+const FOCUSED_INPUT_GAP = 16;
+
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */
 /* -------------------------------------------------------------------------- */
@@ -156,7 +157,7 @@ export interface DialogProps {
   closeOnHardwareBackPress?: boolean;
   /** iOS swipe-dismiss where supported. Default `false`. */
   allowSwipeDismissal?: boolean;
-  /** Wrap in KeyboardAvoidingView. Default `true`. */
+  /** Re-fit the dialog into the space above the keyboard. Default `true`. */
   keyboardAvoiding?: boolean;
   /** Scroll long content inside the surface. Default `false`. */
   scrollable?: boolean;
@@ -297,102 +298,108 @@ export function Dialog({
       onRequestClose={requestHardwareBackClose}
     >
       {open ? (
-        <View className="absolute inset-0 flex flex-col" testID={testID}>
-          {/* Backdrop: the dark scrim sits inside the blur, so the blur reads
-              through it rather than being buried under it. Opacity by progress. */}
-          <Animated.View
-            className="absolute inset-0"
-            pointerEvents="box-none"
-            style={backdropStyle}
-          >
-            <BackdropBlur
-              className={cn('absolute inset-0', blurClassName)}
-              intensity={BACKDROP_BLUR_INTENSITY}
+        // A Modal is its own window, which the root provider does not reach
+        // into — keyboard frames inside the dialog are only reported if the
+        // subtree hosts its own provider.
+        <KeyboardProvider>
+          <View className="absolute inset-0 flex flex-col" testID={testID}>
+            {/* Backdrop: the dark scrim sits inside the blur, so the blur reads
+                through it rather than being buried under it. Opacity by progress. */}
+            <Animated.View
+              className="absolute inset-0"
+              pointerEvents="box-none"
+              style={backdropStyle}
             >
-              <Pressable
-                accessibilityLabel={
-                  canDismissBackdrop ? 'Close dialog' : undefined
-                }
-                accessibilityRole={canDismissBackdrop ? 'button' : undefined}
-                className={cn(
-                  'absolute inset-0 bg-black/25',
-                  backdropClassName,
-                )}
-                disabled={!canDismissBackdrop}
-                importantForAccessibility={
-                  canDismissBackdrop ? 'yes' : 'no-hide-descendants'
-                }
-                onPress={requestBackdropClose}
-              />
-            </BackdropBlur>
-          </Animated.View>
+              <BackdropBlur
+                className={cn('absolute inset-0', blurClassName)}
+                intensity={BACKDROP_BLUR_INTENSITY}
+              >
+                <Pressable
+                  accessibilityLabel={
+                    canDismissBackdrop ? 'Close dialog' : undefined
+                  }
+                  accessibilityRole={canDismissBackdrop ? 'button' : undefined}
+                  className={cn(
+                    'absolute inset-0 bg-black/25',
+                    backdropClassName,
+                  )}
+                  disabled={!canDismissBackdrop}
+                  importantForAccessibility={
+                    canDismissBackdrop ? 'yes' : 'no-hide-descendants'
+                  }
+                  onPress={requestBackdropClose}
+                />
+              </BackdropBlur>
+            </Animated.View>
 
-          {/* Positioning layer (keyboard-aware, safe-area padded). */}
-          <KeyboardAvoidingView
-            behavior={
-              keyboardAvoiding && Platform.OS === 'ios' ? 'padding' : undefined
-            }
-            className="absolute inset-0 flex flex-col"
-            enabled={keyboardAvoiding}
-            pointerEvents="box-none"
-          >
-            <SafeAreaView
-              className={positionVariants({ position })}
-              edges={['top', 'bottom', 'left', 'right']}
+            {/* Positioning layer (keyboard-aware, safe-area padded). The box is
+                shrunk rather than translated, so a centred dialog re-centres in
+                the space left above the keyboard instead of riding its edge. */}
+            <KeyboardAvoidingView
+              behavior="padding"
+              className="absolute inset-0 flex flex-col"
+              enabled={keyboardAvoiding}
               pointerEvents="box-none"
             >
-              <GestureDetector gesture={panGesture}>
-                <Animated.View
-                  accessibilityLabel={accessibilityLabel}
-                  accessibilityViewIsModal
-                  aria-modal
-                  className={cn(
-                    contentVariants({
-                      width,
-                      maxHeight,
-                      radius,
-                      variant,
-                      shadow,
-                    }),
-                    className,
-                  )}
-                  style={contentStyle}
-                >
-                  {scrollable ? (
-                    // The ScrollView is itself a touch responder, so it both
-                    // scrolls and absorbs taps (no reach-through to backdrop).
-                    <ScrollView
-                      className="w-full"
-                      contentContainerClassName={cn(
-                        'flex flex-col',
-                        paddingClass[padding],
-                        contentClassName,
-                      )}
-                      keyboardShouldPersistTaps="handled"
-                      nestedScrollEnabled
-                      showsVerticalScrollIndicator={false}
-                    >
-                      {children}
-                    </ScrollView>
-                  ) : (
-                    // Absorb taps here (no scroll to break) so a press on the
-                    // content never falls through to the backdrop.
-                    <View
-                      className={cn(
-                        'flex w-full flex-col',
-                        paddingClass[padding],
-                        contentClassName,
-                      )}
-                      onStartShouldSetResponder={() => true}
-                    >
-                      {children}
-                    </View>
-                  )}
-                </Animated.View>
-              </GestureDetector>
-            </SafeAreaView>
-          </KeyboardAvoidingView>
-        </View>
+              <SafeAreaView
+                className={positionVariants({ position })}
+                edges={['top', 'bottom', 'left', 'right']}
+                pointerEvents="box-none"
+              >
+                <GestureDetector gesture={panGesture}>
+                  <Animated.View
+                    accessibilityLabel={accessibilityLabel}
+                    accessibilityViewIsModal
+                    aria-modal
+                    className={cn(
+                      contentVariants({
+                        width,
+                        maxHeight,
+                        radius,
+                        variant,
+                        shadow,
+                      }),
+                      className,
+                    )}
+                    style={contentStyle}
+                  >
+                    {scrollable ? (
+                      // The ScrollView is itself a touch responder, so it both
+                      // scrolls and absorbs taps (no reach-through to backdrop).
+                      <KeyboardAwareScrollView
+                        bottomOffset={FOCUSED_INPUT_GAP}
+                        className="w-full"
+                        contentContainerClassName={cn(
+                          'flex flex-col',
+                          paddingClass[padding],
+                          contentClassName,
+                        )}
+                        keyboardShouldPersistTaps="handled"
+                        nestedScrollEnabled
+                        showsVerticalScrollIndicator={false}
+                      >
+                        {children}
+                      </KeyboardAwareScrollView>
+                    ) : (
+                      // Absorb taps here (no scroll to break) so a press on the
+                      // content never falls through to the backdrop.
+                      <View
+                        className={cn(
+                          'flex w-full flex-col',
+                          paddingClass[padding],
+                          contentClassName,
+                        )}
+                        onStartShouldSetResponder={() => true}
+                      >
+                        {children}
+                      </View>
+                    )}
+                  </Animated.View>
+                </GestureDetector>
+              </SafeAreaView>
+            </KeyboardAvoidingView>
+          </View>
+        </KeyboardProvider>
       ) : null}
     </Modal>
   );
