@@ -7,7 +7,7 @@ import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   type LayoutChangeEvent,
   Pressable,
@@ -15,11 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 export interface AmountPreset {
   value: number;
@@ -92,8 +88,6 @@ function measureRatio(text: string) {
   return ratio;
 }
 
-const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
-
 /** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
@@ -140,10 +134,27 @@ export function EnterAmountCard({
     ? format(draftText)
     : format(amount > 0 ? String(amount) : '');
 
-  const fontSize = useSharedValue(BASE_FONT_SIZE);
-  const fieldWidth = useSharedValue(BASE_FONT_SIZE * DIGIT_RATIO + CARET_SLACK);
-
-  useEffect(() => {
+  /**
+   * The amount's type size and field width, computed once per change.
+   *
+   * These used to be Reanimated shared values driven by `withTiming`, read back
+   * through `useAnimatedStyle` as `fontSize`, `lineHeight` and `width`. All
+   * three are *layout* properties, so that animation committed a fresh layout
+   * pass for this subtree — and therefore for the scrolling content around it —
+   * on every frame it ran.
+   *
+   * It ran at the worst possible moment. Focusing the field starts it (the
+   * effect re-fires on the `displayText` identity change) at the same instant
+   * the keyboard begins animating and `KeyboardAwareScrollView` starts driving
+   * the scroll offset frame by frame. Two animations both moving layout, one of
+   * them recomputing the height of the content the other is scrolling: that is
+   * the whole-screen glitch on this screen.
+   *
+   * Resized in one commit instead. The step is a few pixels and lands inside a
+   * single frame, so nothing is lost visually, and the layout work drops from
+   * ~60 passes per resize to one.
+   */
+  const { fontSize, fieldWidth } = useMemo(() => {
     const textRatio = Math.max(measureRatio(displayText), DIGIT_RATIO);
     // The rupee sign scales with the amount, so it comes out of the same
     // budget rather than being subtracted at a fixed size.
@@ -152,23 +163,19 @@ export function EnterAmountCard({
       availableWidth > 0
         ? Math.min(BASE_FONT_SIZE, (availableWidth - CARET_SLACK) / totalRatio)
         : BASE_FONT_SIZE;
-    const nextSize = Math.max(MIN_FONT_SIZE, fitted);
+    const size = Math.max(MIN_FONT_SIZE, fitted);
+    return { fontSize: size, fieldWidth: size * textRatio + CARET_SLACK };
+  }, [availableWidth, displayText]);
 
-    const config = { duration: 140 };
-    fontSize.value = withTiming(nextSize, config);
-    fieldWidth.value = withTiming(nextSize * textRatio + CARET_SLACK, config);
-  }, [availableWidth, displayText, fieldWidth, fontSize]);
+  const fieldStyle = useMemo(
+    () => ({ fontSize, lineHeight: fontSize * 1.2, width: fieldWidth }),
+    [fieldWidth, fontSize],
+  );
 
-  const fieldStyle = useAnimatedStyle(() => ({
-    fontSize: fontSize.value,
-    lineHeight: fontSize.value * 1.2,
-    width: fieldWidth.value,
-  }));
-
-  const rupeeStyle = useAnimatedStyle(() => ({
-    fontSize: fontSize.value,
-    lineHeight: fontSize.value * 1.2,
-  }));
+  const rupeeStyle = useMemo(
+    () => ({ fontSize, lineHeight: fontSize * 1.2 }),
+    [fontSize],
+  );
 
   const onAmountRowLayout = useCallback((event: LayoutChangeEvent) => {
     setAvailableWidth(event.nativeEvent.layout.width);
@@ -260,13 +267,13 @@ export function EnterAmountCard({
                 onLayout={onAmountRowLayout}
               >
                 <View className="flex-row items-end border-b-2 border-text-primary">
-                  <Animated.Text
+                  <Text
                     className="font-mulish-bold text-text-primary"
                     style={rupeeStyle}
                   >
                     ₹
-                  </Animated.Text>
-                  <AnimatedTextInput
+                  </Text>
+                  <TextInput
                     accessibilityLabel="Investment amount"
                     className="p-0 text-center font-mulish-bold text-text-primary"
                     inputMode="numeric"
