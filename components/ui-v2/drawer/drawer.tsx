@@ -1,12 +1,15 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from '@/components/ui-v2/keyboard';
+import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
@@ -111,8 +114,6 @@ const OFFSCREEN_FALLBACK = 800;
 const DISMISS_DISTANCE = 80;
 /** Swipe-down velocity past which the drawer dismisses. */
 const DISMISS_VELOCITY = 800;
-/** Breathing room (px) between the focused input's caret and the keyboard. */
-const FOCUSED_INPUT_GAP = 16;
 
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */
@@ -318,9 +319,20 @@ export function Drawer({
     </View>
   ) : null;
 
+  /*
+    A plain `ScrollView`, deliberately.
+
+    The sheet is already lifted clear of the keyboard by the one
+    `KeyboardAvoidingView` below, and its `maxHeight` resolves against the
+    shrunken box, so every field inside it is above the keyboard by
+    construction. A keyboard-aware scroller in here would be a second
+    compensator on the same axis: it pads its content by the keyboard height
+    that the sheet has *already* moved out from under (dead space at the bottom
+    of the sheet), and it scrolls to the focused input using window-absolute
+    coordinates that the avoiding view is moving underneath it frame by frame.
+  */
   const body = scrollable ? (
-    <KeyboardAwareScrollView
-      bottomOffset={FOCUSED_INPUT_GAP}
+    <ScrollView
       className="min-h-0 w-full shrink"
       contentContainerClassName={cn(
         'flex flex-col',
@@ -332,7 +344,7 @@ export function Drawer({
       showsVerticalScrollIndicator={false}
     >
       {children}
-    </KeyboardAwareScrollView>
+    </ScrollView>
   ) : (
     <View
       className={cn(

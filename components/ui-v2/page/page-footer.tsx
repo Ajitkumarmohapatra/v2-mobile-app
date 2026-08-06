@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/utils';
 
@@ -10,14 +10,13 @@ export interface PageFooterProps {
 
 export function PageFooter({ className, children }: PageFooterProps) {
   return (
-    <SafeAreaView
-      edges={['bottom']}
+    <View
       className={cn(
         'relative m-0 flex h-fit w-full flex-col items-center justify-center gap-3 bg-bg-page p-0',
         className,
       )}
     >
       {children}
-    </SafeAreaView>
+    </View>
   );
 }

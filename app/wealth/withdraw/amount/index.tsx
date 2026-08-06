@@ -9,6 +9,7 @@ import {
   HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
+import { AmountInput } from '@/components/ui-v2/amount-input';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -24,32 +25,17 @@ import { cn, formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 const FLOW = 'wealth_withdraw';
 /** Longest amount the field accepts. */
 const MAX_AMOUNT_DIGITS = 9;
 
-/**
- * Advance width of one glyph in the mono display face, as a fraction of the
- * font size. `TextInput` never sizes to its content, so without an explicit
- * width the digits are clipped from the left — the field scrolls to the caret
- * and only the tail of the amount stays on screen.
- */
-const GLYPH_RATIO = 0.6;
 /** Display size from the design, used whenever the amount still fits. */
 const MAX_FONT_SIZE = 72;
 /** Floor for the longest amount, so nine digits stay readable rather than cut. */
 const MIN_FONT_SIZE = 32;
-/** `Page` insets (px-4 both sides) plus slack for the caret. */
-const ROW_INSET = 40;
 
 interface RedeemableFund {
   fundId: string;
@@ -77,7 +63,6 @@ function WithdrawAmountFlow() {
   const [amountShakeSignal, setAmountShakeSignal] = useState(0);
   const amountShakeStyle = useShakeOnSignal(amountShakeSignal);
   const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
-  const { width: windowWidth } = useWindowDimensions();
 
   const funds = useMemo<RedeemableFund[]>(() => {
     const namesById = new Map(
@@ -103,32 +88,6 @@ function WithdrawAmountFlow() {
   const maxAmount = selected?.maxRedemptionAmount ?? 0;
   const amount = parseRupees(amountText);
   const touched = amountText.length > 0;
-
-  // Grouped for reading; the raw digits stay in `amountText`, so a separator is
-  // never re-parsed as value.
-  const displayAmount = amountText
-    ? Number(amountText).toLocaleString('en-IN')
-    : '';
-
-  // The ₹ and the amount are one line: size the type so that whole line fits the
-  // screen, then give the field exactly the width its text needs. Without both,
-  // a long amount is silently clipped at the left edge of the field.
-  const { amountFontSize, amountFieldWidth } = useMemo(() => {
-    const lineChars = Math.max(1, displayAmount.length) + 1; // + the ₹ glyph
-    const fitted = Math.floor(
-      (windowWidth - ROW_INSET) / (lineChars * GLYPH_RATIO),
-    );
-    const fontSize = Math.min(
-      MAX_FONT_SIZE,
-      Math.max(MIN_FONT_SIZE, Number.isFinite(fitted) ? fitted : MAX_FONT_SIZE),
-    );
-    return {
-      amountFontSize: fontSize,
-      amountFieldWidth: Math.ceil(
-        Math.max(1, displayAmount.length) * fontSize * GLYPH_RATIO,
-      ),
-    };
-  }, [displayAmount, windowWidth]);
 
   // Keep the draft pointed at a fund that is still redeemable. With the folio
   // screen gone this is the only place the fund is chosen, so a stale id from a
@@ -184,13 +143,16 @@ function WithdrawAmountFlow() {
   }, [fundsQuery, query]);
   const retry = useSubmitGuard(runRetry);
 
-  const handleAmountChange = useCallback((text: string): void => {
-    // Digits only. The value is grouped for display but never stored grouped,
-    // so a separator can never be re-parsed as value and the caret cannot land
-    // inside a comma the user did not type.
-    setAmountText(text.replace(/\D/g, '').slice(0, MAX_AMOUNT_DIGITS));
-    setSubmitAttempted(false);
-  }, []);
+  const handleAmountChange = useCallback(
+    (_value: number, digits: string): void => {
+      // The raw digits, never the grouped string: a separator can then never be
+      // re-parsed as value, and "has anything been typed at all" stays
+      // answerable for an entry the parse reads as zero.
+      setAmountText(digits);
+      setSubmitAttempted(false);
+    },
+    [],
+  );
 
   const goToConfirm = useCallback(() => {
     setSubmitAttempted(true);
@@ -286,27 +248,15 @@ function WithdrawAmountFlow() {
               The platform owns the line box so the ₹ stays on the field's
               baseline at every fitted size.
             */}
-            <Text
-              className="font-mulish-bold text-text-primary"
-              style={{ fontSize: amountFontSize }}
-            >
-              ₹
-            </Text>
-            <TextInput
+            <AmountInput
               accessibilityLabel="Withdrawal amount"
-              // No fixed leading here: on an editable line a 100% line height
-              // crops the digits, so the platform owns it.
-              className="font-mulish-bold text-text-primary"
-              keyboardType="number-pad"
+              fontSize={MAX_FONT_SIZE}
+              maxDigits={MAX_AMOUNT_DIGITS}
+              minFontSize={MIN_FONT_SIZE}
               placeholder="0"
-              selectTextOnFocus
-              style={{
-                fontSize: amountFontSize,
-                padding: 0,
-                width: amountFieldWidth,
-              }}
-              value={displayAmount}
-              onChangeText={handleAmountChange}
+              underline={false}
+              value={amount}
+              onValueChange={handleAmountChange}
             />
           </Animated.View>
 

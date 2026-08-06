@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
@@ -13,10 +13,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from '@/components/ui-v2/keyboard';
+import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -120,9 +117,6 @@ const SLIDE_OFFSET = 40;
 
 /** Backdrop blur strength on the 0-100 scale `BackdropBlur` takes. */
 const BACKDROP_BLUR_INTENSITY = 10;
-
-/** Breathing room (px) between the focused input's caret and the keyboard. */
-const FOCUSED_INPUT_GAP = 16;
 
 /* -------------------------------------------------------------------------- */
 /* Props                                                                       */
@@ -366,8 +360,13 @@ export function Dialog({
                     {scrollable ? (
                       // The ScrollView is itself a touch responder, so it both
                       // scrolls and absorbs taps (no reach-through to backdrop).
-                      <KeyboardAwareScrollView
-                        bottomOffset={FOCUSED_INPUT_GAP}
+                      //
+                      // Plain, not keyboard-aware: the box above is already
+                      // shrunk to the space left over the keyboard by the one
+                      // `KeyboardAvoidingView`, so a second compensator in here
+                      // would pad and scroll against a frame that is moving
+                      // underneath it.
+                      <ScrollView
                         className="w-full"
                         contentContainerClassName={cn(
                           'flex flex-col',
@@ -379,7 +378,7 @@ export function Dialog({
                         showsVerticalScrollIndicator={false}
                       >
                         {children}
-                      </KeyboardAwareScrollView>
+                      </ScrollView>
                     ) : (
                       // Absorb taps here (no scroll to break) so a press on the
                       // content never falls through to the backdrop.

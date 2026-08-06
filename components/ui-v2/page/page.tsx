@@ -12,7 +12,6 @@ import {
   type ReactNode,
 } from 'react';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
-import { useKeyboardContext } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PageFooter } from './page-footer';
 import { PageHeader } from './page-header';
@@ -37,23 +36,37 @@ export function Page({
   className,
   contentClassName,
   scrollable = true,
-  keyboardAware = true,
+  keyboardAware = false,
   bottomClearance = 'none',
   children,
 }: PageProps) {
   const [footerHeight, setFooterHeight] = useState(0);
-  const { reanimated } = useKeyboardContext();
-  const keyboardTranslate = reanimated.height;
 
   useMissingKeyboardAwarenessWarning(keyboardAware);
-  const onFooterLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      if (keyboardTranslate.value !== 0) return;
-      const next = Math.round(event.nativeEvent.layout.height);
-      setFooterHeight((current) => (current === next ? current : next));
-    },
-    [keyboardTranslate],
-  );
+
+  /*
+    Clearance the scroller keeps between the focused input and the keyboard. The
+    footer rides the keyboard's top edge, so the input has to clear the footer,
+    not just the keyboard.
+
+    Latched to the tallest footer this screen has drawn, and never lowered.
+    `bottomOffset` is not an inert prop: `KeyboardAwareScrollView` answers every
+    change to it with an animated `scrollTo` and a re-registration of its native
+    keyboard handlers. A footer that resizes with its own content — a CTA label
+    carrying the live amount wraps to a second line and back as the user types —
+    would fire that scroll into the middle of the keyboard transition, which is
+    already driving the same scroll offset frame by frame. Two writers on one
+    offset is what made the screen bounce for the length of the animation.
+
+    Growing only means the value settles within the first frames after mount and
+    is then fixed for the screen's life. The cost is a few pixels of spare
+    clearance if a footer later shrinks; the alternative is a scroll animation
+    landing mid-transition.
+  */
+  const onFooterLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = Math.round(event.nativeEvent.layout.height);
+    setFooterHeight((current) => (next > current ? next : current));
+  }, []);
 
   let header: ReactNode = null;
   let footer: ReactNode = null;
@@ -116,10 +129,14 @@ export function Page({
             {body}
           </View>
         )}
+        {/* Measured from the static wrapper, not from inside the sticky one:
+            the wrapper holds the footer's place in the column and is never
+            touched by the keyboard transform, so the height it reports is the
+            footer's own and can never arrive mid-slide. */}
         {footer && keyboardAware ? (
-          <KeyboardStickyFooter>
-            <View onLayout={onFooterLayout}>{footer}</View>
-          </KeyboardStickyFooter>
+          <View onLayout={onFooterLayout}>
+            <KeyboardStickyFooter>{footer}</KeyboardStickyFooter>
+          </View>
         ) : (
           footer
         )}

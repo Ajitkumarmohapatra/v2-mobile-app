@@ -1,3 +1,6 @@
+import { useShakeOnSignal } from '@/lib/feedback';
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import {
   forwardRef,
   useEffect,
@@ -13,11 +16,6 @@ import {
   type TextInputProps as RNTextInputProps,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-
-import { useShakeOnSignal } from '@/lib/feedback';
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
-
 import { InputErrorMessage } from '../input-error-message';
 import {
   getTextInputAutoCapitalize,
@@ -49,14 +47,7 @@ export interface TextInputProps extends Omit<
   value?: string;
   defaultValue?: string;
   onChangeText?: (value: string) => void;
-  /** What the field collects: keyboard, autofill and sanitization. */
   type?: TextInputType;
-  /**
-   * How the field reads. Left unset the field derives it — `error` when an
-   * `error` message is present, `default` otherwise — so passing a message is
-   * enough for the common case. Set it to hold a state the message doesn't
-   * imply (a `success` tick, a `warning` the user can proceed past).
-   */
   variant?: TextInputVariant;
   label?: ReactNode;
   helperText?: ReactNode;
