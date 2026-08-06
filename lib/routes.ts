@@ -53,8 +53,18 @@ export enum AppRoute {
   WealthAdditionalDetailsCompliance = '/wealth/additional-details/compliance',
   WealthBankAccountAdd = '/wealth/bank-account/add',
   SipBankAccountSelect = '/wealth/sip/bank-account/select',
+  /**
+   * AutoPay, in five screens and nothing else:
+   * init → authorize → (success | failed), plus {@link SipOrderFailed} for the
+   * separate case of the *order* ending. Anything else in this flow is a
+   * redirect endpoint, not a screen.
+   */
   SipBankAccountMandate = '/wealth/sip/bank-account/mandate',
-  SipBankAccountMandateCreate = '/wealth/sip/bank-account/mandate/create',
+  SipBankAccountMandateAuthorize = '/wealth/sip/bank-account/mandate/authorize',
+  SipBankAccountMandateSuccess = '/wealth/sip/bank-account/mandate/success',
+  SipBankAccountMandateFailed = '/wealth/sip/bank-account/mandate/failed',
+  /** The *order* ended — never reached because a mandate was declined. */
+  SipOrderFailed = '/wealth/sip/order-failed',
   /** Return URL the bank redirects to after AutoPay authorisation. */
   SipBankAccountMandateVerify = '/wealth/sip/bank-account/mandate/verify',
   /** Existing core-server callback contract; keep this exact path routable. */

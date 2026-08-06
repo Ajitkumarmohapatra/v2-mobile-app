@@ -1,288 +1,150 @@
-import { router } from 'expo-router';
-import {
-  CircleAlert,
-  CircleCheckBig,
-  CircleX,
-  ShieldCheck,
-  Timer,
-  type LucideIcon,
-} from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
+import { ActivityIndicator } from 'react-native';
 
-import { IconButton } from '@/components/app/_shared';
-import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
+import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
-import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import {
-  Page,
-  PageFooter,
-  PageHeader,
-  PageHeading,
-} from '@/components/ui-v2/page';
+import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { useMandateFlow } from '@/hooks/wealth/sip/bank-account/mandate';
+import { useMandateSession } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { cn } from '@/lib/utils';
+import { AppRoute } from '@/lib/routes';
+import {
+  MANDATE_COPY,
+  MANDATE_LINK_COPY,
+  MANDATE_ORDER_COPY,
+} from '@/lib/wealth/mandate-copy';
+import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
+import { returnToScreen } from '@/lib/wealth/sip-navigation';
 
 const FLOW = 'wealth_mandate';
-const ORDER_UNREADABLE_NOTICE =
-  "We couldn't load this SIP's details right now. That only hides its figures — AutoPay can still be set up.";
-/** Big enough to be the thing the eye lands on, per the empty-ish layout. */
-const STATE_ICON_SIZE = 72;
 
 /**
- * How each state of the mandate reads.
+ * Screen 1 of 5 — **AutoPay init**.
  *
- * The heading is split so the second half can carry the accent — the same
- * two-tone treatment the rest of the SIP flow uses — and each state gets the
- * icon that matches its outcome rather than one decorative mark for all of them.
+ * Explains the one authorisation the bank needs, starts it, and waits for the
+ * answer. It owns exactly two states of its own — not started, and waiting —
+ * plus the recovery state for when waiting stops being worthwhile.
+ *
+ * Every outcome is a screen of its own, reached by `replace`:
+ *   approved → success, declined → failed, order over → SIP order failed.
+ * This screen never renders an outcome, which is what stopped it from being the
+ * place where four states argued over one footer.
  */
-interface MandateStateView {
-  headingLead: string;
-  headingAccent: string;
-  icon: LucideIcon;
-  iconClass: string;
-  iconWrapClass: string;
-}
-
-const WAITING_VIEW: MandateStateView = {
-  headingLead: 'Waiting for',
-  headingAccent: 'your bank',
-  icon: Timer,
-  iconClass: 'text-brand-secondary',
-  iconWrapClass: 'bg-bg-card',
-};
-
-const STATE_VIEWS: Record<
-  'approved' | 'declined' | 'stalled' | 'ready',
-  MandateStateView
-> = {
-  approved: {
-    headingLead: 'AutoPay',
-    headingAccent: 'approved',
-    icon: CircleCheckBig,
-    iconClass: 'text-semantic-success',
-    iconWrapClass: 'bg-semantic-succ-bg',
-  },
-  declined: {
-    headingLead: 'AutoPay was',
-    headingAccent: 'not approved',
-    icon: CircleX,
-    iconClass: 'text-semantic-error',
-    iconWrapClass: 'bg-semantic-error-bg',
-  },
-  stalled: {
-    headingLead: "Couldn't confirm",
-    headingAccent: 'AutoPay',
-    icon: CircleAlert,
-    iconClass: 'text-semantic-warning',
-    iconWrapClass: 'bg-semantic-warn-bg',
-  },
-  ready: {
-    headingLead: 'Set up',
-    headingAccent: 'AutoPay',
-    icon: ShieldCheck,
-    iconClass: 'text-brand-secondary',
-    iconWrapClass: 'bg-bg-card',
-  },
-};
-
-function Mandate() {
+function MandateInit() {
   const sipOrder = useSipInvestmentOrderRoute();
-  const flow = useMandateFlow(sipOrder.investmentOrderId);
+  const session = useMandateSession(sipOrder.investmentOrderId);
   const navigated = useRef(false);
-  const leave = flow.leave;
-  const approved = flow.approved;
+  /**
+   * This screen stays mounted underneath the authorisation page, and the status
+   * it reads is a shared cache the page above refreshes. Without this guard a
+   * status settling while the bank's page is open would `replace` *that* route.
+   */
+  const focused = useIsFocused();
 
-  // An approved mandate is the point of no return for this step: back is
-  // swallowed rather than dropped through to the OS, which would close the app.
-  useScreenBackHandler(approved ? null : leave);
-
-  useEffect(() => {
-    const next = flow.nextRoute;
-    if (!next || navigated.current) return;
-    const timer = setTimeout(() => {
-      if (navigated.current) return;
-      navigated.current = true;
-      router.replace(next);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [flow.nextRoute]);
-
-  const view = flow.approved
-    ? STATE_VIEWS.approved
-    : flow.canRetryMandate
-      ? STATE_VIEWS.declined
-      : flow.stalled
-        ? STATE_VIEWS.stalled
-        : flow.pending
-          ? WAITING_VIEW
-          : STATE_VIEWS.ready;
-
-  // A closed order never reaches here — it is a screen of its own, below — so
-  // the only failure this copy has to describe is a mandate that can be retried.
-  const body = flow.canRetryMandate
-    ? flow.failureReason
-      ? `${flow.failureReason} Your SIP is still open, so you can try AutoPay again on it.`
-      : 'Your bank did not approve AutoPay. Your SIP is still open, so you can try AutoPay again on it.'
-    : (flow.failureReason ??
-      (flow.pending
-        ? 'Complete the authorization with your bank. We keep checking securely — closing the bank page does not mark it done.'
-        : 'Your bank authorizes recurring SIP payments. Closing the bank page does not mark it successful.'));
-
-  const showCta =
-    !flow.canRetryMandate &&
-    !flow.pending &&
-    (!flow.approved || Boolean(flow.error));
-
-  const errorLine =
-    flow.error && flow.error !== body && !body.includes(flow.error)
-      ? flow.error
-      : undefined;
+  const { phase } = session;
+  const orderRoute = sipOrder.route;
 
   /**
-   * The order read failed — which does not block this step.
+   * Leave the mandate step for *this order's* details page.
    *
-   * A mandate is created from the order's *id*, and the route already carries
-   * that; nothing on this screen needs the order body. Only `orderClosed` above
-   * does, and an unreadable order is not a closed one. Taking the whole screen
-   * over for this read is what stranded users whose bank had just declined a
-   * mandate: the only control left refetched the same failing order, so the one
-   * action that fixes it — a fresh mandate on an order that is still open — was
-   * never reachable. `POST mandate/url` is the authority on whether this order
-   * still accepts one, and `useMandateFlow` closes the screen on its 404 if it
-   * does not.
+   * Not the bank-account list: reaching this screen means the bank is already
+   * linked, and core-server refuses to move an order's bank once a mandate
+   * exists. Not a plain `back` either — this screen is entered with `replace`,
+   * so a pop goes past the whole SIP flow onto whatever is beneath it.
    */
-  const orderUnreadable = sipOrder.orderQuery.isError;
+  const leave = useCallback(() => {
+    returnToScreen(sipLockedBackHref(sipOrder.investmentOrderId));
+  }, [sipOrder.investmentOrderId]);
 
-  // After the hooks, never before them: this screen must not create a mandate
-  // for an order it cannot name.
+  useScreenBackHandler(leave);
+
+  // Terminal phases belong to other screens. Latched, because a `replace` takes
+  // a frame and the phase can settle again underneath it.
+  useEffect(() => {
+    if (navigated.current || !focused) return;
+    const destination =
+      phase === 'order_closed'
+        ? AppRoute.SipOrderFailed
+        : phase === 'approved'
+          ? AppRoute.SipBankAccountMandateSuccess
+          : phase === 'failed'
+            ? AppRoute.SipBankAccountMandateFailed
+            : null;
+    if (!destination) return;
+    navigated.current = true;
+    router.replace(orderRoute(destination));
+  }, [focused, orderRoute, phase]);
+
+  const authorize = useCallback(() => {
+    session.beginAttempt();
+    router.push(orderRoute(AppRoute.SipBankAccountMandateAuthorize));
+  }, [orderRoute, session]);
+
+  // After the hooks, never before them: this screen must not start AutoPay for
+  // an order it cannot name.
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
-  if (sipOrder.orderQuery.isLoading && !sipOrder.order) {
+
+  // Every terminal phase belongs to another screen and is one frame from being
+  // replaced by it. Hold the spinner rather than flashing a state this screen
+  // does not own.
+  if (phase !== 'idle' && phase !== 'pending' && phase !== 'stalled') {
     return (
       <Page contentClassName="items-center justify-center">
         <ActivityIndicator size="large" />
       </Page>
     );
   }
-  /**
-   * The order itself is over — the one case a fresh SIP is the answer.
-   *
-   * Decided by `GET /investment-order/:id`, re-read on the way back from the
-   * bank page, and never by the mandate's own status: a mistyped UPI PIN kills
-   * an authorization attempt, not the SIP behind it. This is the same terminal
-   * screen the consent step shows, so a dead order reads identically wherever
-   * the user meets it — figures, likely causes, and a way to start again.
-   */
-  if (flow.orderClosed) {
-    return (
-      <InvestmentFailedScreen
-        cancelled={flow.orderCancelled}
-        investmentOrderId={sipOrder.investmentOrderId}
-      />
-    );
-  }
+
+  const actions =
+    phase === 'stalled'
+      ? [
+          {
+            label: 'Check again',
+            onPress: () => void session.recheck(),
+          },
+          {
+            label: 'Start AutoPay again',
+            variant: 'secondary' as const,
+            onPress: authorize,
+          },
+        ]
+      : [
+          {
+            label:
+              phase === 'pending' ? 'Open bank page again' : 'Continue to bank',
+            onPress: authorize,
+          },
+        ];
+
   return (
-    <Page contentClassName="gap-6">
-      <PageHeader
-        leftContent={<IconButton variant="back" onPress={flow.leave} />}
-      />
-
-      <PageHeading
-        className="text-center"
-        highlightedText={view.headingAccent}
-        leadingText={view.headingLead}
-      />
-      <View className="w-full flex-1 items-center justify-center gap-6">
-        <View
-          className={cn(
-            'size-[120px] items-center justify-center rounded-full',
-            view.iconWrapClass,
-          )}
-        >
-          {flow.loading ? (
-            <ActivityIndicator size="large" />
-          ) : (
-            <NativeWindLucideIcon
-              className={view.iconClass}
-              icon={view.icon}
-              size={STATE_ICON_SIZE}
-              strokeWidth={1.5}
-            />
-          )}
-        </View>
-
-        <Text className="w-full text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          {body}
-        </Text>
-
-        {errorLine ? (
-          <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-            {errorLine}
-          </Text>
-        ) : null}
-
-        {orderUnreadable ? (
-          <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-tertiary">
-            {ORDER_UNREADABLE_NOTICE}
-          </Text>
-        ) : null}
-      </View>
-
-      {/*
-        The footer is never empty. While the bank has not answered, the way
-        forward is the authorization page the user closed — not a second
-        mandate — and there is always a way back out of the step.
-      */}
-      <PageFooter>
-        <View className="w-full gap-2">
-          {flow.canRetryMandate ? (
-            <>
-              <Button
-                size="lg"
-                status={flow.loading ? 'loading' : 'default'}
-                widthStyle="fill"
-                onPress={() => void flow.retry()}
-              >
-                Retry AutoPay
-              </Button>
-            </>
-          ) : null}
-
-          {showCta ? (
-            <Button
-              size="lg"
-              status={flow.loading ? 'loading' : 'default'}
-              widthStyle="fill"
-              onPress={() => void flow.retry()}
-            >
-              {flow.error ? 'Retry' : 'Continue to bank'}
-            </Button>
-          ) : null}
-          {flow.pending && flow.canReopen ? (
-            <Button
-              size="lg"
-              status={flow.loading ? 'loading' : 'default'}
-              variant="secondary"
-              widthStyle="fill"
-              onPress={() => void flow.reopen()}
-            >
-              Open bank page again
-            </Button>
-          ) : null}
-        </View>
-      </PageFooter>
-    </Page>
+    <MandateStateScreen
+      actions={actions}
+      copy={MANDATE_COPY[phase]}
+      errorLine={
+        session.mandate.unreadable
+          ? MANDATE_LINK_COPY.statusUnreadable
+          : undefined
+      }
+      /**
+       * The order read failed — which does not block this step. A mandate is
+       * created from the order's *id*, and the route already carries that;
+       * nothing here needs the order body. Taking the whole screen over for this
+       * read is what stranded users whose bank had just declined a mandate.
+       */
+      noticeLine={
+        session.order.unreadable ? MANDATE_ORDER_COPY.unreadable : undefined
+      }
+      onBack={leave}
+    />
   );
 }
 
-export default function MandateScreen() {
+export default function MandateInitScreen() {
   return (
-    <ErrorBoundary flow={FLOW} screen="mandate">
-      <Mandate />
+    <ErrorBoundary flow={FLOW} screen="mandate_init">
+      <MandateInit />
     </ErrorBoundary>
   );
 }

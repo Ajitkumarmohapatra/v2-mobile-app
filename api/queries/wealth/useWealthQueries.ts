@@ -231,6 +231,8 @@ export const WEALTH_QUERY_KEYS = {
   ] as const,
   mandateStatus: (investmentOrderId: string) =>
     ['wealth', 'mandate-status', investmentOrderId] as const,
+  mandateLink: (investmentOrderId: string) =>
+    ['wealth', 'mandate-link', investmentOrderId] as const,
   paymentUrl: (investmentOrderId: string) =>
     ['wealth', 'payment-url', investmentOrderId] as const,
   paymentStatus: (investmentOrderId: string) =>
@@ -264,6 +266,11 @@ export function invalidateInvestmentOrderState(
     });
     queryClient.invalidateQueries({
       queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
+    });
+    // Removed, not invalidated: an authorization link belongs to one mandate
+    // attempt and is single-use, so it is never re-read — only re-requested.
+    queryClient.removeQueries({
+      queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
     });
   }
 }
@@ -737,19 +744,64 @@ export function useUpsertInvestmentOrderMutation() {
   });
 }
 
-export function useMandateUrlMutation() {
-  const queryClient = useQueryClient();
+/**
+ * How long a freshly-issued AutoPay link may be reused from cache.
+ *
+ * Long enough that the screen which *generated* it (the mandate-failure screen
+ * auto-generates one on arrival) and the screen which *opens* it share a single
+ * request, and short enough that a link left sitting is re-requested rather than
+ * opened stale. It is dropped outright the moment a WebView loads it — see
+ * {@link consumeMandateLink} — because the bank's token is single-use.
+ */
+export const MANDATE_LINK_TTL_MS = 90_000;
 
-  return useMutation({
-    mutationFn: (investmentOrderId: string) =>
-      getMandateUrlApi(investmentOrderId),
-    onSuccess: (data, investmentOrderId) => {
+/**
+ * This order's AutoPay authorization link.
+ *
+ * A query rather than a mutation: the two screens that need a link need the
+ * *same* link, and the previous mutation-per-screen shape is what produced two
+ * requests and a stored URL that had to be handed between screens. Core-server
+ * treats repeat calls as a re-authorisation of the existing mandate, so sharing
+ * one in-flight request is safe.
+ */
+export function useMandateLinkQuery(
+  investmentOrderId: string,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
+    queryFn: async () => {
+      const data = await getMandateUrlApi(investmentOrderId);
       logAnalyticsEvent('WEALTH_MANDATE_URL_GENERATED', {
         investmentOrderId,
-        has_url: Boolean(data.url),
+        has_url: Boolean(data.link),
+        // A body that carried something we could not open is a different
+        // failure from an empty body, and only this flag separates them.
+        unopenable: Boolean(data.rawUrl) && !data.link,
       });
-      invalidateInvestmentOrderState(queryClient, investmentOrderId);
+      return data;
     },
+    enabled: (options?.enabled ?? true) && !!investmentOrderId,
+    staleTime: MANDATE_LINK_TTL_MS,
+    gcTime: MANDATE_LINK_TTL_MS,
+    // The five-failure budgets in this flow count requests; React Query's hidden
+    // retries would make them mean something else.
+    retry: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * Drop the cached link. Call it the instant one is opened: the bank's token is
+ * single-use, so any later reader of this cache entry would get a dead page.
+ */
+export function consumeMandateLink(
+  queryClient: ReturnType<typeof useQueryClient>,
+  investmentOrderId: string,
+): void {
+  queryClient.removeQueries({
+    queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
   });
 }
 

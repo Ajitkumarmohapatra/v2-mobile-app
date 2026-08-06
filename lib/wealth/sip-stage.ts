@@ -48,6 +48,7 @@ export interface SipStageModel {
 export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
   | AppRoute.SipBankAccountMandate
+  | AppRoute.SipBankAccountMandateFailed
   | AppRoute.WealthAdditionalDetailsCompliance
   | AppRoute.SipReadiness
   | AppRoute.WealthKycDigilocker
@@ -236,7 +237,10 @@ export function getSipStageModel(
             'Your bank declined the auto-debit mandate. This SIP is still open — try AutoPay again, with this bank or another one.',
           step: 2,
           ctaLabel: 'Retry AutoPay',
-          route: AppRoute.SipBankAccountMandate,
+          // Straight to the failure screen, which generates a fresh
+          // authorisation link on arrival. Resuming on the init screen only to
+          // be bounced here wasted a status read and a frame.
+          route: AppRoute.SipBankAccountMandateFailed,
         };
       }
       if (context.mandateLookup !== 'missing') {

@@ -18,6 +18,7 @@ import type {
   VerifySipConsentOtpPayload,
   VerifySipConsentOtpResponse,
 } from '@/api/types/wealth';
+import { pickMandateUrl, readMandateLink } from '@/lib/wealth/mandate-url';
 
 import {
   normalizeInvestmentOrderDetailsResponse,
@@ -77,12 +78,26 @@ export function verifySipConsentOtpApi(
   );
 }
 
-export function getMandateUrlApi(
+/**
+ * Ask core-server for this order's AutoPay authorization link.
+ *
+ * `upsertMandate` returns the *existing* mandate while it is CREATED or
+ * SUBMITTED and only re-authorises it, so re-asking never creates a second
+ * mandate — but the token it hands back is single-use, so every open needs its
+ * own call.
+ *
+ * The body is read through {@link readMandateLink} rather than off a single
+ * `url` key: the link has arrived under several names and one level of envelope
+ * across providers, and reading only `url` turned a link that was delivered into
+ * a link the UI reported as missing.
+ */
+export async function getMandateUrlApi(
   investmentOrderId: string,
 ): Promise<MandateUrlResponse> {
-  return wealthGet<MandateUrlResponse>(
+  const body = await wealthGet<unknown>(
     investmentOrderPath(`/${investmentOrderId}/mandate/url`),
   );
+  return { link: readMandateLink(body), rawUrl: pickMandateUrl(body) };
 }
 
 export function getMandateStatusApi(

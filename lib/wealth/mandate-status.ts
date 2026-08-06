@@ -1,23 +1,4 @@
-/**
- * Single source of truth for what a mandate status means.
- *
- * `MandateStatus` in core-server (`fp_mandates.status`):
- *   CREATED | SUBMITTED | APPROVED | REJECTED | CANCELLED
- *
- * Two backend rules make the terminal cases more than cosmetic:
- *
- * 1. `assertBankCanBeChanged` refuses to move an order's bank while a
- *    CREATED / SUBMITTED / APPROVED mandate exists. A REJECTED / CANCELLED one
- *    does not lock the bank, so switching banks is a valid way to retry.
- * 2. REJECTED / CANCELLED ends the **mandate**, not the investment order. The
- *    order stays workable until its own status reaches `order_cancelled` /
- *    `order_failed`, so a declined mandate is retried against the same order.
- *    Reading a mandate failure as the death of the order is what put "Start a
- *    new SIP" in front of users who only needed another mandate attempt — and
- *    every one who took it left an orphaned order behind.
- */
-
-export const MANDATE_APPROVED = 'APPROVED';
+const MANDATE_APPROVED = 'APPROVED';
 
 const MANDATE_FAILED = new Set(['REJECTED', 'CANCELLED']);
 /** Statuses that pin an order's bank account in place. */
@@ -42,22 +23,6 @@ export function isMandateFailed(value: string | null | undefined): boolean {
 
 export function isMandateTerminal(value: string | null | undefined): boolean {
   return isMandateApproved(value) || isMandateFailed(value);
-}
-
-export interface MandateAuthorizationReturnDecision {
-  status: string | null;
-  shouldClose: boolean;
-}
-
-/**
- * Returning from a UPI app proves only that BlinkMoney regained foreground.
- * The provider/backend status alone decides whether authorization may close.
- */
-export function resolveMandateAuthorizationReturn(
-  value: string | null | undefined,
-): MandateAuthorizationReturnDecision {
-  const status = normalizeMandateStatus(value);
-  return { status, shouldClose: isMandateTerminal(status) };
 }
 
 export type MandateLookupState =
@@ -109,68 +74,111 @@ export function isMandateLookupBlockingBankSelection(
   return lookup === 'failed' && orderTerminal;
 }
 
-export interface MandatePollingState {
-  hasInvestmentOrder: boolean;
-  verificationFocused: boolean;
-  authorizationOpen: boolean;
-  terminal: boolean;
-  stalled: boolean;
-  mandateMissing: boolean;
-  orderGone: boolean;
-}
-
-/** The focused mandate verification screen is the only status-poll owner. */
-export function shouldPollMandateStatus(state: MandatePollingState): boolean {
-  return (
-    state.hasInvestmentOrder &&
-    state.verificationFocused &&
-    !state.authorizationOpen &&
-    !state.terminal &&
-    !state.stalled &&
-    !state.mandateMissing &&
-    !state.orderGone
-  );
-}
-
-export type MandateRetryAction =
-  | 'retry_additional_details'
-  | 'retry_status'
-  | 'authorize_existing'
-  | 'authorize_new';
+/* -------------------------------------------------------------------------- */
+/* Phase — the one state every mandate screen renders from                     */
+/* -------------------------------------------------------------------------- */
 
 /**
- * Choose one retry target; never dispatch status and authorization together.
+ * Where this order's AutoPay stands, as one value.
  *
- * The KYC gate is deliberately absent. It is read by the readiness step, which
- * comes *after* this screen and after pre-verification has refreshed the
- * investor readiness that gate is computed from — so a KYC read taken here can
- * only be premature, and failing on it would block the very screen that fixes
- * it.
+ * - `loading`      — nothing decided yet; render a skeleton, never a screen.
+ * - `order_closed` — the **order** is over. The only state a fresh SIP answers.
+ * - `approved`     — the bank approved the mandate; move on.
+ * - `failed`       — the bank declined *the mandate*. The order is untouched and
+ *                    accepts another one, so this is a retry, not a dead end.
+ * - `pending`      — a mandate exists and the bank has not answered yet.
+ * - `stalled`      — we stopped waiting: no answer inside the budget, or the
+ *                    status endpoint stopped responding.
+ * - `idle`         — no mandate for this order yet. The starting point.
  */
-export function resolveMandateRetryAction(state: {
-  additionalDetailsFailed: boolean;
-  statusStalled: boolean;
-  mandateExists: boolean;
-  /** The existing mandate was declined, so there is nothing to re-authorize. */
-  mandateFailed?: boolean;
-}): MandateRetryAction {
-  if (state.additionalDetailsFailed) return 'retry_additional_details';
-  if (state.statusStalled) return 'retry_status';
-  // Re-opening a declined mandate would re-authorize a dead one. The order is
-  // still open, so the retry is a *new* mandate against that same order.
-  if (state.mandateFailed) return 'authorize_new';
-  return state.mandateExists ? 'authorize_existing' : 'authorize_new';
+export type MandatePhase =
+  | 'loading'
+  | 'order_closed'
+  | 'approved'
+  | 'failed'
+  | 'pending'
+  | 'stalled'
+  | 'idle';
+
+export interface MandatePhaseInput {
+  /** `GET /investment-order/:id` says the order is `order_failed`/`_cancelled`/gone. */
+  orderClosed: boolean;
+  /** The order read has not produced an answer yet. */
+  orderLoading: boolean;
+  /** Mandate lookup for this exact order. */
+  lookup: MandateLookupState;
+  /** Waiting was abandoned — bank silent past the budget, or status unreadable. */
+  waitAbandoned: boolean;
 }
 
 /**
- * True when a mandate exists in a state that stops the order's bank from being
- * changed. The bank-account screen must not offer an edit that can only 400.
+ * Combine the two axes into the phase the screens render.
+ *
+ * The order is read first and always wins: it is the only thing that can end a
+ * SIP. Everything below it describes the mandate alone.
  */
-export function isBankLockedByMandate(
-  value: string | null | undefined,
-): boolean {
-  const status = normalizeMandateStatus(value);
-  return status != null && MANDATE_BANK_LOCKING.has(status);
+export function resolveMandatePhase(input: MandatePhaseInput): MandatePhase {
+  if (input.orderClosed) return 'order_closed';
+  if (input.orderLoading) return 'loading';
+
+  switch (input.lookup) {
+    case 'approved':
+      return 'approved';
+    case 'failed':
+      return 'failed';
+    case 'missing':
+      // No mandate exists. Waiting cannot be abandoned for something that was
+      // never started, so this stays the plain starting point.
+      return 'idle';
+    case 'locked':
+      return input.waitAbandoned ? 'stalled' : 'pending';
+    case 'error':
+      // The status is unreadable. Never claim progress from a failed read —
+      // offer the way out instead.
+      return 'stalled';
+    case 'loading':
+      return 'loading';
+    case 'idle':
+    default:
+      return 'idle';
+  }
+}
+
+/** Only the focused screen that owns the outcome may poll the status. */
+export function shouldPollMandateStatus(input: {
+  hasInvestmentOrder: boolean;
+  screenFocused: boolean;
+  phase: MandatePhase;
+}): boolean {
+  if (!input.hasInvestmentOrder || !input.screenFocused) return false;
+  return input.phase === 'pending' || input.phase === 'loading';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Link-request failures                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * What a failed `GET /investment-order/:id/mandate/url` means.
+ *
+ * - `conflict`  — 409: a mandate already exists in a state that will not be
+ *                 re-authorised. Re-read the status; never guess the outcome.
+ * - `not_found` — 404: this endpoint 404s both for a missing order *and* for a
+ *                 missing/stale bank reference, so the order has to be re-read
+ *                 before anything is declared dead.
+ * - `offline`   — no answer at all. Nothing about the mandate has changed.
+ * - `failed`    — anything else.
+ */
+export type MandateLinkFailure =
+  'conflict' | 'not_found' | 'offline' | 'failed';
+
+export function classifyMandateLinkFailure(
+  httpStatus: number | null,
+): MandateLinkFailure {
+  if (httpStatus === 409) return 'conflict';
+  if (httpStatus === 404) return 'not_found';
+  if (httpStatus == null) return 'offline';
+  return 'failed';
 }
 
 /** Longest backend `failureReason` we will surface verbatim. */

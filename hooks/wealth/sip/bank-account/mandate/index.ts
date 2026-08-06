@@ -1,2 +1,2 @@
-export * from './useMandateAuthorizeFlow';
-export * from './useMandateFlow';
+export * from './useMandateLink';
+export * from './useMandateSession';

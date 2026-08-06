@@ -1,50 +1,36 @@
 import { Redirect } from 'expo-router';
-import { useEffect } from 'react';
 
+import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
-import { useWealthMandateSessionStore } from '@/store/wealth';
 
 const FLOW = 'wealth_mandate';
 
 /**
  * Return URL the bank redirects to once AutoPay authorisation finishes.
  *
- * Inside the app's own browser this is intercepted before it loads, so this
- * screen only renders when the redirect escapes to a real browser or a deep
- * link. Either way it decides nothing: the mandate screen owns the outcome and
- * reads it from the status poll, because a redirect is not proof of approval.
+ * Not a screen — a redirect endpoint, and deliberately the emptiest thing in the
+ * flow. Inside the app's own browser this URL is intercepted before it loads, so
+ * this only renders when the redirect escapes to a real browser or arrives as a
+ * deep link.
+ *
+ * It decides nothing and writes nothing. A redirect is not proof of approval,
+ * and the version of this that *did* write — patching a mandate session on the
+ * way through — is how a callback for one order could stamp its status onto
+ * another. The init screen reads the outcome from the status endpoint, which is
+ * the only thing that knows.
  */
 function VerifyMandate() {
   const sipOrder = useSipInvestmentOrderRoute();
-  const setSession = useWealthMandateSessionStore((s) => s.setMandateSession);
 
-  useEffect(() => {
-    if (!sipOrder.investmentOrderId) return;
-    const live = useWealthMandateSessionStore.getState().session;
-    // A callback may cold-start the app. Never attach a different order's
-    // persisted status to this callback; preserve status only when the session
-    // already belongs to the exact order and let the mandate screen re-read it.
-    setSession(
-      live.investmentOrderId === sipOrder.investmentOrderId
-        ? { redirectUrl: null }
-        : {
-            investmentOrderId: sipOrder.investmentOrderId,
-            status: null,
-            failureReason: null,
-            redirectUrl: null,
-            startedAt: Date.now(),
-          },
-    );
-  }, [setSession, sipOrder.investmentOrderId]);
-
+  if (sipOrder.missingOrderId) return <SipOrderMissingState />;
   return <Redirect href={sipOrder.route(AppRoute.SipBankAccountMandate)} />;
 }
 
 export default function VerifyMandateScreen() {
   return (
-    <ErrorBoundary flow={FLOW} screen="verify_mandate">
+    <ErrorBoundary flow={FLOW} screen="mandate_callback">
       <VerifyMandate />
     </ErrorBoundary>
   );
