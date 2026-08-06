@@ -1,14 +1,3 @@
-import { router, useIsFocused } from 'expo-router';
-import {
-  Hourglass,
-  Landmark,
-  Smartphone,
-  TriangleAlert,
-  WifiOff,
-} from 'lucide-react-native';
-import { useCallback, useEffect } from 'react';
-import { Text, View } from 'react-native';
-
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
@@ -41,14 +30,20 @@ import {
 import { getPostBankAction } from '@/lib/signup/intent';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import {
+  canChangeBankForMandate,
   classifyMandateLookup,
-  isMandateLookupBlockingBankSelection,
 } from '@/lib/wealth/mandate-status';
 import {
   isSipBankSelectionOrderFailure,
   resolveSipBankSelectionCtaLabel,
   resolveSipBankSelectionCtaState,
 } from '@/lib/wealth/sip-bank-selection-cta';
+import {
+  isBankSelectionBlocked,
+  resolveBankSelectState,
+  resolveLockedBankMissing,
+  type BankSelectState,
+} from '@/lib/wealth/sip-bank-selection-state';
 import {
   canReturnToOrderScreen,
   returnToScreen,
@@ -60,6 +55,16 @@ import {
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
+import { router, useIsFocused } from 'expo-router';
+import {
+  Hourglass,
+  Landmark,
+  Smartphone,
+  TriangleAlert,
+  WifiOff,
+} from 'lucide-react-native';
+import { useCallback, useEffect } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_bank_setup';
 
@@ -70,19 +75,6 @@ const FLOW = 'wealth_bank_setup';
  * never describe different problems — a card about an abandoned ₹1 check above
  * a button offering to continue a verification is how these screens read today.
  */
-type BankSelectState =
-  | 'loading'
-  | 'order_unreadable'
-  | 'mandate_unreadable'
-  | 'order_closed'
-  | 'mandate_bank_missing'
-  | 'account_settling'
-  | 'accounts_unreadable'
-  | 'fetch_waiting'
-  | 'fetch_unconfirmed'
-  | 'no_accounts'
-  | 'accounts';
-
 const FEEDBACK: Record<
   Exclude<BankSelectState, 'loading' | 'accounts'>,
   Pick<FeedbackStateProps, 'title' | 'description' | 'icon' | 'tone'>
@@ -93,13 +85,6 @@ const FEEDBACK: Record<
     title: "Couldn't load this SIP",
     description:
       'We need the current investment order before a bank can be linked.',
-  },
-  mandate_unreadable: {
-    icon: WifiOff,
-    tone: 'warning',
-    title: "Couldn't confirm AutoPay",
-    description:
-      'We need the current AutoPay status before this bank can be changed. Check your connection and try again.',
   },
   order_closed: {
     icon: TriangleAlert,
@@ -212,8 +197,15 @@ function SelectLinkedBankAccounts() {
       : undefined,
     status: mandateStatusQuery.data?.status,
   });
-  const mandateLocked =
-    mandateLookup === 'locked' || mandateLookup === 'approved';
+  /**
+   * Only an *approved* mandate pins the order's bank.
+   *
+   * A CREATED or SUBMITTED one used to lock it too, which meant a user whose
+   * authorisation was still in flight — or had just been declined and re-issued
+   * — could not pick a different account, the single recovery that reliably
+   * works. See `canChangeBankForMandate`.
+   */
+  const mandateLocked = !canChangeBankForMandate(mandateLookup);
   /**
    * The order itself, not the mandate on it, is what ends a SIP.
    *
@@ -223,11 +215,12 @@ function SelectLinkedBankAccounts() {
    */
   const orderTerminal = isTerminalSipStatus(sipOrder.order?.status);
   const mandateDeclined = mandateLookup === 'failed';
-  const mandateLookupBlocked = isMandateLookupBlockingBankSelection(
-    Boolean(sipOrder.investmentOrderId),
-    mandateLookup,
-    orderTerminal,
-  );
+  /**
+   * The mandate status could not be read. Worth saying, never worth blocking on:
+   * this screen's job is picking an account, and the account list has nothing to
+   * do with the mandate endpoint that failed.
+   */
+  const mandateUnreadable = mandateLookup === 'error';
 
   const flow = useBankAccounts({
     investmentOrderId: sipOrder.investmentOrderId,
@@ -238,18 +231,35 @@ function SelectLinkedBankAccounts() {
     mandateLocked,
     screenFocused,
   });
-  const mandateBankUnavailable =
-    mandateLocked &&
-    !flow.loading &&
-    !flow.error &&
-    (!flow.lockedBankId ||
-      !flow.accounts.some((account) => account.id === flow.lockedBankId));
-  const selectionBlocked = mandateLookupBlocked || mandateBankUnavailable;
-  const screenLoading =
-    flow.loading ||
-    flow.awaitingRow ||
-    orderLoading ||
-    mandateLookup === 'loading';
+  /*
+    Both of these once fired on reads that had simply not come back.
+
+    `lockedBankMissing` used to be true whenever `order.bankId` was empty — which
+    it is while the order is still loading — so an approved mandate plus a slow
+    order read announced "Linked bank unavailable" over an empty screen. The
+    resolver now requires every read it depends on to have finished.
+  */
+  const accountsLoaded = !flow.loading && !flow.error;
+  const lockedBankMissing = resolveLockedBankMissing({
+    mandateApproved: mandateLocked,
+    orderLoaded: Boolean(sipOrder.order),
+    accountsLoaded,
+    lockedBankId: flow.lockedBankId,
+    accountIds: flow.accounts.map((account) => account.id),
+  });
+  const selectionBlocked = isBankSelectionBlocked({
+    orderTerminal,
+    lockedBankMissing,
+  });
+  /*
+    The mandate lookup is deliberately absent from this list.
+
+    Gating the skeleton on it meant a slow — or never-settling — status read
+    held the account list off screen indefinitely, which is what "no banks were
+    loading" was: the accounts had arrived, and an unrelated query was keeping
+    them hidden.
+  */
+  const screenLoading = flow.loading || flow.awaitingRow || orderLoading;
   /**
    * The bank check is still running, as opposed to having ended badly.
    *
@@ -351,32 +361,40 @@ function SelectLinkedBankAccounts() {
     mandateDeclined && !orderTerminal
       ? 'Your bank did not approve AutoPay. Continue with this account, or pick another, to try AutoPay again.'
       : undefined;
+  /*
+    Said, not enforced. Whether we could read the mandate has no bearing on
+    whether an account can be picked, and turning this into a blocking state is
+    what left users staring at "Couldn't confirm AutoPay" with no list, no
+    accounts and no way to change the bank that had just been declined.
+  */
+  const mandateUnreadableNotice = mandateUnreadable
+    ? "We couldn't confirm this SIP's AutoPay status. You can still pick an account — we'll check again when you continue."
+    : undefined;
   const footerMessage =
-    flow.verificationMessage ?? flow.actionError ?? mandateDeclinedNotice;
+    flow.verificationMessage ??
+    flow.actionError ??
+    mandateDeclinedNotice ??
+    mandateUnreadableNotice;
   const noAccounts = flow.accounts.length === 0;
   const leaveLabel = canReturnToSip ? 'Back to SIP' : 'Back to home';
 
-  const screenState: BankSelectState = screenLoading
-    ? 'loading'
-    : orderFailed
-      ? 'order_unreadable'
-      : mandateLookup === 'error'
-        ? 'mandate_unreadable'
-        : mandateDeclined && orderTerminal
-          ? 'order_closed'
-          : mandateBankUnavailable
-            ? 'mandate_bank_missing'
-            : flow.settleFailed
-              ? 'account_settling'
-              : flow.error
-                ? 'accounts_unreadable'
-                : noAccounts && flow.bankFetchWaiting
-                  ? 'fetch_waiting'
-                  : noAccounts && flow.bankFetchUnconfirmed
-                    ? 'fetch_unconfirmed'
-                    : flow.empty
-                      ? 'no_accounts'
-                      : 'accounts';
+  /*
+    Decided by `resolveBankSelectState`, whose input has no field for the mandate
+    lookup — so no edit to this screen can make an unreadable, slow or
+    unrecognised AutoPay status hide the account list again.
+  */
+  const screenState = resolveBankSelectState({
+    screenLoading,
+    orderUnreadable: orderFailed,
+    orderTerminal,
+    lockedBankMissing,
+    accountsUnreadable: Boolean(flow.error),
+    settleFailed: flow.settleFailed,
+    bankFetchWaiting: flow.bankFetchWaiting,
+    bankFetchUnconfirmed: flow.bankFetchUnconfirmed,
+    listEmpty: flow.empty,
+    hasAccounts: !noAccounts,
+  });
 
   /**
    * What actually went wrong, rather than what usually goes wrong.
@@ -406,15 +424,6 @@ function SelectLinkedBankAccounts() {
         label: 'Retry',
         loading: sipOrder.orderQuery.isFetching,
         onPress: () => void sipOrder.orderQuery.refetch(),
-        linkLabel: leaveLabel,
-        onLink: goBackToOrder,
-      };
-      break;
-    case 'mandate_unreadable':
-      recovery = {
-        label: 'Retry',
-        loading: mandateStatusQuery.isFetching,
-        onPress: () => void mandateStatusQuery.refetch(),
         linkLabel: leaveLabel,
         onLink: goBackToOrder,
       };

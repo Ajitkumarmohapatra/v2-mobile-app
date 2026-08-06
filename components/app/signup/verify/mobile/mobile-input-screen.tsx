@@ -1,3 +1,17 @@
+import { REFERRAL_CODE_MAX_LENGTH } from '@/api/services/rewards';
+import { InAppWebView } from '@/components/app/_shared';
+import { TrustFooter } from '@/components/app/signup/_shared';
+import {
+  EnterMobileHeading,
+  InviteCard,
+  SocialProofStrip,
+} from '@/components/app/signup/verify/mobile';
+import { Button } from '@/components/ui-v2/button';
+import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { TextInput } from '@/components/ui-v2/input/text-input';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { ArrowRight, CircleCheck } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import {
@@ -7,22 +21,6 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-
-import { REFERRAL_CODE_MAX_LENGTH } from '@/api/services/rewards';
-import { Button } from '@/components/ui-v2/button';
-import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { TextInput } from '@/components/ui-v2/input/text-input';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { openSystemBrowser } from '@/lib/navigation/system-browser';
-
-import { InAppWebView } from '@/components/app/_shared';
-import { TrustFooter } from '@/components/app/signup/_shared';
-import {
-  EnterMobileHeading,
-  InviteCard,
-  SocialProofStrip,
-} from '@/components/app/signup/verify/mobile';
 
 interface LegalDoc {
   title: string;
@@ -104,7 +102,7 @@ export function MobileInputScreen({
   const closeLegalDoc = useCallback(() => setLegalDoc(null), []);
 
   return (
-    <Page>
+    <Page keyboardAware>
       <PageHeader logo={true} />
       <View className="w-full gap-6">
         <EnterMobileHeading />

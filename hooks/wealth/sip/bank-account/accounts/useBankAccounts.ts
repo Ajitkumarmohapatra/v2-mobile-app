@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useBankVerificationStatuses,
@@ -15,7 +13,7 @@ import {
   useBankFetchStatusOwner,
   type BankFetchOutcome,
 } from '@/hooks/wealth/sip/bank-account/add/useBankFetchStatusOwner';
-import { errorCopy } from '@/lib/errors';
+import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
@@ -30,6 +28,7 @@ import {
   useInvestmentOrderFlowStore,
   useWealthBankFetchStore,
 } from '@/store/wealth';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_bank_setup';
 /** How long to wait for the asynchronously-created bank row before giving up. */
@@ -57,6 +56,9 @@ const VERIFICATION_FAILED_COPY =
   "We couldn't verify this account. Edit its details, or select another bank account.";
 const BANK_LOCKED_COPY =
   'AutoPay is already set up with a different bank for this SIP, so the bank cannot be changed. Continue with the linked account.';
+/** Core-server refused the move while an authorisation is still in flight. */
+const BANK_CHANGE_REJECTED_COPY =
+  "This SIP's AutoPay request is still with the bank, so the account can't be moved yet. Continue with the linked account to finish AutoPay, or start a new SIP to use a different one.";
 
 export function useBankAccounts({
   investmentOrderId,
@@ -478,6 +480,7 @@ export function useBankAccounts({
       });
       return true;
     } catch (cause) {
+      const status = getErrorStatus(cause);
       logApiError(cause, {
         api: 'wealth/investment-order',
         flow: FLOW,
@@ -486,13 +489,17 @@ export function useBankAccounts({
         safePayload: {
           investment_order_id: orderId,
           bank_id_present: true,
+          rejected_bank_change: status === 400 || status === 409,
         },
       });
+
       setActionError(
-        errorCopy(cause, {
-          api: 'wealth/investment-order',
-          fallback: SELECT_FAILED_COPY,
-        }),
+        status === 400 || status === 409
+          ? BANK_CHANGE_REJECTED_COPY
+          : errorCopy(cause, {
+              api: 'wealth/investment-order',
+              fallback: SELECT_FAILED_COPY,
+            }),
       );
       return false;
     }

@@ -1,7 +1,3 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -36,6 +32,9 @@ import { openSupportEmail } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { useUserStore } from '@/store/user';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
 const OTP_LENGTH = 6;
@@ -202,7 +201,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
 
   if (!draft.requestId || !draft.fundId || !draft.amount) {
     return (
-      <Page>
+      <Page keyboardAware>
         <View className="flex-1 justify-center gap-4">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Withdrawal session expired
@@ -225,7 +224,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
 
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           pageName="Verify OTP"
           leftContent={<IconButton variant="back" onPress={onBack} />}

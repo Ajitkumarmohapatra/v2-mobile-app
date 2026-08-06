@@ -1,7 +1,3 @@
-import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator } from 'react-native';
-
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
@@ -13,7 +9,12 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
+import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
+import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { resolvePostMandateRoute } from '@/lib/wealth/sip-stage';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -48,9 +49,22 @@ function MandateSuccess() {
     enabled: approved,
   });
 
-  // Approval is the point of no return for this step: back is swallowed rather
-  // than dropped through to the OS, which would close the app.
-  useScreenBackHandler(null);
+  const nextStepFailed = detailsQuery.isError;
+
+  /**
+   * Approval is the point of no return, so Back is swallowed rather than
+   * dropped through to the OS, which would close the app mid-flow.
+   *
+   * Except when the next step cannot be resolved. Then the only control on
+   * screen is a retry against a read that is failing, and swallowing Back on
+   * top of that leaves the user with no way off the screen at all — for a step
+   * that has already *succeeded*. AutoPay is done and recorded server-side; the
+   * SIP's own page can resume it whenever the gate recovers.
+   */
+  const leave = useCallback(() => {
+    returnToScreen(sipLockedBackHref(sipOrder.investmentOrderId));
+  }, [sipOrder.investmentOrderId]);
+  useScreenBackHandler(nextStepFailed ? leave : null);
 
   useEffect(() => {
     if (!detailsQuery.error) return;
@@ -100,7 +114,24 @@ function MandateSuccess() {
     return () => clearTimeout(timer);
   }, [approved, focused, nextRoute, orderRoute, session.phase]);
 
-  const retry = useCallback(() => void detailsQuery.refetch(), [detailsQuery]);
+  /**
+   * Re-read the gate, and say so when the answer has not changed.
+   *
+   * A retry that silently returns the same failure is indistinguishable from a
+   * button that does nothing — the spinner is gone by the time the user looks
+   * for it, and the error line still reads exactly as it did before the tap.
+   */
+  const [retrying, setRetrying] = useState(false);
+  const [retriedAt, setRetriedAt] = useState<number | null>(null);
+  const retry = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await detailsQuery.refetch();
+      setRetriedAt(Date.now());
+    } finally {
+      setRetrying(false);
+    }
+  }, [detailsQuery]);
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
@@ -112,8 +143,6 @@ function MandateSuccess() {
     );
   }
 
-  const nextStepFailed = detailsQuery.isError;
-
   return (
     <MandateStateScreen
       actions={
@@ -121,8 +150,13 @@ function MandateSuccess() {
           ? [
               {
                 label: 'Retry',
-                loading: detailsQuery.isFetching,
-                onPress: retry,
+                loading: retrying,
+                onPress: () => void retry(),
+              },
+              {
+                label: 'Back to this SIP',
+                variant: 'secondary',
+                onPress: leave,
               },
             ]
           : []
@@ -131,7 +165,12 @@ function MandateSuccess() {
       copy={MANDATE_COPY.approved}
       errorLine={
         nextStepFailed
-          ? "AutoPay succeeded, but we couldn't resolve the next step. Tap retry."
+          ? "AutoPay succeeded, but we couldn't resolve the next step."
+          : undefined
+      }
+      noticeLine={
+        nextStepFailed && retriedAt
+          ? 'Checked again just now — still no answer. Your AutoPay is set up either way; you can pick this SIP up from its own page.'
           : undefined
       }
     />

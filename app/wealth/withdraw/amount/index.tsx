@@ -1,13 +1,3 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -32,6 +22,15 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { cn, formatRupees, parseRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Pressable,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 const FLOW = 'wealth_withdraw';
@@ -210,7 +209,7 @@ function WithdrawAmountFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page contentClassName="gap-4">
+      <Page keyboardAware contentClassName="gap-4">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={6} />
@@ -220,7 +219,7 @@ function WithdrawAmountFlow() {
 
   if (query.isError && !query.data) {
     return (
-      <Page>
+      <Page keyboardAware>
         <FeedbackState
           actionLabel="Retry"
           description={errorCopy(query.error, {
@@ -238,7 +237,7 @@ function WithdrawAmountFlow() {
   // Settled with nothing redeemable: a real answer, not a failure.
   if (!selected || maxAmount <= 0) {
     return (
-      <Page>
+      <Page keyboardAware>
         <FeedbackState
           actionLabel="Go home"
           description="Your redeemable funds will appear here once available."
@@ -251,7 +250,7 @@ function WithdrawAmountFlow() {
 
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={

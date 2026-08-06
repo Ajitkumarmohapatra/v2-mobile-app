@@ -56,23 +56,19 @@ export function classifyMandateLookup(
   return MANDATE_BANK_LOCKING.has(status) ? 'locked' : 'error';
 }
 
-/**
- * Non-invest bank onboarding has no order/mandate to look up.
- *
- * A declined mandate deliberately does *not* block selection: it leaves the
- * bank unlocked and the order open, and "declined by the re-emitter bank" is
- * exactly the case where choosing a different account is the fix. Only an order
- * the backend has actually closed has nothing left to select for.
- */
-export function isMandateLookupBlockingBankSelection(
-  hasInvestmentOrder: boolean,
-  lookup: MandateLookupState,
-  orderTerminal = false,
-): boolean {
-  if (!hasInvestmentOrder) return false;
-  if (lookup === 'loading' || lookup === 'error') return true;
-  return lookup === 'failed' && orderTerminal;
+export function canChangeBankForMandate(lookup: MandateLookupState): boolean {
+  return lookup !== 'approved';
 }
+
+/*
+ * `isMandateLookupBlockingBankSelection` was removed deliberately.
+ *
+ * It took the mandate lookup as an argument and returned "block the bank
+ * screen", which is how a slow, failed or unrecognised AutoPay status came to
+ * hide the account list. Whether that screen can act is now decided by
+ * `isBankSelectionBlocked` in `sip-bank-selection-state.ts`, whose inputs do not
+ * include the mandate lookup at all. Do not add a replacement here.
+ */
 
 /* -------------------------------------------------------------------------- */
 /* Phase — the one state every mandate screen renders from                     */

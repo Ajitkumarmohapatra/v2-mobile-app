@@ -1,7 +1,3 @@
-import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator } from 'react-native';
-
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -17,6 +13,9 @@ import {
 } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -77,10 +76,41 @@ function MandateInit() {
     router.replace(orderRoute(destination));
   }, [focused, orderRoute, phase]);
 
+  /**
+   * Start (or re-open) the bank authorisation.
+   *
+   * Does no work of its own and awaits nothing — it changes the screen, and the
+   * authorisation screen owns the request, its spinner and its failure. A CTA
+   * that fetches in its own handler spins for one round trip and then returns to
+   * rest on the same screen, which reads as a button that does nothing.
+   *
+   * `navigate` rather than `push` so a double tap cannot stack two of them; each
+   * would request its own link, and every link is a mandate.
+   */
   const authorize = useCallback(() => {
     session.beginAttempt();
-    router.push(orderRoute(AppRoute.SipBankAccountMandateAuthorize));
+    router.navigate(orderRoute(AppRoute.SipBankAccountMandateAuthorize));
   }, [orderRoute, session]);
+
+  /**
+   * Re-read the status on demand, from the one state where waiting was given up.
+   *
+   * Unlike the CTA above this genuinely is a fetch, so it owns a spinner for as
+   * long as it runs and leaves a line behind when it changes nothing — a check
+   * that silently returns the same answer is indistinguishable from a dead
+   * button, which is the failure this whole screen exists to avoid.
+   */
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const checkAgain = useCallback(async () => {
+    setChecking(true);
+    try {
+      await session.recheck();
+      setCheckedAt(Date.now());
+    } finally {
+      setChecking(false);
+    }
+  }, [session]);
 
   // After the hooks, never before them: this screen must not start AutoPay for
   // an order it cannot name.
@@ -102,7 +132,8 @@ function MandateInit() {
       ? [
           {
             label: 'Check again',
-            onPress: () => void session.recheck(),
+            loading: checking,
+            onPress: () => void checkAgain(),
           },
           {
             label: 'Start AutoPay again',
@@ -128,13 +159,23 @@ function MandateInit() {
           : undefined
       }
       /**
-       * The order read failed — which does not block this step. A mandate is
-       * created from the order's *id*, and the route already carries that;
-       * nothing here needs the order body. Taking the whole screen over for this
-       * read is what stranded users whose bank had just declined a mandate.
+       * Two things worth saying, neither worth blocking on.
+       *
+       * A check that came back with nothing new gets said out loud — otherwise
+       * the only evidence it ran was a spinner that has already gone, and the
+       * user is left deciding whether the button works.
+       *
+       * The order read failing does not block this step either: a mandate is
+       * created from the order's *id*, and the route already carries that.
+       * Taking the whole screen over for that read is what stranded users whose
+       * bank had just declined a mandate.
        */
       noticeLine={
-        session.order.unreadable ? MANDATE_ORDER_COPY.unreadable : undefined
+        checkedAt && phase === 'stalled'
+          ? "Checked just now — your bank still hasn't confirmed AutoPay. You can start the authorisation again."
+          : session.order.unreadable
+            ? MANDATE_ORDER_COPY.unreadable
+            : undefined
       }
       onBack={leave}
     />

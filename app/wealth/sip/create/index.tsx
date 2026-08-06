@@ -1,8 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, ChevronRight } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   DrawerSheet,
   FeedbackState,
@@ -11,9 +8,19 @@ import {
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import {
+  ComparisonChart,
+  type ComparisonBar,
+} from '@/components/app/wealth/sip/invest/create/comparison-chart';
+import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
+import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
+import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
+import {
   GoalsPicker,
   type GoalOption,
 } from '@/components/app/wealth/sip/invest/create/goals-picker';
+import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
+import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
+import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -45,19 +52,10 @@ import {
   projectRecurringInvestment,
   projectSipGrowth,
 } from '@/lib/wealth/sip-summary';
-
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import {
-  ComparisonChart,
-  type ComparisonBar,
-} from '@/components/app/wealth/sip/invest/create/comparison-chart';
-import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
-import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
-import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
-import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
-import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowRight, ChevronRight } from 'lucide-react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 const GOALS: GoalOption[] = [
   { id: 'freedom', label: '⛓️‍💥 Freedom' },
@@ -202,7 +200,7 @@ function CreateSipScreenBody() {
 
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={<IconButton variant="help" onPress={openHelp} />}

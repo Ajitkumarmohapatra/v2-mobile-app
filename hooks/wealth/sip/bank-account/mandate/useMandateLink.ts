@@ -1,4 +1,5 @@
 import {
+  WEALTH_QUERY_KEYS,
   consumeMandateLink,
   useMandateLinkQuery,
 } from '@/api/queries/wealth/useWealthQueries';
@@ -125,6 +126,16 @@ export function useMandateLink(
     enabled: enabled && !heldLink,
   });
   const reported = useRef(false);
+
+  const primed = useRef(false);
+  useEffect(() => {
+    if (!consumeOnRead || primed.current || !enabled) return;
+    primed.current = true;
+    const cached = queryClient.getQueryData<{ link: MandateLink | null }>(
+      WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
+    );
+    if (!cached?.link) consumeMandateLink(queryClient, investmentOrderId);
+  }, [consumeOnRead, enabled, investmentOrderId, queryClient]);
 
   const data = query.data;
   useEffect(() => {

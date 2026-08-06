@@ -1,8 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
-import { SlidersHorizontal } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, SectionList, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { IconButton } from '@/components/app/_shared';
@@ -21,6 +16,10 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { useLocalSearchParams } from 'expo-router';
+import { SlidersHorizontal } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, SectionList, Text, View } from 'react-native';
 
 const FLOW = 'wealth_transactions';
 
@@ -131,6 +130,11 @@ function WealthTransactionsFlow() {
 
   return (
     <>
+      {/*
+        No `keyboardAware`: the body is a FlatList, not a Page ScrollView, and
+        the only input on this screen lives inside the filters Drawer, which
+        owns its own keyboard handling.
+      */}
       <Page className="bg-bg-page" contentClassName="h-full" scrollable={false}>
         <PageHeader
           pageName="Transactions"

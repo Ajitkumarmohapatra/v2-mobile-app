@@ -1,6 +1,3 @@
-import { ArrowRight } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
@@ -12,6 +9,8 @@ import {
 } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { useSignupName } from '@/hooks/signup/name';
+import { ArrowRight } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 const subtitleClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -41,7 +40,7 @@ function SignupNameForm() {
   }
 
   return (
-    <Page>
+    <Page keyboardAware>
       <PageHeader logo />
 
       <View className="w-full gap-6">

@@ -62,7 +62,7 @@ function PanDetailsScreenBody() {
 
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           pageName={'Verify Identity'}
           leftContent={<IconButtonSpacer />}

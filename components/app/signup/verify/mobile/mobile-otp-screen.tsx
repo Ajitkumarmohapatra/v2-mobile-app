@@ -1,5 +1,3 @@
-import { Text, View } from 'react-native';
-
 import {
   ScreenBodyText,
   VerifyMobileHeading,
@@ -8,6 +6,7 @@ import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 export interface MobileOtpScreenProps {
   mobileDisplay: string;
@@ -56,7 +55,7 @@ export function MobileOtpScreen({
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
-    <Page>
+    <Page keyboardAware>
       <PageHeader logo={true} />
       <View className="w-full gap-6">
         <View className="w-full gap-2">

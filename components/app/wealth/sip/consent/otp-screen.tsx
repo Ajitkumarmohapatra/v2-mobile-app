@@ -1,9 +1,6 @@
-import { ShieldCheck } from 'lucide-react-native';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -16,15 +13,16 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
+import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
-
-import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
-import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
+import { ShieldCheck } from 'lucide-react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_consent';
 
@@ -82,7 +80,7 @@ export function InvestmentOtpScreen({
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
