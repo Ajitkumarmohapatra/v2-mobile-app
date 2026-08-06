@@ -134,22 +134,27 @@ export function shouldPollMandateStatus(state: MandatePollingState): boolean {
 
 export type MandateRetryAction =
   | 'retry_additional_details'
-  | 'retry_kyc'
   | 'retry_status'
   | 'authorize_existing'
   | 'authorize_new';
 
-/** Choose one retry target; never dispatch status and authorization together. */
+/**
+ * Choose one retry target; never dispatch status and authorization together.
+ *
+ * The KYC gate is deliberately absent. It is read by the readiness step, which
+ * comes *after* this screen and after pre-verification has refreshed the
+ * investor readiness that gate is computed from — so a KYC read taken here can
+ * only be premature, and failing on it would block the very screen that fixes
+ * it.
+ */
 export function resolveMandateRetryAction(state: {
   additionalDetailsFailed: boolean;
-  kycFailed: boolean;
   statusStalled: boolean;
   mandateExists: boolean;
   /** The existing mandate was declined, so there is nothing to re-authorize. */
   mandateFailed?: boolean;
 }): MandateRetryAction {
   if (state.additionalDetailsFailed) return 'retry_additional_details';
-  if (state.kycFailed) return 'retry_kyc';
   if (state.statusStalled) return 'retry_status';
   // Re-opening a declined mandate would re-authorize a dead one. The order is
   // still open, so the retry is a *new* mandate against that same order.

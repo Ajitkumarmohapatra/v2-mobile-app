@@ -49,13 +49,24 @@ export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
   | AppRoute.SipBankAccountMandate
   | AppRoute.WealthAdditionalDetailsCompliance
+  | AppRoute.SipReadiness
   | AppRoute.WealthKycDigilocker
   | AppRoute.SipConsent
   | AppRoute.SipCreate;
 
 export interface PostMandateReadiness {
   additionalDetailsComplete: boolean | null;
-  kycNeeded: boolean | null;
+  /**
+   * Accepted but no longer consulted, so the dashboard and SIP-details callers
+   * that still read the gate keep compiling.
+   *
+   * The readiness step reads KYC itself, *after* pre-verification has refreshed
+   * the investor readiness `GET /wealth/kyc/evaluation` is computed from.
+   * Deciding KYC from a read taken before that refresh is how a user who needed
+   * no KYC was still sent through it — and, worse, how an unreadable KYC gate
+   * could block the one screen that fixes it.
+   */
+  kycNeeded?: boolean | null;
 }
 
 export interface SipStageContext {
@@ -102,6 +113,15 @@ function isMandateApproved(mandateStatus: string | null | undefined): boolean {
  * One post-mandate routing policy for live authorization and resumed orders.
  * Null means the next dependency is still loading or unreadable, so callers
  * must wait/fail closed instead of guessing a screen.
+ *
+ * Once the details gate is satisfied the answer is always the readiness step —
+ * never KYC or consent directly. That step is the *only* thing in V2 that
+ * re-runs `POST /wealth/pre-verification` after the profile is complete, and
+ * therefore the only thing that re-enters core-server's
+ * `USER_PAN_VERIFIED → handleStartOnboarding` chain. Routing past it lands the
+ * user on consent with no FP investment account, where the order is placed and
+ * then failed by `loadOrderPlacementContext` — unrecoverably, for that order.
+ * It resolves KYC vs consent itself, with gates read *after* that refresh.
  */
 export function resolvePostMandateRoute(
   readiness: PostMandateReadiness,
@@ -110,10 +130,7 @@ export function resolvePostMandateRoute(
   if (!readiness.additionalDetailsComplete) {
     return AppRoute.WealthAdditionalDetailsCompliance;
   }
-  if (readiness.kycNeeded == null) return null;
-  return readiness.kycNeeded
-    ? AppRoute.WealthKycDigilocker
-    : AppRoute.SipConsent;
+  return AppRoute.SipReadiness;
 }
 
 function normalizeContext(

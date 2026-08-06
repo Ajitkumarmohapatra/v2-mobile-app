@@ -25,7 +25,11 @@ export {
   useWealthMandateSessionStore,
   type WealthMandateSessionSnapshot,
 } from './wealth.mandate-session.store';
-export { useWealthPreVerificationStore } from './wealth.pre-verification.store';
+export {
+  PRE_VERIFICATION_FRESH_MS,
+  isPreVerificationFresh,
+  useWealthPreVerificationStore,
+} from './wealth.pre-verification.store';
 export {
   isRedemptionRequestCurrent,
   useWealthRedemptionFlowStore,

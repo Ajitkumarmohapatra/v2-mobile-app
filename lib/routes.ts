@@ -63,6 +63,12 @@ export enum AppRoute {
   WealthKycDigilockerRedirect = '/wealth/kyc/digilocker/redirect',
   WealthKycSignature = '/wealth/kyc/signature',
   SipCreate = '/wealth/sip/create',
+  /**
+   * Investor-readiness gate — the pass-through between "details are complete"
+   * and the KYC/consent tail. Runs `POST /wealth/pre-verification`, which is
+   * what re-enters core-server's FP onboarding chain.
+   */
+  SipReadiness = '/wealth/sip/readiness',
   SipConsent = '/wealth/sip/consent',
   SipFirstSipCongrats = '/wealth/sip/first-sip-congrats',
   WealthKycVerifyWebView = '/webview/wealth/kyc/verify',

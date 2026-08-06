@@ -1,0 +1,359 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useQueryClient } from '@tanstack/react-query';
+
+import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
+import {
+  WEALTH_QUERY_KEYS,
+  fetchKycEvaluation,
+  useTriggerWealthPreVerificationMutation,
+} from '@/api/queries/wealth/useWealthQueries';
+import { evaluateAdditionalDetailsApi } from '@/api/services/wealth/kyc.service';
+import type {
+  AdditionalDetailsEvaluationResponse,
+  WealthPreVerificationResponse,
+} from '@/api/types/wealth';
+import { errorCopy } from '@/lib/errors';
+import {
+  getDobMismatchMessage,
+  getNameMismatchMessage,
+  getPanFieldErrorMessage,
+  isDobMismatch,
+  isNameMismatch,
+  isPanAlreadyInUse,
+} from '@/lib/kyc';
+import { logApiError } from '@/lib/observability';
+import {
+  classifyAdditionalDetailFields,
+  resolveAdditionalDetailsStage,
+} from '@/lib/wealth/additional-details-flow';
+import { useUserStore } from '@/store/user';
+import {
+  isPreVerificationFresh,
+  useWealthPreVerificationStore,
+} from '@/store/wealth';
+
+const FLOW = 'wealth_readiness';
+const PRE_VERIFICATION_API = 'wealth/pre-verification';
+
+const GENERIC_FAILURE_COPY =
+  "We couldn't finish setting up your investment account. Please retry.";
+const PAN_IN_USE_COPY =
+  'This PAN is already linked to another BlinkMoney account. Contact support to continue.';
+const GATE_FAILURE_COPY =
+  "We couldn't check what's left to complete for this SIP. Please retry.";
+
+/**
+ * `checking` — nothing decided yet; render a skeleton, never a screen.
+ * `ready`    — readiness ran (or was already fresh) and came back verified.
+ * `blocked`  — a prerequisite is missing; the caller routes by `blockedReason`.
+ * `error`    — readiness could not be established. Retry, never navigate on.
+ */
+export type WealthReadinessStatus = 'checking' | 'ready' | 'blocked' | 'error';
+
+export type WealthReadinessBlockedReason = 'session' | 'pan';
+
+/** The screen that comes after readiness, resolved from the two gates. */
+export type WealthReadinessNext = 'compliance' | 'personal' | 'kyc' | 'consent';
+
+export interface UseWealthReadinessGateOptions {
+  /** Hold the run until the caller is genuinely on screen and settled. */
+  enabled?: boolean;
+  /**
+   * Also read both gates afterwards and report {@link UseWealthReadinessGate.next}.
+   *
+   * Only the readiness screen needs it — it is the one that routes. The consent
+   * guard deliberately does not: it must confirm readiness without acquiring an
+   * opinion about which screen the user should be on, or a slow gate read would
+   * hold up an OTP the user is already waiting for.
+   */
+  resolveNext?: boolean;
+}
+
+export interface UseWealthReadinessGate {
+  status: WealthReadinessStatus;
+  blockedReason: WealthReadinessBlockedReason | null;
+  /** Set only for `resolveNext` callers, once `status` is `ready`. */
+  next: WealthReadinessNext | null;
+  /** Headline for the failure card. Undefined unless `status` is `error`. */
+  title: string | undefined;
+  message: string | undefined;
+  /** A retry is in flight; keep the action in its loading state. */
+  retrying: boolean;
+  retry: () => void;
+}
+
+/**
+ * Turn a rejected pre-verification into the one line worth showing.
+ *
+ * `panVerified: false` is the exact response for which core-server does not
+ * emit `USER_PAN_VERIFIED`, so no FP investor profile or investment account is
+ * provisioned by it. Which field failed is the only actionable part, so it is
+ * read off the response rather than flattened into one generic message.
+ */
+function describeRejection(result: WealthPreVerificationResponse): string {
+  if (isPanAlreadyInUse(result)) return PAN_IN_USE_COPY;
+  const panError = getPanFieldErrorMessage(result);
+  if (panError) return panError;
+  if (isNameMismatch(result)) return getNameMismatchMessage(result);
+  if (isDobMismatch(result)) return getDobMismatchMessage(result);
+  return result.error?.trim() || GENERIC_FAILURE_COPY;
+}
+
+function resolveNextScreen(
+  evaluation: AdditionalDetailsEvaluationResponse,
+  kycNeeded: boolean,
+): WealthReadinessNext {
+  // The details gate is re-read *after* readiness, not trusted from before it:
+  // the same run that provisions the FP account also syncs the investor
+  // profile, and core-server can widen `missingFields` as a result.
+  const stage = resolveAdditionalDetailsStage(
+    classifyAdditionalDetailFields(evaluation.missingFields ?? []),
+  );
+  // `stage === 'kyc'` means there is nothing left this app can collect. Routing
+  // back to a details screen on an `incomplete` with no collectable field would
+  // bounce the user straight here again — an infinite round trip — so the KYC
+  // gate decides instead. `blocked` has no screen of its own; compliance is
+  // where the unsupported-field support path renders.
+  if (!evaluation.complete && stage !== 'kyc') {
+    return stage === 'personal' ? 'personal' : 'compliance';
+  }
+  return kycNeeded ? 'kyc' : 'consent';
+}
+
+/**
+ * Investor-readiness gate — V2's single owner of `POST /wealth/pre-verification`.
+ *
+ * That call is the frontend's only way back into core-server's FP onboarding
+ * chain: it is the sole emitter of `USER_PAN_VERIFIED`, which is what
+ * `handleStartOnboarding` listens on to create the FP investor profile and,
+ * critically, the **investment account**. Core-server swallows a failed
+ * investment-account create (`ensureInvestmentAccountSafe`) and never retries
+ * it inside that run, so the account only ever appears on a *later* run — one
+ * made once the user's profile, bank and email are all on file. Without a
+ * trigger at that point the account is simply never created, and the order is
+ * placed and then failed at `loadOrderPlacementContext`.
+ *
+ * The run is idempotent server-side, so repeating it is safe; a recent verified
+ * run is reused via {@link isPreVerificationFresh} so the consent guard costs
+ * nothing on the happy path.
+ */
+export function useWealthReadinessGate(
+  options?: UseWealthReadinessGateOptions,
+): UseWealthReadinessGate {
+  const enabled = options?.enabled ?? true;
+  const withNext = options?.resolveNext ?? false;
+
+  const storedUser = useUserStore((state) => state.user);
+  const userHydrated = useUserStore((state) => state._hasHydrated);
+  const userId = storedUser?.id;
+  const setUser = useUserStore((state) => state.setUser);
+
+  const storeHydrated = useWealthPreVerificationStore((s) => s._hasHydrated);
+  const setResult = useWealthPreVerificationStore(
+    (s) => s.setPreVerificationResult,
+  );
+
+  const profile = useGetUserQuery(enabled ? userId : undefined);
+  const { refetch: refetchProfile } = profile;
+  const preVerification = useTriggerWealthPreVerificationMutation();
+  const { mutateAsync: runPreVerification } = preVerification;
+  const queryClient = useQueryClient();
+
+  const [status, setStatus] = useState<WealthReadinessStatus>('checking');
+  const [blockedReason, setBlockedReason] =
+    useState<WealthReadinessBlockedReason | null>(null);
+  const [next, setNext] = useState<WealthReadinessNext | null>(null);
+  const [title, setTitle] = useState<string>();
+  const [message, setMessage] = useState<string>();
+  // Structural sharing keeps query object identity stable across a refetch of
+  // unchanged truth, so a retry needs its own signal to re-run the effect.
+  const [attempt, setAttempt] = useState(0);
+
+  // Latched before the first await so a re-render mid-run cannot start a
+  // second `POST /wealth/pre-verification` for the same user.
+  const started = useRef(false);
+
+  const fail = useCallback((failureTitle: string, detail: string) => {
+    setTitle(failureTitle);
+    setMessage(detail);
+    setStatus('error');
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (!userHydrated || !storeHydrated) return;
+
+    if (!userId) {
+      setBlockedReason('session');
+      setStatus('blocked');
+      return;
+    }
+    // Read the user fresh: `isPanVerified` flips server-side during the PAN
+    // step, and a persisted copy from before it would block a verified user.
+    if (profile.isLoading || profile.isFetching) return;
+    if (profile.isError) {
+      logApiError(profile.error, {
+        api: 'users/:id',
+        flow: FLOW,
+        screen: 'sip_readiness',
+        action: 'load_profile',
+        safePayload: { user_id_present: true },
+      });
+      fail(
+        "Couldn't verify your details",
+        errorCopy(profile.error, {
+          api: 'users/:id',
+          fallback: GENERIC_FAILURE_COPY,
+        }),
+      );
+      return;
+    }
+    if (!profile.data) return;
+
+    if (!profile.data.isPanVerified) {
+      setBlockedReason('pan');
+      setStatus('blocked');
+      return;
+    }
+
+    if (started.current) return;
+    started.current = true;
+    setBlockedReason(null);
+    setTitle(undefined);
+    setMessage(undefined);
+
+    void (async () => {
+      // Which half of the work a throw came from. A gate that will not answer
+      // is a different failure from a rejected identity and must not be
+      // reported as one.
+      let readinessEstablished = false;
+      try {
+        const cached = useWealthPreVerificationStore.getState();
+        if (isPreVerificationFresh(cached)) {
+          readinessEstablished = true;
+        } else {
+          const result = await runPreVerification(undefined);
+          setResult(result);
+          if (result.panVerified !== true) {
+            logApiError('wealth_pre_verification_rejected', {
+              api: PRE_VERIFICATION_API,
+              flow: FLOW,
+              screen: 'sip_readiness',
+              action: 'run_pre_verification',
+              safePayload: {
+                pan_status: result.pan?.status ?? null,
+                name_status: result.name?.status ?? null,
+                dob_status: result.dob?.status ?? null,
+                bank_status: result.bank?.status ?? null,
+              },
+            });
+            // Deliberately terminal. Going forward from here places an order
+            // against an FP investment account that does not exist, and that
+            // order can only end at `ORDER_FAILED`.
+            fail("Couldn't verify your details", describeRejection(result));
+            return;
+          }
+          readinessEstablished = true;
+        }
+
+        if (!withNext) {
+          setStatus('ready');
+          return;
+        }
+
+        // Both gates are re-read from the server, never from cache: the run
+        // above is exactly what can change their answers.
+        await queryClient.invalidateQueries({
+          queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+        });
+        await queryClient.invalidateQueries({
+          queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+        });
+        const [evaluation, kyc] = await Promise.all([
+          queryClient.fetchQuery({
+            queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
+            queryFn: evaluateAdditionalDetailsApi,
+            staleTime: 0,
+          }),
+          queryClient.fetchQuery({
+            queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+            queryFn: fetchKycEvaluation,
+            staleTime: 0,
+          }),
+        ]);
+
+        setNext(resolveNextScreen(evaluation, kyc.kycNeeded));
+        setStatus('ready');
+      } catch (cause) {
+        logApiError(cause, {
+          api: readinessEstablished
+            ? 'wealth/additional-details/evaluation'
+            : PRE_VERIFICATION_API,
+          flow: FLOW,
+          screen: 'sip_readiness',
+          action: readinessEstablished
+            ? 'resolve_next_step'
+            : 'run_pre_verification',
+          safePayload: { resolve_next: withNext },
+        });
+        fail(
+          readinessEstablished
+            ? "Couldn't load the next step"
+            : 'Setup check failed',
+          errorCopy(cause, {
+            api: PRE_VERIFICATION_API,
+            fallback: readinessEstablished
+              ? GATE_FAILURE_COPY
+              : GENERIC_FAILURE_COPY,
+          }),
+        );
+      }
+    })();
+  }, [
+    attempt,
+    enabled,
+    fail,
+    profile.data,
+    profile.error,
+    profile.isError,
+    profile.isFetching,
+    profile.isLoading,
+    queryClient,
+    runPreVerification,
+    setResult,
+    storeHydrated,
+    userHydrated,
+    userId,
+    withNext,
+  ]);
+
+  // Keep the store in step with the profile this hook just read, so screens
+  // downstream see the same `isPanVerified` it decided on.
+  useEffect(() => {
+    if (profile.data) setUser(profile.data);
+  }, [profile.data, setUser]);
+
+  const retry = useCallback(() => {
+    setStatus('checking');
+    setTitle(undefined);
+    setMessage(undefined);
+    setNext(null);
+    setBlockedReason(null);
+    started.current = false;
+    setAttempt((value) => value + 1);
+    void refetchProfile();
+  }, [refetchProfile]);
+
+  return {
+    status,
+    blockedReason,
+    next,
+    title,
+    message,
+    // Derived, not stored: a retry is in flight for exactly as long as the
+    // effect has not settled on an outcome again.
+    retrying: attempt > 0 && status === 'checking',
+    retry,
+  };
+}

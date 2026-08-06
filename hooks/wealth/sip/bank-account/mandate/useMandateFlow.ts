@@ -8,7 +8,6 @@ import {
   useInvestmentOrderQuery,
   useMandateStatusQuery,
   useMandateUrlMutation,
-  useWealthKycEvaluationQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
@@ -155,13 +154,16 @@ export function useMandateFlow(investmentOrderId: string) {
   const approved = isMandateApproved(status);
 
   // Next-step resolution runs once the mandate is approved.
+  //
+  // The details gate is the only one read here. KYC is resolved one screen
+  // later by the readiness step — after `POST /wealth/pre-verification` has
+  // refreshed the investor readiness `GET /wealth/kyc/evaluation` is computed
+  // from, and after it has re-entered core-server's FP onboarding chain.
+  // Reading KYC here decided the step from a stale answer, and a gate that
+  // 404s (no investor-readiness row yet) blocked the screen that creates one.
   const detailsQuery = useAdditionalDetailsEvaluationQuery({
     enabled: approved,
   });
-  // Read on its own condition. Chaining this on the details gate meant KYC
-  // truth only existed for users who already had every detail on file, so the
-  // step after details was picked without ever asking.
-  const kycQuery = useWealthKycEvaluationQuery({ enabled: approved });
 
   // Fold each poll result into the persisted session (single source of truth).
   useEffect(() => {
@@ -261,16 +263,7 @@ export function useMandateFlow(investmentOrderId: string) {
         safePayload: { investment_order_id: investmentOrderId },
       });
     }
-    if (kycQuery.error) {
-      logApiError(kycQuery.error, {
-        api: 'wealth/kyc/evaluation',
-        flow: FLOW,
-        screen: 'mandate_feedback',
-        action: 'resolve_next_step',
-        safePayload: { investment_order_id: investmentOrderId },
-      });
-    }
-  }, [detailsQuery.error, investmentOrderId, kycQuery.error]);
+  }, [detailsQuery.error, investmentOrderId]);
 
   /**
    * Fetch an authorization URL and open the bank page with it.
@@ -444,19 +437,11 @@ export function useMandateFlow(investmentOrderId: string) {
   );
 
   const resolvingNextStep =
-    approved &&
-    (detailsQuery.isLoading ||
-      detailsQuery.isFetching ||
-      (detailsQuery.data?.complete === true &&
-        (kycQuery.isLoading || kycQuery.isFetching)));
-  const nextStepFailed =
-    approved &&
-    (detailsQuery.isError ||
-      (detailsQuery.data?.complete === true && kycQuery.isError));
+    approved && (detailsQuery.isLoading || detailsQuery.isFetching);
+  const nextStepFailed = approved && detailsQuery.isError;
 
   const nextRouteBase = resolvePostMandateRoute({
     additionalDetailsComplete: detailsQuery.data?.complete ?? null,
-    kycNeeded: kycQuery.data?.kycNeeded ?? null,
   });
   const nextRoute =
     approved && !resolvingNextStep && !nextStepFailed && nextRouteBase
@@ -502,7 +487,6 @@ export function useMandateFlow(investmentOrderId: string) {
       runSafely(async () => {
         const action = resolveMandateRetryAction({
           additionalDetailsFailed: detailsQuery.isError,
-          kycFailed: kycQuery.isError,
           statusStalled: stalled,
           mandateExists: sessionMatchesOrder,
           mandateFailed: failed,
@@ -510,9 +494,6 @@ export function useMandateFlow(investmentOrderId: string) {
         switch (action) {
           case 'retry_additional_details':
             await detailsQuery.refetch();
-            return;
-          case 'retry_kyc':
-            await kycQuery.refetch();
             return;
           case 'retry_status':
             setPollExhausted(false);
@@ -532,7 +513,6 @@ export function useMandateFlow(investmentOrderId: string) {
       detailsQuery,
       failed,
       guardedAuthorization,
-      kycQuery,
       runSafely,
       setSession,
       sessionMatchesOrder,

@@ -54,13 +54,16 @@ const OCCUPATION_OPTIONS = [
 ];
 
 /**
- * `kyc` and `consent` are decided by the KYC gate, which the hook reads on its
- * own — completing this step never implies KYC is still owed.
+ * `personal` is the next details screen. Both "details are done" outcomes go to
+ * the readiness step instead of the screen the hook's KYC read named: it runs
+ * `POST /wealth/pre-verification` (the only trigger that gets the FP investment
+ * account created once the profile is complete) and then re-reads the KYC gate
+ * on an answer taken after that refresh.
  */
 const DESTINATION_ROUTES: Record<AdditionalDetailsDestination, AppRoute> = {
   personal: AppRoute.WealthAdditionalDetails,
-  kyc: AppRoute.WealthKycDigilocker,
-  consent: AppRoute.SipConsent,
+  kyc: AppRoute.SipReadiness,
+  consent: AppRoute.SipReadiness,
 };
 
 /**

@@ -54,7 +54,27 @@ function isNotAwaitingConsent(error: unknown): boolean {
 const NOT_AWAITING_CONSENT_COPY =
   "Your mandate approval is still being confirmed. We'll be able to send the code once it completes — please try again shortly.";
 
-export function useSipConsentOtp(investmentOrderId: string) {
+export interface UseSipConsentOtpOptions {
+  /**
+   * Investor readiness has been confirmed for this user.
+   *
+   * The OTP is held until it is true. Verifying consent is what places the
+   * order, and core-server's `loadOrderPlacementContext` throws
+   * "Investment account not found" when the FP account was never provisioned —
+   * which fails the order permanently. Burning a code to reach that is strictly
+   * worse than waiting a moment for the check that prevents it.
+   *
+   * Defaults to true so a caller that has already established readiness some
+   * other way is not forced to thread a flag through.
+   */
+  ready?: boolean;
+}
+
+export function useSipConsentOtp(
+  investmentOrderId: string,
+  options?: UseSipConsentOtpOptions,
+) {
+  const ready = options?.ready ?? true;
   const mobile = useUserStore((s) => s.user?.mobile);
   const trigger = useTriggerSipConsentOtpMutation();
   const verify = useVerifySipConsentOtpMutation();
@@ -101,6 +121,9 @@ export function useSipConsentOtp(investmentOrderId: string) {
   const runRequestOtp = useCallback(
     async (action: 'initial' | 'resend' = 'initial') => {
       if (consented.current) return;
+      // Belt and braces with the effect below: no code is sent for a user whose
+      // investment account has not been confirmed as provisioned.
+      if (!ready) return;
       if (!investmentOrderId) {
         setActionError(ORDER_MISSING_COPY);
         return;
@@ -159,6 +182,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
       attempts,
       investmentOrderId,
       markConsented,
+      ready,
       setActionError,
       trigger,
     ],
@@ -166,13 +190,16 @@ export function useSipConsentOtp(investmentOrderId: string) {
 
   const guardedRequestOtp = useSubmitGuard(runRequestOtp);
 
-  // Trigger exactly once when the persisted order becomes available.
+  // Trigger exactly once, when the persisted order is available *and* readiness
+  // has been confirmed. `ready` is a dependency so the send happens as soon as
+  // the check clears, rather than needing the user to tap resend.
   useEffect(() => {
+    if (!ready) return;
     if (investmentOrderId && !requestId && !trigger.isPending && !error) {
       void guardedRequestOtp();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [investmentOrderId]);
+  }, [investmentOrderId, ready]);
 
   useEffect(() => {
     if (!requestId || seconds <= 0) return;
@@ -305,6 +332,7 @@ export function useSipConsentOtp(investmentOrderId: string) {
      * gating purely on the timer would leave the user unable to retry at all.
      */
     canResend:
+      ready &&
       !trigger.isPending &&
       !verify.isPending &&
       (requestId ? seconds <= 0 : Boolean(investmentOrderId)),
