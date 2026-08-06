@@ -9,11 +9,23 @@ export interface SipBankSelectionCtaInput {
   selectionBlocked: boolean;
   /** Only the investment-order bank-link mutation owns submit loading. */
   upsertPending: boolean;
+  /** The selected account's verification is still genuinely running. */
+  verificationPending: boolean;
+  /** The screen is still reading the order, mandate or account list. */
+  screenLoading: boolean;
 }
 
 export interface SipBankSelectionCtaState {
   disabled: boolean;
   submitting: boolean;
+  /**
+   * Work is actually in flight, so the CTA spins rather than sitting dead.
+   *
+   * Only true while something is genuinely running: a stalled, failed or
+   * unreadable verification is over, and a spinner over it would promise
+   * progress that will never arrive.
+   */
+  busy: boolean;
 }
 
 export interface SipBankSelectionOrderStateInput {
@@ -91,5 +103,10 @@ export function resolveSipBankSelectionCtaState(
       input.selectionBlocked ||
       submitting,
     submitting,
+    busy:
+      submitting ||
+      input.screenLoading ||
+      requiredOrderUnavailable ||
+      (input.verificationPending && !input.selectionBlocked),
   };
 }

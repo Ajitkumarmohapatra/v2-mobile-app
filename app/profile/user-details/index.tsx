@@ -168,7 +168,7 @@ function UserDetailsFlow() {
   }
 
   return (
-    <Page contentClassName="gap-6 pb-6">
+    <Page contentClassName="gap-6">
       <PageHeader
         leftContent={<IconButton variant="back" onPress={onBack} />}
         pageName="Account Details"

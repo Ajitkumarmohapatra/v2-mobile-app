@@ -19,6 +19,8 @@ import {
   getInvestmentAgeError,
   isCompleteDisplayDate,
   normalizeIsoDate,
+  sanitizeName,
+  sanitizeNameInput,
   toIsoDate,
 } from '@/lib/utils';
 import {
@@ -118,9 +120,17 @@ export function usePersonalDetails(
     normalizeIsoDate(user?.dateOfBirth),
   );
   const [typedDobError, setTypedDobError] = useState<string>();
-  const [fatherName, setFatherName] = useState(user?.fatherName ?? '');
-  const [motherName, setMotherName] = useState(user?.motherName ?? '');
-  const [spouseName, setSpouseName] = useState(user?.spouseName ?? '');
+  // Prefilled names come from KYC/CAS and predate these rules, so they are
+  // sanitised on the way in too — the same treatment the address gets below.
+  const [fatherName, setFatherName] = useState(() =>
+    sanitizeNameInput(user?.fatherName ?? ''),
+  );
+  const [motherName, setMotherName] = useState(() =>
+    sanitizeNameInput(user?.motherName ?? ''),
+  );
+  const [spouseName, setSpouseName] = useState(() =>
+    sanitizeNameInput(user?.spouseName ?? ''),
+  );
   // Prefilled values come from KYC/CAS and can predate these rules, so they are
   // sanitised on the way in too — otherwise a stored address with unsupported
   // characters would sit in the field silently blocking submission.
@@ -155,14 +165,29 @@ export function usePersonalDetails(
    * several requirements behind one flag is what let a request for a spouse's
    * name render a father's-name input — a field the user could fill without
    * ever satisfying what the backend asked for.
+   *
+   * Father and spouse are the one exception, because the backend does not name
+   * them independently. `evaluateAdditionalDetails` pushes *both* tokens when
+   * neither name is on file, and clears both as soon as either one is:
+   *
+   *   if (!hasFather && !hasSpouse) missingFields.push(FATHER_NAME, SPOUSE_NAME)
+   *
+   * So the pair means "either", not "both" — same rule the FP KYC service
+   * applies (`PARENTAL_NAME_REQUIREMENT = 'either'`). Rendering both as
+   * separately-required inputs made users type two names to satisfy one
+   * requirement. Ask for the father's name, as V1 does; the spouse input only
+   * appears when the backend asks for it *alone*, which is the only case where
+   * a father's name cannot settle it.
    */
   const shows: FieldFlags = useMemo(() => {
     const missing = new Set(classified.personal);
+    const fatherRequested = missing.has('father_name');
+    const spouseRequested = missing.has('spouse_name');
     return {
       dateOfBirth: missing.has('date_of_birth'),
-      fatherName: missing.has('father_name'),
+      fatherName: fatherRequested,
       motherName: missing.has('mother_name'),
-      spouseName: missing.has('spouse_name'),
+      spouseName: spouseRequested && !fatherRequested,
       address: missing.has('address'),
       // The address is one requirement; the screen splits it into two inputs.
       pincode: missing.has('address'),
@@ -179,9 +204,9 @@ export function usePersonalDetails(
     if (seeded.current) return;
     seeded.current = true;
     setDobIso(normalizeIsoDate(current.dateOfBirth));
-    setFatherName(current.fatherName ?? '');
-    setMotherName(current.motherName ?? '');
-    setSpouseName(current.spouseName ?? '');
+    setFatherName(sanitizeNameInput(current.fatherName ?? ''));
+    setMotherName(sanitizeNameInput(current.motherName ?? ''));
+    setSpouseName(sanitizeNameInput(current.spouseName ?? ''));
     setAddress(sanitizeAddressInput(current.addressLine1 ?? ''));
     setPincode(current.pincode ?? '');
     setAadhaarLastFour(current.aadhaarLastFour ?? '');
@@ -357,9 +382,9 @@ export function usePersonalDetails(
     setSubmitting(true);
     const data: UpdateUserDto = {};
     if (shows.dateOfBirth && dobIso) data.dateOfBirth = dobIso;
-    if (shows.fatherName) data.fatherName = fatherName.trim();
-    if (shows.motherName) data.motherName = motherName.trim();
-    if (shows.spouseName) data.spouseName = spouseName.trim();
+    if (shows.fatherName) data.fatherName = sanitizeName(fatherName);
+    if (shows.motherName) data.motherName = sanitizeName(motherName);
+    if (shows.spouseName) data.spouseName = sanitizeName(spouseName);
     if (shows.address) {
       // Already within the 110 the KYC provider accepts, so nothing is lost
       // downstream by its `.slice()`.
@@ -509,20 +534,22 @@ export function usePersonalDetails(
     dateOfBirth: dobIso,
     setDateOfBirth: changeDob,
     dateOfBirthRangeError: typedDobError,
+    // Names are sanitised per keystroke — the RTA accepts letters and spaces
+    // only, so emoji, digits and punctuation never reach the field's value.
     fatherName,
     setFatherName: (value: string) => {
       clearFieldError('fatherName');
-      setFatherName(value);
+      setFatherName(sanitizeNameInput(value));
     },
     motherName,
     setMotherName: (value: string) => {
       clearFieldError('motherName');
-      setMotherName(value);
+      setMotherName(sanitizeNameInput(value));
     },
     spouseName,
     setSpouseName: (value: string) => {
       clearFieldError('spouseName');
-      setSpouseName(value);
+      setSpouseName(sanitizeNameInput(value));
     },
     address,
     setAddress: changeAddress,

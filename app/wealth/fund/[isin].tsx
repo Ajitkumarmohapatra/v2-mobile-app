@@ -103,7 +103,7 @@ export default function FundDetailsScreen() {
 
   return (
     <>
-      <Page contentClassName="gap-6 pb-4">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Fund Details"
           leftContent={<IconButton variant="back" onPress={goBack} />}

@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import { IconButton } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { Button } from '@/components/ui-v2/button';
@@ -28,6 +28,8 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { cn } from '@/lib/utils';
 
 const FLOW = 'wealth_mandate';
+const ORDER_UNREADABLE_NOTICE =
+  "We couldn't load this SIP's details right now. That only hides its figures — AutoPay can still be set up.";
 /** Big enough to be the thing the eye lands on, per the empty-ish layout. */
 const STATE_ICON_SIZE = 72;
 
@@ -141,6 +143,21 @@ function Mandate() {
       ? flow.error
       : undefined;
 
+  /**
+   * The order read failed — which does not block this step.
+   *
+   * A mandate is created from the order's *id*, and the route already carries
+   * that; nothing on this screen needs the order body. Only `orderClosed` above
+   * does, and an unreadable order is not a closed one. Taking the whole screen
+   * over for this read is what stranded users whose bank had just declined a
+   * mandate: the only control left refetched the same failing order, so the one
+   * action that fixes it — a fresh mandate on an order that is still open — was
+   * never reachable. `POST mandate/url` is the authority on whether this order
+   * still accepts one, and `useMandateFlow` closes the screen on its 404 if it
+   * does not.
+   */
+  const orderUnreadable = sipOrder.orderQuery.isError;
+
   // After the hooks, never before them: this screen must not create a mandate
   // for an order it cannot name.
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
@@ -168,20 +185,6 @@ function Mandate() {
       />
     );
   }
-  if (sipOrder.orderQuery.isError) {
-    return (
-      <Page>
-        <FeedbackState
-          actionLabel="Retry"
-          description="We need the current investment order before AutoPay can continue. Check your connection and try again."
-          loading={sipOrder.orderQuery.isFetching}
-          title="Couldn't load this SIP"
-          onAction={() => void sipOrder.orderQuery.refetch()}
-        />
-      </Page>
-    );
-  }
-
   return (
     <Page contentClassName="gap-6">
       <PageHeader
@@ -193,13 +196,6 @@ function Mandate() {
         highlightedText={view.headingAccent}
         leadingText={view.headingLead}
       />
-
-      {/*
-        The screen is one state, not a list of facts — so it is centred on the
-        mark for that state, with the explanation under it. The copy used to sit
-        in a card at the top of an otherwise empty page, which read as a stray
-        notification rather than the step the user is on.
-      */}
       <View className="w-full flex-1 items-center justify-center gap-6">
         <View
           className={cn(
@@ -226,6 +222,12 @@ function Mandate() {
         {errorLine ? (
           <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
             {errorLine}
+          </Text>
+        ) : null}
+
+        {orderUnreadable ? (
+          <Text className="w-full text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-tertiary">
+            {ORDER_UNREADABLE_NOTICE}
           </Text>
         ) : null}
       </View>
@@ -260,12 +262,6 @@ function Mandate() {
               {flow.error ? 'Retry' : 'Continue to bank'}
             </Button>
           ) : null}
-
-          {/*
-            Asks for a *new* authorization link rather than re-pushing the old
-            one: the bank's token is single-use, so the stored link is already
-            dead by the time this button is on screen.
-          */}
           {flow.pending && flow.canReopen ? (
             <Button
               size="lg"

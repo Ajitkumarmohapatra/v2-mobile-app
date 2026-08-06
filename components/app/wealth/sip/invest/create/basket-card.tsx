@@ -1,5 +1,6 @@
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
@@ -255,14 +256,14 @@ export function BasketCard({
 
         <View className="w-full flex-row flex-wrap items-center justify-center gap-y-1 px-1">
           {tags.map((tag) => (
-            <View
+            <Chip
               key={tag}
-              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-2 py-0.5"
+              accessibilityRole="text"
+              className="border-[0.5px] border-brand-secondary bg-bg-page px-2 py-0.5"
+              textClassName="font-mulish text-mobile-tertiary-text"
             >
-              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-primary">
-                {tag}
-              </Text>
-            </View>
+              {tag}
+            </Chip>
           ))}
         </View>
       </Pressable>

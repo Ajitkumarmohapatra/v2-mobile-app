@@ -52,7 +52,7 @@ export function CancelPlanDrawer({
       blurIntensity={18}
       className="overflow-visible rounded-t-3xl bg-bg-card"
       closeOnBackdropPress={false}
-      contentClassName="px-4 pb-8 pt-8"
+      contentClassName="px-4 pb-2 pt-8"
       maxHeight="fit"
       open={visible}
       padding="custom"

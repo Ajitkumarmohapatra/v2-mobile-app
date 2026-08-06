@@ -102,8 +102,9 @@ export function FeedbackState({
       ) : null}
 
       {actionLabel && onAction ? (
-        <View className="pt-4">
+        <View className="w-full pt-4">
           <Button
+            className="items-center justify-center"
             icon={RefreshCw}
             iconPosition="left"
             size="sm"
@@ -111,6 +112,7 @@ export function FeedbackState({
             status={loading ? 'loading' : 'default'}
             variant="secondary"
             onPress={onAction}
+            textClassName="text-center"
           >
             {actionLabel}
           </Button>

@@ -9,6 +9,8 @@ export interface ChipProps extends Omit<PressableProps, 'children'> {
   /** Placeholder style for “Add goal” etc. */
   placeholder?: boolean;
   className?: string;
+  /** Extra classes for the label `<Text>`. */
+  textClassName?: string;
 }
 
 /** BM Design `Chip` / goal pill — selectable rounded chip. */
@@ -18,6 +20,7 @@ export function Chip({
   icon,
   placeholder = false,
   className,
+  textClassName,
   accessibilityRole = 'button',
   ...pressableProps
 }: ChipProps) {
@@ -43,6 +46,7 @@ export function Chip({
         className={cn(
           'text-mobile-secondary-text leading-[150%]',
           placeholder ? 'text-text-placeholder' : 'text-text-primary',
+          textClassName,
         )}
       >
         {children}

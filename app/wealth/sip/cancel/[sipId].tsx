@@ -176,7 +176,7 @@ function CancelPlanFlow() {
         </View>
       </View>
 
-      <PageFooter className="gap-4 px-4 pb-8 pt-4">
+      <PageFooter className="gap-4 px-4 pb-1 pt-4">
         <View className="w-full gap-4">
           <CheckboxInput
             boxClassName="h-5 w-5 rounded-[4px]"
@@ -192,11 +192,6 @@ function CancelPlanFlow() {
           />
 
           <View className="w-full gap-2">
-            {/*
-              This is the "don't cancel" escape, not a pause: it calls no pause
-              API and never did. Labelled for what it actually does — leaves the
-              SIP running and returns to it.
-            */}
             <Button
               // Backing out of the cancellation — navigation, not a confirm.
               size="lg"

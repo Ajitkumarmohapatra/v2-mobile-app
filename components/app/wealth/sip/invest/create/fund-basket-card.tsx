@@ -1,6 +1,7 @@
 import type { AllocationItem, FundManager } from '@/api/types/wealth';
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
@@ -209,14 +210,14 @@ export function FundBasketCard({
 
         <View className="w-full flex-row flex-wrap items-center justify-between gap-y-2">
           {TAGS.map((tag) => (
-            <View
+            <Chip
               key={tag}
-              className="rounded-pill border-[0.5px] border-brand-secondary bg-bg-page px-2 py-1"
+              accessibilityRole="text"
+              className="border-[0.5px] border-brand-secondary bg-bg-page px-2 py-1"
+              textClassName="font-mulish"
             >
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
-                {tag}
-              </Text>
-            </View>
+              {tag}
+            </Chip>
           ))}
         </View>
       </Pressable>

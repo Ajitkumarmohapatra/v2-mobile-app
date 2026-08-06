@@ -51,7 +51,7 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page pb-2',
+        'relative flex w-full flex-row items-center justify-between border-b border-border bg-bg-page py-1 pb-2',
         className,
       )}
     >

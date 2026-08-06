@@ -22,7 +22,7 @@ export function DigilockerProcessingScreen() {
         totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
 
-      <View className="w-full items-center gap-2 pb-8">
+      <View className="w-full items-center gap-2 pb-4">
         <PanLoadingSpinner />
 
         <PageHeading

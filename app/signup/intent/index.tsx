@@ -59,7 +59,7 @@ function IntentScreenBody() {
   }
 
   return (
-    <Page contentClassName="gap-6 pb-6">
+    <Page contentClassName="gap-6">
       <PageHeader
         leftContent={<BmHeaderLogo size="mark" />}
         rightContent={

@@ -92,7 +92,7 @@ const FEEDBACK: Record<
     tone: 'warning',
     title: "Couldn't load this SIP",
     description:
-      'We need the current investment order before a bank can be linked. Check your connection and try again.',
+      'We need the current investment order before a bank can be linked.',
   },
   mandate_unreadable: {
     icon: WifiOff,
@@ -245,6 +245,25 @@ function SelectLinkedBankAccounts() {
     (!flow.lockedBankId ||
       !flow.accounts.some((account) => account.id === flow.lockedBankId));
   const selectionBlocked = mandateLookupBlocked || mandateBankUnavailable;
+  const screenLoading =
+    flow.loading ||
+    flow.awaitingRow ||
+    orderLoading ||
+    mandateLookup === 'loading';
+  /**
+   * The bank check is still running, as opposed to having ended badly.
+   *
+   * Mirrors the "Verification in progress" label exactly: every terminal
+   * verification state below has its own copy and its own way out, and a
+   * spinner on any of them would keep promising an answer that is not coming.
+   */
+  const verificationPending =
+    Boolean(flow.selectedId) &&
+    !flow.isVerified &&
+    !flow.verificationFailed &&
+    !flow.verificationStalled &&
+    !flow.verificationUnreadable &&
+    !flow.verificationUnavailable;
   const ctaState = resolveSipBankSelectionCtaState({
     selectedId: flow.selectedId,
     selectedVerified: flow.isVerified,
@@ -253,6 +272,8 @@ function SelectLinkedBankAccounts() {
     orderLoaded: Boolean(sipOrder.order),
     selectionBlocked,
     upsertPending: flow.selectionSubmitting,
+    verificationPending,
+    screenLoading,
   });
 
   const leadProductInterest = useLeadStore(
@@ -335,31 +356,27 @@ function SelectLinkedBankAccounts() {
   const noAccounts = flow.accounts.length === 0;
   const leaveLabel = canReturnToSip ? 'Back to SIP' : 'Back to home';
 
-  const screenState: BankSelectState =
-    flow.loading ||
-    flow.awaitingRow ||
-    orderLoading ||
-    mandateLookup === 'loading'
-      ? 'loading'
-      : orderFailed
-        ? 'order_unreadable'
-        : mandateLookup === 'error'
-          ? 'mandate_unreadable'
-          : mandateDeclined && orderTerminal
-            ? 'order_closed'
-            : mandateBankUnavailable
-              ? 'mandate_bank_missing'
-              : flow.settleFailed
-                ? 'account_settling'
-                : flow.error
-                  ? 'accounts_unreadable'
-                  : noAccounts && flow.bankFetchWaiting
-                    ? 'fetch_waiting'
-                    : noAccounts && flow.bankFetchUnconfirmed
-                      ? 'fetch_unconfirmed'
-                      : flow.empty
-                        ? 'no_accounts'
-                        : 'accounts';
+  const screenState: BankSelectState = screenLoading
+    ? 'loading'
+    : orderFailed
+      ? 'order_unreadable'
+      : mandateLookup === 'error'
+        ? 'mandate_unreadable'
+        : mandateDeclined && orderTerminal
+          ? 'order_closed'
+          : mandateBankUnavailable
+            ? 'mandate_bank_missing'
+            : flow.settleFailed
+              ? 'account_settling'
+              : flow.error
+                ? 'accounts_unreadable'
+                : noAccounts && flow.bankFetchWaiting
+                  ? 'fetch_waiting'
+                  : noAccounts && flow.bankFetchUnconfirmed
+                    ? 'fetch_unconfirmed'
+                    : flow.empty
+                      ? 'no_accounts'
+                      : 'accounts';
 
   /**
    * What actually went wrong, rather than what usually goes wrong.
@@ -533,7 +550,7 @@ function SelectLinkedBankAccounts() {
             <>
               <Button
                 variant="link"
-                status={flow.verificationActionLoading ? 'disabled' : 'default'}
+                status={flow.verificationActionLoading ? 'loading' : 'default'}
                 onPress={() => void flow.recheckVerification()}
               >
                 Check verification again
@@ -576,7 +593,7 @@ function SelectLinkedBankAccounts() {
               </Button>
               {recovery.linkLabel && recovery.onLink ? (
                 <Button
-                  status={recovery.linkLoading ? 'disabled' : 'default'}
+                  status={recovery.linkLoading ? 'loading' : 'default'}
                   variant="link"
                   onPress={recovery.onLink}
                 >
@@ -588,7 +605,13 @@ function SelectLinkedBankAccounts() {
             <Button
               size="lg"
               widthStyle="fill"
-              status={ctaState.disabled ? 'disabled' : 'default'}
+              status={
+                ctaState.busy
+                  ? 'loading'
+                  : ctaState.disabled
+                    ? 'disabled'
+                    : 'default'
+              }
               onPress={() => void proceed()}
             >
               {ctaLabel}

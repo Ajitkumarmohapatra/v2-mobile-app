@@ -46,7 +46,7 @@ export function VerifiedPage({
   }, [route, routeSeconds]);
 
   return (
-    <Page contentClassName="items-center justify-center gap-6">
+    <Page contentClassName="items-center justify-center gap-6 px-8">
       <NativeWindLucideIcon
         className="text-brand-secondary"
         icon={BadgeCheck}

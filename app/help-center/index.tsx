@@ -157,7 +157,7 @@ function HelpCenterFlow() {
   );
 
   return (
-    <Page contentClassName="gap-8 pb-6">
+    <Page contentClassName="gap-8">
       <PageHeader
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />

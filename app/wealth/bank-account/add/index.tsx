@@ -127,7 +127,7 @@ function AddBankForm() {
               </Button>
               <View className="flex-row items-center justify-center gap-4">
                 <Button
-                  status={flow.fetchRechecking ? 'disabled' : 'default'}
+                  status={flow.fetchRechecking ? 'loading' : 'default'}
                   variant="link"
                   onPress={() => void flow.recheckFetch()}
                 >
@@ -259,7 +259,7 @@ function AddBankForm() {
         <Button
           size="lg"
           widthStyle="fill"
-          status={flow.loading ? 'disabled' : 'default'}
+          status={flow.loading ? 'loading' : 'default'}
           onPress={() => void flow.submit()}
         >
           {flow.loading

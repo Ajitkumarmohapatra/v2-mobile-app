@@ -349,8 +349,14 @@ export function useMandateFlow(investmentOrderId: string) {
               failureReason: refreshed.data?.failureReason ?? null,
             });
             if (!isMandateApproved(refreshedStatus)) {
+              // "Continue the existing authorization" is only true of a mandate
+              // that is still live. A declined one cannot be continued, and
+              // telling the user to continue it is a dead end — the order is
+              // still open, so the way forward is another attempt on it.
               setError(
-                'AutoPay already exists for this SIP. Continue the existing bank authorization.',
+                isMandateFailed(refreshedStatus)
+                  ? MANDATE_DECLINED_COPY
+                  : 'AutoPay already exists for this SIP. Continue the existing bank authorization.',
               );
               if (!isMandateTerminal(refreshedStatus)) haptics.error();
             }
