@@ -80,7 +80,7 @@ export function InvestmentOtpScreen({
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
-      <Page keyboardAware contentClassName="gap-6">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}

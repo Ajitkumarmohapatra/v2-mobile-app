@@ -1,11 +1,8 @@
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo } from '@/components/app/signup/_shared';
 import { Toast } from '@/components/app/signup/intent/toast';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { useIntentSelection } from '@/hooks/signup/intent';
@@ -13,7 +10,6 @@ import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { INTENT_CTA_LABEL } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
 import { router } from 'expo-router';
-import { CircleHelp } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -64,16 +60,8 @@ function IntentScreenBody() {
         leftContent={<BmHeaderLogo size="mark" />}
         rightContent={
           <IconButton
-            icon={
-              <NativeWindLucideIcon
-                className="text-brand-secondary"
-                icon={CircleHelp}
-                size={20}
-              />
-            }
             variant="help"
             onPress={() => {
-              logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INTENT_HELP_OPENED);
               router.push(helpCenterRoute(href(AppRoute.SignupIntent)));
             }}
           />

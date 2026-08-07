@@ -161,10 +161,8 @@ export function EnterAmountCard({
                 />
               </Pressable>
 
-              {/* Reports every keystroke, so the CTA and the projection stay in
-                  step with what is on screen; an empty field reads as zero, not
-                  as unchanged. */}
               <AmountInput
+                fontSize={40}
                 accessibilityLabel="Investment amount"
                 className="mx-2"
                 maxDigits={MAX_AMOUNT_DIGITS}
@@ -288,11 +286,11 @@ export function EnterAmountCard({
                 className="min-w-0 flex-1 flex-row items-center"
               >
                 {index > 0 ? (
-                  <View className="mx-1 h-8 w-px bg-border-focus" />
+                  <View className="mx-1 h-10 w-px bg-text-secondary" />
                 ) : null}
                 <View className="min-w-0 flex-1 items-center gap-1">
                   <View className="rounded-pill bg-brand-accent px-2">
-                    <Text className="font-mulish text-mobile-secondary-text  leading-[150%] text-text-primary">
+                    <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-on-accent">
                       <Numerals>{horizon.label}</Numerals>
                     </Text>
                   </View>

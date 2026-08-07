@@ -171,7 +171,7 @@ function WithdrawAmountFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page keyboardAware contentClassName="gap-4">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={6} />
@@ -181,7 +181,7 @@ function WithdrawAmountFlow() {
 
   if (query.isError && !query.data) {
     return (
-      <Page keyboardAware>
+      <Page>
         <FeedbackState
           actionLabel="Retry"
           description={errorCopy(query.error, {
@@ -199,7 +199,7 @@ function WithdrawAmountFlow() {
   // Settled with nothing redeemable: a real answer, not a failure.
   if (!selected || maxAmount <= 0) {
     return (
-      <Page keyboardAware>
+      <Page>
         <FeedbackState
           actionLabel="Go home"
           description="Your redeemable funds will appear here once available."
@@ -212,7 +212,7 @@ function WithdrawAmountFlow() {
 
   return (
     <>
-      <Page keyboardAware contentClassName="gap-6">
+      <Page contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={

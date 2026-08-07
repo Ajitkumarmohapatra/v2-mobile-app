@@ -226,7 +226,7 @@ export const space = {
   /** Shared card inset; opt in on cards that own their content padding. */
   card: '1rem',
   /** Clearance for the absolute phone bottom navigation, matching the old pb-32. */
-  'bottom-nav': '8rem',
+  'bottom-nav': '5rem',
 } as const;
 
 /** Semantic width constraints for container-driven layouts. */

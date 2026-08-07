@@ -191,14 +191,14 @@ export function FundBasketCard({
             />
             <View className="min-w-0 flex-1">
               <Text
-                className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary"
+                className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-secondary"
                 numberOfLines={1}
               >
                 Managed by {manager.name}
               </Text>
               {manager.bio ? (
                 <Text
-                  className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+                  className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
                   numberOfLines={2}
                 >
                   {manager.bio}
@@ -208,7 +208,7 @@ export function FundBasketCard({
           </View>
         ) : null}
 
-        <View className="w-full flex-row flex-wrap items-center justify-between gap-y-2">
+        <View className="w-full flex-row flex-wrap items-center justify-start gap-x-1 gap-y-1">
           {TAGS.map((tag) => (
             <Chip
               key={tag}

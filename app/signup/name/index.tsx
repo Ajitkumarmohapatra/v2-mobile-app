@@ -40,7 +40,7 @@ function SignupNameForm() {
   }
 
   return (
-    <Page keyboardAware>
+    <Page>
       <PageHeader logo />
 
       <View className="w-full gap-6">

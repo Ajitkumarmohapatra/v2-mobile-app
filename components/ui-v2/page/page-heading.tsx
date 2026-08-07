@@ -31,7 +31,7 @@ export function PageHeading({
       ) : null}
       <Text
         className={cn(
-          'font-mulish-bold text-brand-secondary',
+          'font-mulish-bold text-text-highlighted-text',
           highlightedTextClassName,
         )}
       >

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import type { BankLogo } from '@/lib/wealth/bank-branding';
 import type { BankVerificationUiState } from '@/lib/wealth/bank-verification-status';
 import { Ionicons } from '@expo/vector-icons';
+import { Check } from 'lucide-react-native/icons';
 import { Pressable, Text, View } from 'react-native';
 
 export interface BankAccountItem {
@@ -35,11 +36,7 @@ function VerifiedTag() {
   return (
     <Badge
       icon={
-        <Ionicons
-          color={colors.semantic.success}
-          name="checkmark-circle"
-          size={12}
-        />
+        <Check color={colors.semantic.success} size={12} strokeWidth={1.6} />
       }
       shape="pill"
       size="xs"
@@ -128,8 +125,8 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 
   if (selected) {
     return (
-      <View className="size-5 shrink-0 items-center justify-center rounded-full bg-semantic-info">
-        <Ionicons color={colors.neutrals.white} name="checkmark" size={14} />
+      <View className="size-6 shrink-0 items-center justify-center rounded-full bg-[#017AFF]">
+        <Check color={colors.neutrals.white} size={12} strokeWidth={5} />
       </View>
     );
   }

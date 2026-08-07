@@ -200,7 +200,7 @@ function CreateSipScreenBody() {
 
   return (
     <>
-      <Page keyboardAware contentClassName="gap-6">
+      <Page keyboardAware={false} contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
           rightContent={<IconButton variant="help" onPress={openHelp} />}
@@ -211,11 +211,6 @@ function CreateSipScreenBody() {
           totalSteps={SIP_SETUP_TOTAL_STEPS}
         />
 
-        {/*
-          The scheme this order was created with is no longer in the fund list.
-          Saving would upsert the order against whichever fund the screen fell
-          back to — silently moving a live SIP to a different scheme.
-        */}
         {sip.resumeFundUnavailable ? (
           <FeedbackState
             description="We couldn't load the fund this SIP was set up with, so it can't be edited here. Cancel it from the SIP details screen and start a fresh one."

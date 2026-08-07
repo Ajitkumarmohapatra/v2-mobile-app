@@ -201,7 +201,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
 
   if (!draft.requestId || !draft.fundId || !draft.amount) {
     return (
-      <Page keyboardAware>
+      <Page>
         <View className="flex-1 justify-center gap-4">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
             Withdrawal session expired
@@ -224,7 +224,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
 
   return (
     <>
-      <Page keyboardAware contentClassName="gap-6">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Verify OTP"
           leftContent={<IconButton variant="back" onPress={onBack} />}

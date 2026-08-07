@@ -29,7 +29,7 @@ export interface MobileOtpScreenProps {
 
 const linkClass = cn(
   'font-mulish text-mobile-body-text leading-[150%]',
-  'font-mulish-bold text-brand-secondary underline',
+  'font-mulish-bold text-text-link underline',
 );
 
 const resendClass =
@@ -55,7 +55,7 @@ export function MobileOtpScreen({
   const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
 
   return (
-    <Page keyboardAware>
+    <Page>
       <PageHeader logo={true} />
       <View className="w-full gap-6">
         <View className="w-full gap-2">

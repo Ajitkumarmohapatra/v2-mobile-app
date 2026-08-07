@@ -21,14 +21,14 @@ export function BankLogoBadge({
 
   return (
     <View
-      className="shrink-0 items-center justify-center rounded-full border border-border bg-neutrals-white"
+      className="shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-neutrals-white"
       style={{ width: size, height: size, borderRadius: size / 2 }}
     >
       <Image
         accessibilityIgnoresInvertColors
         contentFit="contain"
         source={logo ?? GENERIC_BANK_LOGO}
-        style={{ width: inner, height: inner }}
+        style={{ width: inner, height: inner, borderRadius: size / 2 }}
       />
     </View>
   );

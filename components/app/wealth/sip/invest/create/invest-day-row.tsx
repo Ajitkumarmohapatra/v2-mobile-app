@@ -87,6 +87,13 @@ export function InvestDayRow({
         className="w-full flex-row items-center justify-between rounded-small-card bg-bg-card p-4"
         onPress={() => setOpen(true)}
       >
+        <View className="mr-3 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+          <NativeWindLucideIcon
+            className="text-brand-secondary"
+            icon={CalendarDays}
+            size={18}
+          />
+        </View>
         <View className="min-w-0 flex-1 gap-1">
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
             Invest on day <Text className="font-mulish">{selectedDay}</Text> of
@@ -97,13 +104,9 @@ export function InvestDayRow({
             <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
-        <View className="mr-3 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-          <NativeWindLucideIcon
-            className="text-brand-secondary"
-            icon={CalendarDays}
-            size={18}
-          />
-        </View>
+        <Button variant="link" size="md">
+          Change
+        </Button>
       </Pressable>
 
       <DrawerSheet
@@ -136,7 +139,7 @@ export function InvestDayRow({
                     selected
                       ? 'border-brand-secondary bg-buttons-primary'
                       : 'border-border-input bg-bg-input-field',
-                    !selectable && 'opacity-40',
+                    !selectable ? 'hidden opacity-0' : '',
                   )}
                   disabled={!selectable}
                   onPress={() => {
@@ -145,7 +148,12 @@ export function InvestDayRow({
                     setDraftDay(day);
                   }}
                 >
-                  <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
+                  <Text
+                    className={cn(
+                      'font-mulish text-mobile-body-text leading-[150%]',
+                      selected ? 'text-brand-tint-light' : 'text-text-primary',
+                    )}
+                  >
                     {day}
                   </Text>
                 </Pressable>

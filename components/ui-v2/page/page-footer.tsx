@@ -12,7 +12,7 @@ export function PageFooter({ className, children }: PageFooterProps) {
   return (
     <View
       className={cn(
-        'relative m-0 flex h-fit w-full flex-col items-center justify-center gap-3 bg-bg-page p-0',
+        'relative m-0 flex h-fit w-full flex-col items-center justify-center gap-3 bg-bg-page p-0 px-page-gutter py-4 compact:px-page-gutter-compact wide:px-page-gutter-wide',
         className,
       )}
     >
@@ -20,3 +20,5 @@ export function PageFooter({ className, children }: PageFooterProps) {
     </View>
   );
 }
+
+PageFooter.pageSlot = 'footer' as const;

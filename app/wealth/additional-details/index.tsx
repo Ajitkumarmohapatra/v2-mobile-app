@@ -83,7 +83,7 @@ function PersonalDetailsFlow() {
 
   if (flow.initialLoading) {
     return (
-      <Page keyboardAware contentClassName="gap-4">
+      <Page contentClassName="gap-4">
         <CardSkeleton height={5} />
         <CardSkeleton height={9} />
       </Page>
@@ -91,7 +91,7 @@ function PersonalDetailsFlow() {
   }
   if (flow.loadError) {
     return (
-      <Page keyboardAware>
+      <Page>
         <FeedbackState
           actionLabel={flow.blocked ? 'Contact support' : 'Retry'}
           description={flow.loadError}
@@ -109,7 +109,7 @@ function PersonalDetailsFlow() {
   }
 
   return (
-    <Page keyboardAware contentClassName="gap-6">
+    <Page contentClassName="gap-6">
       <PageHeader
         pageName="Your details"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}

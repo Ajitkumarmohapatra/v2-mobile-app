@@ -28,7 +28,7 @@ export function FundSummaryHeader({
   logo,
 }: FundSummaryHeaderProps) {
   return (
-    <View className="gap-4 rounded-2xl bg-bg-card p-4">
+    <View className="gap-4 bg-bg-card p-4 py-6">
       <View className="w-full flex-row items-center">
         <View className="min-w-0 flex-1 flex-row items-center gap-2">
           <View className="h-fit w-fit rounded-full border border-text-highlighted-text p-1">

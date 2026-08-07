@@ -33,7 +33,7 @@ export function SocialProofStrip({ className }: { className?: string }) {
       <Text className="min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-secondary">
         <Text
           className={
-            'font-mulish-bold text-mobile-secondary-text leading-[150%] text-brand-secondary'
+            'font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-highlighted-text'
           }
         >
           5Cr+

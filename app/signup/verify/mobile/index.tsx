@@ -95,8 +95,6 @@ function SignupVerifyMobileFlow() {
   }
 
   if (screen === 'success') {
-    // Until `route` resolves, the splash renders with a delay long enough that
-    // it never fires; the real countdown starts the moment it lands.
     return (
       <VerifiedPage
         accent="verified"

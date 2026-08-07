@@ -8,14 +8,6 @@ export interface KeyboardStickyFooterProps {
 }
 
 export function KeyboardStickyFooter({ children }: KeyboardStickyFooterProps) {
-  /*
-    Straight off the context rather than `useReanimatedKeyboardAnimation`, which
-    also calls `useResizeMode` — a native call on mount and a `setDefaultMode()`
-    on unmount. The activity already declares `adjustResize` in the manifest, so
-    that round trip changes nothing, and during a stack transition the outgoing
-    screen's unmount lands *after* the incoming screen's mount and leaves the new
-    screen in the default input mode.
-  */
   const { reanimated } = useKeyboardContext();
   const { height, progress } = reanimated;
   const insets = useSafeAreaInsets();

@@ -102,7 +102,7 @@ export function MobileInputScreen({
   const closeLegalDoc = useCallback(() => setLegalDoc(null), []);
 
   return (
-    <Page keyboardAware>
+    <Page>
       <PageHeader logo={true} />
       <View className="w-full gap-6">
         <EnterMobileHeading />
@@ -148,7 +148,7 @@ export function MobileInputScreen({
               disabled={loading}
               onPress={onReferralToggle}
             >
-              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary underline underline-offset-2">
+              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline underline-offset-2">
                 Have a referral code?
               </Text>
             </Pressable>
@@ -216,7 +216,7 @@ export function MobileInputScreen({
               I agree to the{' '}
               <Text
                 accessibilityRole="link"
-                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-brand-secondary underline`}
+                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline`}
                 suppressHighlighting={false}
                 onPress={openLegalDoc(TERMS_DOC)}
               >
@@ -225,7 +225,7 @@ export function MobileInputScreen({
               and{' '}
               <Text
                 accessibilityRole="link"
-                className={`text-mobile-secondary-text font-bold leading-[150%] text-brand-secondary underline`}
+                className={`text-mobile-secondary-text font-bold leading-[150%] text-text-link underline`}
                 suppressHighlighting={false}
                 onPress={openLegalDoc(PRIVACY_DOC)}
               >

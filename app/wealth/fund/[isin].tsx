@@ -26,8 +26,6 @@ import { ArrowRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-const HEADING_CLASS =
-  'font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary';
 interface FailureCopy {
   title: string;
   description: string;
@@ -103,7 +101,7 @@ export default function FundDetailsScreen() {
 
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page contentClassName="px-0 pt-0" className="px-0">
         <PageHeader
           pageName="Fund Details"
           leftContent={<IconButton variant="back" onPress={goBack} />}
@@ -189,7 +187,7 @@ function renderBody({
   const { data } = state;
 
   return (
-    <>
+    <View className="gap-6 px-0">
       <FundSummaryHeader
         category={data.summary.category}
         logo={resolveAmcLogoSource(
@@ -202,22 +200,26 @@ function renderBody({
       />
 
       <FundDetailsTabs value={activeTab} onValueChange={setActiveTab} />
-
-      {activeTab === 'overview' ? (
-        <FundOverviewContent
-          about={data.about}
-          details={data.details}
-          manager={data.manager}
-          riskProfile={data.summary.riskProfile}
-          stats={data.stats}
-        />
-      ) : null}
-      {activeTab === 'holdings' ? (
-        <FundHoldingsContent allocation={allocation} holdings={data.holdings} />
-      ) : null}
-      {activeTab === 'details' ? (
-        <FundDetailsContent details={data.details} />
-      ) : null}
-    </>
+      <View className="px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide">
+        {activeTab === 'overview' ? (
+          <FundOverviewContent
+            about={data.about}
+            details={data.details}
+            manager={data.manager}
+            riskProfile={data.summary.riskProfile}
+            stats={data.stats}
+          />
+        ) : null}
+        {activeTab === 'holdings' ? (
+          <FundHoldingsContent
+            allocation={allocation}
+            holdings={data.holdings}
+          />
+        ) : null}
+        {activeTab === 'details' ? (
+          <FundDetailsContent details={data.details} />
+        ) : null}
+      </View>
+    </View>
   );
 }

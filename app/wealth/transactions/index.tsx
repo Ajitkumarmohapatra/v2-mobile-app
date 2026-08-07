@@ -9,7 +9,7 @@ import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
+import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
@@ -130,11 +130,6 @@ function WealthTransactionsFlow() {
 
   return (
     <>
-      {/*
-        No `keyboardAware`: the body is a FlatList, not a Page ScrollView, and
-        the only input on this screen lives inside the filters Drawer, which
-        owns its own keyboard handling.
-      */}
       <Page className="bg-bg-page" contentClassName="h-full" scrollable={false}>
         <PageHeader
           pageName="Transactions"
@@ -167,7 +162,6 @@ function WealthTransactionsFlow() {
             </Pressable>
           }
         />
-        <PageHeading highlightedText="Wealth" trailingText="transactions" />
         {transactions.isLoading ? (
           <View className="gap-2">
             {Array.from({ length: 6 }).map((_, index) => (

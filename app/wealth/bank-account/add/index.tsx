@@ -71,7 +71,7 @@ function AddBankForm() {
     const waiting = flow.fetching;
 
     return (
-      <Page keyboardAware contentClassName="gap-6">
+      <Page contentClassName="gap-6">
         <PageHeader
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
@@ -145,7 +145,7 @@ function AddBankForm() {
   }
 
   return (
-    <Page keyboardAware>
+    <Page>
       <PageHeader
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />

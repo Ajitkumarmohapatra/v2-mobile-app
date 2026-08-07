@@ -75,13 +75,13 @@ const badgeRootVariants = cva(
       variant: {
         default: 'border border-transparent bg-brand-accent',
         secondary: 'border border-border-subtle bg-bg-chip',
-        destructive: 'border border-transparent bg-semantic-error',
+        destructive: 'border-[0.5px] border-semantic-error bg-semantic-error',
         outline: 'border border-border bg-transparent',
         ghost: 'border border-transparent bg-transparent',
         link: 'border border-transparent bg-transparent',
-        success: 'border border-transparent bg-semantic-succ-bg',
-        warning: 'border border-transparent bg-semantic-warn-bg',
-        info: 'border border-transparent bg-semantic-info-bg',
+        success: 'border-[0.5px] border-semantic-success bg-semantic-succ-bg',
+        warning: 'border-[0.5px] border-semantic-warning bg-semantic-warn-bg',
+        info: 'border-[0.5px] border-semantic-info bg-semantic-info-bg',
         custom: '',
       },
       size: {

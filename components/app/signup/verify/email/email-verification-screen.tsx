@@ -99,7 +99,7 @@ export function EmailVerificationView({
       : 'default';
 
   return (
-    <Page keyboardAware contentClassName="flex-grow gap-6">
+    <Page contentClassName="flex-grow gap-6">
       <PageHeader
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}
