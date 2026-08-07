@@ -129,13 +129,13 @@ export function FundBasketCard({
             <View className="flex-row items-center gap-3">
               <Text
                 className={cn(
-                  'min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary underline',
+                  'min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text underline',
                 )}
               >
                 {fundName}
               </Text>
               <NativeWindLucideIcon
-                className="text-brand-secondary"
+                className="text-text-highlighted-text"
                 icon={ExternalLink}
                 size={20}
               />

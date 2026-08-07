@@ -162,7 +162,8 @@ export function EnterAmountCard({
               </Pressable>
 
               <AmountInput
-                fontSize={40}
+                fontSize={48}
+                minFontSize={24}
                 accessibilityLabel="Investment amount"
                 className="mx-2"
                 maxDigits={MAX_AMOUNT_DIGITS}
@@ -188,22 +189,14 @@ export function EnterAmountCard({
                 />
               </Pressable>
             </View>
-            {/* `minHeight`, not `height`: the range messages are one short line
-                and the row is then a constant, but a long unsupported-fund
-                reason from the API still gets its second line rather than being
-                clipped — and that message does not come and go as you type. */}
-            <View
-              className="w-full items-center justify-center"
-              style={{ minHeight: ERROR_ROW_HEIGHT }}
-            >
-              <InputErrorMessage className="text-center">
-                {error}
-              </InputErrorMessage>
-            </View>
+            {error ? (
+              <View className="w-full items-center justify-center">
+                <InputErrorMessage className="text-center">
+                  {error}
+                </InputErrorMessage>
+              </View>
+            ) : null}
           </View>
-
-          {/* No presets means the fund has no usable range for this
-              frequency — an empty chip row would just be dead space. */}
           <View
             className={cn(
               'relative w-full flex-row gap-2 py-2',

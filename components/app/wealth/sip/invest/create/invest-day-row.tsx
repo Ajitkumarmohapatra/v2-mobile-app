@@ -90,7 +90,7 @@ export function InvestDayRow({
       >
         <View className="mr-3 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
           <NativeWindLucideIcon
-            className="text-brand-secondary"
+            className="text-brand-icons"
             icon={CalendarDays}
             size={18}
           />

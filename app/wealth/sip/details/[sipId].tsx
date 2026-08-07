@@ -417,12 +417,6 @@ function FundDetailFlow() {
             </Button>
           </View>
         ) : null}
-        {/*
-        Split against what this order has actually debited, not the holding's
-        scheme-wide invested amount: the two disagree whenever a debit is still
-        awaiting allotment, and a basket that adds up to a different figure than
-        the card above it reads as one of them being wrong.
-      */}
         <FundBasketCard
           allocation={data.fund.allocation}
           amount={allocationAmount}
