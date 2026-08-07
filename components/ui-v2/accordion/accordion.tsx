@@ -65,12 +65,13 @@ const ICON_PX: Record<AccordionSize, number> = {
   custom: 20,
 };
 
-const rootVariants = cva('relative flex w-full flex-col', {
+// `gap-1` lives on the base so every variant spaces its items identically.
+const rootVariants = cva('relative flex w-full flex-col gap-1 rounded-lg', {
   variants: {
     variant: {
       default: '',
-      bordered: 'overflow-hidden rounded-large-card border border-border',
-      card: 'gap-2',
+      bordered: 'overflow-hidden border border-border',
+      card: '',
       ghost: '',
       custom: '',
     },
@@ -78,28 +79,35 @@ const rootVariants = cva('relative flex w-full flex-col', {
   defaultVariants: { variant: 'default' },
 });
 
-const itemVariants = cva('relative flex w-full flex-col', {
-  variants: {
-    variant: {
-      default: 'border-b border-border',
-      bordered: 'border-b border-border',
-      card: 'overflow-hidden rounded-large-card border border-border bg-bg-card',
-      ghost: '',
-      custom: '',
+// `border border-transparent` on the base reserves the ring in every state, so
+// opening an item recolours it instead of adding 1px and shifting the layout.
+// `overflow-hidden` keeps the expanded content clipped to the same radius.
+const itemVariants = cva(
+  'relative flex w-full flex-col overflow-hidden rounded-lg border border-transparent bg-bg-card',
+  {
+    variants: {
+      variant: {
+        // Closed rows are borderless; the ring only appears while expanded.
+        default: '',
+        bordered: '',
+        card: 'border-border',
+        ghost: '',
+        custom: '',
+      },
+      // Expanded items highlight their edge (BM Design: open FAQ card).
+      open: { true: '', false: '' },
     },
-    // Expanded items highlight their edge (BM Design: open FAQ card).
-    open: { true: '', false: '' },
+    compoundVariants: [
+      { variant: 'default', open: true, class: 'border-border-focus' },
+      { variant: 'bordered', open: true, class: 'border-border-focus' },
+      { variant: 'card', open: true, class: 'border-border-focus' },
+    ],
+    defaultVariants: { variant: 'default', open: false },
   },
-  compoundVariants: [
-    { variant: 'default', open: true, class: 'border-border-focus' },
-    { variant: 'bordered', open: true, class: 'border-border-focus' },
-    { variant: 'card', open: true, class: 'border-border-focus' },
-  ],
-  defaultVariants: { variant: 'default', open: false },
-});
+);
 
 const triggerVariants = cva(
-  'relative flex w-full flex-row items-center justify-between gap-2',
+  'relative flex w-full flex-row items-center justify-between gap-1',
   {
     variants: {
       size: {
@@ -481,8 +489,6 @@ export function AccordionTrigger({
     </Animated.View>
   );
 
-  // Label takes the free space so long questions wrap instead of squeezing
-  // the chevron out of the row.
   const label = (
     <View className="min-w-0 flex-1">
       {typeof children === 'string' ? (

@@ -14,10 +14,7 @@ import {
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
 import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
-import {
-  GoalsPicker,
-  type GoalOption,
-} from '@/components/app/wealth/sip/invest/create/goals-picker';
+import { GoalsPicker } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
@@ -43,6 +40,7 @@ import {
 } from '@/lib/signup/onboarding-flow';
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
+import { SIP_GOALS } from '@/lib/wealth/sip-goals';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
@@ -56,15 +54,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, ChevronRight } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-
-const GOALS: GoalOption[] = [
-  { id: 'freedom', label: '⛓️‍💥 Freedom' },
-  { id: 'startup', label: '🚀 Startup' },
-  { id: 'gadgets', label: '💻 Gadgets' },
-  { id: 'emergencies', label: '🚨 Emergencies' },
-  { id: 'car', label: '🚗 Car' },
-  { id: 'vacation', label: '🌴 Vacation' },
-];
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
@@ -255,7 +244,7 @@ function CreateSipScreenBody() {
             Pick a goal
           </Text>
           <GoalsPicker
-            goals={GOALS}
+            goals={SIP_GOALS}
             selectedId={sip.goal}
             showAddGoal={false}
             onSelect={sip.setGoal}

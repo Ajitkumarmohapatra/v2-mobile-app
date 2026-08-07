@@ -169,7 +169,7 @@ export function EmailVerificationView({
                 accessibilityRole="button"
                 className={cn(
                   'font-mulish text-mobile-body-text leading-[150%]',
-                  canResend ? 'text-brand-secondary' : 'text-text-tertiary',
+                  canResend ? 'text-text-link' : 'text-text-tertiary',
                   'font-mulish-bold underline',
                 )}
                 onPress={canResend ? onResend : undefined}

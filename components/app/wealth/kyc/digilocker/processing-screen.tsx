@@ -1,7 +1,7 @@
 import { Image, Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
-import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
+import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
 import {
   SIP_SETUP_STEP,
@@ -23,7 +23,7 @@ export function DigilockerProcessingScreen() {
       />
 
       <View className="w-full items-center gap-2 pb-4">
-        <PanLoadingSpinner />
+        <LoadingSpinner accessibilityLabel="Redirecting you to DigiLocker" />
 
         <PageHeading
           className="text-center"

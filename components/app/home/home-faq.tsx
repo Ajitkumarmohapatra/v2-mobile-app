@@ -23,7 +23,7 @@ export function HomeFaq() {
         Questions you might have
       </Text>
 
-      <Accordion collapsible variant="card">
+      <Accordion collapsible variant="default">
         {HOME_FAQ_ITEMS.map((item) => (
           <AccordionItem key={item.id} value={item.id}>
             <AccordionTrigger>{item.question}</AccordionTrigger>

@@ -2,9 +2,8 @@ import { Text, View } from 'react-native';
 
 import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
+import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
-
-import { PanLoadingSpinner } from '@/components/app/signup/pan/pan-loading-spinner';
 
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -17,7 +16,7 @@ export function PanFetchingScreen() {
 
       <View className="flex-1 items-center justify-center">
         <View className="w-full items-center gap-2">
-          <PanLoadingSpinner />
+          <LoadingSpinner accessibilityLabel="Fetching your PAN details" />
 
           <PageHeading
             className="text-center"

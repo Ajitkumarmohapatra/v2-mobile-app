@@ -66,73 +66,83 @@ export function SipBasketCard({
   const setupTone = setup ? SETUP_TONE[setup.tone] : null;
 
   return (
-    <View className={cn('w-full bg-bg-card', className)}>
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      className={cn('w-full bg-bg-card', className)}
+    >
       <Pressable
         accessibilityRole="button"
-        className="w-full flex-row items-center gap-4 p-3"
+        className="w-full flex-row items-center gap-2 p-3"
         disabled={!onPress}
         onPress={onPress}
       >
-        <View className="rounded-full border border-text-highlighted-text p-1">
-          <FundLogo fundName={item.name} size="md" />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <View className="w-full flex-row items-start justify-between gap-4">
-            <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
+        <View className="min-w-0 flex-1 flex-row items-center gap-4">
+          <View className="aspect-square h-fit rounded-full border border-text-highlighted-text p-1">
+            <FundLogo fundName={item.name} size="md" />
+          </View>
+          <View className="w-full flex-1 items-center justify-between gap-1">
+            <Text
+              numberOfLines={2}
+              className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
+            >
               {item.name}
             </Text>
-            {item.value ? (
-              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-                {item.value}
-              </Text>
-            ) : null}
-          </View>
 
-          <View className="w-full flex-row items-center justify-between">
-            <View className="min-w-0 flex-1 flex-row items-center gap-2">
-              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                {item.amount}
-              </Text>
-              <MetaDivider />
-              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                <Numerals>{item.cadence}</Numerals>
-              </Text>
-              {setup && setupTone ? (
-                <>
-                  <MetaDivider />
-                  <View className="flex-row items-center gap-1">
-                    <View
-                      className={cn('h-1.5 w-1.5 rounded-full', setupTone.dot)}
-                    />
-                    <Text
-                      className={cn(
-                        'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
-                        setupTone.text,
-                      )}
-                      numberOfLines={1}
-                    >
-                      {setup.label}
-                    </Text>
-                  </View>
-                </>
-              ) : null}
-              {item.status && chip ? (
-                <>
-                  <MetaDivider />
-                  <View className={cn('rounded-small-card px-2', chip.box)}>
-                    <Text
-                      className={cn(
-                        'text-mobile-chip-text leading-[120%]',
-                        chip.text,
-                      )}
-                    >
-                      {item.status.label}
-                    </Text>
-                  </View>
-                </>
-              ) : null}
+            <View className="w-full flex-row items-center justify-between">
+              <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+                  {item.amount}
+                </Text>
+                <MetaDivider />
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+                  <Numerals>{item.cadence}</Numerals>
+                </Text>
+                {setup && setupTone ? (
+                  <>
+                    <MetaDivider />
+                    <View className="flex-row items-center gap-1">
+                      <View
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          setupTone.dot,
+                        )}
+                      />
+                      <Text
+                        className={cn(
+                          'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
+                          setupTone.text,
+                        )}
+                        numberOfLines={1}
+                      >
+                        {setup.label}
+                      </Text>
+                    </View>
+                  </>
+                ) : null}
+                {item.status && chip ? (
+                  <>
+                    <MetaDivider />
+                    <View className={cn('rounded-small-card px-2', chip.box)}>
+                      <Text
+                        className={cn(
+                          'text-mobile-chip-text leading-[120%]',
+                          chip.text,
+                        )}
+                      >
+                        {item.status.label}
+                      </Text>
+                    </View>
+                  </>
+                ) : null}
+              </View>
             </View>
           </View>
+          {item.value ? (
+            <Text className="text-right font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text">
+              {item.value}
+            </Text>
+          ) : null}
         </View>
 
         {showChevron ? (
@@ -143,6 +153,6 @@ export function SipBasketCard({
           />
         ) : null}
       </Pressable>
-    </View>
+    </Pressable>
   );
 }

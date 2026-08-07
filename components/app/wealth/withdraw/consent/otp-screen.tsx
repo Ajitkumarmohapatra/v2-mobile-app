@@ -42,7 +42,7 @@ const RESEND_SECONDS = 28;
 
 const linkClass = cn(
   'font-mulish text-mobile-body-text leading-[150%]',
-  'font-mulish-bold text-brand-secondary underline',
+  'font-mulish-bold text-text-link underline',
 );
 
 export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {

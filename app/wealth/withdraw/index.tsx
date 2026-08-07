@@ -272,11 +272,11 @@ function WithdrawFlow() {
         <BorrowComparisonTable />
         <BorrowPromoBanner />
 
-        <View className="w-full gap-2">
+        <View className="w-full gap-4">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Questions you might have
           </Text>
-          <Accordion collapsible variant="card">
+          <Accordion collapsible variant="default">
             {WITHDRAW_FAQ_ITEMS.map((item) => (
               <AccordionItem key={item.id} value={item.id}>
                 <AccordionTrigger>{item.question}</AccordionTrigger>

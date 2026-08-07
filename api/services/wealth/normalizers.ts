@@ -193,6 +193,7 @@ export function normalizeInvestmentOrderDetailsResponse(
       gainLossPercentage: Number(holdings.gainLossPercentage ?? 0),
     },
     bankId: pickNullableString(r, 'bankId'),
+    goal: pickNullableString(r, 'goal'),
   };
 }
 
@@ -280,6 +281,7 @@ export function normalizeUpsertInvestmentOrderResponse(
     frequency: pickString(raw, ['frequency'], ''),
     startDate: normalizeStartDateValue(raw.startDate),
     bankId: pickNullableString(raw, 'bankId'),
+    goal: pickNullableString(raw, 'goal'),
     resumedFromInvestmentOrderId:
       typeof raw.resumedFromInvestmentOrderId === 'string'
         ? raw.resumedFromInvestmentOrderId

@@ -30,6 +30,8 @@ const MONTHS = [
 ];
 
 const DAYS_IN_PICKER = 31;
+/** Calendar grid is capped at a week's worth of columns. */
+const COLUMNS = 7;
 
 function formatInstallmentDate(date: Date): string {
   return `${MONTHS[date.getMonth()]} ${String(date.getDate()).padStart(2, '0')}, ${date.getFullYear()}`;
@@ -104,7 +106,7 @@ export function InvestDayRow({
             <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
           </Text>
         </View>
-        <Button variant="link" size="md">
+        <Button variant="link" size="xs" onPress={() => setOpen(true)}>
           Change
         </Button>
       </Pressable>
@@ -124,46 +126,55 @@ export function InvestDayRow({
           </Button>
         }
       >
-        <View className="flex-row flex-wrap gap-2">
+        <View className="-mx-1 flex-row flex-wrap">
           {Array.from({ length: DAYS_IN_PICKER }, (_, index) => index + 1).map(
             (day) => {
               const selectable = isAllowed(day);
               const selected = day === draftDay;
               return (
-                <Pressable
+                <View
                   key={day}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected, disabled: !selectable }}
                   className={cn(
-                    'size-11 items-center justify-center rounded-full border',
-                    selected
-                      ? 'border-brand-secondary bg-buttons-primary'
-                      : 'border-border-input bg-bg-input-field',
-                    !selectable ? 'hidden opacity-0' : '',
+                    'items-center px-1 py-1',
+                    !selectable ? 'hidden' : '',
                   )}
-                  disabled={!selectable}
-                  onPress={() => {
-                    if (selected) return;
-                    haptics.selection();
-                    setDraftDay(day);
-                  }}
+                  style={{ width: `${100 / COLUMNS}%` }}
                 >
-                  <Text
+                  <Pressable
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected, disabled: !selectable }}
                     className={cn(
-                      'font-mulish text-mobile-body-text leading-[150%]',
-                      selected ? 'text-brand-tint-light' : 'text-text-primary',
+                      'aspect-square w-full max-w-[100/7%] items-center justify-center rounded-full border',
+                      selected
+                        ? 'border-brand-secondary bg-buttons-primary'
+                        : 'border-border-input bg-bg-input-field',
                     )}
+                    disabled={!selectable}
+                    onPress={() => {
+                      if (selected) return;
+                      haptics.selection();
+                      setDraftDay(day);
+                    }}
                   >
-                    {day}
-                  </Text>
-                </Pressable>
+                    <Text
+                      className={cn(
+                        'font-mulish text-mobile-body-text leading-[150%]',
+                        selected
+                          ? 'text-brand-tint-light'
+                          : 'text-text-primary',
+                      )}
+                    >
+                      {day}
+                    </Text>
+                  </Pressable>
+                </View>
               );
             },
           )}
         </View>
         <Text
           className={cn(
-            'pt-2',
+            'pt-4',
             'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary',
           )}
         >

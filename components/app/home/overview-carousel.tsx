@@ -67,9 +67,9 @@ function CreditLineCard() {
             )}
           </Text>
         </View>
-        <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-1 py-0.5">
+        <View className="flex-row items-center gap-1 rounded-pill border-[0.5px] border-brand-accent bg-brand-stepper px-2 py-0.5">
           <NativeWindLucideIcon
-            className="text-brand-secondary"
+            className="text-text-primary"
             icon={progress.unlocked ? LockKeyholeOpen : LockKeyhole}
             size={10}
           />

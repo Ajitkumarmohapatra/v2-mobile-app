@@ -47,5 +47,8 @@ export function seedInvestmentOrderDetails(input: {
       previous?.status || listRow?.status || WealthOrderStatus.AMOUNT_SELECTED,
     holdings: previous?.holdings ?? EMPTY_HOLDINGS,
     bankId: response.bankId || payload.bankId || previous?.bankId || null,
+    // The just-sent goal is the freshest one; the server echoes it back on the
+    // next read. A request that carried none leaves the stored goal alone.
+    goal: payload.goal || response.goal || previous?.goal || null,
   };
 }

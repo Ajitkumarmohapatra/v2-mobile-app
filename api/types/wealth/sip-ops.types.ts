@@ -15,6 +15,8 @@ export interface UpsertInvestmentOrderPayload {
   frequency?: WealthFrequency | null;
   startDate?: string | null;
   systematic?: boolean | null;
+  /** Free-text goal this SIP is being made towards. */
+  goal?: string | null;
 }
 
 export interface UpsertInvestmentOrderResponse {
@@ -24,6 +26,7 @@ export interface UpsertInvestmentOrderResponse {
   frequency: WealthFrequency | string;
   startDate: string | null;
   bankId: string | null;
+  goal: string | null;
   resumedFromInvestmentOrderId?: string | null;
 }
 
@@ -39,6 +42,8 @@ export interface InvestmentOrderDetailsResponse {
   status: WealthOrderStatus | string;
   holdings: HoldingsSummary;
   bankId: string | null;
+  /** Free-text goal this SIP is being made towards. Null on older orders. */
+  goal: string | null;
 }
 
 export interface PauseSipInitiateResponse {

@@ -24,6 +24,8 @@ export interface SipOrderSummary {
   frequencyLabel: string;
   contributionLabel: string;
   fundName: string | null;
+  /** Emoji + name of the picked goal; null when this order has none saved. */
+  goalLabel: string | null;
   firstPaymentDate: string | null;
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
@@ -107,6 +109,8 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     frequencyLabel: formatSipFrequency(frequency),
     contributionLabel: formatSipContribution(amount, frequency),
     fundName: order?.fundName ?? null,
+    // Stored free text: it is already the chip's label, so it renders as-is.
+    goalLabel: order?.goal?.trim() || null,
     firstPaymentDate: formatSipDate(
       order?.startDate ?? order?.nextInstallmentDate,
     ),

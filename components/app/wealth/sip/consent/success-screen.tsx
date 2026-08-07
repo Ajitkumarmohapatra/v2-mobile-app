@@ -7,6 +7,7 @@ import {
   IconButton,
 } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
+import { SipSettlingState } from '@/components/app/wealth/sip/consent/settling-state';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -60,20 +61,27 @@ export function InvestmentSuccessScreen({
     />
   );
 
-  const footer = (
+  // While the order is still settling the only honest action is to wait, so the
+  // footer says what is happening instead of offering a way out mid-confirm.
+  const footer = (waiting: boolean) => (
     <PageFooter>
-      <Button size="lg" widthStyle="fill" onPress={goHome}>
-        Go to home
+      <Button
+        size="lg"
+        status={waiting ? 'loading' : 'default'}
+        widthStyle="fill"
+        onPress={goHome}
+      >
+        {waiting ? 'Confirming your order' : 'Go to home'}
       </Button>
     </PageFooter>
   );
 
-  const shell = (content: ReactNode) => (
+  const shell = (content: ReactNode, waiting = false) => (
     <>
       <Page contentClassName="gap-6">
         {header}
         {content}
-        {footer}
+        {footer(waiting)}
       </Page>
       {help}
     </>
@@ -84,15 +92,8 @@ export function InvestmentSuccessScreen({
   // be claimed — so wait on the poll rather than asserting either.
   if (outcome.outcome === 'settling' && !outcome.error) {
     if (outcome.loading || outcome.polling) {
-      return shell(
-        <FeedbackState
-          description="Your consent is in. We're confirming the order with the AMC — this usually takes a few moments."
-          title="Setting up your investment"
-        />,
-      );
+      return shell(<SipSettlingState />, true);
     }
-    // The poll window closed with the order still in flight. It is not stuck,
-    // just slower than this screen waits, and Home tracks it from here.
     return shell(
       <FeedbackState
         actionLabel="Check again"

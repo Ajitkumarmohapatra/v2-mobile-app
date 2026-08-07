@@ -30,6 +30,8 @@ function SummaryDivider() {
 export interface InvestmentSummaryCardProps {
   amount: string;
   frequency: string;
+  /** Emoji + name of the picked goal. Row is dropped when absent. */
+  goal?: string | null;
   fundName: string;
   bankLabel?: string | null;
   bankLogo?: { uri: string } | null;
@@ -40,6 +42,7 @@ export interface InvestmentSummaryCardProps {
 export function InvestmentSummaryCard({
   amount,
   frequency,
+  goal,
   fundName,
   bankLabel,
   bankLogo,
@@ -49,6 +52,12 @@ export function InvestmentSummaryCard({
     <View className="w-full rounded-[16px] bg-bg-card px-4 py-5">
       <View className="w-full gap-3">
         <SummaryRow label="Saving amount" value={amount} />
+        {goal ? (
+          <>
+            <SummaryDivider />
+            <SummaryRow label="Goal" value={goal} />
+          </>
+        ) : null}
         <SummaryDivider />
         <SummaryRow label="Frequency" value={frequency} />
         <SummaryDivider />

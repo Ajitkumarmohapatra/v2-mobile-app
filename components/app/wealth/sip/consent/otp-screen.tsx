@@ -31,7 +31,7 @@ const resendClass =
 
 const resendLinkClass = cn(
   'font-mulish text-mobile-body-text leading-[150%]',
-  'font-mulish-bold text-brand-secondary underline',
+  'font-mulish-bold text-text-link underline',
 );
 
 export interface InvestmentOtpScreenProps {
@@ -80,7 +80,7 @@ export function InvestmentOtpScreen({
   const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
-      <Page contentClassName="gap-6">
+      <Page keyboardAware contentClassName="gap-6">
         <PageHeader
           pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
@@ -144,6 +144,7 @@ export function InvestmentOtpScreen({
             firstPaymentDate={summary.firstPaymentDate}
             frequency={summary.frequencyLabel}
             fundName={summary.fundName ?? 'your fund'}
+            goal={summary.goalLabel}
           />
         )}
 

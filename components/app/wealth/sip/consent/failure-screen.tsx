@@ -20,6 +20,7 @@ import { useScreenBack } from '@/hooks/shared';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { CircleX } from 'lucide-react-native';
 
 const FLOW = 'wealth_sip_consent';
 
@@ -102,12 +103,12 @@ export function InvestmentFailedScreen({
   const title = cancelled ? 'Order cancelled' : 'Oops! Order failed';
   const reasons = cancelled ? ORDER_CANCELLED_REASONS : ORDER_FAILED_REASONS;
 
-  // The verdict is known; the order's figures are not. State the verdict, and
-  // leave out an amount card that would read `₹0` for the failed investment.
   if (summary.error) {
     return shell(
       <>
         <FeedbackState
+          icon={CircleX}
+          tone="error"
           description="This order didn't go through, so no SIP was set up. We couldn't load its details — our team can tell you why."
           title={title}
         />

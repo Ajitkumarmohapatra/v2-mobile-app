@@ -225,12 +225,15 @@ export function buildInvestmentOrderPayload({
   amount,
   frequency,
   monthlyStartDate,
+  goal,
 }: {
   investmentOrderId: string | null;
   fund: FundDetailsResponse;
   amount: number;
   frequency: SipFrequency;
   monthlyStartDate: string;
+  /** Free-text goal label. Omitted from the payload when empty. */
+  goal?: string | null;
 }): UpsertInvestmentOrderPayload {
   const payload: UpsertInvestmentOrderPayload = {
     fundId: (fund.fundId ?? '').trim() || (fund.isin ?? '').trim(),
@@ -238,6 +241,9 @@ export function buildInvestmentOrderPayload({
     frequency,
     systematic: true,
   };
+
+  const goalLabel = goal?.trim();
+  if (goalLabel) payload.goal = goalLabel;
 
   if (!payload.fundId) throw new Error('Selected fund is missing its id');
 

@@ -36,6 +36,11 @@ import {
   sipLockedBackHref,
 } from '@/lib/wealth/sip-back-routing';
 import {
+  DEFAULT_SIP_GOAL_ID,
+  sipGoalIdFromLabel,
+  sipGoalLabel,
+} from '@/lib/wealth/sip-goals';
+import {
   returnToScreen,
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-navigation';
@@ -167,7 +172,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const [frequency, setFrequency] = useState<SipFrequency>('daily');
   const [amount, setAmount] = useState(0);
   const [amountExpanded, setAmountExpanded] = useState(false);
-  const [goal, setGoal] = useState('freedom');
+  const [goal, setGoal] = useState(DEFAULT_SIP_GOAL_ID);
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [retrying, setRetrying] = useState(false);
   const [amountShakeSignal, setAmountShakeSignal] = useState(0);
@@ -233,6 +238,10 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     if (startDate && !Number.isNaN(startDate.getTime())) {
       setSipDayState(startDate.getDate());
     }
+    // A goal the backend has no chip for (free text, or a renamed one) leaves
+    // the row on its default rather than silently selecting the wrong chip.
+    const orderGoalId = sipGoalIdFromLabel(editingOrder.goal);
+    if (orderGoalId) setGoal(orderGoalId);
   }, [editingOrder]);
 
   useEffect(() => {
@@ -467,6 +476,9 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       amount,
       frequency,
       monthlyStartDate,
+      // The chip's own label travels, so every screen after this one — and the
+      // backend record — hold the same string the user tapped, emoji included.
+      goal: sipGoalLabel(goal),
     });
 
     try {
@@ -495,7 +507,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_CONTINUE, {
         is_monthly: frequency === 'monthly',
         is_update: Boolean(editingOrderId),
-        is_default_goal: goal === 'freedom',
+        is_default_goal: goal === DEFAULT_SIP_GOAL_ID,
       });
       navigated.current = true;
       /**
@@ -740,7 +752,7 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
       setSubmitError(undefined);
       setGoal(value);
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_GOAL_SELECTED, {
-        is_default_goal: value === 'freedom',
+        is_default_goal: value === DEFAULT_SIP_GOAL_ID,
       });
     },
     ctaLabel,
