@@ -110,12 +110,9 @@ export function EmailVerificationView({
       <EmailHeader />
       <View className="w-full gap-6">
         <TextInput
-          autoCapitalize="none"
-          autoCorrect={false}
           autoFocus={!otpSent}
           disabled={loading && !otpSent}
           error={emailError}
-          keyboardType="email-address"
           label={otpSent ? 'OTP sent to' : 'Enter email'}
           onBlur={onEmailBlur}
           onChangeText={onEmailChange}
@@ -141,9 +138,9 @@ export function EmailVerificationView({
               </Pressable>
             ) : null
           }
-          textContentType="emailAddress"
+          validation="external"
           value={email}
-          type="email"
+          variant="email"
         />
 
         {otpSent ? (

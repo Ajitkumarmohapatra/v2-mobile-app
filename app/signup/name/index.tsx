@@ -52,12 +52,13 @@ function SignupNameForm() {
         </View>
 
         <TextInput
-          autoCapitalize="words"
           autoFocus
           error={error}
           label="Full name"
           placeholder="Name as per Aadhaar"
+          validation="external"
           value={name}
+          variant="fullName"
           onBlur={normalizeOnBlur}
           onChangeText={setName}
         />

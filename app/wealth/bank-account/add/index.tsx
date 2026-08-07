@@ -4,7 +4,10 @@ import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-ba
 import { AddBankChoiceDrawer } from '@/components/app/wealth/sip/bank-account/add/add-bank-choice-drawer';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { TextInput } from '@/components/ui-v2/input/text-input';
+import {
+  TextInput,
+  type TextInputHandle,
+} from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import {
@@ -17,11 +20,6 @@ import { useScreenBack } from '@/hooks/shared';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
-import {
-  ACCOUNT_NUMBER_MAX_LENGTH,
-  HOLDER_NAME_MAX_LENGTH,
-  IFSC_LENGTH,
-} from '@/lib/wealth/bank-account-input';
 import { canReturnToOrderScreen } from '@/lib/wealth/sip-navigation';
 import {
   SIP_SETUP_STEP,
@@ -29,7 +27,7 @@ import {
 } from '@/lib/wealth/sip-setup-steps';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_bank_setup';
@@ -57,6 +55,17 @@ function AddBankForm() {
       : bankAccountId,
   });
   const [showBankChoice, setShowBankChoice] = useState(!flow.isEditing);
+
+  // Return on the name field moves to the account number rather than dismissing
+  // the keyboard. `submitBehavior="submit"` inside the field keeps the keyboard
+  // up across the hand-off, so it never closes and reopens between two fields.
+  // The chain stops there on purpose: the number fields use a number pad, which
+  // has no return key to press.
+  const accountNumberRef = useRef<TextInputHandle>(null);
+  const focusAccountNumber = useCallback(
+    () => accountNumberRef.current?.focus(),
+    [],
+  );
 
   // An abandoned ₹1 attempt has to be answered before anything else — the
   // choice drawer over it would only offer to start the same thing again.
@@ -169,53 +178,53 @@ function AddBankForm() {
         </View>
         <View className="gap-6 rounded-small-card bg-bg-card p-4">
           <TextInput
-            autoCapitalize="words"
-            autoComplete="name"
             error={flow.fieldErrors.holderName}
             label="Account holder name"
-            maxLength={HOLDER_NAME_MAX_LENGTH}
             placeholder="Name as per bank records"
             required
             shakeSignal={flow.shakeSignal.holderName}
+            validation="external"
             value={flow.holderName}
+            variant="holderName"
             onBlur={flow.onHolderNameBlur}
             onChangeText={flow.setHolderName}
+            onSubmitEditing={focusAccountNumber}
           />
           <TextInput
+            ref={accountNumberRef}
             error={flow.fieldErrors.accountNumber}
-            keyboardType="number-pad"
             label="Account number"
-            maxLength={ACCOUNT_NUMBER_MAX_LENGTH}
             placeholder="Enter 9–18 digit account number"
             required
             shakeSignal={flow.shakeSignal.accountNumber}
+            validation="external"
             value={flow.accountNumber}
+            variant="accountNumber"
             onBlur={flow.onAccountNumberBlur}
             onChangeText={flow.setAccountNumber}
           />
           <TextInput
             error={flow.fieldErrors.reAccountNumber}
-            keyboardType="number-pad"
             label="Re-enter account number"
-            maxLength={ACCOUNT_NUMBER_MAX_LENGTH}
             placeholder="Re-enter account number"
             required
             shakeSignal={flow.shakeSignal.reAccountNumber}
+            validation="external"
             value={flow.reAccountNumber}
+            variant="accountNumber"
             onBlur={flow.onReAccountNumberBlur}
             onChangeText={flow.setReAccountNumber}
           />
           <TextInput
-            autoCapitalize="characters"
-            autoCorrect={false}
             error={flow.fieldErrors.ifsc ?? flow.ifscError}
             helperText={flow.ifscLoading ? 'Looking up IFSC…' : undefined}
             label="IFSC code"
-            maxLength={IFSC_LENGTH}
             placeholder="e.g. HDFC0001234"
             required
             shakeSignal={flow.shakeSignal.ifsc}
+            validation="external"
             value={flow.ifsc}
+            variant="ifsc"
             onBlur={flow.onIfscBlur}
             onChangeText={flow.setIfsc}
           />

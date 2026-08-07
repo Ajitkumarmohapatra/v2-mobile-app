@@ -836,8 +836,11 @@ export function DateInput({
           )}
         </View>
       ) : null}
-
-      <InputErrorMessage>{error}</InputErrorMessage>
+      {error ? (
+        <View className="justify-center">
+          <InputErrorMessage>{error}</InputErrorMessage>
+        </View>
+      ) : null}
     </View>
   );
 }

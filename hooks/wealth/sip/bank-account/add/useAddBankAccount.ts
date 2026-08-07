@@ -11,7 +11,6 @@ import { logApiError } from '@/lib/observability';
 import {
   bankInputCopy,
   IFSC_REGEX,
-  sanitizeAccountNumberInput,
   sanitizeHolderNameInput,
   sanitizeIfscInput,
   validateAccountNumber,
@@ -292,22 +291,29 @@ export function useAddBankAccount(
   );
 
   // Typing, pasting, predictive text and OS autofill all arrive through
-  // `onChangeText`, so sanitizing here is what makes the field rules
-  // unbypassable: what the sanitizer drops never reaches state, and the drop
-  // is reported inline at the moment it happens instead of at submit.
-  const handleHolderNameChange = useCallback((raw: string) => {
-    const { value, error } = sanitizeHolderNameInput(raw);
+  // `onChangeText`, and the field's variant has already filtered every one of
+  // them against the same allow-lists this file validates with — so the value
+  // landing here is charset-clean by construction, and `validate*` below is the
+  // gate that proves it before the payload goes out.
+  //
+  // What is deliberately *not* done here any more is title-casing. Running
+  // `normalizeHolderName` on every keystroke rewrote text in front of the caret
+  // — it collapses whitespace, so the value changes length — and the platform
+  // answers that by parking the caret at the end of the field. It now runs once,
+  // on blur, as the variant's formatter.
+  const handleHolderNameChange = useCallback((value: string) => {
     setHolderName(value);
-    setFieldErrors((current) => ({ ...current, holderName: error }));
+    setFieldErrors((current) =>
+      current.holderName ? { ...current, holderName: undefined } : current,
+    );
   }, []);
 
   const handleAccountNumberChange = useCallback(
-    (raw: string) => {
-      const { value, error } = sanitizeAccountNumberInput(raw);
+    (value: string) => {
       setAccountNumber(value);
       setFieldErrors((current) => ({
         ...current,
-        accountNumber: error,
+        accountNumber: undefined,
         // Correcting the first field re-judges the confirmation against it.
         reAccountNumber: validateReAccountNumber(value, reAccountNumber),
       }));
@@ -316,21 +322,21 @@ export function useAddBankAccount(
   );
 
   const handleReAccountNumberChange = useCallback(
-    (raw: string) => {
-      const { value, error } = sanitizeAccountNumberInput(raw);
+    (value: string) => {
       setReAccountNumber(value);
       setFieldErrors((current) => ({
         ...current,
-        reAccountNumber: error ?? validateReAccountNumber(accountNumber, value),
+        reAccountNumber: validateReAccountNumber(accountNumber, value),
       }));
     },
     [accountNumber],
   );
 
-  const handleIfscChange = useCallback((raw: string) => {
-    const { value, error } = sanitizeIfscInput(raw);
+  const handleIfscChange = useCallback((value: string) => {
     setIfsc(value);
-    setFieldErrors((current) => ({ ...current, ifsc: error }));
+    setFieldErrors((current) =>
+      current.ifsc ? { ...current, ifsc: undefined } : current,
+    );
   }, []);
 
   // Blur judges the whole field — length included. A field left untouched

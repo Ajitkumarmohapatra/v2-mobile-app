@@ -127,7 +127,6 @@ function SignupVerifyMobileFlow() {
 
   return (
     <MobileInputScreen
-      canSubmit={input.canSubmit}
       consent={input.consent}
       detectedReferral={input.detectedReferral}
       error={input.error}
@@ -140,7 +139,6 @@ function SignupVerifyMobileFlow() {
       referralResolving={input.referralResolving}
       referralUnavailable={input.referralUnavailable}
       onConsentChange={input.setConsent}
-      onMobileBlur={input.markTouched}
       onMobileChange={input.setMobile}
       onReferralCodeChange={input.setReferralCode}
       onReferralRetry={input.retryReferral}

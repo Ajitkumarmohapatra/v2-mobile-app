@@ -8,12 +8,15 @@ import {
 } from '@/components/app/signup/verify/mobile';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { TextInput } from '@/components/ui-v2/input/text-input';
+import {
+  TextInput,
+  type TextInputHandle,
+} from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { ArrowRight, CircleCheck } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -45,7 +48,6 @@ export interface DetectedReferral {
 export interface MobileInputScreenProps {
   mobile: string;
   consent: boolean;
-  canSubmit: boolean;
   error?: string;
   mobileShakeSignal?: number;
   detectedReferral?: DetectedReferral | null;
@@ -58,7 +60,6 @@ export interface MobileInputScreenProps {
   /** True when the check itself failed — offer a retry, never call it invalid. */
   referralUnavailable?: boolean;
   loading?: boolean;
-  onMobileBlur: () => void;
   onMobileChange: (mobile: string) => void;
   onConsentChange: (checked: boolean) => void;
   onReferralToggle?: () => void;
@@ -70,7 +71,6 @@ export interface MobileInputScreenProps {
 export function MobileInputScreen({
   mobile,
   consent,
-  canSubmit,
   error,
   mobileShakeSignal,
   detectedReferral,
@@ -80,7 +80,6 @@ export function MobileInputScreen({
   referralInvalid = false,
   referralUnavailable = false,
   loading = false,
-  onMobileBlur,
   onMobileChange,
   onConsentChange,
   onReferralToggle,
@@ -88,9 +87,20 @@ export function MobileInputScreen({
   onReferralRetry,
   onSubmit,
 }: MobileInputScreenProps) {
-  const buttonStatus = loading ? 'loading' : canSubmit ? 'default' : 'disabled';
+  // Only the consent tick disables the CTA. A half-typed number leaves it live
+  // on purpose: a greyed-out button is the one state that cannot tell anybody
+  // what is missing, and pressing it is how someone asks. The press answers.
+  const buttonStatus = loading ? 'loading' : consent ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+  const mobileRef = useRef<TextInputHandle>(null);
+
+  // Submit is the moment a required field is allowed to speak up, so the field
+  // runs its own submit pass here rather than the screen restating its rules.
+  const handleSubmit = useCallback(() => {
+    mobileRef.current?.validate();
+    onSubmit();
+  }, [onSubmit]);
 
   const openLegalDoc = useCallback(
     (doc: LegalDoc) => (event: GestureResponderEvent) => {
@@ -108,15 +118,16 @@ export function MobileInputScreen({
         <EnterMobileHeading />
         <View className="w-full gap-2">
           <TextInput
+            ref={mobileRef}
             autoFocus
             error={error}
             disabled={loading}
             className="w-full"
             inputClassName="text-left font-mulish"
-            inputMode="numeric"
-            keyboardType="phone-pad"
-            maxLength={10}
-            onBlur={onMobileBlur}
+            // No `maxLength`: a native cap runs against the raw text, so
+            // pasting `+91 98765 43210` would keep its first ten *characters*
+            // and store the wrong number. The variant's sanitizer takes the
+            // last ten digits of a pasted number instead.
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
@@ -134,10 +145,13 @@ export function MobileInputScreen({
                 {digitCount}/10
               </Text>
             }
+            // The variant owns the empty/incomplete/valid distinction; `error`
+            // above stays reserved for what only the server can say.
+            required
+            showRequiredIndicator={false}
             textAlign="left"
-            textContentType="telephoneNumber"
             value={mobile}
-            type="phone"
+            variant="mobile"
           />
           <SocialProofStrip />
         </View>
@@ -154,14 +168,13 @@ export function MobileInputScreen({
             </Pressable>
             {referralOpen ? (
               <TextInput
-                autoCapitalize="characters"
                 disabled={loading}
                 error={
                   referralInvalid
                     ? "This referral code isn't valid."
                     : undefined
                 }
-                variant={
+                tone={
                   detectedReferral
                     ? 'success'
                     : referralInvalid
@@ -185,7 +198,9 @@ export function MobileInputScreen({
                 maxLength={REFERRAL_CODE_MAX_LENGTH}
                 onChangeText={onReferralCodeChange}
                 placeholder="Enter referral code"
+                validation="external"
                 value={referralCode}
+                variant="code"
               />
             ) : null}
             {referralOpen && referralUnavailable && !referralResolving ? (
@@ -243,7 +258,7 @@ export function MobileInputScreen({
           size="lg"
           status={buttonStatus}
           widthStyle="fill"
-          onPress={onSubmit}
+          onPress={handleSubmit}
         >
           Send OTP
         </Button>

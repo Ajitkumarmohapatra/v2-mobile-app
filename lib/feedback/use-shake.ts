@@ -10,25 +10,49 @@ import {
 
 const LEG_MS = 60;
 
+/**
+ * One answer, one listener, shared by every control on screen.
+ *
+ * Asked per control this cost a native round-trip and a re-render each — a form
+ * with seven fields probed the same system preference seven times on mount and
+ * re-rendered seven times when it came back. The preference is global, so the
+ * subscription is too, and a control that mounts later gets the answer already
+ * on hand instead of starting at the conservative default all over again.
+ */
+let reduceMotionCache: boolean | null = null;
+const reduceMotionListeners = new Set<(enabled: boolean) => void>();
+let reduceMotionSubscribed = false;
+
+function publishReduceMotion(enabled: boolean) {
+  if (reduceMotionCache === enabled) return;
+  reduceMotionCache = enabled;
+  reduceMotionListeners.forEach((listener) => listener(enabled));
+}
+
+function ensureReduceMotionSubscription() {
+  if (reduceMotionSubscribed) return;
+  reduceMotionSubscribed = true;
+  void AccessibilityInfo.isReduceMotionEnabled()
+    .then(publishReduceMotion)
+    .catch(() => undefined);
+  AccessibilityInfo.addEventListener(
+    'reduceMotionChanged',
+    publishReduceMotion,
+  );
+}
+
 function useReduceMotion() {
   // Stay conservative until the asynchronous system preference is known.
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(
+    () => reduceMotionCache ?? true,
+  );
 
   useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotion(enabled);
-      })
-      .catch(() => undefined);
-
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotion,
-    );
+    ensureReduceMotionSubscription();
+    reduceMotionListeners.add(setReduceMotion);
+    if (reduceMotionCache !== null) setReduceMotion(reduceMotionCache);
     return () => {
-      active = false;
-      subscription.remove();
+      reduceMotionListeners.delete(setReduceMotion);
     };
   }, []);
 

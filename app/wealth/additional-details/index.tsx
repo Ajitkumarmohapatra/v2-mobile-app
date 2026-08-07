@@ -150,51 +150,48 @@ function PersonalDetailsFlow() {
         ) : null}
         {flow.shows.fatherName ? (
           <TextInput
-            autoCapitalize="words"
             disabled={flow.loading}
             error={flow.fieldErrors.fatherName}
             label="Father's name"
             required
             shakeSignal={flow.shakeSignal.fatherName}
+            validation="external"
             value={flow.fatherName}
+            variant="kycName"
             onChangeText={flow.setFatherName}
           />
         ) : null}
         {flow.shows.motherName ? (
           <TextInput
-            autoCapitalize="words"
             disabled={flow.loading}
             error={flow.fieldErrors.motherName}
             label="Mother's name"
             required
             shakeSignal={flow.shakeSignal.motherName}
+            validation="external"
             value={flow.motherName}
+            variant="kycName"
             onChangeText={flow.setMotherName}
           />
         ) : null}
         {flow.shows.spouseName ? (
           <TextInput
-            autoCapitalize="words"
             disabled={flow.loading}
             error={flow.fieldErrors.spouseName}
             label="Spouse's name"
             required
             shakeSignal={flow.shakeSignal.spouseName}
+            validation="external"
             value={flow.spouseName}
+            variant="kycName"
             onChangeText={flow.setSpouseName}
           />
         ) : null}
         {flow.shows.address ? (
           <>
             <TextInput
-              autoCapitalize="words"
               disabled={flow.loading}
               error={flow.fieldErrors.address ?? flow.addressError}
-              helperText={
-                flow.addressCharsDropped
-                  ? 'Only letters, numbers, spaces, hyphens, commas and / are allowed'
-                  : undefined
-              }
               label="Address"
               // Product limit is stricter than the provider's 110-character
               // ceiling, so nothing is cut later without the user seeing it.
@@ -202,25 +199,21 @@ function PersonalDetailsFlow() {
               placeholder="Flat 402, Palm Residency, MG Road"
               required
               shakeSignal={flow.shakeSignal.address}
-              // Multi-line so a pasted address stays readable; newlines are
-              // flattened to spaces on input, and Enter submits rather than
-              // inserting a line break.
-              multiline
-              blurOnSubmit
-              returnKeyType="done"
+              validation="external"
               value={flow.address}
+              variant="address"
               onBlur={flow.blurAddress}
               onChangeText={flow.setAddress}
             />
             <TextInput
               disabled={flow.loading}
-              keyboardType="number-pad"
               label="Pin code"
               error={flow.fieldErrors.pincode}
-              maxLength={6}
               required
               shakeSignal={flow.shakeSignal.pincode}
+              validation="external"
               value={flow.pincode}
+              variant="pincode"
               onChangeText={flow.setPincode}
             />
           </>
@@ -228,14 +221,14 @@ function PersonalDetailsFlow() {
         {flow.shows.aadhaarLastFour ? (
           <TextInput
             disabled={flow.loading}
-            keyboardType="number-pad"
             label="Last 4 digits of Aadhaar"
             error={flow.fieldErrors.aadhaarLastFour}
             helperText="We never store your full Aadhaar number"
-            maxLength={4}
             required
             shakeSignal={flow.shakeSignal.aadhaarLastFour}
+            validation="external"
             value={flow.aadhaarLastFour}
+            variant="aadhaarLastFour"
             onChangeText={flow.setAadhaarLastFour}
           />
         ) : null}

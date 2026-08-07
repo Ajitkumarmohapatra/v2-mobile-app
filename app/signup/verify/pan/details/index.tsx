@@ -12,13 +12,17 @@ import { PanVerifiedScreen } from '@/components/app/signup/verify/pan/details/ve
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { TextInput } from '@/components/ui-v2/input/text-input';
+import {
+  TextInput,
+  type TextInputHandle,
+} from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { getPanDobRange } from '@/lib/utils';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
+import { useCallback, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
@@ -45,6 +49,10 @@ function PanDetailsScreenBody() {
   const pan = usePanDetails();
   const dobRange = getPanDobRange();
   useScreenBack(null);
+
+  // Return on the PAN hands over to the name without closing the keyboard.
+  const nameRef = useRef<TextInputHandle>(null);
+  const focusName = useCallback(() => nameRef.current?.focus(), []);
 
   if (pan.step === 'fetching') return <PanFetchingScreen />;
   if (pan.step === 'error') {
@@ -79,24 +87,28 @@ function PanDetailsScreenBody() {
         </View>
 
         <TextInput
-          autoCapitalize="characters"
           error={pan.panError}
           label="PAN"
           required
           disabled={pan.submitting}
-          type="pan"
+          validation="external"
+          variant="pan"
           value={pan.pan}
           onBlur={pan.onPanBlur}
           onChangeText={pan.setPanValue}
+          onSubmitEditing={focusName}
           placeholder="ABCDE1234F"
           shakeSignal={pan.panShakeSignal}
         />
 
         <TextInput
+          ref={nameRef}
           error={pan.nameError}
           label="Full name"
           required
           disabled={pan.submitting}
+          validation="external"
+          variant="fullName"
           value={pan.fullName}
           onChangeText={pan.setNameValue}
           placeholder="Name as per aadhaar card"

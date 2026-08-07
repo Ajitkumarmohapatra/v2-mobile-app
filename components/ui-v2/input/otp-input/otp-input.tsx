@@ -244,8 +244,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
             })}
           </Pressable>
         </Animated.View>
-
-        {helper}
+        {helper ? <View className="justify-center">{helper}</View> : null}
       </View>
     );
   },

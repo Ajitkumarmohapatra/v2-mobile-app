@@ -24,7 +24,6 @@ import {
 import {
   ADDRESS_MAX_LENGTH,
   getAddressError,
-  hasUnsupportedAddressChars,
   normalizeAddress,
   sanitizeAddressInput,
 } from '@/lib/utils/address';
@@ -137,7 +136,6 @@ export function usePersonalDetails(
     sanitizeAddressInput(user?.addressLine1 ?? ''),
   );
   const [addressTouched, setAddressTouched] = useState(false);
-  const [addressCharsDropped, setAddressCharsDropped] = useState(false);
   const [pincode, setPincode] = useState(user?.pincode ?? '');
   const [aadhaarLastFour, setAadhaarLastFour] = useState(
     user?.aadhaarLastFour ?? '',
@@ -325,14 +323,60 @@ export function usePersonalDetails(
     );
   }, []);
 
+  // The `address` variant filters to the same allow-list this file validates
+  // with, and names why a character was refused in the field's own message row.
+  // Doing it a second time here only cost a render per keystroke.
   const changeAddress = useCallback(
     (value: string) => {
-      const sanitized = sanitizeAddressInput(value);
-      // Tell the user why characters disappeared instead of dropping them
-      // silently. Cleared as soon as they type something acceptable.
-      setAddressCharsDropped(hasUnsupportedAddressChars(value));
       clearFieldError('address');
-      setAddress(sanitized);
+      setAddress(value);
+    },
+    [clearFieldError],
+  );
+
+  /**
+   * Names go to the RTA as letters and spaces, which the `kycName` variant
+   * enforces per keystroke. Title-casing is *not* done here: it collapses
+   * whitespace, so running it on every keystroke changed the value's length
+   * mid-word and sent the caret to the end of the field. The variant applies it
+   * on blur, and `sanitizeName` applies it again on the way to the payload.
+   */
+  const changeFatherName = useCallback(
+    (value: string) => {
+      clearFieldError('fatherName');
+      setFatherName(value);
+    },
+    [clearFieldError],
+  );
+
+  const changeMotherName = useCallback(
+    (value: string) => {
+      clearFieldError('motherName');
+      setMotherName(value);
+    },
+    [clearFieldError],
+  );
+
+  const changeSpouseName = useCallback(
+    (value: string) => {
+      clearFieldError('spouseName');
+      setSpouseName(value);
+    },
+    [clearFieldError],
+  );
+
+  const changePincode = useCallback(
+    (value: string) => {
+      clearFieldError('pincode');
+      setPincode(value);
+    },
+    [clearFieldError],
+  );
+
+  const changeAadhaarLastFour = useCallback(
+    (value: string) => {
+      clearFieldError('aadhaarLastFour');
+      setAadhaarLastFour(value);
     },
     [clearFieldError],
   );
@@ -533,39 +577,25 @@ export function usePersonalDetails(
     dateOfBirth: dobIso,
     setDateOfBirth: changeDob,
     dateOfBirthRangeError: typedDobError,
-    // Names are sanitised per keystroke — the RTA accepts letters and spaces
-    // only, so emoji, digits and punctuation never reach the field's value.
+    // Every setter below is `useCallback`ed on purpose. Returned as an inline
+    // arrow it would be a new function on every render, which defeats the
+    // field's memo and makes one keystroke re-render all seven fields on this
+    // screen — the date picker among them.
     fatherName,
-    setFatherName: (value: string) => {
-      clearFieldError('fatherName');
-      setFatherName(sanitizeNameInput(value));
-    },
+    setFatherName: changeFatherName,
     motherName,
-    setMotherName: (value: string) => {
-      clearFieldError('motherName');
-      setMotherName(sanitizeNameInput(value));
-    },
+    setMotherName: changeMotherName,
     spouseName,
-    setSpouseName: (value: string) => {
-      clearFieldError('spouseName');
-      setSpouseName(sanitizeNameInput(value));
-    },
+    setSpouseName: changeSpouseName,
     address,
     setAddress: changeAddress,
     blurAddress,
     addressError: visibleAddressError,
-    addressCharsDropped,
     addressMaxLength: ADDRESS_MAX_LENGTH,
     pincode,
-    setPincode: (value: string) => {
-      clearFieldError('pincode');
-      setPincode(value.replace(/\D/g, '').slice(0, 6));
-    },
+    setPincode: changePincode,
     aadhaarLastFour,
-    setAadhaarLastFour: (value: string) => {
-      clearFieldError('aadhaarLastFour');
-      setAadhaarLastFour(value.replace(/\D/g, '').slice(0, 4));
-    },
+    setAadhaarLastFour: changeAadhaarLastFour,
     canSubmit,
     submit,
     error,

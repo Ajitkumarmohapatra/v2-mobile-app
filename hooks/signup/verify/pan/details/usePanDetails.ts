@@ -423,6 +423,25 @@ export function usePanDetails(): UsePanDetails {
     return getInvestmentAgeError(dobIso);
   }, [dobIso, dobTouched, serverDobError, typedDobError]);
 
+  const changePan = useCallback((value: string) => {
+    setServerPanError(undefined);
+    setSubmitError(undefined);
+    // A valid PAN prefix is not incomplete until the user leaves the field.
+    // Position errors still surface immediately through `isPartialPan`.
+    setPanTouched(false);
+    // The `pan` variant has already uppercased, stripped and capped the value
+    // on its way here; this is the last gate before it reaches state.
+    setPan(sanitizePan(value));
+  }, []);
+
+  const changeName = useCallback((value: string) => {
+    setServerNameError(undefined);
+    setSubmitError(undefined);
+    setFullName(value);
+  }, []);
+
+  const markPanTouched = useCallback(() => setPanTouched(true), []);
+
   const canSubmit =
     userHydrated &&
     !gate.loading &&
@@ -679,20 +698,12 @@ export function usePanDetails(): UsePanDetails {
     panInUseVisible,
     panNotFoundVisible,
     linkedPhone: null,
-    setPanValue: (value: string) => {
-      setServerPanError(undefined);
-      setSubmitError(undefined);
-      // A valid PAN prefix is not incomplete until the user leaves the field.
-      // Position errors still surface immediately through `isPartialPan`.
-      setPanTouched(false);
-      setPan(sanitizePan(value));
-    },
-    setNameValue: (value: string) => {
-      setServerNameError(undefined);
-      setSubmitError(undefined);
-      setFullName(value);
-    },
-    onPanBlur: () => setPanTouched(true),
+    // `useCallback`ed, not inline: a fresh arrow each render defeats the
+    // field's memo, so one PAN keystroke would re-render the name field and the
+    // date picker beside it.
+    setPanValue: changePan,
+    setNameValue: changeName,
+    onPanBlur: markPanTouched,
     onDobChange: (date: Date | null, formattedValue: string) => {
       setServerDobError(undefined);
       setSubmitError(undefined);

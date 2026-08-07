@@ -51,7 +51,6 @@ export interface UseMobileInput {
   setConsent: (checked: boolean) => void;
   setReferralCode: (code: string) => void;
   toggleReferral: () => void;
-  markTouched: () => void;
   retryReferral: () => void;
   sendOtp: () => Promise<void>;
 }
@@ -70,7 +69,6 @@ export function useMobileInput({
   const setOtpRequest = useAuthStore((s) => s.setOtpRequest);
 
   const [mobileInput, setMobileInput] = useState('');
-  const [touched, setTouched] = useState(false);
   const [consent, setConsent] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
   const [referralCode, setReferralCode] = useState('');
@@ -88,15 +86,19 @@ export function useMobileInput({
   const { resolveNow: resolveReferralNow, retry: retryReferralResolve } =
     referral;
 
-  const error = useMemo(() => {
-    if (submitError) return submitError;
-    if (touched && !isValid) {
-      return digits.length < 10
-        ? 'Enter your 10-digit mobile number'
-        : 'Enter a valid 10-digit Indian mobile number';
-    }
-    return undefined;
-  }, [digits.length, isValid, submitError, touched]);
+  /**
+   * Only what this hook can know: a rejection from the server, a lockout, a
+   * failed send.
+   *
+   * The shape of the number is no longer judged here. It used to be, gated on a
+   * `touched` flag that blur set unconditionally — so focusing the field and
+   * leaving it produced "Enter your 10-digit mobile number" for a field nobody
+   * had typed in, and because the flag never reset, the same line then followed
+   * every keystroke from the first digit to the tenth. Empty and incomplete are
+   * different states and neither is settled by a blur; the field's own variant
+   * distinguishes them and says nothing until there is something to say.
+   */
+  const error = submitError;
 
   const detectedReferral = useMemo<DetectedReferral | null>(
     () =>
@@ -172,7 +174,6 @@ export function useMobileInput({
   }, [retryReferralResolve]);
 
   const runSendOtp = useCallback(async () => {
-    setTouched(true);
     setSubmitError(undefined);
     if (!isValid) {
       setMobileShakeSignal((signal) => signal + 1);
@@ -286,7 +287,6 @@ export function useMobileInput({
     setConsent,
     setReferralCode: changeReferralCode,
     toggleReferral: () => setReferralOpen((open) => !open),
-    markTouched: () => setTouched(true),
     retryReferral,
     sendOtp,
   };

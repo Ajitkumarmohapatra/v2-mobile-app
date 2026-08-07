@@ -1,74 +1,42 @@
-/**
- * What the field collects. Drives sanitization, keyboard, autofill and
- * capitalization — never the look of the field.
- */
-export type TextInputType = 'text' | 'numeric' | 'phone' | 'pan' | 'email';
+import { getTextInputPreset } from './text-input-presets';
+import type { TextInputVariant } from './text-input-types';
 
 /**
- * How the field reads. Drives border, background and the tone of the message
- * below it — never what the field accepts.
+ * The field kinds the component used to expose through `type`.
+ *
+ * Kept so call sites outside the component tree — `useMobileInput` sanitises a
+ * phone number without rendering anything — keep working while `variant` takes
+ * over as the name for what a field collects.
  */
-export type TextInputVariant = 'default' | 'success' | 'error' | 'warning';
+export type LegacyTextInputType =
+  'text' | 'numeric' | 'phone' | 'pan' | 'email';
 
-export type TextInputKeyboardType =
-  'default' | 'numeric' | 'phone-pad' | 'email-address';
+const LEGACY_VARIANTS: Record<LegacyTextInputType, TextInputVariant> = {
+  text: 'text',
+  numeric: 'numeric',
+  phone: 'mobile',
+  pan: 'pan',
+  email: 'email',
+};
 
-export type TextInputAutoCapitalize =
-  'none' | 'sentences' | 'words' | 'characters';
-
-function digitsOnly(value: string) {
-  return value.replace(/\D/g, '');
+export function resolveLegacyType(
+  type: LegacyTextInputType | undefined,
+): TextInputVariant {
+  return type ? LEGACY_VARIANTS[type] : 'text';
 }
 
-function sanitizePhone(value: string) {
-  const digits = digitsOnly(value);
-  if (digits.length > 10 && digits.startsWith('91')) {
-    return digits.slice(-10);
-  }
-  return digits.slice(0, 10);
-}
-
-function sanitizePan(value: string) {
-  return value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 10);
-}
-
-export function sanitizeTextInputValue(type: TextInputType, value: string) {
-  if (type === 'phone') return sanitizePhone(value);
-  if (type === 'numeric') return digitsOnly(value);
-  if (type === 'pan') return sanitizePan(value);
-  return value;
-}
-
-export function getTextInputKeyboardType(
-  type: TextInputType,
-): TextInputKeyboardType {
-  if (type === 'phone') return 'phone-pad';
-  if (type === 'numeric') return 'numeric';
-  if (type === 'email') return 'email-address';
-  return 'default';
-}
-
-export function getTextInputAutoCapitalize(
-  type: TextInputType,
-  autoCapitalize: TextInputAutoCapitalize | undefined,
-): TextInputAutoCapitalize {
-  if (autoCapitalize) return autoCapitalize;
-  if (type === 'pan') return 'characters';
-  if (type === 'email') return 'none';
-  return 'sentences';
-}
-
-export function getTextInputTextContentType(type: TextInputType) {
-  if (type === 'phone') return 'telephoneNumber';
-  if (type === 'email') return 'emailAddress';
-  return undefined;
-}
-
-export function getTextInputAutoComplete(type: TextInputType) {
-  if (type === 'phone') return 'tel';
-  if (type === 'email') return 'email';
-  return undefined;
+/**
+ * Applies a variant's per-keystroke filter outside of React. Useful where a
+ * hook has to reason about the same value the field would have produced.
+ */
+export function sanitizeTextInputValue(
+  type: LegacyTextInputType | TextInputVariant,
+  value: string,
+): string {
+  const variant =
+    type in LEGACY_VARIANTS
+      ? LEGACY_VARIANTS[type as LegacyTextInputType]
+      : (type as TextInputVariant);
+  const preset = getTextInputPreset(variant);
+  return preset.sanitize ? preset.sanitize(value) : value;
 }

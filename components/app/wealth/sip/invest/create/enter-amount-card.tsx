@@ -54,17 +54,6 @@ const defaultPresets: AmountPreset[] = [
 /** Longest amount we let someone type, so the field can never overflow. */
 const MAX_AMOUNT_DIGITS = 9;
 
-/**
- * Height (px) the validation line is held at.
- *
- * The message comes and goes on the keystrokes that cross the fund's range, and
- * this card sits directly under the caret inside a keyboard-aware scroller —
- * letting the row collapse would move the focused field on those keystrokes and
- * pull an animated re-scroll after it. Reserved instead, so the card is one
- * height for the whole edit.
- */
-const ERROR_ROW_HEIGHT = 20;
-
 /** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
