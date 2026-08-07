@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-
 import { useGetLead } from '@/api/queries/lead/useGetLead';
 import {
   useGetUserBankAccountsQuery,
@@ -24,6 +22,7 @@ import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 const FLOW = 'onboarding_gate';
 

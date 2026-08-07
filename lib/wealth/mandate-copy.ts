@@ -1,3 +1,4 @@
+import type { MandatePhase } from '@/lib/wealth/mandate-status';
 import {
   CircleAlert,
   CircleCheckBig,
@@ -6,8 +7,6 @@ import {
   Timer,
   type LucideIcon,
 } from 'lucide-react-native';
-
-import type { MandatePhase } from '@/lib/wealth/mandate-status';
 
 export interface MandateStateCopy {
   /** Split so the second half can carry the accent, like the rest of SIP setup. */

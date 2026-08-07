@@ -1,7 +1,3 @@
-import { CalendarDays } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
 import { DrawerSheet } from '@/components/app/_shared/drawer-sheet';
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -13,6 +9,9 @@ import {
   normalizeAllowedDates,
   resolveAllowedSipDay,
 } from '@/lib/wealth/first-installment-date';
+import { CalendarDays } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 const MONTHS = [
   'Jan',

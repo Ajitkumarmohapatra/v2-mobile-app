@@ -1,10 +1,9 @@
 import type { FundHoldingItem } from '@/api/types/wealth';
+import { FundAllocationDonut } from '@/components/app/wealth/sip/invest/fund-details/fund-allocation-donut';
 import { cn } from '@/lib/utils';
 import type { AllocationSlice } from '@/lib/wealth/fund-allocation';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-
-import { FundAllocationDonut } from '@/components/app/wealth/sip/invest/fund-details/fund-allocation-donut';
 
 type AllocationLegendEntry = Pick<
   AllocationSlice,

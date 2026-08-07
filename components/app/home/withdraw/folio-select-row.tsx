@@ -1,10 +1,9 @@
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import type { WithdrawFolio } from '@/lib/mock/withdraw-data';
 import { cn } from '@/lib/utils';
 import { TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-import type { WithdrawFolio } from '@/lib/mock/withdraw-data';
 
 export function FolioSelectRow({
   folio,

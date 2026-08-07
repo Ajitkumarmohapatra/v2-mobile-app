@@ -1,9 +1,8 @@
-import { create } from 'zustand';
-
 import {
   type PortfolioSummaryDto,
   PortfolioJourneyStatus,
 } from '@/api/types/lamf/portfolio.types';
+import { create } from 'zustand';
 
 interface PortfolioState {
   // ── Fetch journey ────────────────────────────────────────

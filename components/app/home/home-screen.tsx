@@ -1,7 +1,3 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -29,6 +25,9 @@ import { errorCopy } from '@/lib/errors';
 import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_dashboard';
 

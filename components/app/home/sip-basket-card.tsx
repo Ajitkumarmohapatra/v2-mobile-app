@@ -1,10 +1,9 @@
-import { ChevronRight } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
-
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
+import { ChevronRight } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 

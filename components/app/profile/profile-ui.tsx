@@ -1,6 +1,3 @@
-import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -11,6 +8,8 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 export function ProfileAvatar({ initials }: { initials: string }) {
   return (

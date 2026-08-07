@@ -1,6 +1,3 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -10,6 +7,8 @@ import {
   getTransactionOrderId,
 } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { cn } from '@/lib/utils';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 type StatusTone = 'success' | 'danger' | 'warning' | 'info' | 'muted';
 

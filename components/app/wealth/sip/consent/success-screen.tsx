@@ -1,5 +1,3 @@
-import { useState, type ReactNode } from 'react';
-
 import { WealthOrderStatus } from '@/api/types/wealth';
 import {
   FeedbackState,
@@ -8,6 +6,10 @@ import {
 } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipSettlingState } from '@/components/app/wealth/sip/consent/settling-state';
+import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
+import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
+import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm/investment-live-banner';
+import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/projection-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -18,11 +20,7 @@ import {
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
-
-import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
-import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
-import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm/investment-live-banner';
-import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/projection-card';
+import { useState, type ReactNode } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 

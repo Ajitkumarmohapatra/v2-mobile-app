@@ -1,3 +1,6 @@
+import { useShakeOnSignal } from '@/lib/feedback';
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { cva } from 'class-variance-authority';
 import {
   Calendar,
@@ -17,11 +20,6 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-
-import { useShakeOnSignal } from '@/lib/feedback';
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
-
 import { InputErrorMessage } from '../input/input-error-message';
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 import {

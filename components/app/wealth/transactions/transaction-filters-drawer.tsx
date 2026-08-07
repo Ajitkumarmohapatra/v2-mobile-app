@@ -1,6 +1,3 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
@@ -13,6 +10,8 @@ import {
   type WealthTransactionOrderOption,
   type WealthTransactionTypeFilter,
 } from '@/hooks/wealth/transactions/useWealthTransactions';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 interface TransactionFiltersDrawerProps {
   open: boolean;

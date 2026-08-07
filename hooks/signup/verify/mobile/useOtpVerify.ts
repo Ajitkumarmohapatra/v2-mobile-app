@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
@@ -19,6 +17,7 @@ import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { otpLockoutKey, useAuthStore } from '@/store/auth';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'signup_mobile_verify';
 const OTP_LENGTH = 6;

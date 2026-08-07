@@ -1,5 +1,4 @@
 import type { WealthPreVerificationResponse } from '@/api/types/wealth';
-
 import { wealthPath, wealthPost } from './wealth-http';
 
 export interface TriggerWealthPreVerificationPayload {

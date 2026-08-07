@@ -7,7 +7,6 @@ import type {
   WealthKycRedirectResponse,
   WealthKycStatusResponse,
 } from '@/api/types/wealth';
-
 import {
   normalizeAdditionalDetailsEvaluationResponse,
   normalizeEvaluateKycResponse,

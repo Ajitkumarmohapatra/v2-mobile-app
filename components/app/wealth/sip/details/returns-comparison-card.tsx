@@ -1,8 +1,7 @@
-import { Text, View } from 'react-native';
-
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { formatRatePercent } from '@/lib/wealth/benchmarks';
+import { Text, View } from 'react-native';
 
 export interface ReturnsComparisonRow {
   key: string;

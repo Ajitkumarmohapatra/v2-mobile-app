@@ -6,13 +6,12 @@ import {
 } from '@/components/ui-v2/accordion/accordion';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { useRouter } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
-import { useRouter } from 'expo-router';
 
 /** FAQ section (`5723:21017`). */
 export function HomeFaq() {

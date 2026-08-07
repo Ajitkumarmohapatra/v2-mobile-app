@@ -1,8 +1,7 @@
+import RiskMeterArc from '@/assets/images/risk-meter.svg';
 import { useState } from 'react';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-
-import RiskMeterArc from '@/assets/images/risk-meter.svg';
 
 const BANDS: { match: RegExp; label: string; position: number }[] = [
   { match: /^low$/i, label: 'Low', position: 0.08 },

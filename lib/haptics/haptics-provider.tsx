@@ -1,6 +1,5 @@
 import { usePathname } from 'expo-router';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-
 import { haptics, silentHaptics, type HapticType } from './haptics';
 
 /** Existing route scope retained for legacy, out-of-scope app surfaces. */

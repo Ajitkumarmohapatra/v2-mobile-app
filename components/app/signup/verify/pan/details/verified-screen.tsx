@@ -1,9 +1,7 @@
+import { VerifiedPage } from '@/components/ui-v2/page';
+import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 import type { Href } from 'expo-router';
 import { Text, View } from 'react-native';
-
-import { VerifiedPage } from '@/components/ui-v2/page';
-
-import { useKycPreviewData } from '@/lib/kyc/kyc-preview-data';
 
 const labelClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';

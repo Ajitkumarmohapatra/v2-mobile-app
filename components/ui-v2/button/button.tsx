@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { cva } from 'class-variance-authority';
 import type { LucideIcon } from 'lucide-react-native';
 import { LoaderCircle } from 'lucide-react-native';
@@ -10,9 +11,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 import { Numerals } from '../numerals';
 

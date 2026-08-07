@@ -1,12 +1,11 @@
 import { Numerals } from '@/components/ui-v2/numerals';
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
-import { Text, View } from 'react-native';
-
 import {
   WITHDRAW_COMPARISON_ROWS,
   type ComparisonCell,
 } from '@/lib/mock/withdraw-data';
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
   primary: 'text-text-primary',

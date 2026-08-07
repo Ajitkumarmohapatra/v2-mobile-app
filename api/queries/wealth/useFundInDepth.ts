@@ -6,7 +6,6 @@ import { getFundInDepthApi } from '@/api/services/wealth/fund-details.service';
 import type { FundInDepthDetails } from '@/api/types/wealth';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-
 import { WEALTH_QUERY_KEYS } from './useWealthQueries';
 
 const FUND_DETAILS_STALE_MS = 5 * 60 * 1000;

@@ -1,11 +1,10 @@
-import { router } from 'expo-router';
-import { UserRound } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
+import { router } from 'expo-router';
+import { UserRound } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 
 /** Home header avatar (`5723:21063`) — profile button for the PageHeader left slot. */
 export function HomeAvatarButton() {

@@ -1,3 +1,5 @@
+import { useShakeOnSignal } from '@/lib/feedback';
+import { cn } from '@/lib/utils';
 import {
   forwardRef,
   useImperativeHandle,
@@ -7,10 +9,6 @@ import {
 } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-
-import { useShakeOnSignal } from '@/lib/feedback';
-import { cn } from '@/lib/utils';
-
 import { InputErrorMessage } from '../input-error-message';
 import {
   getOtpCompletionValue,

@@ -1,11 +1,10 @@
+import { EmailVerificationView } from '@/components/app/signup/verify/email/email-verification-screen';
+import { EmailOtpErrorScreen } from '@/components/app/signup/verify/email/error-screen';
+import { EmailOtpLoadingScreen } from '@/components/app/signup/verify/email/loading-screen';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { useEmailOtp } from '@/hooks/signup/verify/email';
-
-import { EmailVerificationView } from '@/components/app/signup/verify/email/email-verification-screen';
-import { EmailOtpErrorScreen } from '@/components/app/signup/verify/email/error-screen';
-import { EmailOtpLoadingScreen } from '@/components/app/signup/verify/email/loading-screen';
 
 const FLOW = 'signup_email_otp';
 

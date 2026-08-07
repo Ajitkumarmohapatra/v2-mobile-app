@@ -1,8 +1,7 @@
-import { Info, Zap } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { Info, Zap } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 /** Amber available balance card (`5229:307072`). */
 export function AvailableToWithdrawCard({

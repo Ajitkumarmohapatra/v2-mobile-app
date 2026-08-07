@@ -1,7 +1,6 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 export interface SecuredNoteProps {
   children: string;

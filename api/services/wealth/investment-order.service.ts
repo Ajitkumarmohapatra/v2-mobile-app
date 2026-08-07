@@ -19,7 +19,6 @@ import type {
   VerifySipConsentOtpResponse,
 } from '@/api/types/wealth';
 import { pickMandateUrl, readMandateLink } from '@/lib/wealth/mandate-url';
-
 import {
   normalizeInvestmentOrderDetailsResponse,
   normalizeInvestmentOrderListResponse,

@@ -1,6 +1,5 @@
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
-
 import { parseAndroidIntentUrl } from './android-intent-url';
 
 const IN_APP_WEB_SCHEMES = new Set([

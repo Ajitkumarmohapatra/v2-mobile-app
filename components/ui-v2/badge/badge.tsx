@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { cva } from 'class-variance-authority';
 import { LoaderCircle } from 'lucide-react-native';
 import { memo, useEffect, type ReactNode } from 'react';
@@ -9,9 +10,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 
 export type BadgeVariant =

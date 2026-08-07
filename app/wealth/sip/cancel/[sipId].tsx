@@ -1,23 +1,22 @@
+import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
 import { HelpDrawer, IconButton } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
+import { CancelSuccessScreen } from '@/components/app/wealth/sip/cancel/cancel-success-screen';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { errorCopy } from '@/lib/errors';
+import { haptics } from '@/lib/feedback';
+import { logApiError } from '@/lib/observability';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-
-import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
-import { CancelSuccessScreen } from '@/components/app/wealth/sip/cancel/cancel-success-screen';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
-import { haptics } from '@/lib/feedback';
-import { logApiError } from '@/lib/observability';
 
 const SUCCESS_REDIRECT_MS = 2500;
 

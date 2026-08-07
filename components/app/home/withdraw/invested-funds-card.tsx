@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-
 import { cn, formatRupees } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 export interface InvestedFundRow {
   /** Stable key — ISIN when the holding has one, else the fund id. */

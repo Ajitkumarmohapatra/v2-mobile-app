@@ -1,5 +1,3 @@
-import { Image, Text, View } from 'react-native';
-
 import { Stepper } from '@/components/app/signup/_shared';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
@@ -7,6 +5,7 @@ import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
+import { Image, Text, View } from 'react-native';
 
 const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
 

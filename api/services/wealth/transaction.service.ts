@@ -1,5 +1,4 @@
 import type { WealthTransactionListResponse } from '@/api/types/wealth';
-
 import { normalizeWealthTransactionListResponse } from './normalizers';
 import { wealthGet, wealthPath } from './wealth-http';
 

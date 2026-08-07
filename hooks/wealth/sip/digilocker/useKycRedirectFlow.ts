@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useWealthKycStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import { returnToScreen } from '@/lib/navigation/back-routing';
@@ -8,6 +6,7 @@ import { AppRoute, href } from '@/lib/routes';
 import { getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import { useWealthKycSessionStore } from '@/store/wealth';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_kyc';
 const MAX_STATUS_FAILURES = 5;

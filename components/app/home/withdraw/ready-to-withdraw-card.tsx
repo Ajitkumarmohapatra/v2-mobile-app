@@ -1,8 +1,7 @@
-import { ChevronRight } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
-
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn, formatRupees } from '@/lib/utils';
+import { ChevronRight } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export interface ReadyToWithdrawCardProps {
   /** Sum of `maxRedemptionAmount` across every redeemable fund. */

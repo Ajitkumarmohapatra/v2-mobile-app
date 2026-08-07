@@ -1,9 +1,8 @@
-import { Text, View } from 'react-native';
-
 import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
+import { Text, View } from 'react-native';
 
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';

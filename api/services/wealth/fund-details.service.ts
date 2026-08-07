@@ -9,7 +9,6 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import type { FundInDepthDetails } from '@/api/types/wealth';
-
 import {
   canonicalIsin,
   isValidIsin,

@@ -3,7 +3,6 @@ import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { Pause, Play, Volume2, VolumeOff } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-
 import { Button } from '../button';
 
 const READY_TIMEOUT_MS = 4000;

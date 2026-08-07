@@ -1,5 +1,3 @@
-import { create } from 'zustand';
-
 import {
   FetchStatus,
   type FetchStepResponseDto,
@@ -8,6 +6,7 @@ import {
   type Rta,
   type VerifyPledgeResponseDto,
 } from '@/api/types/mf-portfolio';
+import { create } from 'zustand';
 
 export type RtaOtpStepStatus = 'pending' | 'submitting' | 'done' | 'failed';
 

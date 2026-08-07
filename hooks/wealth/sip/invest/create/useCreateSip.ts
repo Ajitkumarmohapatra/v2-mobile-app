@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-import { router } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
@@ -46,7 +42,8 @@ import {
 } from '@/lib/wealth/sip-navigation';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
-
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildAmountPresets,
   buildInvestmentOrderPayload,

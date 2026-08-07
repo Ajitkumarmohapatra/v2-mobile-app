@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
-
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
+import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
+import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
+import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import {
@@ -14,10 +15,7 @@ import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
-
-import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
-import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
-import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
+import { Text, View } from 'react-native';
 
 export interface DigilockerAuthorizeScreenProps {
   authorised: boolean;

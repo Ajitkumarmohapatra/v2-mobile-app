@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { useQueryClient } from '@tanstack/react-query';
-
 import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import {
   WEALTH_QUERY_KEYS,
@@ -32,6 +28,8 @@ import {
   isPreVerificationFresh,
   useWealthPreVerificationStore,
 } from '@/store/wealth';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_readiness';
 const PRE_VERIFICATION_API = 'wealth/pre-verification';

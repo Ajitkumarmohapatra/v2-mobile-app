@@ -1,9 +1,8 @@
-import { Redirect } from 'expo-router';
-
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
+import { Redirect } from 'expo-router';
 
 const FLOW = 'wealth_mandate';
 

@@ -1,5 +1,4 @@
 import type { NomineeItem } from '@/api/types/wealth';
-
 import { wealthPath, wealthPost } from './wealth-http';
 
 export function createNomineesApi(

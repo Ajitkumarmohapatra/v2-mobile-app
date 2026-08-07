@@ -1,8 +1,7 @@
-import { HandCoins, TrendingUp, type LucideIcon } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn } from '@/lib/utils';
+import { HandCoins, TrendingUp, type LucideIcon } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 export type FlowChipVariant = 'save' | 'borrow';
 

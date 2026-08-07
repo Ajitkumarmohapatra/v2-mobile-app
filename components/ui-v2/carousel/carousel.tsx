@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import {
   Children,
@@ -14,9 +15,6 @@ import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import ReanimatedCarousel, {
   type ICarouselInstance,
 } from 'react-native-reanimated-carousel';
-
-import { cn } from '@/lib/utils';
-
 import { Button } from '../button';
 
 /* -------------------------------------------------------------------------- */

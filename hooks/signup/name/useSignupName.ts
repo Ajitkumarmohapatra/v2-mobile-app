@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { useUpdateUserMutation } from '@/api/queries/user/useUsersQueries';
 import type { User } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
@@ -12,6 +10,7 @@ import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'signup_name';
 

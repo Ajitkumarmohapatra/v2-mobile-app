@@ -1,7 +1,6 @@
+import { useThemeStore } from '@/store/theme';
 import { colorScheme } from 'nativewind';
 import { useEffect } from 'react';
-
-import { useThemeStore } from '@/store/theme';
 
 /** What NativeWind is told to render. `system` follows the OS itself. */
 export type AppColorScheme = 'light' | 'dark' | 'system';

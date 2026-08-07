@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { ApiError } from '@/api/errors';
@@ -38,6 +36,7 @@ import {
 import { readKycGate } from '@/lib/wealth/kyc-gate';
 import { useUserStore } from '@/store/user';
 import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_additional_details';
 

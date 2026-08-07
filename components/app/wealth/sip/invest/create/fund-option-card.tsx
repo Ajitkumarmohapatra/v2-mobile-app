@@ -1,8 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
-
 import { Numerals } from '@/components/ui-v2/numerals';
 import { haptics } from '@/lib/feedback';
 import { cn } from '@/lib/utils';
+import { Pressable, Text, View } from 'react-native';
 
 export interface FundOptionCardProps {
   title: string;

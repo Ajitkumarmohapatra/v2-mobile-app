@@ -1,8 +1,7 @@
-import type { LucideIcon } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { PageHeading } from '@/components/ui-v2/page';
+import type { LucideIcon } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 export interface DetailsIntroProps {
   icon: LucideIcon;

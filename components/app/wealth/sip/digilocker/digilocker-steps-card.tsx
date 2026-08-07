@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-
 import { Numerals } from '@/components/ui-v2/numerals';
+import { Text, View } from 'react-native';
 
 const STEPS = [
   {

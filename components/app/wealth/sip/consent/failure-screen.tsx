@@ -1,5 +1,3 @@
-import { useState, type ReactNode } from 'react';
-
 import {
   FeedbackState,
   HelpDrawer,
@@ -21,6 +19,7 @@ import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { CircleX } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 

@@ -1,13 +1,3 @@
-import { useCallback, useRef, useState } from 'react';
-
-import {
-  CameraView,
-  useCameraPermissions,
-  type CameraCapturedPicture,
-} from 'expo-camera';
-import { router } from 'expo-router';
-import { Image, Linking, StyleSheet, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useUploadSignatureMutation } from '@/api/queries/wealth/useWealthQueries';
@@ -30,6 +20,14 @@ import {
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
 import { useWealthKycSessionStore } from '@/store/wealth';
+import {
+  CameraView,
+  useCameraPermissions,
+  type CameraCapturedPicture,
+} from 'expo-camera';
+import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 
 const FLOW = 'wealth_kyc';
 

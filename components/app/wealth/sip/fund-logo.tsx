@@ -1,8 +1,7 @@
-import { Text, View } from 'react-native';
-
 import { Image } from '@/components/ui-v2/nativewind-image';
 import { resolveAmcLogoSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 /**
  * The sizes a fund mark is drawn at.

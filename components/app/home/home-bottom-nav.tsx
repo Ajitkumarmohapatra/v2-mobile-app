@@ -1,3 +1,8 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { useHaptics } from '@/lib/haptics';
+import { AppRoute, href } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+import { router } from 'expo-router';
 import {
   Gift,
   HandCoins,
@@ -5,12 +10,6 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { useHaptics } from '@/lib/haptics';
-import { AppRoute, href } from '@/lib/routes';
-import { cn } from '@/lib/utils';
-import { router } from 'expo-router';
 
 export type HomeTab = 'invest' | 'borrow' | 'rewards';
 

@@ -1,11 +1,9 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { cn } from '@/lib/utils';
 import { router, type Href } from 'expo-router';
 import { BadgeCheck } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { cn } from '@/lib/utils';
-
 import { Page } from './page';
 import { PageHeading } from './page-heading';
 

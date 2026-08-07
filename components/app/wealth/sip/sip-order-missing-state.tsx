@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
-
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { Page } from '@/components/ui-v2/page';
 import { AppRoute, href } from '@/lib/routes';
+import { router } from 'expo-router';
 
 /**
  * Shown when a SIP setup screen is opened without the investment order it acts

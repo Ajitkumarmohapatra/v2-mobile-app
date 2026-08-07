@@ -1,20 +1,19 @@
+import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   HelpDrawer,
   IconButton,
   IconButtonSpacer,
 } from '@/components/app/_shared';
+import { FundsRemainingCard } from '@/components/app/home/withdraw/funds-remaining-card';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import { AppRoute, href } from '@/lib/routes';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-
-import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
-import { FundsRemainingCard } from '@/components/app/home/withdraw/funds-remaining-card';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
+import { AppRoute, href } from '@/lib/routes';
 import { formatRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 /** Track withdrawal status view (`4960:26806`). */
 export function WithdrawStatusScreen() {

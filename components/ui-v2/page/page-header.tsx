@@ -1,9 +1,7 @@
-import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-
 import { useWordmarkSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
-
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
 import { IllustrationImage } from '../image';
 
 export interface PageHeaderProps {

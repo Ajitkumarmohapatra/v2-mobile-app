@@ -1,7 +1,6 @@
-import { Text, View } from 'react-native';
-
 import { PanVerifiedBadge } from '@/components/app/signup/pan/pan-verified-badge';
 import { Page, PageHeading } from '@/components/ui-v2/page';
+import { Text, View } from 'react-native';
 
 /** Cancellation request raised view — parent auto-continues home. */
 export function CancelSuccessScreen() {

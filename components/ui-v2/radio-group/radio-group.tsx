@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { cva } from 'class-variance-authority';
 import { Check } from 'lucide-react-native';
 import {
@@ -15,9 +16,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 
 /* -------------------------------------------------------------------------- */

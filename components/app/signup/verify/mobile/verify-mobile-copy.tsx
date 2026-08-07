@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-
 import { PageHeading } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';

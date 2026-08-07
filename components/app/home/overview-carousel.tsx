@@ -2,6 +2,7 @@ import {
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import { HomeCarousel } from '@/components/app/home/home-carousel';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { getCreditLineProgress } from '@/lib/borrow';
 import { useThemeColors } from '@/lib/theme';
@@ -16,8 +17,6 @@ import {
   LockKeyholeOpen,
 } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-
-import { HomeCarousel } from '@/components/app/home/home-carousel';
 
 function rupees(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;

@@ -1,8 +1,3 @@
-import { router } from 'expo-router';
-import { ArrowRight } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -49,6 +44,10 @@ import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
+import { router } from 'expo-router';
+import { ArrowRight } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
 

@@ -1,3 +1,9 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { AppRoute, href } from '@/lib/routes';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { router } from 'expo-router';
 import {
   BanknoteArrowDown,
   History,
@@ -5,13 +11,6 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
-import { startNewSip } from '@/lib/wealth/sip-navigation';
-import { router } from 'expo-router';
 
 type QuickAction = {
   id: 'withdraw' | 'transactions' | 'invest';

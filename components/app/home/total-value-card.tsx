@@ -1,7 +1,3 @@
-import { router } from 'expo-router';
-import { ChevronRight, RotateCw, Zap } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -14,6 +10,9 @@ import type {
   TotalValueModel,
 } from '@/lib/wealth/total-value-model';
 import { isCompactScale } from '@/lib/wealth/total-value-model';
+import { router } from 'expo-router';
+import { ChevronRight, RotateCw, Zap } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 /** Shown in place of a figure the dashboard has not supplied. */
 const UNKNOWN = '—';

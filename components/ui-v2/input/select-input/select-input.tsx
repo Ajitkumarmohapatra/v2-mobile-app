@@ -1,11 +1,9 @@
+import { useShakeOnSignal } from '@/lib/feedback';
+import { cn } from '@/lib/utils';
 import { Check, ChevronDown } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-
-import { useShakeOnSignal } from '@/lib/feedback';
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
 import { InputErrorMessage } from '../input-error-message';
 

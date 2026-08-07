@@ -1,10 +1,9 @@
-import { Plus } from 'lucide-react-native';
-import { View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
 import { startNewSip as startNewSipFlow } from '@/lib/wealth/sip-navigation';
+import { Plus } from 'lucide-react-native';
+import { View } from 'react-native';
 
 function startNewSip(): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {

@@ -1,10 +1,9 @@
-import { RefreshCw, type LucideIcon } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn } from '@/lib/utils';
+import { RefreshCw, type LucideIcon } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 /** What the state is about, expressed as the icon badge's colour. */
 export type FeedbackStateTone = 'neutral' | 'info' | 'warning' | 'error';

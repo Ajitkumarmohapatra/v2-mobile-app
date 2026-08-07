@@ -1,10 +1,8 @@
-import { Text, View } from 'react-native';
-
 import { Badge } from '@/components/ui-v2/badge';
 import { Card } from '@/components/ui-v2/card';
 import { PageHeading } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
-
+import { Text, View } from 'react-native';
 import { ReadyToWithdrawCard } from './ready-to-withdraw-card';
 
 interface TimelineStep {

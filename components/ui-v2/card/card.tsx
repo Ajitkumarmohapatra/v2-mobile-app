@@ -1,7 +1,6 @@
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
-
-import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                       */

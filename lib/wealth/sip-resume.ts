@@ -1,6 +1,5 @@
 import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
-
 import { investmentOrderDraftFromDetails } from './sip-order-draft';
 
 /** Seed every wizard field from the authoritative order-details endpoint. */

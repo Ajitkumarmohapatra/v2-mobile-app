@@ -1,7 +1,3 @@
-import { useMemo } from 'react';
-
-import type { Href } from 'expo-router';
-
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import type { WealthOrderStatus } from '@/api/types/wealth';
 import { useScreenBack } from '@/hooks/shared';
@@ -9,6 +5,8 @@ import {
   getSipCreationBackHref,
   sipLockedBackHref,
 } from '@/lib/wealth/sip-back-routing';
+import type { Href } from 'expo-router';
+import { useMemo } from 'react';
 
 interface SipCreationBackNavigationParams {
   investmentOrderId?: string | null;

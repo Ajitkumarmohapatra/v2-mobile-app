@@ -3,7 +3,6 @@ import type {
   GetPortfolioResponseDto,
   SubmitOtpRequestDto,
 } from '@/api/types/mf-portfolio';
-
 import {
   MF_PORTFOLIO_API_BASE,
   mfPortfolioGet,

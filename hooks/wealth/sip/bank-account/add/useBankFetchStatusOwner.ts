@@ -1,6 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
-
 import { BANK_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useBankFetchStatusQuery } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
@@ -15,6 +12,8 @@ import {
   isBankFetchSessionActive,
   useWealthBankFetchStore,
 } from '@/store/wealth';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 const POLL_INTERVAL_MS = BANK_STATUS_POLL_MS;
 const MAX_POLL_FAILURES = 5;

@@ -1,8 +1,7 @@
 import { Numerals } from '@/components/ui-v2/numerals';
+import { WITHDRAW_TRACK_DETAILS } from '@/lib/mock/withdraw-data';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
-
-import { WITHDRAW_TRACK_DETAILS } from '@/lib/mock/withdraw-data';
 
 function DetailRow({
   label,

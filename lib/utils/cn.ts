@@ -1,7 +1,6 @@
+import { textStyles } from '@/lib/theme/theme-tokens';
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
-
-import { textStyles } from '@/lib/theme/theme-tokens';
 
 const fontSizeTokens = Object.keys(textStyles);
 

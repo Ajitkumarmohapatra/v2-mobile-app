@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { useLocalSearchParams } from 'expo-router';
-
 import {
   ApiError,
   AuthError,
@@ -23,6 +19,8 @@ import {
   toAllocationSlices,
   type AllocationSlice,
 } from '@/lib/wealth/fund-allocation';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'sip_fund_details';
 

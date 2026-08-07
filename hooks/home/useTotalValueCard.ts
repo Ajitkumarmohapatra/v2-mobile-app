@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import {
   usePortfolioSummaryQuery,
   useTransactionsQuery,
@@ -10,6 +8,7 @@ import type {
   TotalValueModel,
 } from '@/lib/wealth/total-value-model';
 import { buildTotalValueModel } from '@/lib/wealth/total-value-model';
+import { useMemo } from 'react';
 
 /**
  * Data for the dashboard's total-value card.

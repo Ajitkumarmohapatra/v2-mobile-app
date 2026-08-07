@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
-
+import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
+import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { VerifiedPage } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
@@ -12,9 +11,8 @@ import {
 import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
-
-import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
-import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 import Animated, {
@@ -5,9 +6,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-
-import { cn } from '@/lib/utils';
-
 import { InputErrorMessage } from '../input-error-message';
 
 const TRACK_WIDTH = 60;

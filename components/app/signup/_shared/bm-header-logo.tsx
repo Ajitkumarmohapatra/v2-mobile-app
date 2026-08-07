@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
-import { View } from 'react-native';
-
 import { useWordmarkSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
 const MARK = require('@/assets/images/bm-logo-mark.png');
 

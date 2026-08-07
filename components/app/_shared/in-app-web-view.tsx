@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { Dialog } from '@/components/ui-v2/dialog';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
+import { openExternalTarget } from '@/lib/navigation/external-target';
+import {
+  getInAppNavigationDecision,
+  type InAppNavigationDecision,
+} from '@/lib/navigation/in-app-browser';
 import { X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -16,15 +23,6 @@ import type {
   WebViewHttpErrorEvent,
   WebViewOpenWindowEvent,
 } from 'react-native-webview/lib/WebViewTypes';
-
-import { Dialog } from '@/components/ui-v2/dialog';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
-import { openExternalTarget } from '@/lib/navigation/external-target';
-import {
-  getInAppNavigationDecision,
-  type InAppNavigationDecision,
-} from '@/lib/navigation/in-app-browser';
 
 /** Keep provider portals from downgrading or rejecting an embedded WebView. */
 function getAppWebViewUserAgent(): string {

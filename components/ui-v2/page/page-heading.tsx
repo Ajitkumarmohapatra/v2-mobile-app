@@ -1,6 +1,5 @@
-import { Text } from 'react-native';
-
 import { cn } from '@/lib/utils';
+import { Text } from 'react-native';
 
 export interface PageHeadingProps {
   leadingText?: string;

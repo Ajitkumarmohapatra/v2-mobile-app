@@ -1,3 +1,4 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { cn } from '@/lib/utils';
 import {
   CircleAlert,
@@ -8,8 +9,6 @@ import {
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 export type ToastVariant = 'warning' | 'success' | 'error' | 'info';
 export type ToastTone = 'banner' | 'inline';

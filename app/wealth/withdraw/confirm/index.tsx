@@ -1,7 +1,3 @@
-import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -28,6 +24,9 @@ import {
   isRedemptionRequestCurrent,
   useWealthRedemptionFlowStore,
 } from '@/store/wealth';
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
 const TRIGGER_FAILED_COPY = "Couldn't start this withdrawal. Please try again.";

@@ -1,6 +1,5 @@
-import { View } from 'react-native';
-
 import { cn } from '@/lib/utils';
+import { View } from 'react-native';
 
 export interface StepperProps {
   /** Active step (1-indexed). Segments `1…currentStep` are filled. */

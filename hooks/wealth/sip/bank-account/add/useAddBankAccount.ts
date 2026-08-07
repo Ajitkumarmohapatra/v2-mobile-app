@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import {
   useCreateBankAccountMutation,
@@ -23,7 +21,7 @@ import {
 } from '@/lib/wealth/bank-account-input';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import { useUserStore } from '@/store/user';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBankFetch } from './useBankFetch';
 
 const FLOW = 'wealth_bank_setup';

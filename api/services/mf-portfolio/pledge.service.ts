@@ -6,7 +6,6 @@ import type {
   VerifyPledgeOtpRequestDto,
   VerifyPledgeResponseDto,
 } from '@/api/types/mf-portfolio';
-
 import {
   MF_PORTFOLIO_PLEDGE_BASE,
   mfPortfolioGet,

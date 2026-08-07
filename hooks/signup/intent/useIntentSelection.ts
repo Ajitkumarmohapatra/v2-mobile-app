@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { router, useLocalSearchParams } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useUpdateLeadProductInterest } from '@/api/queries/lead/useUpdateLeadProductInterest';
@@ -24,6 +20,8 @@ import {
 } from '@/lib/signup/onboarding-flow';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'signup_intent';
 const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';

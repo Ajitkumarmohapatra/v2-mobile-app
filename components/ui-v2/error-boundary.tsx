@@ -1,11 +1,10 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { logError, recordCrashError } from '@/lib/observability';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 const headingClass =
   'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-heading';

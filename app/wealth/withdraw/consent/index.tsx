@@ -1,8 +1,7 @@
-import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { useState } from 'react';
-
 import { WithdrawOtpScreen } from '@/components/app/wealth/withdraw/consent/otp-screen';
 import { WithdrawStatusScreen } from '@/components/app/wealth/withdraw/consent/status-screen';
+import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { useState } from 'react';
 
 type WithdrawOtpStep = 'otp' | 'status';
 

@@ -1,5 +1,4 @@
 import type { FundDetailsResponse } from '@/api/types/wealth';
-
 import { normalizeFundDetailsResponse } from './normalizers';
 import { wealthGet, wealthPath } from './wealth-http';
 

@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { ChevronDown } from 'lucide-react-native';
 import {
@@ -22,9 +23,6 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 import { Numerals } from '../numerals';
 

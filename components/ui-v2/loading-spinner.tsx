@@ -1,3 +1,5 @@
+import { useThemeColors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -8,9 +10,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 /** The ring's own coordinate space; `size` scales it. */
 const VIEWBOX = 64;

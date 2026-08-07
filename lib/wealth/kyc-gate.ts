@@ -1,9 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query';
-
 import {
   WEALTH_QUERY_KEYS,
   fetchKycEvaluation,
 } from '@/api/queries/wealth/useWealthQueries';
+import type { QueryClient } from '@tanstack/react-query';
 
 export async function readKycGate(queryClient: QueryClient): Promise<boolean> {
   const data = await queryClient.fetchQuery({

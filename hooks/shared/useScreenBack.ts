@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import {
   useNavigation,
   usePreventRemoveContext,
   useRoute,
 } from '@react-navigation/native';
 import { useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
-
-import { returnToScreen } from '@/lib/navigation/back-routing';
 
 export interface ScreenBack {
   /**

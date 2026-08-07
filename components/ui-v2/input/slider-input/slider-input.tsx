@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import {
   useCallback,
   useEffect,
@@ -18,8 +19,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-
-import { cn } from '@/lib/utils';
 
 export type SliderInputWidthStyle = 'fit' | 'fill' | 'fixed';
 export type SliderInputFixedWidth = 'space-64' | 'space-96';

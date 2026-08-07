@@ -1,6 +1,5 @@
-import Svg, { Circle, G } from 'react-native-svg';
-
 import type { AllocationSlice } from '@/lib/wealth/fund-allocation';
+import Svg, { Circle, G } from 'react-native-svg';
 
 const SIZE = 107;
 const STROKE = 20;

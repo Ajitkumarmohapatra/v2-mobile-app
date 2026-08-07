@@ -1,11 +1,10 @@
+import { BankVerifyingSpinner } from '@/components/app/wealth/sip/bank-account/accounts/bank-verifying-spinner';
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
 import { IllustrationImage } from '@/components/ui-v2/image';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { BankVerifyingSpinner } from '@/components/app/wealth/sip/bank-account/accounts/bank-verifying-spinner';
 
 const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
 

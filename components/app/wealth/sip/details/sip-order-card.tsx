@@ -1,12 +1,11 @@
-import { TrendingDown, TrendingUp } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { Button } from '@/components/ui-v2/button';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { SIP_SETUP_STEPS, type SipStageModel } from '@/lib/wealth/sip-stage';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
+import { TrendingDown, TrendingUp } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 export interface SipOrderCardProps {
   /** Per-instalment amount, e.g. ₹20. */

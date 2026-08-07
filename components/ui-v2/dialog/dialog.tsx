@@ -1,3 +1,6 @@
+import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
+import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
+import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -11,10 +14,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
-import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
 /* Variants                                                                    */

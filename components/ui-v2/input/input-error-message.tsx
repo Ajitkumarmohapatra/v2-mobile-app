@@ -1,9 +1,8 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { cn } from '@/lib/utils';
 import { CircleAlert } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { cn } from '@/lib/utils';
 
 export interface InputErrorMessageProps {
   children?: ReactNode;

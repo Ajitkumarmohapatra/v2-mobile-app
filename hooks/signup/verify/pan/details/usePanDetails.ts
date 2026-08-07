@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
@@ -35,7 +33,7 @@ import {
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPanProfilePayload,
   formatProfileName,

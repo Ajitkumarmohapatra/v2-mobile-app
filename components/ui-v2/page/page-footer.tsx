@@ -1,7 +1,6 @@
+import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-
-import { cn } from '@/lib/utils';
 
 export interface PageFooterProps {
   className?: string;

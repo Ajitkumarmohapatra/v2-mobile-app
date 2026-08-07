@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
-
 import { Button } from '@/components/ui-v2/button';
 import { Dialog } from '@/components/ui-v2/dialog';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 export interface PopupNotificationProps {
   visible: boolean;

@@ -242,12 +242,6 @@ function WithdrawAmountFlow() {
             className="w-full flex-row items-center justify-center"
             style={amountShakeStyle}
           >
-            {/*
-              No leading utility: the size here is an inline style, and a class
-              line height resolves against the *class* font size, not this one.
-              The platform owns the line box so the ₹ stays on the field's
-              baseline at every fitted size.
-            */}
             <AmountInput
               accessibilityLabel="Withdrawal amount"
               fontSize={MAX_FONT_SIZE}

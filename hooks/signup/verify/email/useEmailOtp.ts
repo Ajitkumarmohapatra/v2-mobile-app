@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
@@ -27,7 +23,8 @@ import {
 } from '@/lib/wealth/sip-order-route';
 import { useAuthStore } from '@/store/auth';
 import { useUserStore } from '@/store/user';
-
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getEmailOtpFailureState,
   normalizeEmail,

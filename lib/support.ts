@@ -1,6 +1,5 @@
-import { Linking } from 'react-native';
-
 import { logApiError } from '@/lib/observability';
+import { Linking } from 'react-native';
 
 const SUPPORT_EMAIL = 'support@blinkmoney.in';
 const SUPPORT_WHATSAPP_NUMBER = '919004311470';

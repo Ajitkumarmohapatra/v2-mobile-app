@@ -1,7 +1,6 @@
-import { Text, View } from 'react-native';
-
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { Text, View } from 'react-native';
 
 export interface PanErrorScreenProps {
   message: string;

@@ -1,11 +1,10 @@
-import { Text, View } from 'react-native';
-
 import { FeedbackState } from '@/components/app/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useBorrowUnlock } from '@/hooks/borrow/unlock';
 import { useScreenBackHandler } from '@/hooks/shared';
+import { Text, View } from 'react-native';
 
 export default function BorrowUnlockScreen() {
   return (

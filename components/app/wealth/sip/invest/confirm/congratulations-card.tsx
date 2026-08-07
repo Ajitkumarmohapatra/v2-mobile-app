@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-
 import InvestmentSuccessBadge from '@/assets/images/wealth/investment-success-badge.svg';
+import { Text, View } from 'react-native';
 
 const bodySecondary =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';

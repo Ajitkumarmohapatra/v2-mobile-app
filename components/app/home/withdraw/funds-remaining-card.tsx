@@ -1,7 +1,6 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Zap } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 /** Green funds remaining card (`5723:22030`). */
 export function FundsRemainingCard({ amount }: { amount: string }) {

@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { router } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useSubmitGuard } from '@/hooks/shared';
@@ -10,6 +6,8 @@ import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { useUserStore } from '@/store/user';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'borrow_unlock';
 

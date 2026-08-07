@@ -1,5 +1,3 @@
-import { useCallback, useMemo, useState } from 'react';
-
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useCreateLead } from '@/api/queries/lead/useCreateLead';
 import { resolveOtpRequestId } from '@/api/services/auth';
@@ -16,7 +14,7 @@ import { logApiError } from '@/lib/observability';
 import { isValidIndianMobile } from '@/lib/utils';
 import { otpLockoutKey, useAuthStore, useOtpLockoutStore } from '@/store/auth';
 import { useInstallAttributionStore } from '@/store/onboarding';
-
+import { useCallback, useMemo, useState } from 'react';
 import { useReferralResolve } from './useReferralResolve';
 
 const FLOW = 'signup_mobile_verify';

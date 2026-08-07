@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-
-import { router } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { DigilockerAuthorizeScreen } from '@/components/app/wealth/kyc/digilocker/authorize-screen';
+import { DigilockerProcessingScreen } from '@/components/app/wealth/kyc/digilocker/processing-screen';
+import { DigilockerVerifiedScreen } from '@/components/app/wealth/kyc/digilocker/verified-screen';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
@@ -11,10 +10,8 @@ import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
-
-import { DigilockerAuthorizeScreen } from '@/components/app/wealth/kyc/digilocker/authorize-screen';
-import { DigilockerProcessingScreen } from '@/components/app/wealth/kyc/digilocker/processing-screen';
-import { DigilockerVerifiedScreen } from '@/components/app/wealth/kyc/digilocker/verified-screen';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_kyc';
 

@@ -1,8 +1,6 @@
+import { cn } from '@/lib/utils';
 import type { ImageProps } from 'expo-image';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-
-import { cn } from '@/lib/utils';
-
 import { Image } from '../nativewind-image';
 
 type BaseImageProps = Omit<ImageProps, 'className' | 'contentFit' | 'style'> & {

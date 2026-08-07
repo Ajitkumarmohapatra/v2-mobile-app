@@ -1,11 +1,10 @@
-import { Text, View } from 'react-native';
-
 import type { AllocationItem } from '@/api/types/wealth';
 import {
   apportionAmount,
   toAllocationSlices,
 } from '@/lib/wealth/fund-allocation';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
+import { Text, View } from 'react-native';
 
 export interface FundAllocationRowProps {
   /** Split published for the selected fund. Nothing renders when empty. */

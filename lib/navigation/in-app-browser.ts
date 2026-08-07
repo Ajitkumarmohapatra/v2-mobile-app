@@ -1,5 +1,4 @@
 import { AppRoute } from '@/lib/routes';
-
 import {
   classifyInAppNavigation,
   type InAppNavigationAction,

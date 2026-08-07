@@ -1,7 +1,6 @@
+import type { BankLogo } from '@/lib/wealth/bank-branding';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
-
-import type { BankLogo } from '@/lib/wealth/bank-branding';
 
 const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
 

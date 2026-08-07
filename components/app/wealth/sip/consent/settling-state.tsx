@@ -1,11 +1,10 @@
-import { Check } from 'lucide-react-native';
-import { Text, View } from 'react-native';
-
 import { Badge } from '@/components/ui-v2/badge';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { PageHeading } from '@/components/ui-v2/page';
+import { Check } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
 /**
  * Post-consent waiting view: the order is placed and the backend has not yet

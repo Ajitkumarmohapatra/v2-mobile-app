@@ -1,5 +1,3 @@
-import { router, type Href } from 'expo-router';
-
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import {
   useInvestmentOrderFlowStore,
@@ -7,7 +5,7 @@ import {
   useWealthKycSessionStore,
   useWealthMandateSessionStore,
 } from '@/store/wealth';
-
+import { router, type Href } from 'expo-router';
 import { sipInvestmentOrderRoute } from './sip-order-route';
 
 /** Re-exported so SIP callers keep one navigation import. */

@@ -1,9 +1,7 @@
+import { cn } from '@/lib/utils';
 import { Skeleton } from 'moti/skeleton';
 import { useColorScheme } from 'nativewind';
 import { View } from 'react-native';
-
-import { cn } from '@/lib/utils';
-
 import type { CardSizeStyle } from './card';
 
 /** rem → px, matching the app's 16px root. */

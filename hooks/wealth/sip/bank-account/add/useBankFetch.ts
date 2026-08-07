@@ -1,8 +1,3 @@
-import { useCallback, useState } from 'react';
-
-import { useIsFocused } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-
 import { useInitiateBankFetchMutation } from '@/api/queries/user/useUsersQueries';
 import type { BankFetchStatus } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
@@ -10,7 +5,9 @@ import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { noteBankFetchOpened } from '@/lib/wealth/bank-fetch-status';
 import { canResumeBankFetch, useWealthBankFetchStore } from '@/store/wealth';
-
+import { useIsFocused } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useState } from 'react';
 import {
   type BankFetchOutcome,
   useBankFetchStatusOwner,

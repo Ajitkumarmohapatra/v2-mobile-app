@@ -1,9 +1,8 @@
-import { ChevronRight, Zap } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
-
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { AppRoute, href } from '@/lib/routes';
 import { router } from 'expo-router';
+import { ChevronRight, Zap } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 /** Borrow alternative banner (`5231:308025`). */
 export function BorrowFundsBanner() {

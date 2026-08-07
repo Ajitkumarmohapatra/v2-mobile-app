@@ -3,13 +3,11 @@ import type {
   PortfolioSummaryResponse,
   WealthHoldingsResponse,
 } from '@/api/types/wealth';
-
-import { getPortfolioAllocationMock } from './portfolio-allocation.mock';
-
 import {
   normalizePortfolioSummaryResponse,
   normalizeWealthHoldingsResponse,
 } from './normalizers';
+import { getPortfolioAllocationMock } from './portfolio-allocation.mock';
 import { wealthGet, wealthPath } from './wealth-http';
 
 export function getPortfolioSummaryApi(): Promise<PortfolioSummaryResponse> {

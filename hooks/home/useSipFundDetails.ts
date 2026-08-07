@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import {
   useFundsQuery,
   useHoldingsQuery,
@@ -13,6 +11,7 @@ import type {
   WealthHolding,
 } from '@/api/types/wealth';
 import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
+import { useMemo } from 'react';
 
 /**
  * Resolves everything the SIP detail screen renders for one investment order.

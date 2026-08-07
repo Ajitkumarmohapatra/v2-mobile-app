@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
@@ -7,6 +5,7 @@ import {
   type SipOrderOutcome,
 } from '@/api/services/wealth/sip-status-policy';
 import { logApiError } from '@/lib/observability';
+import { useCallback, useEffect, useState } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 const POLL_INTERVAL_MS = WEALTH_STATUS_POLL_MS;

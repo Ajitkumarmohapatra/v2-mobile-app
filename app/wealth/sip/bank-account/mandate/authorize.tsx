@@ -1,8 +1,3 @@
-import { Link2Off, RefreshCw } from 'lucide-react-native';
-import { useCallback, useEffect, useRef } from 'react';
-import type { AppStateStatus } from 'react-native';
-import { ActivityIndicator, AppState, View } from 'react-native';
-
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
@@ -23,6 +18,10 @@ import {
   returnToScreen,
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-navigation';
+import { Link2Off, RefreshCw } from 'lucide-react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import type { AppStateStatus } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 const PAGE_NAME = 'E-Mandate';

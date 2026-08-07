@@ -1,7 +1,3 @@
-import { useEffect, useRef } from 'react';
-
-import { router } from 'expo-router';
-
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -14,6 +10,8 @@ import {
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
+import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 
 const FLOW = 'wealth_readiness';
 

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import { OTP_LOCKOUT_MS, useOtpLockoutStore } from '@/store/auth';
+import { useCallback, useEffect, useState } from 'react';
 
 const MAX_ATTEMPTS = 5;
 

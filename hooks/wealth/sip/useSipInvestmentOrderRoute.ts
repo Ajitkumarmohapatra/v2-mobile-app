@@ -1,5 +1,3 @@
-import { useCallback, useEffect } from 'react';
-
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   normalizeInvestmentOrderIdParam,
@@ -7,6 +5,7 @@ import {
 } from '@/lib/wealth/sip-navigation';
 import { seedSipResumeDraft } from '@/lib/wealth/sip-resume';
 import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect } from 'react';
 
 /**
  * SIP route contract: the URL owns the order identity, every screen reads the

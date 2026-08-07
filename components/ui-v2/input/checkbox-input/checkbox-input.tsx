@@ -1,9 +1,7 @@
+import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react-native';
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
-
-import { cn } from '@/lib/utils';
-
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
 import { InputErrorMessage } from '../input-error-message';
 import {

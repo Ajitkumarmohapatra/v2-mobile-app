@@ -1,10 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Text, View } from 'react-native';
-
+import { HomeCarousel } from '@/components/app/home/home-carousel';
 import { FundPartnerLogos } from '@/components/app/wealth/sip/fund-partner-logos';
 import { Numerals } from '@/components/ui-v2/numerals';
-
-import { HomeCarousel } from '@/components/app/home/home-carousel';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Text, View } from 'react-native';
 
 const BANNER_GRADIENT = ['#060F00', '#0C1D01', '#000000'] as const;
 

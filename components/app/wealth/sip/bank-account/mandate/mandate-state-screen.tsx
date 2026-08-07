@@ -1,6 +1,3 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-
 import { IconButton } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { Button } from '@/components/ui-v2/button';
@@ -17,6 +14,8 @@ import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 /** Big enough to be the thing the eye lands on, per the empty-ish layout. */
 const STATE_ICON_SIZE = 72;

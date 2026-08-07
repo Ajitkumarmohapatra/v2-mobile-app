@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { router } from 'expo-router';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
@@ -25,6 +21,8 @@ import {
 import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_kyc';
 const MAX_POLL_FAILURES = 5;

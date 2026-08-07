@@ -1,7 +1,6 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { ShieldEllipsis } from 'lucide-react-native';
 import { View } from 'react-native';
-
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 
 /**
  * Gold identity shield (`4960:25944`). The Figma artwork is a stroked shield

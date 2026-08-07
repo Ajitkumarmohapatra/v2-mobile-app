@@ -1,5 +1,4 @@
 import type { WealthTransactionItem } from '@/api/types/wealth';
-
 import {
   belongsToOrder,
   getTransactionIdentity,

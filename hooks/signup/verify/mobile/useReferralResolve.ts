@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import {
   resolveReferrerQueryOptions,
   useResolveReferrer,
@@ -10,6 +8,7 @@ import {
 } from '@/api/services/rewards';
 import { logApiError } from '@/lib/observability';
 import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 
 const FLOW = 'signup_mobile_verify';
 const DEBOUNCE_MS = 400;

@@ -1,14 +1,3 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import {
-  Ban,
-  ChevronRight,
-  CirclePlus,
-  List,
-  type LucideIcon,
-} from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
@@ -60,6 +49,16 @@ import {
 import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { getSipStageModel } from '@/lib/wealth/sip-stage';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  Ban,
+  ChevronRight,
+  CirclePlus,
+  List,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_details';
 

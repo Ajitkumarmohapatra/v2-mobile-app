@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-
 import { cn } from '@/lib/utils';
+import { Text, View } from 'react-native';
 
 const AVATARS: { initial: string; bg: string }[] = [
   { initial: 'N', bg: '#7C5CBF' },

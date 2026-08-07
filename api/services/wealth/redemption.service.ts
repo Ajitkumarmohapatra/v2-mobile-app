@@ -5,7 +5,6 @@ import type {
   VerifyRedemptionConsentOtpPayload,
   VerifyRedemptionConsentOtpResponse,
 } from '@/api/types/wealth';
-
 import { wealthGet, wealthPath, wealthPost } from './wealth-http';
 
 function normalizeRedemptionInfo(raw: unknown): RedemptionInfoResponse {
