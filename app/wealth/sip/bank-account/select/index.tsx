@@ -20,6 +20,7 @@ import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { openHomeScreen } from '@/lib/home/home-navigation';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
@@ -305,7 +306,10 @@ function SelectLinkedBankAccounts() {
         !sipOrder.investmentOrderId &&
         getPostBankAction(productInterest) === 'unlock-credit'
       ) {
-        router.replace(href(AppRoute.BorrowUnlock));
+        // Pops to the Home already below when there is one and replaces this
+        // step when there is not — either way bank setup, which is finished,
+        // does not stay in the stack and no second Home is created.
+        openHomeScreen('borrow');
         return;
       }
       if (!(await flow.selectForOrder())) return;

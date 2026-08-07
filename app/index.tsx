@@ -1,4 +1,4 @@
-import HomeScreen from '@/components/app/home/home-screen';
+import HomeShell from '@/components/app/home/home-shell';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { AppRoute, href } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
@@ -9,7 +9,10 @@ import { Redirect } from 'expo-router';
 /**
  * V1-style launch route: anonymous users resume signup, authenticated users
  * resume their first incomplete onboarding step, and completed users land on
- * the existing investment dashboard.
+ * the home shell — Invest, Borrow or Refer, per `?tab=`.
+ *
+ * This is the app's only home route, and the only place the onboarding gate
+ * runs for it: every dashboard below renders behind that decision.
  */
 export default function Index() {
   const authHydrated = useAuthStore((state) => state._hasHydrated);
@@ -42,5 +45,5 @@ export default function Index() {
     return <Redirect href={gate.route} />;
   }
 
-  return <HomeScreen />;
+  return <HomeShell />;
 }

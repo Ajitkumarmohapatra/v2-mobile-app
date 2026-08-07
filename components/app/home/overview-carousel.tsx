@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
@@ -5,6 +7,7 @@ import {
 import { HomeCarousel } from '@/components/app/home/home-carousel';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { getCreditLineProgress } from '@/lib/borrow';
+import { switchHomeScreen } from '@/lib/home/home-navigation';
 import { useThemeColors } from '@/lib/theme';
 import {
   isActiveSipStatus,
@@ -12,34 +15,36 @@ import {
 } from '@/lib/wealth/sip-order-status';
 import {
   BadgeIndianRupee,
+  ChevronRight,
   LockKeyhole,
   LockKeyholeOpen,
 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 function rupees(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
 
-/**
- * One bar, one number pair, one next step.
- *
- * The earlier version split the fill into "You invested" / "To unlock" with a
- * midpoint tick and a two-swatch legend, which made the reader work out their
- * position from three sources. Progress now reads off the fill alone, with the
- * exact figures spelled out above it.
- */
+/** The same state the Borrow tab of the home nav selects. */
+function openBorrow(): void {
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_CREDIT_LINE_OPENED);
+  switchHomeScreen('borrow');
+}
+
 function CreditLineCard() {
   const colors = useThemeColors();
   const summaryQuery = usePortfolioSummaryQuery();
   const holdingsValue = summaryQuery.data?.currentMarketValue;
   const progress = getCreditLineProgress(holdingsValue);
-  // Without a portfolio figure the bar would claim ₹0 invested, which is a
-  // statement about the user's money we have not earned the right to make.
   const known = holdingsValue != null;
 
   return (
-    <View className="w-full grow justify-between gap-4 rounded-small-card bg-bg-card p-4">
+    <Pressable
+      accessibilityLabel="Get a credit line"
+      accessibilityRole="button"
+      className="w-full grow justify-between gap-4 rounded-small-card bg-bg-card p-4"
+      onPress={openBorrow}
+    >
       <View className="w-full flex-row items-center gap-4">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon
@@ -163,11 +168,11 @@ function CreditLineCard() {
           )}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-function DailyAutoInvestCard() {
+function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
   const ordersQuery = useWealthOrdersQuery();
   const orders = ordersQuery.data?.data ?? [];
   const activeOrders = orders.filter((o) => isActiveSipStatus(o.status));
@@ -177,20 +182,25 @@ function DailyAutoInvestCard() {
   const activeCount = activeOrders.length;
 
   return (
-    <View className="w-full grow justify-between rounded-small-card bg-bg-card p-4">
+    <Pressable
+      accessibilityLabel="Daily auto investing"
+      accessibilityRole="button"
+      className="w-full grow justify-between rounded-small-card bg-bg-card p-4"
+      disabled={!onPress}
+      onPress={onPress}
+    >
       <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
         Daily Auto investing
       </Text>
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-2">
-          <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
+          <Text className="font-mulish-bold text-[2.5rem] leading-[120%] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
             every day
           </Text>
         </View>
-
         <View className="flex-row items-center gap-2">
           <View className="items-center rounded-small-card bg-text-on-accent p-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
@@ -200,33 +210,47 @@ function DailyAutoInvestCard() {
               ACTIVE
             </Text>
           </View>
+          <NativeWindLucideIcon
+            className="text-text-tertiary"
+            icon={ChevronRight}
+            size={16}
+          />
         </View>
       </View>
 
       <View className="h-px w-full bg-border-subtle" />
 
-      <Text className="font-mulish-regular text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text className="font-mulish-regular-italic text-mobile-secondary-text leading-[150%] text-text-secondary">
         This is what you invest daily & doesn&apos;t include monthly & one-time
         investments.
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
-const OVERVIEW_SLIDES = [
-  { id: 'credit', content: <CreditLineCard /> },
-  { id: 'daily', content: <DailyAutoInvestCard /> },
-];
+/**
+ * Overview horizontal carousel (`5723:20931`).
+ *
+ * The daily card has no screen of its own — its figures are the SIPs already
+ * listed higher up the dashboard, so the host scrolls back to that section
+ * rather than opening anything.
+ */
+export function OverviewCarousel({
+  onDailySipPress,
+}: {
+  onDailySipPress?: () => void;
+}) {
+  const slides = [
+    { id: 'credit', content: <CreditLineCard /> },
+    { id: 'daily', content: <DailyAutoInvestCard onPress={onDailySipPress} /> },
+  ];
 
-/** Overview horizontal carousel (`5723:20931`). */
-export function OverviewCarousel() {
   return (
     <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Overview
       </Text>
-
-      <HomeCarousel slides={OVERVIEW_SLIDES} stretch />
+      <HomeCarousel slides={slides} stretch />
     </View>
   );
 }

@@ -1,6 +1,5 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
-import { router } from 'expo-router';
+import { openHomeScreen } from '@/lib/home/home-navigation';
 import { ChevronRight, Zap } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,7 +9,7 @@ export function BorrowPromoBanner() {
     <Pressable
       accessibilityRole="button"
       className="w-full flex-row items-center gap-2 rounded-small-card bg-brand-secondary p-2"
-      onPress={() => router.push(href(AppRoute.BorrowUnlock))}
+      onPress={() => openHomeScreen('borrow')}
     >
       <NativeWindLucideIcon
         className="text-brand-accent"
@@ -18,8 +17,8 @@ export function BorrowPromoBanner() {
         size={24}
       />
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-bg-card">
-          Withdraw in <Text className="font-mulish-bold">10</Text>mins
+        <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-neutrals-white">
+          Withdraw in 10 mins
         </Text>
         <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-brand-accent">
           Your <Text className="font-mulish-bold">₹26,000</Text> stays invested

@@ -1,18 +1,15 @@
-import {
-  KeyboardAwareScrollView,
-  KeyboardStickyFooter,
-  useMissingKeyboardAwarenessWarning,
-} from '@/components/ui-v2/keyboard';
-import { cn } from '@/lib/utils';
+import { KeyboardStickyFooter } from '@/components/ui-v2/keyboard';
+import { PageFrame } from '@/components/ui-v2/page/page-frame';
+import { PageScroll } from '@/components/ui-v2/page/page-scroll';
 import {
   Children,
   isValidElement,
   useCallback,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 /** Breathing room between the focused input's caret and the footer above it. */
 const FOCUSED_INPUT_GAP = 16;
 
@@ -33,6 +30,11 @@ export interface PageProps {
   keyboardAware?: boolean;
   /** Extra body clearance for an overlay that sits above the screen frame. */
   bottomClearance?: 'none' | 'navigation';
+  /**
+   * Receives the body scroll view so a screen can scroll itself to a section.
+   * Stays `null` while `scrollable` is false — there is nothing to scroll.
+   */
+  scrollRef?: RefObject<ScrollView | null>;
   children?: ReactNode;
 }
 
@@ -42,11 +44,10 @@ export function Page({
   scrollable = true,
   keyboardAware = true,
   bottomClearance = 'none',
+  scrollRef,
   children,
 }: PageProps) {
   const [footerHeight, setFooterHeight] = useState(0);
-
-  useMissingKeyboardAwarenessWarning(keyboardAware);
 
   const onFooterLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
@@ -68,61 +69,26 @@ export function Page({
     }
   });
 
-  const bodyClassName = cn(
-    'flex grow flex-col p-4',
-    bottomClearance === 'navigation' && 'pb-bottom-nav',
-    contentClassName,
-  );
-
-  const scrollBody = keyboardAware ? (
-    <KeyboardAwareScrollView
-      bottomOffset={footerHeight + FOCUSED_INPUT_GAP}
-      className="min-h-0 w-full flex-1"
-      contentContainerClassName={bodyClassName}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {body}
-    </KeyboardAwareScrollView>
-  ) : (
-    <ScrollView
-      className="min-h-0 w-full flex-1"
-      contentContainerClassName={bodyClassName}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {body}
-    </ScrollView>
-  );
-
   return (
-    <SafeAreaView
-      edges={['top', 'bottom', 'left', 'right']}
-      className={cn('relative flex-1 bg-bg-page', className)}
-    >
-      <View className="mx-auto w-full max-w-readable flex-1 flex-col p-0">
-        {header}
-        {scrollable ? (
-          scrollBody
-        ) : (
-          <View
-            className={cn(
-              'mx-auto min-h-0 w-full flex-1 flex-col p-4',
-              bottomClearance === 'navigation' && 'pb-bottom-nav',
-              contentClassName,
-            )}
-          >
-            {body}
-          </View>
-        )}
-        {footer && keyboardAware ? (
-          <View onLayout={onFooterLayout}>
-            <KeyboardStickyFooter>{footer}</KeyboardStickyFooter>
-          </View>
-        ) : (
-          footer
-        )}
-      </View>
-    </SafeAreaView>
+    <PageFrame className={className}>
+      {header}
+      <PageScroll
+        bottomClearance={bottomClearance}
+        bottomOffset={footerHeight + FOCUSED_INPUT_GAP}
+        contentClassName={contentClassName}
+        keyboardAware={keyboardAware}
+        scrollRef={scrollRef}
+        scrollable={scrollable}
+      >
+        {body}
+      </PageScroll>
+      {footer && keyboardAware ? (
+        <View onLayout={onFooterLayout}>
+          <KeyboardStickyFooter>{footer}</KeyboardStickyFooter>
+        </View>
+      ) : (
+        footer
+      )}
+    </PageFrame>
   );
 }

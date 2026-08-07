@@ -1,6 +1,5 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
-import { router } from 'expo-router';
+import { openHomeScreen } from '@/lib/home/home-navigation';
 import { ChevronRight, Zap } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,7 +9,7 @@ export function BorrowFundsBanner() {
     <Pressable
       accessibilityRole="button"
       className="w-full flex-row items-center gap-2 rounded-small-card bg-brand-secondary p-2"
-      onPress={() => router.push(href(AppRoute.BorrowUnlock))}
+      onPress={() => openHomeScreen('borrow')}
     >
       <NativeWindLucideIcon
         className="text-brand-accent"

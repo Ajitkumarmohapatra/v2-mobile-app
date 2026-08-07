@@ -1,3 +1,8 @@
+import {
+  DEFAULT_HOME_SCREEN,
+  HOME_SCREEN_PARAM,
+  type HomeScreenKey,
+} from '@/lib/home/home-screen';
 import type { Href } from 'expo-router';
 
 /**
@@ -13,9 +18,15 @@ import type { Href } from 'expo-router';
  */
 export enum AppRoute {
   // ── Home / launch ─────────────────────────────────────────────────────────
-  /** Launch route and authenticated home dashboard. */
+  /**
+   * Launch route and the one authenticated home screen. Invest, Borrow and
+   * Refer are states of it — build a target with {@link homeRoute}.
+   */
   Home = '/',
-  /** Referral screen — the Rewards tab of the home bottom nav. */
+  /**
+   * Legacy referral route. Kept resolvable for links minted before the home
+   * shell existed; it redirects to `homeRoute('refer')`. Never navigate here.
+   */
   Rewards = '/rewards',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
@@ -47,7 +58,11 @@ export enum AppRoute {
   WealthFundDetails = '/wealth/fund/[isin]',
 
   // ── Borrow (LAMF) ─────────────────────────────────────────────────────────
-  /** Unlock-credit screen — borrow users land here after bank setup. */
+  /**
+   * Legacy unlock-credit route. Kept resolvable for links minted before the
+   * home shell existed; it redirects to `homeRoute('borrow')`. Never navigate
+   * here.
+   */
   BorrowUnlock = '/lamf/loan/unlock',
 
   // ── Wealth: SIP setup ─────────────────────────────────────────────────────
@@ -135,6 +150,17 @@ const withParam = (
 ): Href => r(pattern.replace(`[${param}]`, encodeURIComponent(value)));
 
 // ── Parameterised routes ────────────────────────────────────────────────────
+
+/**
+ * Home, in one of its three states.
+ *
+ * The only way to reach a dashboard: Invest, Borrow and Refer are query states
+ * of `/`, not routes, so any part of the app — a post-flow redirect, a
+ * notification, a deep link — sends the user straight to the section it means
+ * and the shell renders it on arrival, with no intermediate screen.
+ */
+export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
+  routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
 /**
  * Help centre, carrying the screen to return to.

@@ -1,0 +1,181 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { FeedbackState } from '@/components/app/_shared';
+import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
+import { HOME_BODY } from '@/components/app/home/home-body';
+import { HomeFaq } from '@/components/app/home/home-faq';
+import { OverviewCarousel } from '@/components/app/home/overview-carousel';
+import { QuickAccessRow } from '@/components/app/home/quick-access-row';
+import {
+  SipBasketCard,
+  type HomeSipItem,
+} from '@/components/app/home/sip-basket-card';
+import { TotalValueCard } from '@/components/app/home/total-value-card';
+import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
+import { PageScroll } from '@/components/ui-v2/page';
+import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
+import { errorCopy } from '@/lib/errors';
+import { sipDetailsRoute } from '@/lib/routes';
+import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { router } from 'expo-router';
+import { useCallback, useRef } from 'react';
+import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
+
+/** Breathing room above the section a jump lands on. */
+const SECTION_SCROLL_GAP = 16;
+
+function DashboardSkeleton() {
+  return (
+    <PageScroll {...HOME_BODY} contentClassName="gap-4">
+      <CardSkeleton height={4} />
+      <CardSkeleton height={7} />
+      <CardSkeleton height={7} />
+      <CardSkeleton height={10} />
+    </PageScroll>
+  );
+}
+
+/** Active SIPs only — a SIP still in setup resumes its step instead. */
+function openSip(item: HomeSipItem): void {
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
+    is_pending: false,
+  });
+  // Only the order id travels. The screen resolves the fund itself, so a stale
+  // display name from the dashboard can never become its title.
+  router.push(sipDetailsRoute(item.id));
+}
+
+/** The Invest state of the home shell — `/?tab=invest`. */
+export function InvestHome() {
+  const dashboard = useWealthDashboard();
+  const totalValue = useTotalValueCard();
+  const scrollRef = useRef<ScrollView | null>(null);
+  // A ref, not state: the position is only read on press, and re-rendering the
+  // whole dashboard every time the section is measured buys nothing.
+  const sipSectionY = useRef(0);
+
+  const onSipSectionLayout = useCallback((event: LayoutChangeEvent) => {
+    sipSectionY.current = event.nativeEvent.layout.y;
+  }, []);
+
+  const scrollToSips = useCallback(() => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_DAILY_SIP_OPENED);
+    scrollRef.current?.scrollTo({
+      y: Math.max(sipSectionY.current - SECTION_SCROLL_GAP, 0),
+      animated: true,
+    });
+  }, []);
+
+  if (dashboard.loading) return <DashboardSkeleton />;
+
+  // A dead dashboard takes over this section and nothing more: the shell's
+  // header and tabs stay up, so the user can still reach Borrow and Refer.
+  if (dashboard.fatalError) {
+    return (
+      <PageScroll {...HOME_BODY}>
+        <FeedbackState
+          actionLabel="Retry"
+          description={errorCopy(dashboard.error, {
+            api: 'wealth/dashboard',
+            fallback: 'Check your connection and try again.',
+          })}
+          loading={dashboard.refreshing}
+          title="Dashboard unavailable"
+          onAction={() => {
+            logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+              is_terminal: true,
+            });
+            void dashboard.retry();
+          }}
+        />
+      </PageScroll>
+    );
+  }
+
+  return (
+    <PageScroll {...HOME_BODY} contentClassName="gap-8" scrollRef={scrollRef}>
+      <TotalValueCard
+        model={totalValue}
+        onRetry={() => {
+          void dashboard.retry();
+        }}
+      />
+      <HomeActionButtons />
+
+      {dashboard.hasError ? (
+        <View className="gap-2 rounded-small-card bg-semantic-error-bg p-3">
+          <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
+            Some dashboard data couldn&apos;t be refreshed.
+          </Text>
+          <Button
+            status={dashboard.refreshing ? 'loading' : 'default'}
+            onPress={() => {
+              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
+                is_terminal: false,
+              });
+              void dashboard.retry();
+            }}
+          >
+            Retry
+          </Button>
+        </View>
+      ) : null}
+
+      {dashboard.pending.length ? (
+        <View className="w-full gap-2">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+            Pending SIP
+          </Text>
+          {dashboard.pending.map((item) => (
+            <SipBasketCard
+              key={item.id}
+              className="rounded-small-card border-[0.5px] border-brand-secondary"
+              item={item}
+              showChevron
+              onPress={item.setup?.onResume}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      <View className="w-full gap-2" onLayout={onSipSectionLayout}>
+        <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+          Your SIP
+        </Text>
+        <View className="w-full gap-2">
+          {dashboard.active.map((sip) => (
+            <SipBasketCard
+              key={sip.id}
+              className="rounded-small-card border-[0.5px] border-border"
+              item={sip}
+              showChevron
+              onPress={() => openSip(sip)}
+            />
+          ))}
+          {!dashboard.active.length && !dashboard.ordersUnavailable ? (
+            <View className="gap-4 rounded-small-card bg-bg-card p-4">
+              <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
+                No active SIPs yet.
+              </Text>
+              <Button
+                onPress={() => {
+                  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_INVEST_MORE, {
+                    source_is_empty_state: true,
+                  });
+                  startNewSip();
+                }}
+              >
+                Start a SIP
+              </Button>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      <QuickAccessRow />
+      <OverviewCarousel onDailySipPress={scrollToSips} />
+      <HomeFaq />
+    </PageScroll>
+  );
+}

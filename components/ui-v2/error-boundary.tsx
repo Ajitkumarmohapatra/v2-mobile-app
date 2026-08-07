@@ -16,7 +16,14 @@ export interface ErrorBoundaryProps {
   children: ReactNode;
   flow?: string;
   screen?: string;
-  fallback?: ReactNode;
+  /**
+   * What to show instead of the crashed subtree.
+   *
+   * Pass a function to receive the reset handler: a boundary that guards one
+   * region of a screen — a home dashboard inside the shared shell — needs its
+   * own way back without replacing the whole page the way the default does.
+   */
+  fallback?: ReactNode | ((reset: () => void) => ReactNode);
   onReset?: () => void;
 }
 
@@ -59,7 +66,12 @@ export class ErrorBoundary extends Component<
 
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
-    if (this.props.fallback) return this.props.fallback;
+    const { fallback } = this.props;
+    if (fallback) {
+      return typeof fallback === 'function'
+        ? fallback(this.handleReset)
+        : fallback;
+    }
 
     return (
       <Page>

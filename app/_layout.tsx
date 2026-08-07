@@ -50,6 +50,15 @@ export default function RootLayout() {
   }, [userId, userPhone]);
 
   useEffect(() => {
+    // `/` is skipped on purpose: it is the home shell, whose three states are
+    // a query parameter this pathname cannot see. It logs its own screen views
+    // — see `HomeShell` — and double-logging invest here would hide the split.
+    // Still recorded as the previous path, so leaving Home and coming back to
+    // the screen before it logs that screen again.
+    if (pathname === '/') {
+      prevPath.current = pathname;
+      return;
+    }
     if (pathname && pathname !== prevPath.current) {
       prevPath.current = pathname;
       logScreenView(pathname);
