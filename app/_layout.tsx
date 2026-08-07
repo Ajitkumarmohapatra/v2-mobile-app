@@ -3,6 +3,7 @@ import { identifyCleverTapUser } from '@/analytics/clevertap';
 import { posthog } from '@/analytics/posthog';
 import '@/app/global.css';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { useNativeBackFloor } from '@/hooks/shared';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -30,6 +31,7 @@ export default function RootLayout() {
   useAppBootstrap();
   usePrivacyShield();
   useAppUpdateGate();
+  useNativeBackFloor();
   const fontsLoaded = useAppFonts();
 
   const pathname = usePathname();
