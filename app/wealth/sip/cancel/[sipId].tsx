@@ -186,7 +186,7 @@ function CancelPlanFlow() {
                 stop immediately after processing.
               </Text>
             }
-            size="sm"
+            size="md"
             onCheckedChange={setAcknowledged}
           />
 

@@ -26,6 +26,10 @@ import {
 /**
  * Wipes the React Query cache, all persisted MMKV stores, and resets in-memory state.
  * Called on logout and 401-driven session expiry to prevent cross-user / shared-device leaks.
+ *
+ * `useAvatarStore` is deliberately excluded: it holds opaque random avatar seeds
+ * keyed by a hash of the user id, so it carries no PII and leaks nothing across
+ * users, and clearing it would hand the same person a new face on every login.
  */
 export const clearAllStores = (): void => {
   // Drop cached server data first so no in-flight or stale query can repopulate a wiped store.

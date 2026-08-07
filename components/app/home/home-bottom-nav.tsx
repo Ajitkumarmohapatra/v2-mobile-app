@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { useHaptics } from '@/lib/haptics';
 import { AppRoute, href } from '@/lib/routes';
@@ -30,11 +32,24 @@ export function HomeBottomNav({
 
   const selectTab = (tab: HomeTab): void => {
     // Tapping the tab already showing changes nothing, so it stays silent.
-    if (tab !== activeTab) selection();
+    if (tab === activeTab) {
+      onTabChange?.(tab);
+      return;
+    }
+    selection();
     onTabChange?.(tab);
     if (tab === 'borrow') {
       router.push(href(AppRoute.BorrowUnlock));
+      return;
     }
+    if (tab === 'rewards') {
+      logEvent(ANALYTICS_EVENT_NAMES.REWARDS_OPENED);
+      router.navigate(href(AppRoute.Rewards));
+      return;
+    }
+    // `navigate` rather than `push`: Invest is reached from Rewards, and a push
+    // would stack a second dashboard on top of the one already below it.
+    router.navigate(href(AppRoute.Home));
   };
 
   return (

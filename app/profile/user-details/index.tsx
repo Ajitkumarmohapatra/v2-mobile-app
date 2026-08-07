@@ -6,7 +6,8 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import type { BankAccountResponseDto } from '@/api/types/user.types';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
-import { DetailCard, ProfileAvatar } from '@/components/app/profile/profile-ui';
+import { DetailCard } from '@/components/app/profile/profile-ui';
+import { UserAvatar } from '@/components/ui-v2/avatar';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
@@ -18,7 +19,6 @@ import {
   formatDateOfBirth,
   formatIndiaMobile,
   fullNameFromUser,
-  userDisplayInitials,
 } from '@/lib/user-display';
 import { useUserStore } from '@/store/user/useUsersStore';
 import { router } from 'expo-router';
@@ -175,7 +175,7 @@ function UserDetailsFlow() {
       />
 
       <View className="w-full items-center">
-        <ProfileAvatar initials={userDisplayInitials(user)} />
+        <UserAvatar accessibilityLabel="Your avatar" size={80} />
         <Text
           className={`mt-6 text-center font-mulish-bold ${'font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'}`}
         >

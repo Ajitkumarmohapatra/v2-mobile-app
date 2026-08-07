@@ -4,12 +4,12 @@ import { useLogout } from '@/api/queries/auth/useLogout';
 import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import {
-  ProfileAvatar,
   ProfileRow,
   ProfileSection,
   RegulatoryFooter,
   TogglePill,
 } from '@/components/app/profile/profile-ui';
+import { UserAvatar } from '@/components/ui-v2/avatar';
 import { Button } from '@/components/ui-v2/button';
 import { Dialog } from '@/components/ui-v2/dialog';
 import { Drawer } from '@/components/ui-v2/drawer';
@@ -31,11 +31,7 @@ import {
 } from '@/lib/notifications';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
-import {
-  formatIndiaMobile,
-  fullNameFromUser,
-  userDisplayInitials,
-} from '@/lib/user-display';
+import { formatIndiaMobile, fullNameFromUser } from '@/lib/user-display';
 import { cn } from '@/lib/utils';
 import {
   useThemeStore,
@@ -284,7 +280,7 @@ function ProfileFlow() {
       />
 
       <View className="w-full items-center">
-        <ProfileAvatar initials={userDisplayInitials(displayedUser)} />
+        <UserAvatar accessibilityLabel="Your avatar" size={80} />
         <Text
           className={cn(
             'mt-6 text-center font-mulish-bold',

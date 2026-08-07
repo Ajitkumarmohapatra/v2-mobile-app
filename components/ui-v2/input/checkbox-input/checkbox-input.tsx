@@ -150,14 +150,15 @@ function CheckboxMark({
   return (
     <View
       className={cn(
-        'items-center justify-center border',
+        'items-center justify-center',
         sizeClass[size].box,
         checked
-          ? 'border-brand-accent bg-brand-accent'
+          ? 'border border-brand-accent bg-brand-accent'
           : invalid
-            ? 'border-semantic-error bg-semantic-error-bg'
-            : 'border-border-input bg-bg-input-field',
-        disabled && 'bg-bg-elevated opacity-50',
+            ? 'border border-semantic-error bg-semantic-error-bg'
+            : 'border-[0.5px] border-text-highlighted-text bg-bg-input-field',
+        disabled &&
+          'border-[0.5px] border-text-highlighted-text bg-bg-elevated opacity-50',
         className,
       )}
     >

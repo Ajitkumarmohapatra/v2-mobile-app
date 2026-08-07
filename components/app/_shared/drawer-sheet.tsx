@@ -167,7 +167,7 @@ export function HelpDrawer({
             onPress={() => openSupportEmail(context)}
           >
             <Ionicons color={colors.brand.icons} name="mail" size={18} />
-            <Text className="text-icon font-mulish-bold leading-[150%] text-neutrals-black">
+            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
               Email
             </Text>
           </Button>

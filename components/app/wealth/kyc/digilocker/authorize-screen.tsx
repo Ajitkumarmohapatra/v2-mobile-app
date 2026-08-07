@@ -89,7 +89,7 @@ export function DigilockerAuthorizeScreen({
                 my mutual fund account.
               </Text>
             }
-            size="sm"
+            size="md"
             disabled={loading}
             onCheckedChange={onAuthorisedChange}
           />

@@ -12,7 +12,6 @@ import {
 } from '@/lib/wealth/sip-order-status';
 import {
   BadgeIndianRupee,
-  ChevronRight,
   LockKeyhole,
   LockKeyholeOpen,
 } from 'lucide-react-native';
@@ -179,10 +178,9 @@ function DailyAutoInvestCard() {
 
   return (
     <View className="w-full grow justify-between rounded-small-card bg-bg-card p-4">
-      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
-        Daily auto invest
+      <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
+        Daily Auto investing
       </Text>
-
       <View className="w-full flex-row items-center justify-between">
         <View className="flex-row items-baseline gap-2">
           <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
@@ -194,19 +192,14 @@ function DailyAutoInvestCard() {
         </View>
 
         <View className="flex-row items-center gap-2">
-          <View className="items-center rounded-small-card bg-text-on-accent px-[10px] py-1.5">
+          <View className="items-center rounded-small-card bg-text-on-accent p-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
             </Text>
-            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%]    text-brand-accent">
+            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-brand-accent">
               ACTIVE
             </Text>
           </View>
-          <NativeWindLucideIcon
-            className="text-text-tertiary"
-            icon={ChevronRight}
-            size={16}
-          />
         </View>
       </View>
 

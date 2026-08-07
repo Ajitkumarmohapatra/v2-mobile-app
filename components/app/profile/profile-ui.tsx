@@ -2,36 +2,9 @@ import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
-import {
-  ChevronRight,
-  Globe,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { ChevronRight, Globe, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-
-export function ProfileAvatar({ initials }: { initials: string }) {
-  return (
-    <View className="size-20 items-center justify-center overflow-hidden rounded-full bg-brand-accent">
-      {initials ? (
-        <Text
-          accessibilityLabel={`Profile initials ${initials}`}
-          className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-brand-secondary"
-        >
-          {initials}
-        </Text>
-      ) : (
-        <NativeWindLucideIcon
-          className="text-brand-secondary"
-          icon={UserRound}
-          size={36}
-          strokeWidth={1.8}
-        />
-      )}
-    </View>
-  );
-}
 
 export function ProfileSection({
   title,

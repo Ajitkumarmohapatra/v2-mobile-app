@@ -57,6 +57,7 @@ import { Pressable, Text, View } from 'react-native';
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
+/** Horizon the comparison chart opens on; the chart's picker can change it. */
 const COMPARISON_YEARS = 3;
 /** Long enough for the push to commit, short enough to feel unblocked. */
 const DETAILS_PUSH_COOLDOWN_MS = 700;
@@ -81,6 +82,7 @@ export default function CreateSipScreen() {
 function CreateSipScreenBody() {
   const [helpVisible, setHelpVisible] = useState(false);
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
+  const [comparisonYears, setComparisonYears] = useState(COMPARISON_YEARS);
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
   const sip = useCreateSip(investmentOrderId);
   const routeParams = useLocalSearchParams();
@@ -152,7 +154,7 @@ function CreateSipScreenBody() {
       projectRecurringInvestment({
         amount: sip.amount,
         frequency: sip.frequency,
-        years: COMPARISON_YEARS,
+        years: comparisonYears,
         annualReturn,
       });
 
@@ -178,7 +180,7 @@ function CreateSipScreenBody() {
       comparisonBars: nextBars,
       inflationValue: project(INFLATION_RATE).futureValue,
     };
-  }, [returnRate, sip.amount, sip.frequency]);
+  }, [comparisonYears, returnRate, sip.amount, sip.frequency]);
 
   const openHelp = () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_HELP_OPENED);
@@ -313,6 +315,8 @@ function CreateSipScreenBody() {
         <ComparisonChart
           bars={comparisonBars}
           inflationValue={inflationValue}
+          years={comparisonYears}
+          onYearsChange={setComparisonYears}
         />
         <Text className="h-fit w-full text-left text-mobile-secondary-text leading-[150%] text-text-tertiary">
           *T&amp;C apply
@@ -322,14 +326,16 @@ function CreateSipScreenBody() {
             icon={ArrowRight}
             className="m-0"
             size="lg"
+            // `canSubmit` is the single source of truth for "is this order
+            // submittable" — an out-of-range amount, an unsupported or missing
+            // fund, and a failed fetch all land in it. Restating a subset here
+            // left the CTA live on an amount below the fund's minimum.
             status={
               sip.submitting
                 ? 'loading'
-                : sip.resumeFundUnavailable ||
-                    sip.fetchError ||
-                    !sip.selectedFund
-                  ? 'disabled'
-                  : 'default'
+                : sip.canSubmit
+                  ? 'default'
+                  : 'disabled'
             }
             widthStyle="fill"
             onPress={sip.submit}

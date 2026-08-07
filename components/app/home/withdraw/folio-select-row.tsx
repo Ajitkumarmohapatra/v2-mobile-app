@@ -17,10 +17,9 @@ export function FolioSelectRow({
   return (
     <View className="w-full flex-row items-center gap-2">
       <CheckboxInput
-        boxClassName={cn(!selected && 'border-border-accent bg-bg-input-field')}
         checked={selected}
         className="w-auto shrink-0"
-        size="sm"
+        size="md"
         onCheckedChange={() => onToggle()}
       />
 

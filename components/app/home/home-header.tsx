@@ -1,30 +1,29 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { UserAvatar } from '@/components/ui-v2/avatar';
 import { AppRoute, href } from '@/lib/routes';
+import { useUserStore } from '@/store/user';
 import { router } from 'expo-router';
-import { UserRound } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
-/** Home header avatar (`5723:21063`) — profile button for the PageHeader left slot. */
+const nameClass =
+  'font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary';
+
 export function HomeAvatarButton() {
+  const firstName = useUserStore((s) => s.user?.firstName)?.trim();
+
   return (
     <Pressable
       accessibilityLabel="Open profile"
       accessibilityRole="button"
-      className="rounded-pill border border-border-accent bg-bg-card p-0.5"
+      className="w-fit flex-row items-center gap-2"
       onPress={() => {
         logEvent(ANALYTICS_EVENT_NAMES.PROFILE_OPENED);
         router.push(href(AppRoute.Profile));
       }}
     >
-      <View className="size-8 items-center justify-center overflow-hidden rounded-pill bg-bg-icon-bg">
-        <NativeWindLucideIcon
-          className="text-brand-accent"
-          icon={UserRound}
-          size={18}
-        />
-      </View>
+      <UserAvatar size={36} />
+      {firstName ? <Text className={nameClass}>{firstName}</Text> : null}
     </Pressable>
   );
 }

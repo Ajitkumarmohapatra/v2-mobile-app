@@ -244,7 +244,7 @@ function AdditionalDetailsFlow() {
                 related to one.
               </Text>
             }
-            size="sm"
+            size="md"
             onCheckedChange={flow.setPepDeclarationAccepted}
           />
           {flow.error ? (

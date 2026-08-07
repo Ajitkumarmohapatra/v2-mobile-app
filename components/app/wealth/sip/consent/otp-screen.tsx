@@ -5,7 +5,6 @@ import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-he
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
   Page,
   PageFooter,
@@ -20,7 +19,6 @@ import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
-import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -158,17 +156,6 @@ export function InvestmentOtpScreen({
             >
               {loading ? 'Verifying…' : 'Verify OTP'}
             </Button>
-            <View className="flex-row items-center justify-center gap-1">
-              <NativeWindLucideIcon
-                className="text-brand-decorative"
-                icon={ShieldCheck}
-                size={16}
-                strokeWidth={1.8}
-              />
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                <Text className="font-mulish">100%</Text> Secure payment
-              </Text>
-            </View>
           </View>
         </PageFooter>
       </Page>

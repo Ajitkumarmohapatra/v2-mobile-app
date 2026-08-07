@@ -15,6 +15,8 @@ export enum AppRoute {
   // ── Home / launch ─────────────────────────────────────────────────────────
   /** Launch route and authenticated home dashboard. */
   Home = '/',
+  /** Referral screen — the Rewards tab of the home bottom nav. */
+  Rewards = '/rewards',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
   Signup = '/signup',
