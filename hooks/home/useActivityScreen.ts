@@ -1,6 +1,7 @@
 import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
 import {
   useHoldingsQuery,
+  useInvestmentOrderMoney,
   usePortfolioSummaryQuery,
   useTransactionsQuery,
   useWealthOrdersQuery,
@@ -75,14 +76,29 @@ export function useActivityScreen(): UseActivityScreen {
   const transactions = useTransactionsQuery();
   const dashboard = useWealthDashboard();
 
+  // Per-order money for every order the screen lists. One read each, keyed the
+  // same way the detail screen keys its own, so opening a card hits a warm
+  // cache rather than refetching what this list already asked for.
+  const orderIds = useMemo(
+    () => (orders.data?.data ?? []).map((order) => order.id).filter(Boolean),
+    [orders.data?.data],
+  );
+  const orderMoney = useInvestmentOrderMoney(orderIds);
+
   const items = useMemo(
     () =>
       buildActivitySipItems(
         orders.data?.data ?? [],
         holdings.data?.holdings ?? [],
         transactions.data?.data ?? [],
+        orderMoney,
       ),
-    [holdings.data?.holdings, orders.data?.data, transactions.data?.data],
+    [
+      holdings.data?.holdings,
+      orderMoney,
+      orders.data?.data,
+      transactions.data?.data,
+    ],
   );
 
   // Fact sheets are only ever read for SIPs the screen actually lists, and a

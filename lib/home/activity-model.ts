@@ -140,6 +140,19 @@ export function buildReturnsLine(
   };
 }
 
+/**
+ * One order's own money, as the backend accounts for it.
+ *
+ * Structural on purpose — the model stays free of the query layer, so the
+ * arithmetic below can be read and exercised without a react-query cache.
+ */
+export interface ActivityOrderMoney {
+  invested: number | null;
+  current: number | null;
+  gainAmount: number | null;
+  gainPercent: number | null;
+}
+
 export interface ActivitySipItem {
   id: string;
   name: string;
@@ -152,9 +165,13 @@ export interface ActivitySipItem {
   sipAmount: number;
   /** e.g. `Daily ₹150`. */
   instalmentText: string;
-  /** What this order alone has debited. Null until its first instalment. */
+  /**
+   * Everything this order has put in, not one instalment. Null until it has
+   * been debited, or while the per-order read that knows the total is still in
+   * flight and no fallback can answer.
+   */
   investedValue: number | null;
-  /** Fund-level market value for the holding this order feeds. */
+  /** What this order's own units are worth now. */
   currentValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
@@ -227,31 +244,56 @@ function numberOrNull(value: number | null | undefined): number | null {
 /**
  * Every order the Activity screen knows about, already joined to its money.
  *
+ * `money` is the authority — `GET /wealth/investment-order/:id` accounts for
+ * each order separately, which is the only figure that answers "how much has
+ * *this* SIP put in". The other two sources are fallbacks for the window before
+ * those per-order reads land, and each has a way of lying:
+ *
+ *   - the transactions list is one page deep, so summing it understates any
+ *     order older than that page;
+ *   - a holding is keyed by ISIN, so when several orders feed one fund its
+ *     figures belong to all of them at once. It is used only when this order is
+ *     the sole one on its fund, where the two are the same number.
+ *
  * Cancelled orders are kept rather than dropped — unlike the Invest dashboard,
- * this screen has a tab whose whole job is to show them. Whether any arrive is
- * the list endpoint's business.
+ * this screen has a tab whose whole job is to show them.
  */
 export function buildActivitySipItems(
   orders: readonly InvestmentOrderListItem[],
   holdings: readonly WealthHolding[],
   transactions: readonly WealthTransactionItem[] = [],
+  money: Readonly<Record<string, ActivityOrderMoney>> = {},
 ): ActivitySipItem[] {
   const holdingsByIsin = new Map(
     holdings.map((holding) => [normalizeToken(holding.isin), holding]),
   );
 
+  const ordersPerIsin = new Map<string, number>();
+  for (const order of orders) {
+    const isin = normalizeToken(order.isin);
+    if (!isin) continue;
+    ordersPerIsin.set(isin, (ordersPerIsin.get(isin) ?? 0) + 1);
+  }
+
   return orders
     .filter((order) => Boolean(normalizeToken(order.id)))
     .map((order) => {
       const status = normalizeToken(order.status);
-      const holding = order.isin
-        ? holdingsByIsin.get(normalizeToken(order.isin))
-        : undefined;
-      const currentValue = holding?.currentMarketValue ?? null;
-      // This order's own debits, never the fund-level invested amount: one
-      // holding can be fed by several orders, and attributing all of it to one
-      // of them overstates what that SIP put in.
-      const investedValue = resolveAccumulatedValue(transactions, order.id);
+      const isin = normalizeToken(order.isin);
+      const holding = isin ? holdingsByIsin.get(isin) : undefined;
+      const orderMoney = money[order.id];
+      const soleOrderOnFund = Boolean(isin) && ordersPerIsin.get(isin) === 1;
+
+      const investedValue =
+        orderMoney?.invested ??
+        resolveAccumulatedValue(transactions, order.id) ??
+        (soleOrderOnFund ? (holding?.investedAmount ?? null) : null);
+      const currentValue =
+        orderMoney?.current ??
+        (soleOrderOnFund ? (holding?.currentMarketValue ?? null) : null);
+
+      // Derived from whichever pair survived, so the percentage can never
+      // describe a different pair of figures than the two printed beside it.
       const gainAmount =
         investedValue == null || currentValue == null
           ? null

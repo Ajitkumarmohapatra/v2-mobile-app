@@ -335,41 +335,51 @@ export function useWealthFundQuery(
   return { ...listQuery, data };
 }
 
+/**
+ * The one fetcher behind `WEALTH_QUERY_KEYS.order(id)`.
+ *
+ * Shared rather than inlined: several hooks read this key, and react-query runs
+ * whichever `queryFn` the observer that triggered the fetch supplied. Two
+ * definitions would mean an order read logs its failures only when the fetch
+ * happened to start from the screen that carried the logging one.
+ */
+async function fetchInvestmentOrder(
+  investmentOrderId: string,
+): Promise<InvestmentOrderDetailsResponse> {
+  try {
+    return await getSipDetailsApi(investmentOrderId);
+  } catch (error) {
+    /**
+     * Which half of the read failed.
+     *
+     * The transport rejects with an `ApiError`; anything else came out of the
+     * normalizer, which means the request succeeded and the body was not the
+     * documented shape. The two need opposite fixes and every screen renders
+     * them identically, so the distinction has to be recorded here — it cannot
+     * be recovered from the error copy.
+     */
+    const transportFailure = error instanceof ApiError;
+    logApiError(error, {
+      api: 'wealth/investment-order/:id',
+      flow: 'wealth_sip',
+      action: transportFailure ? 'read_order' : 'decode_order_response',
+      // Ours, not the backend's: `normalizeInvestmentOrderDetailsResponse`
+      // names the fields it was handed and nothing they contained.
+      detail:
+        !transportFailure && error instanceof Error ? error.message : undefined,
+      safePayload: { transport_failure: transportFailure },
+    });
+    throw error;
+  }
+}
+
 export function useInvestmentOrderQuery(
   investmentOrderId: string,
   options?: { enabled?: boolean; refetchInterval?: number | false },
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    queryFn: async () => {
-      try {
-        return await getSipDetailsApi(investmentOrderId);
-      } catch (error) {
-        /**
-         * Which half of the read failed.
-         *
-         * The transport rejects with an `ApiError`; anything else came out of
-         * the normalizer, which means the request succeeded and the body was
-         * not the documented shape. The two need opposite fixes and every
-         * screen renders them identically, so the distinction has to be
-         * recorded here — it cannot be recovered from the error copy.
-         */
-        const transportFailure = error instanceof ApiError;
-        logApiError(error, {
-          api: 'wealth/investment-order/:id',
-          flow: 'wealth_sip',
-          action: transportFailure ? 'read_order' : 'decode_order_response',
-          // Ours, not the backend's: `normalizeInvestmentOrderDetailsResponse`
-          // names the fields it was handed and nothing they contained.
-          detail:
-            !transportFailure && error instanceof Error
-              ? error.message
-              : undefined,
-          safePayload: { transport_failure: transportFailure },
-        });
-        throw error;
-      }
-    },
+    queryFn: () => fetchInvestmentOrder(investmentOrderId),
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
@@ -544,6 +554,87 @@ export function useMandateStatuses(
     });
     return map;
   }, [ids, statusKey]);
+}
+
+/** One order's own money, as the backend accounts for it. */
+export interface InvestmentOrderMoney {
+  /** Total put into this order. Null when it has not been debited yet. */
+  invested: number | null;
+  /** What this order's units are worth now. Null until there are units. */
+  current: number | null;
+  gainAmount: number | null;
+  gainPercent: number | null;
+}
+
+/**
+ * Per-order invested and market value for several orders at once.
+ *
+ * The only truthful source for "how much has this SIP put in". The
+ * transactions list cannot answer it — `GET /wealth/transactions` is paginated
+ * and returns one page, so summing it understates any order older than that
+ * page and, for a long-running daily SIP, collapses to roughly one instalment.
+ * The holdings list cannot answer it either: a holding is keyed by ISIN, and
+ * several orders can feed the same fund, so its figures belong to all of them
+ * together and to none of them individually.
+ *
+ * Keyed exactly like `useInvestmentOrderQuery`, so a card the user taps through
+ * to its detail screen finds the read already in cache.
+ */
+export function useInvestmentOrderMoney(
+  investmentOrderIds: readonly string[],
+): Record<string, InvestmentOrderMoney> {
+  const ids = useMemo(
+    () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
+    [investmentOrderIds],
+  );
+
+  const results = useQueries({
+    queries: ids.map((investmentOrderId) => ({
+      queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+      queryFn: () => fetchInvestmentOrder(investmentOrderId),
+      staleTime: WEALTH_QUERY_STALE_TIME_MS,
+      // A list of SIPs is not a flow: one order whose read fails leaves its
+      // card showing dashes while its neighbours render normally.
+      retry: false,
+    })),
+  });
+
+  // A joined string, not the results array: `useQueries` hands back a new array
+  // every render, and a spread dep list would change size as orders arrive.
+  const moneyKey = results
+    .map((result) => {
+      const holdings = result.data?.holdings;
+      return holdings
+        ? `${holdings.totalInvestedValue}~${holdings.totalMarketValue}~${holdings.gainLossAmount}~${holdings.gainLossPercentage}`
+        : '';
+    })
+    .join('|');
+
+  return useMemo(() => {
+    const map: Record<string, InvestmentOrderMoney> = {};
+    ids.forEach((id, index) => {
+      const entry = moneyKey.split('|')[index] ?? '';
+      if (!entry) return;
+      const [invested, current, gainAmount, gainPercent] = entry
+        .split('~')
+        .map(Number);
+
+      // Zero invested is reported as "nothing yet", not as ₹0: the normalizer
+      // substitutes a zeroed holdings block when the response omits one, so a
+      // zero here cannot be told apart from a missing figure — and a ₹0 next to
+      // a live SIP reads as a failed payment.
+      const hasInvested = Number.isFinite(invested) && invested > 0;
+      map[id] = {
+        invested: hasInvested ? invested : null,
+        current: hasInvested && Number.isFinite(current) ? current : null,
+        gainAmount:
+          hasInvested && Number.isFinite(gainAmount) ? gainAmount : null,
+        gainPercent:
+          hasInvested && Number.isFinite(gainPercent) ? gainPercent : null,
+      };
+    });
+    return map;
+  }, [ids, moneyKey]);
 }
 
 export function usePaymentUrlQuery(
