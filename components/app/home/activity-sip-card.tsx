@@ -68,13 +68,6 @@ function GainPill({ percent }: { percent: number }) {
   );
 }
 
-/**
- * The `≈16.9% p.a. · ahead of FD (7%)` strip.
- *
- * When the fund publishes no figure of its own the rate is a house assumption,
- * and the strip says `indicative` outright. Silently presenting a generic
- * number as this fund's record is the failure mode this line exists to avoid.
- */
 function ReturnsStrip({ line }: { line: ActivityReturnsLine }) {
   return (
     <View className="w-full flex-row items-center gap-1.5">
