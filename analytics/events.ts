@@ -42,7 +42,10 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_KYC_CONSENT_CHANGED: 'wealth_kyc_consent_changed',
   WEALTH_KYC_CONTINUE: 'wealth_kyc_continue',
   WEALTH_KYC_RETRY: 'wealth_kyc_retry',
-  /** Home bottom-nav tab press. Carries `screen` — invest / borrow / refer. */
+  /**
+   * Home bottom-nav tab press. Carries `screen` — invest / borrow / activity /
+   * refer.
+   */
   HOME_TAB_SELECTED: 'home_tab_selected',
   WEALTH_DASHBOARD_HELP_OPENED: 'wealth_dashboard_help_opened',
   WEALTH_DASHBOARD_RETRY: 'wealth_dashboard_retry',
@@ -72,6 +75,15 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_WITHDRAW_OTP_RESEND: 'wealth_withdraw_otp_resend',
   BORROW_HELP_OPENED: 'borrow_help_opened',
   ACTIVITY_HELP_OPENED: 'activity_help_opened',
+  /** Activity status tab press. Carries `status` — active / paused / cancelled. */
+  ACTIVITY_STATUS_TAB_SELECTED: 'activity_status_tab_selected',
+  /** An Activity SIP card opened. Carries the bucket it was opened from. */
+  ACTIVITY_SIP_OPENED: 'activity_sip_opened',
+  /** A card in the "Needs attention" strip resumed its setup. */
+  ACTIVITY_SIP_RESUMED: 'activity_sip_resumed',
+  ACTIVITY_TRANSACTIONS_OPENED: 'activity_transactions_opened',
+  ACTIVITY_START_SIP: 'activity_start_sip',
+  ACTIVITY_RETRY: 'activity_retry',
   BORROW_RETRY: 'borrow_retry',
   BORROW_START_SIP: 'borrow_start_sip',
   REWARDS_OPENED: 'rewards_opened',

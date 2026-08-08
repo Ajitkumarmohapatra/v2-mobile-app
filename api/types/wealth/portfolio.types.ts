@@ -30,6 +30,14 @@ export interface InvestmentOrderListItem {
   sipAmount: number;
   frequency: WealthFrequency | string;
   createdAt: string | null;
+  /**
+   * Free-text goal this SIP is being made towards — the chip label the create
+   * flow sent, emoji included. Null on older orders, and null whenever the list
+   * endpoint omits the column: the goal chip is then simply not drawn. Never
+   * substituted with a default goal, which would attribute a saving to
+   * something the user never chose.
+   */
+  goal: string | null;
 }
 
 export type InvestmentOrderListResponse =

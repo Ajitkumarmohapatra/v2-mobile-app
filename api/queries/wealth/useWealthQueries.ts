@@ -706,6 +706,9 @@ export function useUpsertInvestmentOrderMutation() {
             sipAmount: data.amount,
             frequency: data.frequency,
             createdAt: existing?.createdAt ?? new Date().toISOString(),
+            // The upsert echoes the goal back, so the chip is right from the
+            // moment the order is created rather than only after a refetch.
+            goal: data.goal ?? payload.goal ?? existing?.goal ?? null,
           };
           // An update replaces its own row rather than adding a second one.
           const next = existing

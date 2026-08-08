@@ -2,6 +2,7 @@ import { logEvent, logScreenView } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState, HelpDrawer } from '@/components/app/_shared';
 import { BorrowHome } from '@/components/app/borrow/borrow-home';
+import { ActivityHome } from '@/components/app/home/activity-home';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeHeader } from '@/components/app/home/home-header';
 import { HomeTabs } from '@/components/app/home/home-tabs';
@@ -37,6 +38,7 @@ const FLOW = 'home';
 const SECTION_FLOW: Record<HomeScreenKey, string> = {
   invest: 'wealth_dashboard',
   borrow: 'borrow',
+  activity: 'activity',
   refer: 'rewards',
 };
 
@@ -88,8 +90,8 @@ function HomeSection({
  * The single root home screen.
  *
  * `/` owns the header, the bottom tabs and the safe-area frame; which of
- * Invest, Borrow and Refer sits between them is the `screen` query parameter
- * and nothing else. Anything in the app — a post-flow redirect, a notification,
+ * Invest, Borrow, Activity and Refer sits between them is the `tab` query
+ * parameter and nothing else. Anything in the app — a redirect, a notification,
  * a deep link — reaches a dashboard by naming that parameter, and the section
  * renders on arrival with no intermediate screen.
  */
@@ -154,6 +156,11 @@ export default function HomeShell() {
         {mounted.current.has('borrow') ? (
           <HomeSection active={screen === 'borrow'} screen="borrow">
             <BorrowHome />
+          </HomeSection>
+        ) : null}
+        {mounted.current.has('activity') ? (
+          <HomeSection active={screen === 'activity'} screen="activity">
+            <ActivityHome />
           </HomeSection>
         ) : null}
         {mounted.current.has('refer') ? (

@@ -211,6 +211,7 @@ export function normalizeInvestmentOrderListItem(
     createdAt:
       pickNullableString(raw, 'createdAt') ??
       pickNullableString(raw, 'created_at'),
+    goal: pickNullableString(raw, 'goal'),
   };
 }
 
