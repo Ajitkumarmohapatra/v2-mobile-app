@@ -31,6 +31,11 @@ function openBorrow(): void {
   switchHomeScreen('borrow');
 }
 
+function openActivity(): void {
+  logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_CREDIT_LINE_OPENED);
+  switchHomeScreen('activity');
+}
+
 function CreditLineCard() {
   const colors = useThemeColors();
   const summaryQuery = usePortfolioSummaryQuery();
@@ -53,7 +58,7 @@ function CreditLineCard() {
             size={24}
           />
         </View>
-        <View className="min-w-0 flex-1 gap-1">
+        <View className="min-w-0 flex-1 gap-0">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Get a credit line
           </Text>
@@ -186,8 +191,8 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
       accessibilityLabel="Daily auto investing"
       accessibilityRole="button"
       className="w-full grow justify-between rounded-small-card bg-bg-card p-4"
-      disabled={!onPress}
-      onPress={onPress}
+      disabled={!openActivity}
+      onPress={openActivity}
     >
       <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
         Daily Auto investing
@@ -197,7 +202,7 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
           <Text className="font-mulish-bold text-[2.5rem] leading-[120%] text-text-highlighted-text">
             ₹{dailyTotal.toLocaleString('en-IN')}
           </Text>
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-secondary">
             every day
           </Text>
         </View>

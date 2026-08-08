@@ -63,7 +63,6 @@ const ICON_PX: Record<AccordionSize, number> = {
   custom: 20,
 };
 
-// `gap-1` lives on the base so every variant spaces its items identically.
 const rootVariants = cva('relative flex w-full flex-col gap-1 rounded-lg', {
   variants: {
     variant: {
@@ -109,9 +108,9 @@ const triggerVariants = cva(
   {
     variants: {
       size: {
-        sm: 'px-3 py-2',
-        md: 'px-4 py-3',
-        lg: 'px-4 py-4',
+        sm: 'px-3 pb-1 pt-2',
+        md: 'px-4 pb-2 pt-3',
+        lg: 'px-4 pb-3 pt-4',
         custom: '',
       },
     },

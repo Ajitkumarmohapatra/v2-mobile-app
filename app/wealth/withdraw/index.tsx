@@ -278,9 +278,11 @@ function WithdrawFlow() {
           <Accordion collapsible variant="default">
             {WITHDRAW_FAQ_ITEMS.map((item) => (
               <AccordionItem key={item.id} value={item.id}>
-                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
+                  {item.question}
+                </AccordionTrigger>
                 <AccordionContent>
-                  <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+                  <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                     <Numerals>{item.answer}</Numerals>
                   </Text>
                 </AccordionContent>

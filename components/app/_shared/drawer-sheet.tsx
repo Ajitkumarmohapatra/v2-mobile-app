@@ -66,14 +66,14 @@ export function DrawerSheet({
       </View>
 
       {title || subtitle ? (
-        <View className="gap-2">
+        <View className="gap-1">
           {title ? (
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               {title}
             </Text>
           ) : null}
           {subtitle ? (
-            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               {subtitle}
             </Text>
           ) : null}
@@ -140,18 +140,14 @@ export function HelpDrawer({
       onClose={onClose}
     >
       <View className="gap-6 py-2">
-        <Accordion
-          collapsible
-          contentClassName="px-4 pb-4 pt-0"
-          itemClassName="rounded-small-card"
-          triggerClassName="p-4"
-          variant="card"
-        >
+        <Accordion collapsible variant="default">
           {items.map((item) => (
             <AccordionItem key={item.question} value={item.question}>
-              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
+                {item.question}
+              </AccordionTrigger>
               <AccordionContent>
-                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                   <Numerals>{item.answer}</Numerals>
                 </Text>
               </AccordionContent>

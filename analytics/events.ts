@@ -71,6 +71,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_WITHDRAW_OTP_SUBMIT: 'wealth_withdraw_otp_submit',
   WEALTH_WITHDRAW_OTP_RESEND: 'wealth_withdraw_otp_resend',
   BORROW_HELP_OPENED: 'borrow_help_opened',
+  ACTIVITY_HELP_OPENED: 'activity_help_opened',
   BORROW_RETRY: 'borrow_retry',
   BORROW_START_SIP: 'borrow_start_sip',
   REWARDS_OPENED: 'rewards_opened',

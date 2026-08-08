@@ -207,17 +207,15 @@ function HelpCenterFlow() {
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
           FAQs
         </Text>
-        <Accordion collapsible variant="card">
+        <Accordion collapsible variant="default">
           {FAQS.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
-              <AccordionTrigger>
-                <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-secondary">
-                  {item.question}
-                </Text>
+              <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
+                {item.question}
               </AccordionTrigger>
               <AccordionContent>
-                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                  {item.answer}
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+                  <Numerals>{item.answer}</Numerals>
                 </Text>
               </AccordionContent>
             </AccordionItem>

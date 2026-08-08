@@ -3,6 +3,7 @@ import { useHaptics } from '@/lib/haptics';
 import type { HomeScreenKey } from '@/lib/home/home-screen';
 import { cn } from '@/lib/utils';
 import {
+  ArrowRightLeft,
   Gift,
   HandCoins,
   TrendingUp,
@@ -13,6 +14,7 @@ import { Pressable, Text, View } from 'react-native';
 const TABS: { id: HomeScreenKey; label: string; Icon: LucideIcon }[] = [
   { id: 'invest', label: 'Invest', Icon: TrendingUp },
   { id: 'borrow', label: 'Borrow', Icon: HandCoins },
+  { id: 'activity', label: 'Activity', Icon: ArrowRightLeft },
   { id: 'refer', label: 'Rewards', Icon: Gift },
 ];
 
@@ -40,7 +42,7 @@ export function HomeTabs({
   };
 
   return (
-    <View className="flex-4 absolute bottom-0 w-full flex-row items-end justify-between gap-2 overflow-hidden rounded-3xl bg-bg-card px-6 pb-6 pt-0">
+    <View className="flex-4 absolute bottom-0 w-full flex-row items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-bg-card px-6 pb-6 pt-0">
       {TABS.map((tab) => {
         const isActive = tab.id === screen;
         return (
@@ -60,11 +62,11 @@ export function HomeTabs({
               <NativeWindLucideIcon
                 className={`${isActive ? 'text-brand-decorative' : 'text-brand-icons'}`}
                 icon={tab.Icon}
-                strokeWidth={1.6}
-                size={28}
+                strokeWidth={1.2}
+                size={24}
               />
               <Text
-                className={`text-center ${isActive ? 'text-mobile-body-text font-bold leading-[150%] text-brand-decorative' : 'text-mobile-secondary-text leading-[150%] text-brand-icons'}`}
+                className={`text-center font-mulish ${isActive ? 'font-mulish-bold text-mobile-body-text leading-[150%] text-brand-decorative' : 'text-mobile-secondary-text leading-[150%] text-brand-icons'}`}
               >
                 {tab.label}
               </Text>
