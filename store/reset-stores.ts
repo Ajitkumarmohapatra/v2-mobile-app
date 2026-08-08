@@ -30,6 +30,15 @@ import {
  * `useAvatarStore` is deliberately excluded: it holds opaque random avatar seeds
  * keyed by a hash of the user id, so it carries no PII and leaks nothing across
  * users, and clearing it would hand the same person a new face on every login.
+ *
+ * `useReferralAttributionStore` and `useInstallAttributionStore` are excluded
+ * for a different reason: they describe the *install*, not the session. Their
+ * `consumedAt` / `hasCheckedInstallReferrer` marks are what stop an install
+ * referrer from being re-read and re-attributed, so wiping them on logout would
+ * let the next signup on the device inherit the first user's referral — the
+ * exact mis-attribution the flow is built to prevent. Nothing in either store
+ * is user data; the worst it holds is a referrer's display name, which the
+ * beneficiary was shown anyway.
  */
 export const clearAllStores = (): void => {
   // Drop cached server data first so no in-flight or stale query can repopulate a wiped store.

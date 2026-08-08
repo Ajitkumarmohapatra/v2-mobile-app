@@ -51,6 +51,15 @@ export interface MobileInputScreenProps {
   error?: string;
   mobileShakeSignal?: number;
   detectedReferral?: DetectedReferral | null;
+  /**
+   * True when the referral arrived through the invite/install flow rather than
+   * the keyboard. The manual CTA and input come off the screen entirely — the
+   * code is already held and validated, so asking for it again would be asking
+   * the beneficiary to confirm something they never entered.
+   */
+  referralAutoResolved?: boolean;
+  /** Referrer's name for an automatic referral, for the social proof line. */
+  autoReferrerName?: string | null;
   referralOpen?: boolean;
   referralCode?: string;
   /** True while the entered referral code is being resolved. */
@@ -74,6 +83,8 @@ export function MobileInputScreen({
   error,
   mobileShakeSignal,
   detectedReferral,
+  referralAutoResolved = false,
+  autoReferrerName = null,
   referralOpen = false,
   referralCode = '',
   referralResolving = false,
@@ -153,72 +164,78 @@ export function MobileInputScreen({
             value={mobile}
             variant="mobile"
           />
-          <SocialProofStrip />
+          <SocialProofStrip
+            referrerName={referralAutoResolved ? autoReferrerName : null}
+          />
         </View>
-        <View className="flex w-full flex-col gap-2">
-          <View className="flex w-full flex-col gap-1">
-            <Pressable
-              className="self-start"
-              disabled={loading}
-              onPress={onReferralToggle}
-            >
-              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline underline-offset-2">
-                Have a referral code?
-              </Text>
-            </Pressable>
-            {referralOpen ? (
-              <TextInput
+        {/* An automatic referral removes this whole block: no CTA, no field, no
+            retry line. The beneficiary is not asked to do anything. */}
+        {referralAutoResolved ? null : (
+          <View className="flex w-full flex-col gap-2">
+            <View className="flex w-full flex-col gap-1">
+              <Pressable
+                className="self-start"
                 disabled={loading}
-                error={
-                  referralInvalid
-                    ? "This referral code isn't valid."
-                    : undefined
-                }
-                tone={
-                  detectedReferral
-                    ? 'success'
-                    : referralInvalid
-                      ? 'error'
-                      : referralUnavailable
-                        ? 'warning'
-                        : undefined
-                }
-                suffix={
-                  detectedReferral ? (
-                    <NativeWindLucideIcon
-                      className="text-semantic-success"
-                      icon={CircleCheck}
-                      size={16}
-                      strokeWidth={1}
-                    />
-                  ) : null
-                }
-                inputClassName="font-mulish text-mobile-body-text leading-[150%]"
-                helperText={referralResolving ? 'Checking code…' : undefined}
-                maxLength={REFERRAL_CODE_MAX_LENGTH}
-                onChangeText={onReferralCodeChange}
-                placeholder="Enter referral code"
-                validation="external"
-                value={referralCode}
-                variant="code"
-              />
-            ) : null}
-            {referralOpen && referralUnavailable && !referralResolving ? (
-              <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
-                Couldn&apos;t check this code.{' '}
-                <Text
-                  className="font-mulish-bold text-brand-secondary underline"
-                  onPress={onReferralRetry}
-                >
-                  Retry
+                onPress={onReferralToggle}
+              >
+                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline underline-offset-2">
+                  Have a referral code?
                 </Text>
-              </Text>
+              </Pressable>
+              {referralOpen ? (
+                <TextInput
+                  disabled={loading}
+                  error={
+                    referralInvalid
+                      ? "This referral code isn't valid."
+                      : undefined
+                  }
+                  tone={
+                    detectedReferral
+                      ? 'success'
+                      : referralInvalid
+                        ? 'error'
+                        : referralUnavailable
+                          ? 'warning'
+                          : undefined
+                  }
+                  suffix={
+                    detectedReferral ? (
+                      <NativeWindLucideIcon
+                        className="text-semantic-success"
+                        icon={CircleCheck}
+                        size={16}
+                        strokeWidth={1}
+                      />
+                    ) : null
+                  }
+                  inputClassName="font-mulish text-mobile-body-text leading-[150%]"
+                  helperText={referralResolving ? 'Checking code…' : undefined}
+                  maxLength={REFERRAL_CODE_MAX_LENGTH}
+                  onChangeText={onReferralCodeChange}
+                  placeholder="Enter referral code"
+                  validation="external"
+                  value={referralCode}
+                  variant="code"
+                />
+              ) : null}
+              {referralOpen && referralUnavailable && !referralResolving ? (
+                <Text className="text-mobile-secondary-text leading-[150%] text-text-secondary">
+                  Couldn&apos;t check this code.{' '}
+                  <Text
+                    className="font-mulish-bold text-brand-secondary underline"
+                    onPress={onReferralRetry}
+                  >
+                    Retry
+                  </Text>
+                </Text>
+              ) : null}
+            </View>
+            {detectedReferral ? (
+              <InviteCard referredByName={detectedReferral.referredByName} />
             ) : null}
           </View>
-          {detectedReferral ? (
-            <InviteCard referredByName={detectedReferral.referredByName} />
-          ) : null}
-        </View>
+        )}
       </View>
 
       <PageFooter className="gap-4 pt-2">

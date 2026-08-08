@@ -17,7 +17,16 @@ type InstallAttributionCapture = {
 };
 
 interface InstallAttributionState {
+  _hasHydrated: boolean;
   hasCheckedInstallReferrer: boolean;
+  /**
+   * Inconclusive install-referrer reads so far.
+   *
+   * A `failed` read is not an answer — Play was updating, or the service
+   * refused the bind — so the flag above stays false and a later cold start
+   * tries again. This counter is what stops "try again" from meaning "forever".
+   */
+  installReferrerAttempts: number;
   status: InstallAttributionCaptureStatus | null;
   rawReferrer: string | null;
   utm: UTMParams | null;
@@ -25,12 +34,17 @@ interface InstallAttributionState {
   installBeginTimestampSeconds: number | null;
   capturedAt: string | null;
   errorMessage: string | null;
+  setHasHydrated: (hydrated: boolean) => void;
   setInstallAttribution: (capture: InstallAttributionCapture) => void;
+  recordInstallReferrerFailure: (errorMessage: string | null) => void;
+  /** Fill UTM from a deep link, only when the install carried none. */
+  backfillUtm: (utm: UTMParams) => void;
   clearInstallAttribution: () => void;
 }
 
 const initialState = {
   hasCheckedInstallReferrer: false,
+  installReferrerAttempts: 0,
   status: null,
   rawReferrer: null,
   utm: null,
@@ -42,8 +56,10 @@ const initialState = {
 
 export const useInstallAttributionStore = create<InstallAttributionState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
+      _hasHydrated: false,
+      setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
       setInstallAttribution: (capture) =>
         set({
           hasCheckedInstallReferrer: true,
@@ -55,6 +71,16 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
           capturedAt: capture.capturedAt,
           errorMessage: capture.errorMessage,
         }),
+      recordInstallReferrerFailure: (errorMessage) =>
+        set({
+          installReferrerAttempts: get().installReferrerAttempts + 1,
+          status: 'failed',
+          errorMessage,
+        }),
+      backfillUtm: (utm) => {
+        if (get().utm) return;
+        set({ utm });
+      },
       clearInstallAttribution: () => set(initialState),
     }),
     {
@@ -62,6 +88,7 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
       storage: createJSONStorage(() => zustandStorage),
       partialize: (state) => ({
         hasCheckedInstallReferrer: state.hasCheckedInstallReferrer,
+        installReferrerAttempts: state.installReferrerAttempts,
         status: state.status,
         rawReferrer: state.rawReferrer,
         utm: state.utm,
@@ -70,6 +97,7 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         capturedAt: state.capturedAt,
         errorMessage: state.errorMessage,
       }),
+      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),
 );

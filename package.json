@@ -130,5 +130,10 @@
     "rimraf": "^4.0.0",
     "@xmldom/xmldom": "^0.8.12",
     "tar": "^7.0.0"
+  },
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    }
   }
 }

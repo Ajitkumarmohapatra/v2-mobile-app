@@ -18,6 +18,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.blinkmoney.in",
       "buildNumber": "110",
+      "associatedDomains": [
+        "applinks:blinkmoney.in",
+        "applinks:www.blinkmoney.in"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -26,6 +30,25 @@
       "package": "app.blinkmoney.in",
       "versionCode": 110,
       "predictiveBackGestureEnabled": true,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "blinkmoney.in",
+              "pathPrefix": "/invite"
+            },
+            {
+              "scheme": "https",
+              "host": "www.blinkmoney.in",
+              "pathPrefix": "/invite"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#A8E063"

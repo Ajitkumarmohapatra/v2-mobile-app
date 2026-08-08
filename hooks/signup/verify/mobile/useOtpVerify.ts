@@ -17,6 +17,7 @@ import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { otpLockoutKey, useAuthStore } from '@/store/auth';
+import { useReferralAttributionStore } from '@/store/onboarding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'signup_mobile_verify';
@@ -24,6 +25,25 @@ const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
 /** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
 const MAX_RESEND_SECONDS = 300;
+
+/**
+ * Retire the automatically obtained referral once a signup completes on this
+ * device.
+ *
+ * Verification, not OTP request, is the moment a referral belongs to a person:
+ * before it, "change number" can still send the whole thing back to the number
+ * field, and retiring it there would strand the referral on a signup that never
+ * happened.
+ *
+ * Retired whether or not it was actually applied. An invite is for whoever
+ * opened it, and if a lookup failure meant the code never made it onto this
+ * signup, the answer is to let it go — not to leave it lying in wait for the
+ * next person to sign up on the same handset.
+ */
+function consumeAutoReferral(): void {
+  const { code, markConsumed } = useReferralAttributionStore.getState();
+  if (code) markConsumed(code);
+}
 
 function remainingResendSeconds(requestedAt: number | null): number {
   if (!requestedAt) return RESEND_SECONDS;
@@ -181,6 +201,7 @@ export function useOtpVerify({
           );
         }
         verified.current = true;
+        consumeAutoReferral();
         haptics.success();
         onVerified();
         return;
@@ -203,6 +224,7 @@ export function useOtpVerify({
           referralCode: otpRequest.referralCode ?? undefined,
         });
         verified.current = true;
+        consumeAutoReferral();
         // This number proved itself — drop any persisted block for it.
         attempts.clearLock();
         haptics.success();

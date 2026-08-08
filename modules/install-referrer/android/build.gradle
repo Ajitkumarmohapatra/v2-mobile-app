@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'in.blinkmoney.installreferrer'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.installreferrer"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Play Install Referrer Library. 2.2 is the current release; it adds the
+  // PERMISSION_ERROR response and fixes the SecurityException crash earlier
+  // versions threw when binding to the Play Store service.
+  // https://developer.android.com/google/play/installreferrer/release-notes
+  implementation "com.android.installreferrer:installreferrer:2.2"
+}

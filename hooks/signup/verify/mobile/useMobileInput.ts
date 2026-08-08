@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useCreateLead } from '@/api/queries/lead/useCreateLead';
 import { resolveOtpRequestId } from '@/api/services/auth';
@@ -13,8 +15,12 @@ import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { isValidIndianMobile } from '@/lib/utils';
 import { otpLockoutKey, useAuthStore, useOtpLockoutStore } from '@/store/auth';
-import { useInstallAttributionStore } from '@/store/onboarding';
+import {
+  useInstallAttributionStore,
+  useReferralAttributionStore,
+} from '@/store/onboarding';
 import { useCallback, useMemo, useState } from 'react';
+import { useAutoReferral } from './useAutoReferral';
 import { useReferralResolve } from './useReferralResolve';
 
 const FLOW = 'signup_mobile_verify';
@@ -37,6 +43,13 @@ export interface UseMobileInput {
   referralOpen: boolean;
   referralCode: string;
   detectedReferral: DetectedReferral | null;
+  /**
+   * True when the referral came from the invite/install flow. The manual CTA
+   * and input are hidden and the beneficiary is asked for nothing.
+   */
+  referralAutoResolved: boolean;
+  /** Referrer's name for an automatic referral, once the API confirms it. */
+  autoReferrerName: string | null;
   /** True while the entered referral code is being resolved. */
   referralResolving: boolean;
   /** Set when the code resolved but is not a valid referral. */
@@ -86,6 +99,12 @@ export function useMobileInput({
   const { resolveNow: resolveReferralNow, retry: retryReferralResolve } =
     referral;
 
+  // A referral the app obtained by itself. It owns the referral slot outright
+  // while it is `active`, so the two paths can never both claim a signup.
+  const autoReferral = useAutoReferral();
+  const { active: autoReferralActive, resolveForSubmit: resolveAutoReferral } =
+    autoReferral;
+
   /**
    * Only what this hook can know: a rejection from the server, a lockout, a
    * failed send.
@@ -102,15 +121,27 @@ export function useMobileInput({
 
   const detectedReferral = useMemo<DetectedReferral | null>(
     () =>
-      referral.valid && referral.referrerName
+      // Manual only. An automatic referral says its piece through the social
+      // proof line instead — showing both would name the referrer twice on a
+      // screen the beneficiary never asked to see a referral on.
+      !autoReferralActive && referral.valid && referral.referrerName
         ? {
             code: referral.canonicalCode,
             referredByName: referral.referrerName,
           }
         : null,
-    [referral.valid, referral.referrerName, referral.canonicalCode],
+    [
+      autoReferralActive,
+      referral.valid,
+      referral.referrerName,
+      referral.canonicalCode,
+    ],
   );
 
+  // `autoReferral.resolving` is deliberately absent: that lookup runs on its
+  // own as the screen mounts, and letting it hold the CTA in a loading state
+  // would let a slow referral check block a signup that does not depend on it.
+  // Submit does its own bounded wait through `resolveReferralForSubmit`.
   const loading =
     resolvingReferral || createLead.isPending || requestOtp.isPending;
   const canSubmit = isValid && consent && !loading;
@@ -147,6 +178,18 @@ export function useMobileInput({
   );
 
   const resolveReferralForSubmit = useCallback(async () => {
+    // The automatic referral wins outright when it is in play — the manual
+    // field is not even on screen in that state, so there is nothing to weigh
+    // it against, and a validated code short-circuits without a second call.
+    if (autoReferralActive) {
+      setResolvingReferral(true);
+      try {
+        return (await resolveAutoReferral()) || undefined;
+      } finally {
+        setResolvingReferral(false);
+      }
+    }
+
     const canonical = canonicalReferralCode(referralCode);
     if (!canonical) return undefined;
 
@@ -160,7 +203,12 @@ export function useMobileInput({
     } finally {
       setResolvingReferral(false);
     }
-  }, [referralCode, resolveReferralNow]);
+  }, [
+    autoReferralActive,
+    referralCode,
+    resolveAutoReferral,
+    resolveReferralNow,
+  ]);
 
   const changeReferralCode = useCallback((code: string) => {
     // Drop unsupported characters and cap length as the user types/pastes.
@@ -196,6 +244,12 @@ export function useMobileInput({
 
     const identifier = `+91${digits}`;
     const referralForOtp = await resolveReferralForSubmit();
+
+    if (autoReferralActive && referralForOtp) {
+      logEvent(ANALYTICS_EVENT_NAMES.REFERRAL_AUTO_APPLIED, {
+        source: useReferralAttributionStore.getState().source ?? 'unknown',
+      });
+    }
 
     if (isMockAuthEnabled()) {
       setOtpRequest({
@@ -242,6 +296,7 @@ export function useMobileInput({
       haptics.error();
     }
   }, [
+    autoReferralActive,
     canSubmit,
     captureLead,
     digits,
@@ -273,9 +328,11 @@ export function useMobileInput({
   return {
     mobile: mobileInput,
     consent,
-    referralOpen,
+    referralOpen: referralOpen && !autoReferralActive,
     referralCode,
     detectedReferral,
+    referralAutoResolved: autoReferralActive,
+    autoReferrerName: autoReferral.referrerName,
     referralResolving: referral.resolving,
     referralInvalid: referral.invalidCode,
     referralUnavailable: referral.unavailable || submitReferralFailed,

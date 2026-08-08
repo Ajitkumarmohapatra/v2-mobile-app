@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Y9CVT23V8H.app.blinkmoney.in"],
+        "components": [
+          {
+            "/": "/invite",
+            "comment": "Referral invite link"
+          },
+          {
+            "/": "/invite/*",
+            "comment": "Referral invite link with the code in the path"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -15,3 +15,19 @@ customHeaders:
         value: nosniff
       - key: X-Permitted-Cross-Domain-Policies
         value: none
+  # iOS refuses an association file that is not served as JSON, and a file with
+  # no extension is guessed as octet-stream by default. Android is less fussy
+  # but gets the same treatment for consistency. Short cache so a fingerprint
+  # correction is picked up in minutes rather than after a CDN TTL.
+  - pattern: '/.well-known/apple-app-site-association'
+    headers:
+      - key: Content-Type
+        value: application/json
+      - key: Cache-Control
+        value: 'public, max-age=300'
+  - pattern: '/.well-known/assetlinks.json'
+    headers:
+      - key: Content-Type
+        value: application/json
+      - key: Cache-Control
+        value: 'public, max-age=300'

@@ -19,8 +19,27 @@ function AvatarInitial({ initial, bg }: { initial: string; bg: string }) {
   );
 }
 
+export interface SocialProofStripProps {
+  className?: string;
+  /**
+   * Referrer whose invite brought this person here, for the personalised line.
+   *
+   * Only ever set for a referral the app resolved by itself — a manually typed
+   * code leaves it null, because someone who typed a code they were given does
+   * not need the screen to tell them whose it was. Null also covers the case
+   * where the referral resolved but the API returned no name, which falls back
+   * to the plain line rather than rendering "undefined and 5Cr+ Indians".
+   */
+  referrerName?: string | null;
+}
+
 /** Figma `4960:19863` — overlapping avatars + "5Cr+ Indians already growing wealth". */
-export function SocialProofStrip({ className }: { className?: string }) {
+export function SocialProofStrip({
+  className,
+  referrerName,
+}: SocialProofStripProps) {
+  const name = referrerName?.trim();
+
   return (
     <View className={cn('w-full flex-row items-center gap-2', className)}>
       <View className="flex-row items-center">
@@ -30,6 +49,22 @@ export function SocialProofStrip({ className }: { className?: string }) {
         <AvatarInitial bg={AVATARS[1].bg} initial={AVATARS[1].initial} />
       </View>
       <Text className="min-w-0 flex-1 text-mobile-body-text leading-[150%] text-text-secondary">
+        {name ? (
+          <Text
+            className={
+              'font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-highlighted-text'
+            }
+          >
+            {name}
+            <Text
+              className={
+                'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary'
+              }
+            >
+              {' and '}
+            </Text>
+          </Text>
+        ) : null}
         <Text
           className={
             'font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-highlighted-text'

@@ -9,6 +9,7 @@ import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
+import { useReferralAttribution } from '@/hooks/useReferralAttribution';
 import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
@@ -29,6 +30,9 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   useAppBootstrap();
+  // Above the router and every auth gate on purpose — an install referrer or a
+  // referral link has to be banked before any screen can navigate away from it.
+  useReferralAttribution();
   usePrivacyShield();
   useAppUpdateGate();
   useNativeBackFloor();

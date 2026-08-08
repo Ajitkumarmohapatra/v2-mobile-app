@@ -28,6 +28,12 @@ export enum AppRoute {
    * shell existed; it redirects to `homeRoute('refer')`. Never navigate here.
    */
   Rewards = '/rewards',
+  /**
+   * Landing target of a shared referral link, as an App Link / Universal Link.
+   * It captures the code and hands straight back to {@link Home}; nothing is
+   * ever navigated here from inside the app.
+   */
+  Invite = '/invite',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
   Signup = '/signup',

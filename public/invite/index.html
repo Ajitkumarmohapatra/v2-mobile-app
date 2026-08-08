@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Join BlinkMoney</title>
+    <meta name="description" content="Invest daily on BlinkMoney." />
+    <!--
+      Smart App Banner. On iOS Safari this is what turns an App Store visit into
+      an "OPEN" button for anyone who already has the app, which is the one part
+      of the iOS journey Apple does give us. `app-argument` is handed to the app
+      when it is already installed and the banner is used to open it.
+    -->
+    <meta
+      name="apple-itunes-app"
+      content="app-id=6784565367"
+      id="smart-banner"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #14181f;
+        --muted: #5b6472;
+        --accent: #3f7d20;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101418;
+          --fg: #f2f5f8;
+          --muted: #9aa4b2;
+          --accent: #a8e063;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        text-align: center;
+      }
+      main {
+        max-width: 22rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        margin: 0 0 1.5rem;
+      }
+      code {
+        font-size: 1rem;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        color: var(--fg);
+      }
+      a.store {
+        display: inline-block;
+        padding: 0.75rem 1.5rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #0b0f14;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Opening BlinkMoney…</h1>
+      <p id="subtitle">Taking you to the store.</p>
+      <a class="store" id="store-link" href="https://blinkmoney.in">Continue</a>
+    </main>
+
+    <script>
+      // ---------------------------------------------------------------------
+      // Static on purpose. This page's only job is to hand a referral code to a
+      // store, and it has to do it before the visitor loses patience — loading
+      // the app bundle first would spend a second of their attention on a
+      // redirect. It is deliberately the only copy of the store URLs outside
+      // `lib/rewards/referral.ts`; keep the two in sync.
+      // ---------------------------------------------------------------------
+      (function () {
+        var PLAY_PACKAGE = 'app.blinkmoney.in';
+        var APP_STORE_ID = '6784565367';
+        var HOME = 'https://blinkmoney.in';
+        // Mirrors REFERRAL_CODE_PARAM_KEYS.
+        var CODE_KEYS = ['ref', 'referralCode', 'referral_code', 'utm_content'];
+
+        function canonical(value) {
+          return String(value || '')
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .toUpperCase()
+            .slice(0, 6);
+        }
+
+        function readCode() {
+          var params = new URLSearchParams(window.location.search);
+          for (var i = 0; i < CODE_KEYS.length; i++) {
+            var code = canonical(params.get(CODE_KEYS[i]));
+            if (code) return code;
+          }
+          // `/invite/ABC123` as well as `/invite?ref=ABC123`.
+          var tail = window.location.pathname.split('/').filter(Boolean).pop();
+          return tail && tail !== 'invite' ? canonical(tail) : '';
+        }
+
+        // The `referrer` value Play hands back through the Install Referrer API.
+        // Encoded exactly once, here, because Play decodes it before returning.
+        function playUrl(code) {
+          var payload = [
+            'utm_source=referral',
+            'utm_medium=invite',
+            'utm_campaign=referral_invite',
+          ];
+          if (code) {
+            payload.push('utm_content=' + code, 'referralCode=' + code);
+          }
+          return (
+            'https://play.google.com/store/apps/details?id=' +
+            PLAY_PACKAGE +
+            '&referrer=' +
+            encodeURIComponent(payload.join('&'))
+          );
+        }
+
+        // `ct` is an App Store campaign token: it reaches App Store Connect's
+        // reports, never the app. Apple ships no install-referrer equivalent —
+        // see docs/referral-attribution.md.
+        function appStoreUrl(code) {
+          var campaign = code ? 'referral_invite_' + code : 'referral_invite';
+          return (
+            'https://apps.apple.com/in/app/id' +
+            APP_STORE_ID +
+            '?ct=' +
+            encodeURIComponent(campaign) +
+            '&pt=referral&mt=8'
+          );
+        }
+
+        var code = readCode();
+        var ua = navigator.userAgent || '';
+        var isAndroid = /android/i.test(ua);
+        var isIOS =
+          /iPad|iPhone|iPod/.test(ua) ||
+          // iPadOS 13+ reports itself as a Mac.
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        var target = isAndroid
+          ? playUrl(code)
+          : isIOS
+            ? appStoreUrl(code)
+            : HOME;
+
+        var link = document.getElementById('store-link');
+        link.href = target;
+
+        if (code) {
+          document.getElementById('subtitle').innerHTML =
+            'Your referral code <code>' +
+            code +
+            '</code> will be applied automatically.';
+          // Only useful if this visitor later opens the web app on the same
+          // origin. Wrapped because Safari private mode throws on write.
+          try {
+            window.localStorage.setItem('blinkmoney.pendingReferralCode', code);
+          } catch (error) {
+            /* not important enough to break the redirect */
+          }
+        } else if (!isAndroid && !isIOS) {
+          document.getElementById('subtitle').textContent =
+            'BlinkMoney is available on Android and iOS.';
+        }
+
+        // `replace` so the back button returns to wherever the link was tapped
+        // rather than bouncing through this page again.
+        window.location.replace(target);
+      })();
+    </script>
+  </body>
+</html>
