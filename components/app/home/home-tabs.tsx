@@ -12,19 +12,12 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 const TABS: { id: HomeScreenKey; label: string; Icon: LucideIcon }[] = [
-  { id: 'invest', label: 'Invest', Icon: TrendingUp },
+  { id: 'invest', label: 'Grow', Icon: TrendingUp },
   { id: 'borrow', label: 'Borrow', Icon: HandCoins },
   { id: 'activity', label: 'Activity', Icon: ArrowRightLeft },
   { id: 'refer', label: 'Rewards', Icon: Gift },
 ];
 
-/**
- * Home's bottom navigation — a state switcher, not a navigator.
- *
- * It reports the tab the user pressed and nothing else. The shell turns that
- * into the `screen` query parameter, which is what makes the active tab a
- * function of the URL rather than of whichever dashboard happens to be mounted.
- */
 export function HomeTabs({
   screen,
   onSelect,

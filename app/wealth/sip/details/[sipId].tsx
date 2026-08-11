@@ -31,11 +31,11 @@ import { getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
+  activityTransactionsRoute,
   AppRoute,
   fundDetailsRoute,
   href,
   sipCancellationRoute,
-  wealthTransactionsRoute,
 } from '@/lib/routes';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
@@ -518,7 +518,7 @@ function FundDetailFlow() {
                   ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
                 );
                 router.push(
-                  wealthTransactionsRoute({
+                  activityTransactionsRoute({
                     orderId: details.investmentOrderId || orderId,
                   }),
                 );

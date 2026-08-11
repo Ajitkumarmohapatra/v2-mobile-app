@@ -51,6 +51,8 @@ export enum AppRoute {
   HelpCenter = '/help-center',
 
   // ── Wealth: portfolio ────────────────────────────────────────────────────
+  WealthSipList = '/wealth/sip/list',
+  /** Compatibility-only path; redirects to {@link homeRoute} Activity. */
   WealthTransactions = '/wealth/transactions',
   WealthWithdraw = '/wealth/withdraw',
   WealthWithdrawAmount = '/wealth/withdraw/amount',
@@ -168,6 +170,31 @@ const withParam = (
 export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
   routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
+/** Activity home tab, optionally narrowed to one order or transaction type. */
+export const activityTransactionsRoute = (params?: {
+  orderId?: string;
+  type?: 'sip' | 'withdrawal';
+}): Href =>
+  routeWithSearchParams(homeRoute('activity'), {
+    orderId: params?.orderId || undefined,
+    type: params?.type,
+  });
+
+/** Normalize untrusted Expo search params from the legacy transactions URL. */
+export const activityTransactionsRouteFromSearchParams = (params: {
+  orderId?: string | string[];
+  type?: string | string[];
+}): Href => {
+  const first = (value: string | string[] | undefined): string =>
+    Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+  const orderId = first(params.orderId).trim();
+  const rawType = first(params.type).trim().toLowerCase();
+  const type =
+    rawType === 'sip' || rawType === 'withdrawal' ? rawType : undefined;
+
+  return activityTransactionsRoute({ orderId, type });
+};
+
 /**
  * Help centre, carrying the screen to return to.
  *
@@ -228,21 +255,4 @@ export const sipCancellationRoute = (
     ),
   ).toString();
   return r(`${base}${query ? `?${query}` : ''}`);
-};
-
-/**
- * Wealth transactions, optionally narrowed to one investment order.
- *
- * Order id only, deliberately. A fund name is not a usable preselect: the name a
- * SIP screen holds comes from `GET /wealth/funds`, while a transaction row
- * carries whatever name the provider stamped on it. The fund filter matches
- * names exactly, so feeding it the fund-list spelling filtered every row out.
- */
-export const wealthTransactionsRoute = (params?: {
-  orderId?: string;
-}): Href => {
-  const query = params?.orderId
-    ? `?orderId=${encodeURIComponent(params.orderId)}`
-    : '';
-  return r(`${AppRoute.WealthTransactions}${query}`);
 };

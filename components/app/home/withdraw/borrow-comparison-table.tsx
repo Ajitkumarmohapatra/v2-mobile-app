@@ -1,10 +1,13 @@
 import { Numerals } from '@/components/ui-v2/numerals';
+import { loanAgainstFundsAmount } from '@/lib/borrow';
 import {
   WITHDRAW_COMPARISON_ROWS,
   type ComparisonCell,
+  type ComparisonRow,
 } from '@/lib/mock/withdraw-data';
 import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { cn, formatRupees } from '@/lib/utils';
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
 const TONE_CLASS: Record<NonNullable<ComparisonCell['tone']>, string> = {
@@ -38,10 +41,50 @@ function ComparisonValue({ cell }: { cell: ComparisonCell }) {
   );
 }
 
+export interface BorrowComparisonTableProps {
+  /** Sum of `maxRedemptionAmount` — what a redemption would pay out today. */
+  redeemableAmount: number;
+}
+
+/**
+ * The one row that is not a fixed claim about the two products.
+ *
+ * Both sides are derived from the same holdings, so quoting one of them from a
+ * live balance and the other from a constant would put two numbers with no
+ * relationship to each other side by side — the comparison only means anything
+ * when the borrow figure is this user's own money.
+ */
+function buildReceiveRow(redeemableAmount: number): ComparisonRow {
+  return {
+    id: 'receive',
+    feature: 'You receive',
+    featureTone: 'primary',
+    withdraw: {
+      lines: [formatRupees(Math.max(0, Math.floor(redeemableAmount)))],
+      tone: 'secondary',
+      emphasis: 'semibold',
+    },
+    borrow: {
+      lines: [
+        'up to ',
+        `${formatRupees(loanAgainstFundsAmount(redeemableAmount))}*`,
+      ],
+      tone: 'brand',
+      emphasis: 'extrabold',
+    },
+  };
+}
+
 /** Withdraw vs borrow comparison (`4960:27297`). */
-export function BorrowComparisonTable() {
+export function BorrowComparisonTable({
+  redeemableAmount,
+}: BorrowComparisonTableProps) {
   // Follow the theme: a fixed grey shadow glows on the dark canvas.
   const shadowColour = useThemeColors().border.strong;
+  const rows = useMemo(
+    () => [buildReceiveRow(redeemableAmount), ...WITHDRAW_COMPARISON_ROWS],
+    [redeemableAmount],
+  );
   return (
     <View className="w-full gap-2">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
@@ -71,7 +114,7 @@ export function BorrowComparisonTable() {
         </View>
 
         <View className="w-full gap-0.5 px-4 pb-4">
-          {WITHDRAW_COMPARISON_ROWS.map((row, index) => (
+          {rows.map((row, index) => (
             <View key={row.id}>
               <View className="w-full flex-row items-center px-2 py-[14px]">
                 <Text
@@ -87,7 +130,7 @@ export function BorrowComparisonTable() {
                 <ComparisonValue cell={row.withdraw} />
                 <ComparisonValue cell={row.borrow} />
               </View>
-              {index < WITHDRAW_COMPARISON_ROWS.length - 1 ? (
+              {index < rows.length - 1 ? (
                 <View className="h-px w-full bg-border-subtle" />
               ) : null}
             </View>

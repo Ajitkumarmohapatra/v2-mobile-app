@@ -16,30 +16,19 @@ import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
  */
 
 /** The three buckets the status tabs select between. */
-export type ActivityStatusKey = 'active' | 'paused' | 'cancelled';
+export type ActivityStatusKey = 'active' | 'cancelled';
 
 export const ACTIVITY_STATUS_KEYS: readonly ActivityStatusKey[] = [
   'active',
-  'paused',
   'cancelled',
 ];
 
 export const ACTIVITY_STATUS_LABEL: Record<ActivityStatusKey, string> = {
   active: 'Active',
-  paused: 'Paused',
   cancelled: 'Cancelled',
 };
 
-/**
- * Bucket membership, stated as literal statuses.
- *
- * Deliberately not `isActiveSipStatus`: that helper answers "not pending and
- * not terminal", which is true of `order_paused` as well — reusing it would
- * have put every paused SIP in the Active tab and left Paused permanently at
- * zero.
- */
 const ACTIVE_STATUSES = new Set(['order_placed', 'order_active']);
-const PAUSED_STATUSES = new Set(['order_paused']);
 const CANCELLED_STATUSES = new Set(['order_cancelled']);
 
 /*
@@ -94,7 +83,6 @@ export function activityStatusOf(
 ): ActivityStatusKey | null {
   const value = normalizeToken(status);
   if (ACTIVE_STATUSES.has(value)) return 'active';
-  if (PAUSED_STATUSES.has(value)) return 'paused';
   if (CANCELLED_STATUSES.has(value)) return 'cancelled';
   return null;
 }
@@ -387,7 +375,6 @@ export function countByStatus(
 ): Record<ActivityStatusKey, number> {
   return {
     active: items.filter((item) => item.statusKey === 'active').length,
-    paused: items.filter((item) => item.statusKey === 'paused').length,
     cancelled: items.filter((item) => item.statusKey === 'cancelled').length,
   };
 }
@@ -400,10 +387,6 @@ export const ACTIVITY_EMPTY_COPY: Record<
   active: {
     title: 'No active SIPs',
     description: 'Start one and it will show up here with its daily progress.',
-  },
-  paused: {
-    title: 'Nothing paused',
-    description: 'SIPs you pause will wait here until you resume them.',
   },
   cancelled: {
     title: 'Nothing cancelled',

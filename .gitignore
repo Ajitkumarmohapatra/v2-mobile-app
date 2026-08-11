@@ -152,6 +152,13 @@ expo-env.d.ts
 /ios
 /android
 
+# Local Expo modules: keep the sources, drop everything Gradle/Xcode regenerates
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/android/.cxx/
+modules/*/ios/build/
+modules/*/ios/Pods/
+
 # Metro
 .metro-health-check*
 

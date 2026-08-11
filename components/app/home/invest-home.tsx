@@ -4,8 +4,6 @@ import { FeedbackState } from '@/components/app/_shared';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
-import { OverviewCarousel } from '@/components/app/home/overview-carousel';
-import { QuickAccessRow } from '@/components/app/home/quick-access-row';
 import {
   SipBasketCard,
   type HomeSipItem,
@@ -16,9 +14,10 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { errorCopy } from '@/lib/errors';
-import { sipDetailsRoute } from '@/lib/routes';
+import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
+import { CirclePile } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
 import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -95,12 +94,7 @@ export function InvestHome() {
 
   return (
     <PageScroll {...HOME_BODY} contentClassName="gap-8" scrollRef={scrollRef}>
-      <TotalValueCard
-        model={totalValue}
-        onRetry={() => {
-          void dashboard.retry();
-        }}
-      />
+      <TotalValueCard model={totalValue} />
       <HomeActionButtons />
 
       {dashboard.hasError ? (
@@ -130,9 +124,8 @@ export function InvestHome() {
           {dashboard.pending.map((item) => (
             <SipBasketCard
               key={item.id}
-              className="rounded-small-card border-[0.5px] border-brand-secondary"
               item={item}
-              showChevron
+              className="rounded-xl border-[0.5px] border-border"
               onPress={item.setup?.onResume}
             />
           ))}
@@ -147,9 +140,8 @@ export function InvestHome() {
           {dashboard.active.map((sip) => (
             <SipBasketCard
               key={sip.id}
-              className="rounded-small-card border-[0.5px] border-border"
+              className="rounded-xl border-[0.5px] border-border"
               item={sip}
-              showChevron
               onPress={() => openSip(sip)}
             />
           ))}
@@ -173,8 +165,17 @@ export function InvestHome() {
         </View>
       </View>
 
-      <QuickAccessRow />
-      <OverviewCarousel onDailySipPress={scrollToSips} />
+      {dashboard.active.length ? (
+        <Button
+          size="lg"
+          iconPosition="left"
+          icon={CirclePile}
+          onPress={() => router.push(href(AppRoute.WealthSipList))}
+        >
+          {`View all investment orders(${dashboard.active.length})`}
+        </Button>
+      ) : null}
+      {/* <OverviewCarousel onDailySipPress={scrollToSips} /> */}
       <HomeFaq />
     </PageScroll>
   );

@@ -1,7 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { AppRoute, href } from '@/lib/routes';
+import { activityTransactionsRoute, AppRoute, href } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
 import {
@@ -38,7 +38,7 @@ function handleAction(id: QuickAction['id']): void {
     return;
   }
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED);
-  router.push(href(AppRoute.WealthTransactions));
+  router.push(activityTransactionsRoute());
 }
 
 /** Quick access icon row (`5723:20912`). */

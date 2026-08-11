@@ -77,13 +77,6 @@ function ChangePill({ percent }: { percent: number }) {
   );
 }
 
-/**
- * Portfolio total, invested, and the growth that separates them.
- *
- * The growth clause is printed only on a gain — see `buildTotalValue`. A loss
- * is not hidden: the pill still states it, in the one place on the card whose
- * label does not promise growth.
- */
 export function ActivityTotalValueCard({
   model,
 }: {

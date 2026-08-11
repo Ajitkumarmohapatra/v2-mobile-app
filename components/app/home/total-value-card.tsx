@@ -1,391 +1,314 @@
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { allocationColor } from '@/components/app/home/allocation-donut';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui-v2/accordion';
+import { Card, CardExtension } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { sipDetailsRoute, wealthTransactionsRoute } from '@/lib/routes';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type {
-  ContextRow,
-  ReturnsValue,
+  AmountValue,
+  PortfolioProjection,
   TotalValueModel,
 } from '@/lib/wealth/total-value-model';
-import { isCompactScale } from '@/lib/wealth/total-value-model';
-import { router } from 'expo-router';
-import { ChevronRight, RotateCw, Zap } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Info, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { Text, View } from 'react-native';
 
-/** Shown in place of a figure the dashboard has not supplied. */
 const UNKNOWN = '—';
 
-/** Money that has left the bank with no units allotted yet. */
-const UPDATING = 'Updating';
+/** Temporary until portfolio allocation is available from the dashboard API. */
+const MOCK_ALLOCATION = [
+  { label: 'Stocks', percent: 36 },
+  { label: 'FD', percent: 29 },
+  { label: 'Gold', percent: 25 },
+  { label: 'Others', percent: 10 },
+] as const;
 
-const rupees = (value: number): string =>
-  `₹${Math.round(value).toLocaleString('en-IN')}`;
-
-const LOSS_CLASS = 'text-[#F97171]';
-
-const LABEL_CLASS =
-  'font-mulish text-mobile-tertiary-text uppercase leading-[150%] text-neutrals-white';
-
-const HERO_CLASS = {
-  regular: 'text-mobile-heading-1 leading-[120%]',
-  compact: 'text-mobile-heading-1 leading-[120%]',
-} as const;
-
-const CELL_CLASS = {
-  regular: 'text-mobile-heading-3 leading-[150%]',
-  compact: 'text-mobile-body-text leading-[150%]',
-} as const;
-
-const PERCENT_CLASS = {
-  regular: 'text-mobile-secondary-text leading-[150%]',
-  compact: 'text-mobile-tertiary-text leading-[150%]',
-} as const;
-
-const scale = <T extends Record<'regular' | 'compact', string>>(
-  sizes: T,
-  compact: boolean,
-): string => (compact ? sizes.compact : sizes.regular);
-
-function SectionLabel({ children }: { children: string }) {
-  return <Text className={LABEL_CLASS}>{children}</Text>;
+function rupees(value: number): string {
+  return `₹${Math.round(Math.abs(value)).toLocaleString('en-IN')}`;
 }
 
-function HairlineHor() {
-  return <View className="h-px w-full bg-neutrals-white/30" />;
+function amountText(value: AmountValue): string {
+  return value.kind === 'amount' ? rupees(value.value) : UNKNOWN;
 }
-function HairlineVert() {
-  return <View className="h-full w-px bg-neutrals-white/30" />;
+
+function percent(value: number): string {
+  return `${value.toLocaleString('en-IN', {
+    maximumFractionDigits: 2,
+  })}%`;
 }
-function StreakChip({ days }: { days: number }) {
+
+function signedRupees(value: number): string {
+  if (Math.round(value) === 0) return rupees(0);
+  return `${value > 0 ? '+' : '−'} ${rupees(value)}`;
+}
+
+function EarningsChip({ returns }: { returns: AmountValue }) {
+  if (returns.kind !== 'amount') return null;
+
+  const rounded = Math.round(returns.value);
+  const positive = rounded > 0;
+  const negative = rounded < 0;
+  const toneClass = positive
+    ? 'text-text-link'
+    : negative
+      ? 'text-semantic-error'
+      : 'text-text-secondary';
+
   return (
-    <View className="flex-row items-center gap-1 rounded-full bg-neutrals-white/75 px-1 py-0.5">
-      <Text
-        className={
-          'font-mulish-bold text-mobile-tertiary-text leading-[150%] text-brand-secondary'
-        }
-      >
-        🔥 {`${days} days`}
-      </Text>
-    </View>
-  );
-}
-
-function heroText(hero: TotalValueModel['hero']): string {
-  if (hero.kind === 'amount') return rupees(hero.value);
-  if (hero.kind === 'updating') return UPDATING;
-  return UNKNOWN;
-}
-
-/** The invested cell: one figure, always white, or a dash. */
-function InvestedCell({
-  invested,
-  compact,
-}: {
-  invested: number | null;
-  compact: boolean;
-}) {
-  return (
-    <View className="min-w-0 flex-1 gap-2 pr-4">
-      <SectionLabel>INVESTED</SectionLabel>
+    <View
+      className={cn(
+        'flex-row items-center gap-2 rounded-lg px-2 py-1',
+        positive
+          ? 'bg-semantic-succ-bg'
+          : negative
+            ? 'bg-semantic-error-bg'
+            : 'bg-bg-chip',
+      )}
+    >
+      {positive || negative ? (
+        <NativeWindLucideIcon
+          className={toneClass}
+          icon={positive ? TrendingUp : TrendingDown}
+          size={16}
+          strokeWidth={2}
+        />
+      ) : null}
       <Text
         className={cn(
-          'font-mulish-bold',
-          scale(CELL_CLASS, compact),
-          invested == null ? 'text-neutrals-white' : 'text-neutrals-white',
+          'font-mulish-bold text-mobile-heading-3 leading-150',
+          toneClass,
         )}
-        numberOfLines={1}
       >
-        {invested == null ? UNKNOWN : rupees(invested)}
+        <Numerals className="font-mulish-bold">
+          {rounded === 0
+            ? 'No change'
+            : `${rupees(returns.value)} ${positive ? 'earned' : 'down'}`}
+        </Numerals>
       </Text>
     </View>
   );
 }
 
-/**
- * The returns cell — the only place on the card that carries colour.
- *
- * The hero stays white on a down day on purpose: a fallen value is not itself
- * bad news, and colouring it red turns an ordinary market movement into an
- * alarm. Flat is a legitimate reading too, so it gets no sign and no colour
- * rather than an apology.
- */
-function ReturnsCell({
-  returns,
-  compact,
-}: {
-  returns: ReturnsValue;
-  compact: boolean;
-}) {
-  if (returns.kind !== 'figures') {
-    return (
-      <View className="min-w-0 flex-1 gap-2 pl-4">
-        <SectionLabel>RETURNS</SectionLabel>
-        <Text
-          className={cn(
-            'font-mulish-bold text-neutrals-white',
-            scale(CELL_CLASS, compact),
-          )}
-        >
-          {returns.kind === 'updating' ? UPDATING : UNKNOWN}
-        </Text>
-      </View>
-    );
-  }
-
-  const rupeeText = rupees(Math.abs(returns.amount));
-  const percentText = Math.abs(returns.percent).toFixed(2);
-
-  // Flat means flat on both readings. Judging it on the rupee figure alone
-  // printed "₹0 −0.01%" — a figure the card called neutral next to a
-  // percentage that disagreed with it.
-  const isFlat = Math.round(returns.amount) === 0 && Number(percentText) === 0;
-  const isPositive = (returns.amount || returns.percent) > 0;
-
-  // A sub-rupee movement rounds to ₹0 and can carry no sign of its own, so the
-  // percentage takes the sign over — otherwise a real loss reads as break-even.
-  const amountCarriesSign = Math.round(returns.amount) !== 0;
-
-  // Flat carries no colour at all: a 0.00% day is a legitimate reading, and
-  // tinting it either way turns an ordinary flat market into a verdict.
-  const toneClass = isFlat
-    ? 'text-neutrals-white'
-    : isPositive
-      ? 'text-brand-accent'
-      : LOSS_CLASS;
-  const sign = isFlat || !amountCarriesSign ? '' : isPositive ? '+' : '−';
-  const percentSign = isFlat || amountCarriesSign ? '' : isPositive ? '+' : '−';
-
+function InvestedCell({ invested }: { invested: AmountValue }) {
   return (
-    <View className="min-w-0 flex-1 gap-2 pl-4">
-      <SectionLabel>RETURNS</SectionLabel>
-      <View className="flex-row items-baseline gap-2">
-        <Text
-          className={cn(
-            'font-mulish-bold',
-            scale(CELL_CLASS, compact),
-            toneClass,
-          )}
-          numberOfLines={1}
-        >
-          {`${sign}${rupeeText}`}
-        </Text>
-        <Text
-          className={cn(
-            'font-mulish opacity-70',
-            scale(PERCENT_CLASS, compact),
-            toneClass,
-          )}
-        >
-          {`${percentSign}${percentText}%`}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-interface RowContent {
-  text: string;
-  /** Right-hand side: an amount, or a word that is itself the action. */
-  trailing: string;
-  onPress: () => void;
-  /** Actions are tinted and read as something to do, not something to know. */
-  isAction?: boolean;
-}
-
-function rowContent(row: ContextRow, onRetry: () => void): RowContent {
-  switch (row.kind) {
-    case 'failed':
-      return {
-        text: "Couldn't load your investments",
-        trailing: 'Retry',
-        isAction: true,
-        onPress: () => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
-            is_terminal: false,
-            source_row: 'failed',
-          });
-          onRetry();
-        },
-      };
-
-    case 'settling':
-      return {
-        text: `${rupees(row.amount)} on the way`,
-        trailing: 'Track',
-        isAction: true,
-        onPress: () => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
-            source_row: 'settling',
-          });
-          router.push(wealthTransactionsRoute());
-        },
-      };
-
-    case 'paused':
-      return {
-        text: 'SIP paused',
-        trailing: 'Resume',
-        isAction: true,
-        onPress: () => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
-            is_pending: false,
-            source_row: 'paused',
-          });
-          router.push(sipDetailsRoute(row.sipId));
-        },
-      };
-
-    case 'multiFund':
-      return {
-        // The count travels with the figure so an aggregate is never left
-        // unattributed — the per-fund split lives in the list below the card.
-        // Both wordings lead with the debit, because a bare "3 funds" beside a
-        // rupee figure says nothing about what that figure is.
-        text: row.when
-          ? `Next debit · ${row.when.dayLabel} · ${row.fundCount} funds`
-          : `Next debit · ${row.fundCount} funds`,
-        trailing: rupees(row.amount),
-        onPress: () => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
-            source_row: 'multi_fund',
-          });
-          router.push(wealthTransactionsRoute());
-        },
-      };
-
-    default:
-      return {
-        text: row.when
-          ? `Next debit · ${row.when.dayLabel}${
-              row.when.timeLabel ? `, ${row.when.timeLabel}` : ''
-            }`
-          : 'Next debit',
-        trailing: rupees(row.amount),
-        onPress: () => {
-          logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED, {
-            source_row: 'next_debit',
-          });
-          router.push(wealthTransactionsRoute());
-        },
-      };
-  }
-}
-
-function ContextRowView({
-  row,
-  onRetry,
-}: {
-  row: ContextRow;
-  onRetry: () => void;
-}) {
-  const content = rowContent(row, onRetry);
-  const tintClass = content.isAction
-    ? 'text-brand-accent'
-    : 'text-neutrals-white';
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      className="w-full flex-row items-center justify-between gap-2"
-      onPress={content.onPress}
-    >
+    <View className="min-w-0 flex-1 gap-1 border-r border-border p-3 pr-4">
+      <Text className="font-mulish text-mobile-secondary-text leading-150 text-text-secondary">
+        Invested
+      </Text>
       <Text
-        className="min-w-0 flex-1 font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white/75"
+        className="font-mulish-bold text-mobile-heading-3 leading-150 text-text-highlighted-text"
         numberOfLines={1}
       >
-        <Numerals className="font-mulish-bold">{content.text}</Numerals>
+        {amountText(invested)}
       </Text>
-      <View className="flex-row items-center gap-1">
-        <Text
-          className={cn(
-            'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
-            tintClass,
-          )}
-        >
-          {content.trailing}
-        </Text>
-        <NativeWindLucideIcon
-          className={tintClass}
-          icon={row.kind === 'failed' ? RotateCw : ChevronRight}
-          size={10}
-        />
-      </View>
-    </Pressable>
+    </View>
   );
 }
 
-/**
- * Portfolio total value card.
- *
- * Purely presentational — every judgement about what is knowable lives in
- * `buildTotalValueModel`.
- */
-export function TotalValueCard({
-  model,
-  onRetry,
-}: {
-  model: TotalValueModel;
-  onRetry: () => void;
-}) {
-  const hero = heroText(model.hero);
-  const compact = isCompactScale(hero);
-  const heroDimmed = model.hero.kind !== 'amount';
+function XirrCell({ xirr }: { xirr: number | null }) {
+  const rounded = xirr == null ? 0 : Number(xirr.toFixed(2));
+  const positive = rounded > 0;
+  const negative = rounded < 0;
+  const toneClass = positive
+    ? 'text-text-link'
+    : negative
+      ? 'text-semantic-error'
+      : 'text-text-primary';
 
   return (
-    <View className="relative w-full gap-4 overflow-hidden rounded-small-card bg-brand-secondary p-4">
-      {/*
-        The watermark sits behind the figures, so it stays quiet enough that a
-        stroke crossing the returns cell never competes with the number printed
-        over it.
-      */}
-      <View
-        className="absolute -right-[5%] bottom-0 top-[25%] justify-center opacity-10"
-        pointerEvents="none"
-      >
+    <View className="min-w-0 flex-1 gap-1 border-l border-border p-3 pl-4">
+      <View className="flex-row items-center gap-1">
+        <Text className="font-mulish text-mobile-secondary-text leading-150 text-text-secondary">
+          XIRR (annualised)
+        </Text>
         <NativeWindLucideIcon
-          className="rotate-[-10deg] text-brand-accent"
-          fill="#9FE870"
-          icon={Zap}
-          size={260}
-          strokeWidth={1}
+          className="text-text-secondary"
+          icon={Info}
+          size={12}
         />
       </View>
-
-      <View className="w-full gap-0">
-        <View className="w-full flex-row items-center justify-between gap-2">
-          <SectionLabel>TOTAL VALUE</SectionLabel>
-          {model.streakDays == null ? null : (
-            <StreakChip days={model.streakDays} />
-          )}
-        </View>
+      <View className="flex-row items-center gap-space-8">
+        {xirr != null && rounded !== 0 ? (
+          <NativeWindLucideIcon
+            className={toneClass}
+            icon={positive ? TrendingUp : TrendingDown}
+            size={16}
+          />
+        ) : null}
         <Text
           className={cn(
-            'font-mulish-bold',
-            scale(HERO_CLASS, compact),
-            heroDimmed ? 'text-neutrals-white' : 'text-neutrals-white',
+            'font-mulish-bold text-mobile-heading-3 leading-150',
+            toneClass,
           )}
           numberOfLines={1}
         >
-          {hero}
+          {xirr == null ? UNKNOWN : percent(xirr)}
         </Text>
       </View>
+    </View>
+  );
+}
 
-      <HairlineHor />
+function AllocationSection() {
+  return (
+    <View className="w-full gap-2">
+      <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 tracking-[0.2em] text-text-secondary">
+        Allocation
+      </Text>
+      <View className="w-full flex-row flex-wrap gap-y-1 rounded-small-card border border-border px-3 py-3">
+        {MOCK_ALLOCATION.map((item, index) => (
+          <View
+            key={item.label}
+            className={cn(
+              'w-1/2 flex-row items-center gap-2',
+              index % 2 === 0 ? 'pr-4' : 'pl-4',
+            )}
+          >
+            <View
+              className="size-2.5 rounded-pill"
+              style={{ backgroundColor: allocationColor(item.label) }}
+            />
+            <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-150 text-text-secondary">
+              {item.label}
+            </Text>
+            <Text className="font-mulish-bold text-mobile-body-text leading-150 text-text-primary">
+              {`${item.percent}%`}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
-      <View className="w-full flex-row items-stretch">
-        <InvestedCell compact={compact} invested={model.invested} />
-        <HairlineVert />
-        <ReturnsCell compact={compact} returns={model.returns} />
+function ProjectionRow({
+  label,
+  value,
+  emphasize = false,
+}: {
+  label: string;
+  value: string;
+  emphasize?: boolean;
+}) {
+  return (
+    <View className="w-full flex-row items-center justify-between gap-space-16">
+      <Text
+        className={cn(
+          'min-w-0 flex-1 text-mobile-secondary-text leading-150',
+          emphasize
+            ? 'font-mulish-bold text-text-primary'
+            : 'font-mulish text-text-secondary',
+        )}
+      >
+        <Numerals>{label}</Numerals>
+      </Text>
+      <Text
+        className={cn(
+          'shrink-0 font-mulish-bold text-mobile-secondary-text leading-150',
+          emphasize ? 'text-text-highlighted-text' : 'text-text-primary',
+        )}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
+  const rateLabel =
+    projection.ratePercent < 0
+      ? `Change at ${percent(projection.ratePercent)} p.a.`
+      : `Growth at ${percent(projection.ratePercent)} p.a.`;
+
+  return (
+    <Accordion size="custom" variant="custom">
+      <AccordionItem className="bg-bg-elevated" value="projection">
+        <AccordionTrigger
+          accessibilityLabel="Twelve-month portfolio projection"
+          className="border-collapse border-b border-dashed border-border-input bg-none p-3"
+        >
+          <View className="w-full flex-row items-center justify-between gap-space-12">
+            <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-150 text-text-secondary">
+              In 12 months, you could have
+            </Text>
+            <Text
+              className="shrink-0 font-mulish-bold text-mobile-body-text leading-150 text-text-highlighted-text"
+              numberOfLines={1}
+            >
+              {rupees(projection.total)}
+            </Text>
+          </View>
+        </AccordionTrigger>
+
+        <AccordionContent innerClassName="gap-4 p-4">
+          <ProjectionRow
+            label="Value today"
+            value={rupees(projection.currentValue)}
+          />
+          <ProjectionRow
+            label="You'll add over 12 months"
+            value={signedRupees(projection.contributions)}
+          />
+          <ProjectionRow
+            label={rateLabel}
+            value={signedRupees(projection.growth)}
+          />
+          <View className="w-full border-t border-border-subtle" />
+          <ProjectionRow
+            emphasize
+            label="Projected total"
+            value={rupees(projection.total)}
+          />
+          <Text className="font-mulish-regular-italic text-mobile-tertiary-text leading-150 text-text-secondary">
+            *Your one-time is counted in current value, we don&apos;t assume
+            you&apos;ll add another. Illustrative only; mutual funds are subject
+            to market risk and returns aren&apos;t guaranteed.
+          </Text>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
+/** Invest-home portfolio overview, backed by the portfolio summary and live SIPs. */
+export function TotalValueCard({ model }: { model: TotalValueModel }) {
+  const themeColors = useThemeColors();
+
+  return (
+    <Card bg="card" contentClassName="gap-4 px-4 py-4 rounded-xl">
+      <View className="w-full gap-2">
+        <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 text-text-secondary">
+          Total value
+        </Text>
+        <View className="w-full flex-row flex-wrap items-center gap-2">
+          <Text
+            className="font-mulish-bold text-mobile-h1-nos-only leading-120 text-text-primary"
+            numberOfLines={1}
+          >
+            {amountText(model.totalValue)}
+          </Text>
+          {model.returns.kind === 'amount' &&
+          Math.round(model.returns.value) !== 0 ? (
+            <EarningsChip returns={model.returns} />
+          ) : null}
+        </View>
       </View>
 
-      {model.row ? (
-        <>
-          <HairlineHor />
-          <ContextRowView onRetry={onRetry} row={model.row} />
-        </>
+      <View className="w-full flex-row items-center justify-center -space-x-[10px] overflow-hidden rounded-small-card border border-border">
+        <InvestedCell invested={model.invested} />
+        <XirrCell xirr={model.xirr} />
+      </View>
+      <AllocationSection />
+      {model.projection ? (
+        <CardExtension bgColor={themeColors.bg.elevated}>
+          <ProjectionCard projection={model.projection} />
+        </CardExtension>
       ) : null}
-    </View>
+    </Card>
   );
 }

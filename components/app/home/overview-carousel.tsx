@@ -233,13 +233,6 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
   );
 }
 
-/**
- * Overview horizontal carousel (`5723:20931`).
- *
- * The daily card has no screen of its own — its figures are the SIPs already
- * listed higher up the dashboard, so the host scrolls back to that section
- * rather than opening anything.
- */
 export function OverviewCarousel({
   onDailySipPress,
 }: {

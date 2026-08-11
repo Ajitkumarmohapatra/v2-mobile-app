@@ -6,7 +6,7 @@ import {
   getTransactionIdentity,
   getTransactionOrderId,
 } from '@/lib/wealth/transaction-identity';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export type WealthTransactionTypeFilter = 'all' | 'sip' | 'withdrawal';
 
@@ -238,38 +238,76 @@ function groupTransactionsByMonth(
   });
 }
 
+export interface WealthTransactionsInitialFilters {
+  orderId?: string | null;
+  type?: string | null;
+}
+
+/**
+ * A route's `type` is untrusted text: anything but the two real filters has to
+ * fall back to `all`, or a typo'd deep link would render an empty list that
+ * looks like "you have no transactions".
+ */
+function normalizeTypeFilter(
+  value: string | null | undefined,
+): WealthTransactionTypeFilter {
+  const type = normalizeText(value);
+  if (type === 'sip' || type === 'withdrawal') return type;
+  return 'all';
+}
+
 function buildInitialFilters(
-  initialOrderId?: string | null,
+  initial?: WealthTransactionsInitialFilters,
 ): WealthTransactionFilters {
   return {
     ...DEFAULT_TRANSACTION_FILTERS,
-    orderId: initialOrderId?.trim() || '',
+    orderId: initial?.orderId?.trim() || '',
+    type: normalizeTypeFilter(initial?.type),
   };
 }
 
 /**
  * The transactions list and its filters.
  *
- * Only the *order* can be preselected from a route. A fund can only be filtered
- * from the drawer, whose options are built from the rows on screen — the fund
- * filter compares names exactly, so a name sourced from anywhere but these rows
- * matches nothing. See `wealthTransactionsRoute`.
+ * Only the *order* and the *type* can be preselected from a route. A fund can
+ * only be filtered from the drawer, whose options are built from the rows on
+ * screen — the fund filter compares names exactly, so a name sourced from
+ * anywhere but these rows matches nothing. See `activityTransactionsRoute`.
  */
-export function useWealthTransactions(initialOrderId?: string | null) {
+export function useWealthTransactions(
+  initial?: WealthTransactionsInitialFilters,
+) {
   const query = useTransactionsQuery();
+  const initialOrderId = initial?.orderId;
+  const initialType = initial?.type;
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
-    buildInitialFilters(initialOrderId),
+    buildInitialFilters(initial),
+  );
+  const routePreviouslyOwnedFilters = useRef(
+    Boolean(initialOrderId?.trim() || initialType?.trim()),
   );
 
   useEffect(() => {
-    const orderId = initialOrderId?.trim();
-    if (!orderId) return;
+    const routeOwnsFilters = Boolean(
+      initialOrderId?.trim() || initialType?.trim(),
+    );
+    // Drawer filters are local Activity state. Leave them alone while the URL
+    // has never owned a filter; if a filtered deep link is opened or cleared,
+    // however, both route-owned dimensions must move together so a stale
+    // withdrawal/order filter cannot intersect the new target.
+    if (!routeOwnsFilters && !routePreviouslyOwnedFilters.current) return;
+    routePreviouslyOwnedFilters.current = routeOwnsFilters;
+    const next = routeOwnsFilters
+      ? buildInitialFilters({ orderId: initialOrderId, type: initialType })
+      : DEFAULT_TRANSACTION_FILTERS;
 
     setFilters((current) => {
-      if (current.orderId === orderId) return current;
-      return { ...current, orderId };
+      if (current.orderId === next.orderId && current.type === next.type) {
+        return current;
+      }
+      return { ...current, orderId: next.orderId, type: next.type };
     });
-  }, [initialOrderId]);
+  }, [initialOrderId, initialType]);
 
   const transactions = useMemo(
     () =>

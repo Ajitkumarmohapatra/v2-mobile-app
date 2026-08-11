@@ -19,13 +19,6 @@ type InstallAttributionCapture = {
 interface InstallAttributionState {
   _hasHydrated: boolean;
   hasCheckedInstallReferrer: boolean;
-  /**
-   * Inconclusive install-referrer reads so far.
-   *
-   * A `failed` read is not an answer — Play was updating, or the service
-   * refused the bind — so the flag above stays false and a later cold start
-   * tries again. This counter is what stops "try again" from meaning "forever".
-   */
   installReferrerAttempts: number;
   status: InstallAttributionCaptureStatus | null;
   rawReferrer: string | null;

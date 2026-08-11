@@ -1,5 +1,10 @@
 import { cn } from '@/lib/utils';
-import type { ReactNode } from 'react';
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 /* -------------------------------------------------------------------------- */
@@ -34,12 +39,19 @@ export interface CardProps {
   orientation?: CardOrientation;
   /** Semantic content inset. Default `none` preserves explicitly padded cards. */
   padding?: CardPadding;
-  /** Outer container classes. Always wins conflicts (last into `cn`). */
+  /** Card surface classes. Always wins conflicts (last into `cn`). */
   className?: string;
   /** Inner content-box classes (padding, gap, …). */
   contentClassName?: string;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  children?: ReactNode;
+}
+
+export interface CardExtensionProps {
+  /** Literal color shared by the extension background and parent Card border. */
+  bgColor: string;
+  className?: string;
   children?: ReactNode;
 }
 
@@ -92,6 +104,8 @@ const bgTokenClass: Record<string, string> = {
   'surface-alt': 'bg-bg-surface-alt',
 };
 
+const CARD_EXTENSION_MARKER = Symbol.for('blinkmoney.ui-v2.card-extension');
+
 /** Resolves the `bg` prop into a NativeWind background class. */
 function resolveBg(bg: string): string {
   if (bg === 'none') return '';
@@ -105,9 +119,47 @@ function resolveBg(bg: string): string {
   return `bg-${bg}`;
 }
 
+function isCardExtension(
+  child: ReactNode,
+): child is ReactElement<CardExtensionProps> {
+  if (!isValidElement(child)) return false;
+
+  const type = child.type;
+  const canCarryMarker =
+    typeof type === 'function' || (typeof type === 'object' && type !== null);
+
+  return (
+    canCarryMarker &&
+    (type as unknown as Record<symbol, unknown>)[CARD_EXTENSION_MARKER] === true
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* Component                                                                   */
 /* -------------------------------------------------------------------------- */
+
+/** Lower surface rendered beneath a Card's main content. */
+export function CardExtension({
+  bgColor,
+  className,
+  children,
+}: CardExtensionProps) {
+  return (
+    <View
+      className={cn(
+        'relative z-[1] -mt-6 w-full overflow-hidden rounded-b-large-card pt-6',
+        className,
+      )}
+      style={{ backgroundColor: bgColor }}
+    >
+      {children}
+    </View>
+  );
+}
+
+(CardExtension as typeof CardExtension & Record<symbol, unknown>)[
+  CARD_EXTENSION_MARKER
+] = true;
 
 export function Card({
   width = 'fill',
@@ -125,22 +177,35 @@ export function Card({
   onPress,
   children,
 }: CardProps) {
+  const childArray = Children.toArray(children);
+  const extension = childArray.find(isCardExtension);
+  const mainChildren = extension
+    ? childArray.filter((child) => child !== extension)
+    : children;
   const backgroundStyle = bg.startsWith('#') ? { backgroundColor: bg } : null;
   const containerStyle = backgroundStyle
     ? ([backgroundStyle, style] satisfies StyleProp<ViewStyle>)
     : style;
+  const surfaceStyle = extension
+    ? containerStyle
+      ? ([
+          containerStyle,
+          { borderColor: extension.props.bgColor },
+        ] satisfies StyleProp<ViewStyle>)
+      : { borderColor: extension.props.bgColor }
+    : containerStyle;
   const containerClass = cn(
     'relative flex overflow-hidden rounded-large-card',
     widthClass[width],
     heightClass[height],
     resolveBg(bg),
-    border && cn('border border-border', borderClassName),
+    (border || extension) &&
+      cn('border-[1.5px] border-border', borderClassName),
+    extension && 'z-[2]',
     onPress && 'active:opacity-90',
     className,
   );
 
-  // Fill the content box only along axes the card fills, so justify/align have
-  // room to work; a `fit` axis stays sized to its children.
   const content = (
     <View
       className={cn(
@@ -154,26 +219,35 @@ export function Card({
         contentClassName,
       )}
     >
-      {children}
+      {mainChildren}
     </View>
   );
 
-  if (onPress) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        className={containerClass}
-        onPress={onPress}
-        style={containerStyle}
-      >
-        {content}
-      </Pressable>
-    );
-  }
-
-  return (
-    <View className={containerClass} style={containerStyle}>
+  const surface = onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      className={containerClass}
+      onPress={onPress}
+      style={surfaceStyle}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View className={containerClass} style={surfaceStyle}>
       {content}
     </View>
   );
+
+  if (extension) {
+    return (
+      <View
+        className={cn('relative flex', widthClass[width], heightClass[height])}
+      >
+        {surface}
+        {extension}
+      </View>
+    );
+  }
+
+  return surface;
 }

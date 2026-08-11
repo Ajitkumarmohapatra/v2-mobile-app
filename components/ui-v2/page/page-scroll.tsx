@@ -57,7 +57,7 @@ export function PageScroll({
     return (
       <View
         className={cn(
-          'mx-auto min-h-0 w-full flex-1 flex-col p-4',
+          'mx-auto min-h-0 w-full flex-1 flex-col px-4',
           bottomClearance === 'navigation' && 'pb-bottom-nav',
           contentClassName,
         )}
@@ -68,7 +68,7 @@ export function PageScroll({
   }
 
   const bodyClassName = cn(
-    'flex grow flex-col p-4',
+    'flex grow flex-col px-4',
     bottomClearance === 'navigation' && 'pb-bottom-nav',
     contentClassName,
   );

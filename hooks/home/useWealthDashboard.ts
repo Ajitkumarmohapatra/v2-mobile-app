@@ -167,15 +167,16 @@ export function useWealthDashboard() {
           cadence: cadence(item.frequency),
           value: pending || sipValue == null ? undefined : money(sipValue),
           returns: pending ? undefined : backendReturns,
-          // The chip carries this order's own status. Collapsing every pending
-          // order to one label hid the difference between a mandate the bank
-          // has approved and one still waiting on it.
-          status: pending
-            ? (refineMandateStatus(item.status, mandate?.status) ?? {
-                label: item.statusLabel,
-                tone: item.statusTone,
-              })
-            : undefined,
+          // The chip carries this order's own status — a live SIP says "Active"
+          // as plainly as a pending one says what it is waiting on. Collapsing
+          // every pending order to one label hid the difference between a
+          // mandate the bank has approved and one still waiting on it.
+          status: (pending
+            ? refineMandateStatus(item.status, mandate?.status)
+            : null) ?? {
+            label: item.statusLabel,
+            tone: item.statusTone,
+          },
           setup: stage
             ? {
                 label: stage.label,

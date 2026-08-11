@@ -233,7 +233,7 @@ const controlVariants = cva(
         false: '',
       },
       size: {
-        sm: 'h-4 w-4',
+        sm: 'h-5 w-5',
         md: 'h-6 w-6',
         lg: 'h-8 w-8',
         custom: '',
@@ -249,16 +249,16 @@ const controlVariants = cva(
 );
 
 const dotClass: Record<RadioGroupSize, string> = {
-  sm: 'h-1 w-1 rounded-full bg-brand-accent',
-  md: 'h-2 w-2 rounded-full bg-brand-accent',
-  lg: 'h-3 w-3 rounded-full bg-brand-accent',
+  sm: 'h-3 w-3 rounded-full bg-brand-secondary',
+  md: 'h-4 w-4 rounded-full bg-brand-secondary',
+  lg: 'h-5 w-5 rounded-full bg-brand-secondary',
   custom: '',
 };
 
 const ringClass: Record<RadioGroupSize, string> = {
-  sm: 'h-2 w-2 rounded-full border border-brand-accent',
-  md: 'h-3 w-3 rounded-full border border-brand-accent',
-  lg: 'h-4 w-4 rounded-full border border-brand-accent',
+  sm: 'h-2 w-2 rounded-full border bg-brand-secondary',
+  md: 'h-3 w-3 rounded-full border bg-brand-secondary',
+  lg: 'h-4 w-4 rounded-full border bg-brand-secondary',
   custom: '',
 };
 

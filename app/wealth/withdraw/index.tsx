@@ -19,6 +19,10 @@ import { InvestedFundsCard } from '@/components/app/home/withdraw/invested-funds
 import { ReadyToWithdrawCard } from '@/components/app/home/withdraw/ready-to-withdraw-card';
 import { WithdrawEmptyState } from '@/components/app/home/withdraw/withdraw-empty-state';
 import {
+  WithdrawModeSelector,
+  type WithdrawMode,
+} from '@/components/app/home/withdraw/withdraw-mode-selector';
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -37,9 +41,15 @@ import {
 } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { openHomeScreen } from '@/lib/home/home-navigation';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
+import {
+  activityTransactionsRoute,
+  AppRoute,
+  helpCenterRoute,
+  href,
+} from '@/lib/routes';
 import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
@@ -54,6 +64,10 @@ const FLOW = 'wealth_withdraw';
 function WithdrawFlow() {
   const query = useRedemptionInfoQuery();
   const [helpVisible, setHelpVisible] = useState(false);
+  // Withdraw, not borrow, is the default: this screen is what the user asked
+  // for, and a footer that quietly starts a loan flow instead is not a choice
+  // they made. Borrow is argued for by the table, then picked.
+  const [mode, setMode] = useState<WithdrawMode>('withdraw');
   // Withdraw starts from the dashboard quick-access row and nowhere else.
   const { onBack } = useScreenBack(href(AppRoute.Home));
   const totalAvailable = useMemo(
@@ -260,17 +274,30 @@ function WithdrawFlow() {
           }
         />
 
-        <PageHeading highlightedText="Redeem" trailingText="your funds" />
+        <PageHeading highlightedText="Withdraw" trailingText="your money" />
 
         <ReadyToWithdrawCard
           amount={totalAvailable}
           settlingAmount={settlingAmount}
-          onPressSettling={() => router.push(href(AppRoute.WealthTransactions))}
+          onPressSettling={() => {
+            logEvent(
+              ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED,
+            );
+            router.push(activityTransactionsRoute({ type: 'withdrawal' }));
+          }}
         />
         <InvestedFundsCard funds={investedFunds} />
-        <BorrowComparisonTable />
+        <WithdrawModeSelector
+          value={mode}
+          onChange={(next) => {
+            setMode(next);
+            logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_MODE_SELECTED, {
+              mode: next,
+            });
+          }}
+        />
+        <BorrowComparisonTable redeemableAmount={totalAvailable} />
         <BorrowPromoBanner />
-
         <View className="w-full gap-4">
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Questions you might have
@@ -323,6 +350,15 @@ function WithdrawFlow() {
             size="lg"
             widthStyle="fill"
             onPress={() => {
+              if (mode === 'borrow') {
+                logEvent(
+                  ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_BORROW_CONTINUE,
+                  { redeemable_amount: totalAvailable },
+                );
+                openHomeScreen('borrow');
+                return;
+              }
+
               useWealthRedemptionFlowStore.getState().resetRedemptionFlow();
               logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
                 screen_is_overview: true,
@@ -331,7 +367,7 @@ function WithdrawFlow() {
               router.push(href(AppRoute.WealthWithdrawAmount));
             }}
           >
-            Continue to withdraw
+            {mode === 'borrow' ? 'Continue to borrow' : 'Continue to withdraw'}
           </Button>
         </PageFooter>
       </Page>

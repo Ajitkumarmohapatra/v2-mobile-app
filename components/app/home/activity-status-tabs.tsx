@@ -8,11 +8,10 @@ import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
 /**
- * The Active / Paused / Cancelled selector.
+ * The Active / Cancelled selector.
  *
  * Each tab states its own count, so the user can see a bucket is empty without
- * opening it — the point of the row is to answer "is anything paused?" at a
- * glance, not to make that a two-tap question.
+ * opening it.
  */
 export function ActivityStatusTabs({
   counts,

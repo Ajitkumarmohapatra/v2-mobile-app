@@ -29,20 +29,25 @@ export function ReadyToWithdrawCard({
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-small-card bg-bg-card p-6',
+        'w-full gap-2 overflow-hidden rounded-small-card bg-bg-card px-6 py-4',
         className,
       )}
     >
-      <Text className="font-mulish-extrabold text-mobile-tertiary-text uppercase leading-[150%]    text-text-secondary">
-        Ready to withdraw
-      </Text>
-      <Text className="mt-2 font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-brand-accent">
-        {formatRupees(amount)}
-      </Text>
+      <View className="w-full flex-1">
+        <Text className="font-mulish-extrabold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
+          Available to withdraw
+        </Text>
+        <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
+          {formatRupees(amount)}
+        </Text>
+        <Text className="font-mulish-bold text-mobile-secondary-text">
+          From your mutual fund investments
+        </Text>
+      </View>
 
       {showSettling ? (
         <>
-          <View className="my-4 h-px w-full bg-border-subtle" />
+          <View className="h-px w-full bg-border-subtle" />
           <Pressable
             accessibilityRole={onPressSettling ? 'button' : undefined}
             className="w-full flex-row items-center justify-between gap-2"

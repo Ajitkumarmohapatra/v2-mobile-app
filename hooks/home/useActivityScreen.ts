@@ -29,7 +29,7 @@ import {
 } from '@/lib/wealth/fund-returns';
 import { useEffect, useMemo } from 'react';
 
-const FLOW = 'activity';
+const FLOW = 'wealth_sip_list';
 
 export interface ActivityBucket {
   items: ActivitySipItem[];
@@ -62,7 +62,7 @@ export interface UseActivityScreen {
 }
 
 /**
- * Everything the Activity section of the home shell renders.
+ * Everything the standalone investment-list screen renders.
  *
  * Every query here is one the Invest dashboard already holds, keyed identically,
  * so mounting Activity beside it costs no extra requests — only the per-fund
@@ -106,9 +106,7 @@ export function useActivityScreen(): UseActivityScreen {
   const isins = useMemo(
     () =>
       items
-        .filter(
-          (item) => item.statusKey === 'active' || item.statusKey === 'paused',
-        )
+        .filter((item) => item.statusKey === 'active')
         .map((item) => item.isin),
     [items],
   );
@@ -125,7 +123,6 @@ export function useActivityScreen(): UseActivityScreen {
     };
     return {
       active: bucketOf('active'),
-      paused: bucketOf('paused'),
       cancelled: bucketOf('cancelled'),
     };
   }, [items]);
@@ -160,7 +157,7 @@ export function useActivityScreen(): UseActivityScreen {
       logApiError(error, {
         api,
         flow: FLOW,
-        screen: 'home',
+        screen: 'list',
         action: 'load',
       });
     }

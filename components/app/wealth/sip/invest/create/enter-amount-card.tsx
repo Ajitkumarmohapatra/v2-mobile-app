@@ -1,6 +1,7 @@
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { AmountInput } from '@/components/ui-v2/amount-input';
+import { Card, CardExtension } from '@/components/ui-v2/card';
 import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -74,7 +75,8 @@ export function EnterAmountCard({
 }: EnterAmountCardProps) {
   // Mid-grey reads as a drop shadow in light and as depth in dark; a fixed
   // one would glow against the dark canvas.
-  const shadowColour = useThemeColors().border.strong;
+  const themeColors = useThemeColors();
+  const shadowColour = themeColors.border.strong;
   const shakeStyle = useShakeOnSignal(shakeSignal);
 
   const [expandedInternal, setExpandedInternal] = useState(false);
@@ -125,166 +127,167 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <Animated.View
-        className="z-[2] -mb-3 w-full rounded-2xl border border-border-input bg-bg-card px-4 py-4"
-        style={shakeStyle}
-      >
-        <View className="items-center gap-6 px-2">
-          <View className="w-full items-center gap-2">
-            <View className="w-full flex-row items-center justify-between">
-              <Pressable
-                accessibilityLabel="Decrease amount"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: atMin }}
-                className={cn(
-                  'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
-                  atMin && 'opacity-40',
-                )}
-                disabled={atMin}
-                onPress={() => stepBy(-step)}
-              >
-                <NativeWindLucideIcon
-                  className="text-text-secondary"
-                  icon={Minus}
-                  size={24}
+      <Card bg="card" contentClassName="px-4 py-4">
+        <Animated.View className="w-full" style={shakeStyle}>
+          <View className="items-center gap-6 px-2">
+            <View className="w-full items-center gap-2">
+              <View className="w-full flex-row items-center justify-between">
+                <Pressable
+                  accessibilityLabel="Decrease amount"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: atMin }}
+                  className={cn(
+                    'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                    atMin && 'opacity-40',
+                  )}
+                  disabled={atMin}
+                  onPress={() => stepBy(-step)}
+                >
+                  <NativeWindLucideIcon
+                    className="text-text-secondary"
+                    icon={Minus}
+                    size={24}
+                  />
+                </Pressable>
+
+                <AmountInput
+                  fontSize={48}
+                  minFontSize={24}
+                  accessibilityLabel="Investment amount"
+                  className="mx-2"
+                  maxDigits={MAX_AMOUNT_DIGITS}
+                  value={amount}
+                  onValueChange={onAmountChange}
                 />
-              </Pressable>
 
-              <AmountInput
-                fontSize={48}
-                minFontSize={24}
-                accessibilityLabel="Investment amount"
-                className="mx-2"
-                maxDigits={MAX_AMOUNT_DIGITS}
-                value={amount}
-                onValueChange={onAmountChange}
-              />
-
-              <Pressable
-                accessibilityLabel="Increase amount"
-                accessibilityRole="button"
-                accessibilityState={{ disabled: atMax }}
-                className={cn(
-                  'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
-                  atMax && 'opacity-40',
-                )}
-                disabled={atMax}
-                onPress={() => stepBy(step)}
-              >
-                <NativeWindLucideIcon
-                  className="text-text-secondary"
-                  icon={Plus}
-                  size={24}
-                />
-              </Pressable>
-            </View>
-            {error ? (
-              <View className="w-full items-center justify-center">
-                <InputErrorMessage className="text-center">
-                  {error}
-                </InputErrorMessage>
+                <Pressable
+                  accessibilityLabel="Increase amount"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: atMax }}
+                  className={cn(
+                    'size-10 items-center justify-center rounded-pill bg-bg-icon-bg',
+                    atMax && 'opacity-40',
+                  )}
+                  disabled={atMax}
+                  onPress={() => stepBy(step)}
+                >
+                  <NativeWindLucideIcon
+                    className="text-text-secondary"
+                    icon={Plus}
+                    size={24}
+                  />
+                </Pressable>
               </View>
-            ) : null}
-          </View>
-          <View
-            className={cn(
-              'relative w-full flex-row gap-2 py-2',
-              presets.length === 0 && 'hidden',
-            )}
-          >
-            {showPopularBadge ? (
-              <View
-                className="absolute left-0 right-0 top-1 z-10 items-center"
-                pointerEvents="none"
-              >
-                <BestForYouTag height={16} width={96} />
-              </View>
-            ) : null}
-            {presets.map((preset) => (
-              <McqButton
-                key={preset.value}
-                selected={selectedPresetValue === preset.value}
-                size="compact"
-                onPress={() => selectPreset(preset.value)}
-              >
-                {preset.label}
-              </McqButton>
-            ))}
-          </View>
-        </View>
-      </Animated.View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        className="z-[1] items-start justify-center overflow-hidden rounded-bl-[12px] rounded-br-[12px] border border-border-input bg-bg-elevated px-[13px] pb-4 pt-6"
-        onPress={() => setExpanded(!expanded)}
-      >
-        <View className="flex-row flex-wrap items-center justify-start">
-          <Text
-            className={cn(
-              'font-mulish-bold',
-              'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
-            )}
-          >
-            <Numerals className="gap-0 font-mulish-bold">
-              {displayLabel}
-            </Numerals>
-          </Text>
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
-            {` could grow to `}
-          </Text>
-          <Text
-            className={cn(
-              'font-mulish-bold',
-              'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
-            )}
-          >
-            {projectionTotal}
-          </Text>
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
-            {` in `}
-          </Text>
-
-          <View className="flex-row items-center justify-center gap-1">
-            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link underline">
-              <Numerals className="font-mulish-bold">
-                {`${projectionYears} years`}
-              </Numerals>
-            </Text>
-            <NativeWindLucideIcon
-              className="text-text-link"
-              icon={expanded ? ChevronUp : ChevronDown}
-              size={16}
-            />
-          </View>
-        </View>
-
-        {expanded ? (
-          <View className="mt-4 flex-row items-center justify-between">
-            {horizons.map((horizon, index) => (
-              <View
-                key={horizon.label}
-                className="min-w-0 flex-1 flex-row items-center"
-              >
-                {index > 0 ? (
-                  <View className="mx-1 h-10 w-px bg-text-secondary" />
-                ) : null}
-                <View className="min-w-0 flex-1 items-center gap-1">
-                  <View className="rounded-pill bg-brand-accent px-2">
-                    <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-on-accent">
-                      <Numerals>{horizon.label}</Numerals>
-                    </Text>
-                  </View>
-                  <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
-                    {horizon.value}
-                  </Text>
+              {error ? (
+                <View className="w-full items-center justify-center">
+                  <InputErrorMessage className="text-center">
+                    {error}
+                  </InputErrorMessage>
                 </View>
-              </View>
-            ))}
+              ) : null}
+            </View>
+            <View
+              className={cn(
+                'relative w-full flex-row gap-2 py-2',
+                presets.length === 0 && 'hidden',
+              )}
+            >
+              {showPopularBadge ? (
+                <View
+                  className="absolute left-0 right-0 top-1 z-10 items-center"
+                  pointerEvents="none"
+                >
+                  <BestForYouTag height={16} width={96} />
+                </View>
+              ) : null}
+              {presets.map((preset) => (
+                <McqButton
+                  key={preset.value}
+                  selected={selectedPresetValue === preset.value}
+                  size="compact"
+                  onPress={() => selectPreset(preset.value)}
+                >
+                  {preset.label}
+                </McqButton>
+              ))}
+            </View>
           </View>
-        ) : null}
-      </Pressable>
+        </Animated.View>
+
+        <CardExtension bgColor={themeColors.bg.elevated}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            className="w-full items-start justify-center p-3"
+            onPress={() => setExpanded(!expanded)}
+          >
+            <View className="flex-row flex-wrap items-center justify-start">
+              <Text
+                className={cn(
+                  'font-mulish-bold',
+                  'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+                )}
+              >
+                <Numerals className="gap-0 font-mulish-bold">
+                  {displayLabel}
+                </Numerals>
+              </Text>
+              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+                {` could grow to `}
+              </Text>
+              <Text
+                className={cn(
+                  'font-mulish-bold',
+                  'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+                )}
+              >
+                {projectionTotal}
+              </Text>
+              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+                {` in `}
+              </Text>
+
+              <View className="flex-row items-center justify-center gap-1">
+                <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link underline">
+                  <Numerals className="font-mulish-bold">
+                    {`${projectionYears} years`}
+                  </Numerals>
+                </Text>
+                <NativeWindLucideIcon
+                  className="text-text-link"
+                  icon={expanded ? ChevronUp : ChevronDown}
+                  size={16}
+                />
+              </View>
+            </View>
+
+            {expanded ? (
+              <View className="mt-4 flex-row items-center justify-between">
+                {horizons.map((horizon, index) => (
+                  <View
+                    key={horizon.label}
+                    className="min-w-0 flex-1 flex-row items-center"
+                  >
+                    {index > 0 ? (
+                      <View className="mx-1 h-10 w-px bg-text-secondary" />
+                    ) : null}
+                    <View className="min-w-0 flex-1 items-center gap-1">
+                      <View className="rounded-pill bg-brand-accent px-2">
+                        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-on-accent">
+                          <Numerals>{horizon.label}</Numerals>
+                        </Text>
+                      </View>
+                      <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
+                        {horizon.value}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </Pressable>
+        </CardExtension>
+      </Card>
     </View>
   );
 }

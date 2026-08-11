@@ -12,24 +12,31 @@ export type ComparisonRow = {
   borrow: ComparisonCell;
 };
 
+/**
+ * The rows that state fixed facts about the two products.
+ *
+ * "You receive" is deliberately absent: both of its figures come from the
+ * user's own redeemable balance, so the table builds that row itself. See
+ * `BorrowComparisonTable`.
+ */
 export const WITHDRAW_COMPARISON_ROWS: ComparisonRow[] = [
-  {
-    id: 'receive',
-    feature: 'You receive',
-    featureTone: 'primary',
-    withdraw: { lines: ['₹15,700'], tone: 'secondary', emphasis: 'semibold' },
-    borrow: {
-      lines: ['up to ', '₹10,990*'],
-      tone: 'brand',
-      emphasis: 'extrabold',
-    },
-  },
   {
     id: 'goals',
     feature: 'Investment goals',
     withdraw: { lines: ['Breaks'], tone: 'error', emphasis: 'semibold' },
     borrow: {
       lines: ['Stays', 'intact'],
+      tone: 'brand',
+      emphasis: 'extrabold',
+    },
+  },
+  {
+    id: 'time',
+    feature: 'Money within',
+    featureTone: 'primary',
+    withdraw: { lines: ['3 days'], tone: 'secondary', emphasis: 'semibold' },
+    borrow: {
+      lines: ['up to ', '₹10,990*'],
       tone: 'brand',
       emphasis: 'extrabold',
     },

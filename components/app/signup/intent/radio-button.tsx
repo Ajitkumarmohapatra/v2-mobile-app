@@ -56,7 +56,7 @@ export function RadioButton({
         )}
       >
         {selected ? (
-          <View className="size-2.5 rounded-full bg-border-accent" />
+          <View className="size-3 rounded-full bg-border-accent" />
         ) : null}
       </View>
     </Pressable>
