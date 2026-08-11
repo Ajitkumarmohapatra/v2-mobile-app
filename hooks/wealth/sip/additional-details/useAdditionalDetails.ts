@@ -16,8 +16,10 @@ import type { AdditionalDetailField } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
+import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   INITIAL_PEP_DECLARATION_ACCEPTED,
   canSubmitAdditionalDetails,
@@ -89,6 +91,7 @@ export function useAdditionalDetails(
   const update = useUpdateUserMutation();
   const queryClient = useQueryClient();
   const routed = useRef(false);
+  const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
   // deps is what stops a re-render from tearing down an in-flight gate read.
   const onCompleteRef = useRef(onComplete);
@@ -153,6 +156,8 @@ export function useAdditionalDetails(
   const [invalidField, setInvalidField] = useState<
     'maritalStatus' | 'gender' | 'income' | 'occupation'
   >();
+  const profileUnavailable = isQueryUnavailable(profile);
+  const evaluationUnavailable = isQueryUnavailable(evaluation);
 
   const classified = useMemo(
     () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
@@ -286,12 +291,18 @@ export function useAdditionalDetails(
       is_mcq: true,
     });
 
+    const payloadKey = stablePayloadKey({ userId: user.id, ...data });
+    let saveSucceeded = savedPayloadKeyRef.current === payloadKey;
     try {
-      await update.mutateAsync({ id: user.id, data });
-      const [refreshedProfile, refreshedEvaluation] = await Promise.all([
-        profile.refetch({ throwOnError: true }),
-        evaluation.refetch({ throwOnError: true }),
-      ]);
+      if (!saveSucceeded) {
+        await update.mutateAsync({ id: user.id, data });
+        savedPayloadKeyRef.current = payloadKey;
+        saveSucceeded = true;
+      }
+      const refreshedProfile = await profile.refetch({ throwOnError: true });
+      const refreshedEvaluation = await evaluation.refetch({
+        throwOnError: true,
+      });
       if (refreshedProfile.data) setUser(refreshedProfile.data);
       const missing = refreshedEvaluation.data?.missingFields;
       if (!missing) throw new Error('Additional-details truth was unavailable');
@@ -320,17 +331,22 @@ export function useAdditionalDetails(
       onComplete(destination);
     } catch (cause) {
       logApiError(cause, {
-        api: 'wealth/additional-details',
+        api: saveSucceeded ? 'wealth/additional-details/recheck' : 'users/:id',
         flow: FLOW,
         screen: 'details_mcq',
-        action: 'save_and_recheck',
-        safePayload: { fields_count: Object.keys(data).length },
+        action: saveSucceeded ? 'recheck_after_save' : 'save_details',
+        safePayload: {
+          fields_count: Object.keys(data).length,
+          save_succeeded: saveSucceeded,
+        },
       });
       setError(
-        errorCopy(cause, {
-          api: 'users/:id',
-          fallback: "We couldn't save these details. Please retry.",
-        }),
+        saveSucceeded
+          ? "Your details are saved. We couldn't confirm the next step. Please retry."
+          : errorCopy(cause, {
+              api: 'users/:id',
+              fallback: "We couldn't save these details. Please retry.",
+            }),
       );
       haptics.error();
     } finally {
@@ -379,10 +395,7 @@ export function useAdditionalDetails(
     routed.current = false;
     setGateAttempt((attempt) => attempt + 1);
     try {
-      await Promise.all([
-        profile.refetch({ throwOnError: true }),
-        evaluation.refetch({ throwOnError: true }),
-      ]);
+      await refetchUnavailableQueries([profile, evaluation]);
     } finally {
       setRetrying(false);
     }
@@ -445,13 +458,15 @@ export function useAdditionalDetails(
       !userHydrated ||
       resolvingNextStep ||
       (Boolean(user?.id) &&
-        (profile.isLoading ||
-          evaluation.isLoading ||
-          (!evaluation.data && !evaluation.isError && !evaluation.isSuccess))),
+        ((profile.data === undefined && profile.isLoading) ||
+          (evaluation.data === undefined && evaluation.isLoading) ||
+          (evaluation.data === undefined &&
+            !evaluationUnavailable &&
+            !evaluation.isSuccess))),
     actionLoading: submitting,
     loadError:
-      profile.isError ||
-      evaluation.isError ||
+      profileUnavailable ||
+      evaluationUnavailable ||
       (evaluation.isSuccess && !evaluation.data)
         ? "We couldn't load your required details."
         : classified.unsupported.length > 0

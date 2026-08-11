@@ -55,6 +55,9 @@ export const queryClient = new QueryClient({
       gcTime: 5 * 60 * 1000,
       retry: shouldRetry,
       refetchOnWindowFocus: false,
+      // Connectivity recovery is owned by the screen that is missing data.
+      // Refetching every mounted stale query together creates a reconnect herd.
+      refetchOnReconnect: false,
       // Keep firing while offline so requests still fail with our own
       // NetworkError copy instead of being parked as "paused" with a spinner.
       // Online state is used for reconnect refetching, not for gating.

@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   BankAccountResponseDto,
   BankFetchStatusResponseDto,
@@ -15,8 +15,11 @@ import type {
 
 const USERS_BASE = '/api/v1/users';
 
-export function getUserApi(id: string): Promise<User> {
-  return apiRequest<User>(`${USERS_BASE}/${id}`, 'GET');
+export function getUserApi(
+  id: string,
+  config?: CustomAxiosRequestConfig,
+): Promise<User> {
+  return apiRequest<User>(`${USERS_BASE}/${id}`, 'GET', undefined, config);
 }
 
 export function updateUserApi(
@@ -96,10 +99,13 @@ export function getPanFromMobileApi(
 
 export function getUserBankAccountsApi(
   userId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<BankAccountResponseDto[]> {
   return apiRequest<BankAccountResponseDto[]>(
     `${USERS_BASE}/${userId}/bank-accounts`,
     'GET',
+    undefined,
+    config,
   );
 }
 
@@ -127,10 +133,13 @@ export function updateBankAccountApi(
 
 export function getBankAccountVerificationStatusApi(
   bankAccountId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<BankVerificationStatusResponseDto> {
   return apiRequest<BankVerificationStatusResponseDto>(
     `${USERS_BASE}/bank-accounts/${bankAccountId}/verification-status`,
     'GET',
+    undefined,
+    config,
   );
 }
 
@@ -141,9 +150,13 @@ export function initiateBankFetchApi(): Promise<InitiateBankFetchResponseDto> {
   );
 }
 
-export function getBankFetchStatusApi(): Promise<BankFetchStatusResponseDto> {
+export function getBankFetchStatusApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<BankFetchStatusResponseDto> {
   return apiRequest<BankFetchStatusResponseDto>(
     '/api/v1/bank/verification/status',
     'GET',
+    undefined,
+    config,
   );
 }

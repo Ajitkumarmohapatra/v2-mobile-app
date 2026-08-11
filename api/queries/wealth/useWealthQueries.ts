@@ -78,15 +78,34 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 const PAYMENT_URL_FETCH_DELAY_MS = 2_000;
 const WEALTH_QUERY_STALE_TIME_MS = 30_000;
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      const error = new Error('Request canceled');
+      error.name = 'AbortError';
+      reject(error);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    const abort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      const error = new Error('Request canceled');
+      error.name = 'AbortError';
+      reject(error);
+    };
+    signal?.addEventListener('abort', abort, { once: true });
   });
 }
 
@@ -242,31 +261,99 @@ export const WEALTH_QUERY_KEYS = {
   kycStatus: ['wealth', 'kyc-status'] as const,
 };
 
+function uniqueQueryKeys(keys: readonly QueryKey[]): QueryKey[] {
+  const seen = new Set<string>();
+  return keys.filter((queryKey) => {
+    const key = JSON.stringify(queryKey);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Mark every dependent read stale without starting a network burst, then let
+ * active observers recover one at a time. Inactive reads stay stale until
+ * their real owner mounts.
+ */
+function invalidateThenRefetchActiveSequentially(
+  queryClient: QueryClient,
+  staleKeys: readonly QueryKey[],
+  refetchKeys: readonly QueryKey[] = staleKeys,
+): void {
+  const stale = uniqueQueryKeys(staleKeys);
+  for (const queryKey of stale) {
+    void queryClient.invalidateQueries({
+      queryKey,
+      exact: true,
+      refetchType: 'none',
+    });
+  }
+
+  const allowed = new Set(
+    refetchKeys.map((queryKey) => JSON.stringify(queryKey)),
+  );
+  const active = stale.filter((queryKey) =>
+    allowed.has(JSON.stringify(queryKey)),
+  );
+  void Promise.resolve().then(async () => {
+    for (const queryKey of active) {
+      const query = queryClient.getQueryCache().find({ queryKey, exact: true });
+      if (!query?.isActive()) continue;
+      try {
+        await queryClient.refetchQueries({
+          queryKey,
+          exact: true,
+          type: 'active',
+        });
+      } catch (error) {
+        logApiError(error, {
+          api: 'wealth/query-refresh',
+          flow: 'wealth_sip',
+          action: 'refresh_active_query',
+        });
+      }
+    }
+  });
+}
+
 /** Invalidate list/order/portfolio + order-scoped wealth queries after SIP/payment/mandate changes. */
 export function invalidateInvestmentOrderState(
-  queryClient: ReturnType<typeof useQueryClient>,
-  investmentOrderId?: string | null,
+  queryClient: QueryClient,
+  investmentOrderIds?: string | null | readonly (string | null | undefined)[],
 ) {
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.orders });
-  queryClient.invalidateQueries({
-    queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
-  });
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.holdings });
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.redemptionInfo });
+  const ids = Array.from(
+    new Set(
+      (Array.isArray(investmentOrderIds)
+        ? investmentOrderIds
+        : [investmentOrderIds]
+      )
+        .map((id) => id?.trim())
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const commonKeys: QueryKey[] = [
+    WEALTH_QUERY_KEYS.orders,
+    WEALTH_QUERY_KEYS.portfolioSummary,
+    WEALTH_QUERY_KEYS.holdings,
+    WEALTH_QUERY_KEYS.redemptionInfo,
+  ];
+  const readableOrderKeys = ids.flatMap<QueryKey>((investmentOrderId) => [
+    WEALTH_QUERY_KEYS.order(investmentOrderId),
+    WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
+    WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
+  ]);
+  const effectfulUrlKeys = ids.map((investmentOrderId) =>
+    WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
+  );
 
-  if (investmentOrderId) {
-    queryClient.invalidateQueries({
-      queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
-    });
-    queryClient.invalidateQueries({
-      queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
-    });
+  invalidateThenRefetchActiveSequentially(
+    queryClient,
+    [...commonKeys, ...readableOrderKeys, ...effectfulUrlKeys],
+    [...commonKeys, ...readableOrderKeys],
+  );
+
+  for (const investmentOrderId of ids) {
     // Removed, not invalidated: an authorization link belongs to one mandate
     // attempt and is single-use, so it is never re-read — only re-requested.
     queryClient.removeQueries({
@@ -275,22 +362,20 @@ export function invalidateInvestmentOrderState(
   }
 }
 
-function invalidateRedemptionState(
-  queryClient: ReturnType<typeof useQueryClient>,
-) {
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.redemptionInfo });
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.orders });
-  queryClient.invalidateQueries({
-    queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
-  });
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.holdings });
-  queryClient.invalidateQueries({ queryKey: WEALTH_QUERY_KEYS.transactions });
+function invalidateRedemptionState(queryClient: QueryClient) {
+  invalidateThenRefetchActiveSequentially(queryClient, [
+    WEALTH_QUERY_KEYS.redemptionInfo,
+    WEALTH_QUERY_KEYS.orders,
+    WEALTH_QUERY_KEYS.portfolioSummary,
+    WEALTH_QUERY_KEYS.holdings,
+    WEALTH_QUERY_KEYS.transactions,
+  ]);
 }
 
 export function useWealthOrdersQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.orders,
-    queryFn: getAllSipsApi,
+    queryFn: ({ signal }) => getAllSipsApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -305,8 +390,11 @@ export function useFundsQuery(options?: {
       ...WEALTH_QUERY_KEYS.funds,
       Boolean(options?.forceSync),
     ] as const,
-    queryFn: async () => {
-      const data = await getFundsApi({ forceSync: options?.forceSync });
+    queryFn: async ({ signal }) => {
+      const data = await getFundsApi(
+        { forceSync: options?.forceSync },
+        { signal },
+      );
       logAnalyticsEventOnce(
         'WEALTH_FUND_DETAILS_FETCHED',
         'wealth-funds',
@@ -345,9 +433,10 @@ export function useWealthFundQuery(
  */
 async function fetchInvestmentOrder(
   investmentOrderId: string,
+  signal?: AbortSignal,
 ): Promise<InvestmentOrderDetailsResponse> {
   try {
-    return await getSipDetailsApi(investmentOrderId);
+    return await getSipDetailsApi(investmentOrderId, { signal });
   } catch (error) {
     /**
      * Which half of the read failed.
@@ -379,7 +468,7 @@ export function useInvestmentOrderQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    queryFn: () => fetchInvestmentOrder(investmentOrderId),
+    queryFn: ({ signal }) => fetchInvestmentOrder(investmentOrderId, signal),
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
@@ -392,7 +481,7 @@ export function useInvestmentOrderQuery(
 export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.portfolioSummary,
-    queryFn: getPortfolioSummaryApi,
+    queryFn: ({ signal }) => getPortfolioSummaryApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -401,7 +490,7 @@ export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
 export function useHoldingsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.holdings,
-    queryFn: getHoldingsApi,
+    queryFn: ({ signal }) => getHoldingsApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -410,7 +499,7 @@ export function useHoldingsQuery(options?: { enabled?: boolean }) {
 export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.portfolioAllocation,
-    queryFn: getPortfolioAllocationApi,
+    queryFn: ({ signal }) => getPortfolioAllocationApi(signal),
     enabled: options?.enabled ?? true,
     staleTime: 5 * 60 * 1000,
   });
@@ -421,8 +510,8 @@ export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
  * `lib/wealth/kyc-gate.ts`, so both paths report the same analytics and cache
  * under the same key.
  */
-export async function fetchKycEvaluation() {
-  const data = await evaluateKycApi();
+export async function fetchKycEvaluation(signal?: AbortSignal) {
+  const data = await evaluateKycApi({ signal });
   logAnalyticsEventOnce(
     'WEALTH_KYC_EVALUATION_COMPLETED',
     'kyc-evaluation',
@@ -443,10 +532,9 @@ export async function fetchKycEvaluation() {
 export function useWealthKycEvaluationQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
-    queryFn: fetchKycEvaluation,
+    queryFn: ({ signal }) => fetchKycEvaluation(signal),
     enabled: options?.enabled ?? true,
     staleTime: 0,
-    refetchOnMount: 'always',
   });
 }
 
@@ -455,10 +543,9 @@ export function useAdditionalDetailsEvaluationQuery(options?: {
 }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
-    queryFn: evaluateAdditionalDetailsApi,
+    queryFn: ({ signal }) => evaluateAdditionalDetailsApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: 0,
-    refetchOnMount: 'always',
   });
 }
 
@@ -472,13 +559,14 @@ export function useMandateStatusQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
-    queryFn: async () => {
-      const data = await getMandateStatusApi(investmentOrderId);
+    queryFn: async ({ signal }) => {
+      const data = await getMandateStatusApi(investmentOrderId, { signal });
       logMandateStatus(investmentOrderId, data);
       return data;
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
+    refetchOnReconnect: false,
     retry: options?.retry,
   });
 }
@@ -506,15 +594,13 @@ export function useMandateStatuses(
   const results = useQueries({
     queries: ids.map((investmentOrderId) => ({
       queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
-      queryFn: async () => {
-        const data = await getMandateStatusApi(investmentOrderId);
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const data = await getMandateStatusApi(investmentOrderId, { signal });
         logMandateStatus(investmentOrderId, data);
         return data;
       },
       staleTime: WEALTH_QUERY_STALE_TIME_MS,
-      // Coming back to a screen is exactly when someone checks whether the
-      // bank has approved their mandate yet.
-      refetchOnMount: 'always' as const,
+      refetchOnReconnect: false,
       retry: false,
     })),
   });
@@ -591,7 +677,8 @@ export function useInvestmentOrderMoney(
   const results = useQueries({
     queries: ids.map((investmentOrderId) => ({
       queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-      queryFn: () => fetchInvestmentOrder(investmentOrderId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchInvestmentOrder(investmentOrderId, signal),
       staleTime: WEALTH_QUERY_STALE_TIME_MS,
       // A list of SIPs is not a flow: one order whose read fails leaves its
       // card showing dashes while its neighbours render normally.
@@ -646,8 +733,11 @@ export function usePaymentUrlQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
-    queryFn: async () => {
-      const data = await getPaymentUrlAfterFetchDelay(investmentOrderId);
+    queryFn: async ({ signal }) => {
+      const data = await getPaymentUrlAfterFetchDelay(
+        investmentOrderId,
+        signal,
+      );
       logAnalyticsEventOnce(
         'WEALTH_PAYMENT_URL_GENERATED',
         `payment-url:${investmentOrderId}`,
@@ -670,9 +760,12 @@ export function usePaymentUrlQuery(
   });
 }
 
-export async function getPaymentUrlAfterFetchDelay(investmentOrderId: string) {
-  await wait(PAYMENT_URL_FETCH_DELAY_MS);
-  return getPaymentUrlApi(investmentOrderId);
+export async function getPaymentUrlAfterFetchDelay(
+  investmentOrderId: string,
+  signal?: AbortSignal,
+) {
+  await wait(PAYMENT_URL_FETCH_DELAY_MS, signal);
+  return getPaymentUrlApi(investmentOrderId, { signal });
 }
 
 export function usePaymentStatusQuery(
@@ -681,8 +774,8 @@ export function usePaymentStatusQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
-    queryFn: async () => {
-      const data = await getPaymentStatusApi(investmentOrderId);
+    queryFn: async ({ signal }) => {
+      const data = await getPaymentStatusApi(investmentOrderId, { signal });
       logPaymentStatus(investmentOrderId, data);
       return data;
     },
@@ -694,7 +787,7 @@ export function usePaymentStatusQuery(
 export function useTransactionsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.transactions,
-    queryFn: getTransactionsApi,
+    queryFn: ({ signal }) => getTransactionsApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -703,7 +796,7 @@ export function useTransactionsQuery(options?: { enabled?: boolean }) {
 export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.redemptionInfo,
-    queryFn: getRedemptionInfoApi,
+    queryFn: ({ signal }) => getRedemptionInfoApi({ signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -715,8 +808,8 @@ export function useWealthKycStatusQuery(options?: {
 }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.kycStatus,
-    queryFn: async () => {
-      const data = await getWealthKycStatusApi();
+    queryFn: async ({ signal }) => {
+      const data = await getWealthKycStatusApi({ signal });
       logKycStatus(data);
       return data;
     },
@@ -864,8 +957,8 @@ export function useMandateLinkQuery(
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
-    queryFn: async () => {
-      const data = await getMandateUrlApi(investmentOrderId);
+    queryFn: async ({ signal }) => {
+      const data = await getMandateUrlApi(investmentOrderId, { signal });
       logAnalyticsEvent('WEALTH_MANDATE_URL_GENERATED', {
         investmentOrderId,
         has_url: Boolean(data.link),
@@ -883,6 +976,7 @@ export function useMandateLinkQuery(
     retry: false,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 
@@ -1015,8 +1109,10 @@ export function useResumeSipMutation() {
         investmentOrderId: data.investmentOrderId,
         resumed_from: data.resumedFromInvestmentOrderId ?? investmentOrderId,
       });
-      invalidateInvestmentOrderState(queryClient, investmentOrderId);
-      invalidateInvestmentOrderState(queryClient, data.investmentOrderId);
+      invalidateInvestmentOrderState(queryClient, [
+        investmentOrderId,
+        data.investmentOrderId,
+      ]);
     },
     onError: (_error, investmentOrderId) => {
       logAnalyticsEvent('WEALTH_SIP_RESUME_FAILED', { investmentOrderId });
@@ -1164,6 +1260,9 @@ export function useTriggerWealthPreVerificationMutation() {
       );
       queryClient.invalidateQueries({
         queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+        // Readiness owns the one fresh fetch immediately after this mutation.
+        // Mark other observers stale without starting a duplicate request.
+        refetchType: 'none',
       });
     },
     onError: (_error, payload) => {

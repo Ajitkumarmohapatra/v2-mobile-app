@@ -21,7 +21,7 @@ import {
 import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_kyc';
@@ -36,6 +36,9 @@ const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
 };
 
 export function useDigilockerFlow(investmentOrderId: string) {
+  const screenFocused = useIsFocused();
+  const screenFocusedRef = useRef(screenFocused);
+  screenFocusedRef.current = screenFocused;
   const evaluation = useWealthKycEvaluationQuery();
   const init = useInitWealthKycMutation();
   const identity = useStartWealthKycIdentityVerificationMutation();
@@ -57,6 +60,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
   const failed = statusOutcome === 'failure';
 
   const shouldPoll =
+    screenFocused &&
     hydrated &&
     session.awaitingExternalReturn &&
     !complete &&
@@ -68,8 +72,11 @@ export function useDigilockerFlow(investmentOrderId: string) {
     refetchInterval: shouldPoll ? WEALTH_STATUS_POLL_MS : false,
   });
 
+  // A disabled observer still receives cache updates produced by the focused
+  // redirect screen. Only this screen's active polling owner may consume those
+  // updates, advance budgets, mutate the session or emit haptics.
   useEffect(() => {
-    if (!status.data) return;
+    if (!shouldPoll || !status.data) return;
     pollFailures.current = 0;
     if (getKycStatusOutcome(status.data.status) === 'pending') {
       pendingPolls.current += 1;
@@ -98,12 +105,13 @@ export function useDigilockerFlow(investmentOrderId: string) {
   }, [
     session.awaitingExternalReturn,
     setSession,
+    shouldPoll,
     status.data,
     status.dataUpdatedAt,
   ]);
 
   useEffect(() => {
-    if (!status.error) return;
+    if (!shouldPoll || !status.error) return;
     pollFailures.current += 1;
     logApiError(status.error, {
       api: 'wealth/kyc/status',
@@ -117,7 +125,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       setError("We couldn't confirm your KYC status. Please retry.");
       haptics.error();
     }
-  }, [setSession, status.error]);
+  }, [setSession, shouldPoll, status.error]);
 
   const routeFromMissingFields = useCallback(
     (fields: readonly string[], tactile: boolean) => {
@@ -144,6 +152,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
 
   const applyInitResult = useCallback(
     async (result: InitWealthKycResponse, tactile: boolean) => {
+      if (!screenFocusedRef.current) return;
       setSession({
         nextStep: result.nextStep,
         completedSteps: result.completedSteps,
@@ -178,6 +187,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
         let redirectUrl = result.redirectUrl;
         if (!redirectUrl && result.nextStep === 'DIGILOCKER_REDIRECT') {
           const redirect = await identity.mutateAsync();
+          if (!screenFocusedRef.current) return;
           redirectUrl = redirect.redirectUrl;
         }
         if (!redirectUrl || !redirectUrl.startsWith('https://')) {
@@ -203,6 +213,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
 
   const runInitialize = useCallback(
     async (fresh = false) => {
+      if (!screenFocusedRef.current) return;
       if (evaluation.data?.kycNeeded === false) return;
       setError(undefined);
       pendingPolls.current = 0;
@@ -210,8 +221,10 @@ export function useDigilockerFlow(investmentOrderId: string) {
       if (fresh) resetSession();
       try {
         const initialized = await init.mutateAsync();
+        if (!screenFocusedRef.current) return;
         await applyInitResult(initialized, fresh);
       } catch (cause) {
+        if (!screenFocusedRef.current) return;
         logApiError(cause, {
           api: 'wealth/kyc/initiation',
           flow: FLOW,
@@ -251,17 +264,23 @@ export function useDigilockerFlow(investmentOrderId: string) {
   }, [error, failed, guardedInitialize]);
 
   useEffect(() => {
-    if (statusOutcome !== 'resume' || resuming.current || init.isPending) {
+    if (
+      !screenFocused ||
+      statusOutcome !== 'resume' ||
+      resuming.current ||
+      init.isPending
+    ) {
       return;
     }
     resuming.current = true;
     void guardedInitialize(false).finally(() => {
       resuming.current = false;
     });
-  }, [guardedInitialize, init.isPending, statusOutcome]);
+  }, [guardedInitialize, init.isPending, screenFocused, statusOutcome]);
 
   useEffect(() => {
     if (
+      !screenFocused ||
       !hydrated ||
       session.errorCode !== 'SIGNATURE_UPLOADED' ||
       resuming.current ||
@@ -278,22 +297,25 @@ export function useDigilockerFlow(investmentOrderId: string) {
     guardedInitialize,
     hydrated,
     init.isPending,
+    screenFocused,
     session.errorCode,
     setSession,
   ]);
 
   useEffect(() => {
-    if (!failed) return;
+    if (!screenFocused || !failed) return;
     const normalized = session.lastStatus?.toLowerCase();
     if (normalized === 'rejected' || normalized === 'expired') {
       setError(FAILURE_COPY[normalized]);
       setSession({ awaitingExternalReturn: false });
     }
-  }, [failed, session.lastStatus, setSession]);
+  }, [failed, screenFocused, session.lastStatus, setSession]);
 
   return {
     start,
-    complete,
+    // The mounted parent sits behind the redirect/WebView route. It must not
+    // drive that hidden screen's completion navigation until it owns focus.
+    complete: screenFocused && complete,
     failed,
     loading:
       !hydrated || evaluation.isLoading || init.isPending || identity.isPending,

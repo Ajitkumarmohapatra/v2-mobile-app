@@ -47,6 +47,8 @@ export interface FeedbackStateProps {
   onAction?: () => void;
   /** Shows the action in its loading state (e.g. while refetching). */
   loading?: boolean;
+  /** Keeps a visible action unavailable without disguising it as loading. */
+  actionDisabled?: boolean;
   className?: string;
 }
 
@@ -64,6 +66,7 @@ export function FeedbackState({
   actionLabel,
   onAction,
   loading = false,
+  actionDisabled = false,
   className,
 }: FeedbackStateProps) {
   return (
@@ -108,7 +111,9 @@ export function FeedbackState({
             iconPosition="left"
             size="sm"
             widthStyle="fill"
-            status={loading ? 'loading' : 'default'}
+            status={
+              loading ? 'loading' : actionDisabled ? 'disabled' : 'default'
+            }
             variant="secondary"
             onPress={onAction}
             textClassName="text-center"

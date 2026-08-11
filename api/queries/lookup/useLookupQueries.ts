@@ -13,10 +13,11 @@ export function useIfscLookupQuery(ifsc: string) {
   const enabled = IFSC_PATTERN.test(ifsc);
   return useQuery({
     queryKey: LOOKUP_QUERY_KEYS.ifsc(ifsc),
-    queryFn: () => lookupIfscApi(ifsc),
+    queryFn: ({ signal }) => lookupIfscApi(ifsc, { signal }),
     enabled,
     retry: false,
     staleTime: 1000 * 60 * 60,
+    refetchOnReconnect: true,
   });
 }
 
@@ -24,9 +25,10 @@ export function usePincodeLookupQuery(pincode: string) {
   const enabled = PINCODE_PATTERN.test(pincode);
   return useQuery({
     queryKey: LOOKUP_QUERY_KEYS.pincode(pincode),
-    queryFn: () => lookupPincodeApi(pincode),
+    queryFn: ({ signal }) => lookupPincodeApi(pincode, { signal }),
     enabled,
     retry: false,
     staleTime: 1000 * 60 * 60,
+    refetchOnReconnect: true,
   });
 }

@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   EligibilityDetailResponseDto,
   LenderEnum,
@@ -11,19 +12,23 @@ import {
   mfPortfolioPost,
 } from './mf-portfolio-http';
 
-export function getEligibilitySummaryApi(): Promise<UserEligibilitySummaryResponseDto> {
+export function getEligibilitySummaryApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<UserEligibilitySummaryResponseDto> {
   return mfPortfolioGet<UserEligibilitySummaryResponseDto>(
     LAMF_ELIGIBILITY_BASE,
+    config,
   );
 }
 
 export function getEligibilityDetailApi(
   lender?: LenderEnum,
+  config?: CustomAxiosRequestConfig,
 ): Promise<EligibilityDetailResponseDto> {
   const path = lender
     ? `${LAMF_ELIGIBILITY_BASE}/detail?lender=${encodeURIComponent(lender)}`
     : `${LAMF_ELIGIBILITY_BASE}/detail`;
-  return mfPortfolioGet<EligibilityDetailResponseDto>(path);
+  return mfPortfolioGet<EligibilityDetailResponseDto>(path, config);
 }
 
 export function recomputeEligibilityApi(
@@ -35,6 +40,11 @@ export function recomputeEligibilityApi(
   );
 }
 
-export function getServiceabilityApi(): Promise<ServiceabilityResponseDto> {
-  return mfPortfolioGet<ServiceabilityResponseDto>(LAMF_SERVICEABILITY_BASE);
+export function getServiceabilityApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<ServiceabilityResponseDto> {
+  return mfPortfolioGet<ServiceabilityResponseDto>(
+    LAMF_SERVICEABILITY_BASE,
+    config,
+  );
 }

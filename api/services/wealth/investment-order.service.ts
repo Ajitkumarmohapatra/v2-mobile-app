@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   CancelInvestmentOrderPayload,
   CancelInvestmentOrderResponse,
@@ -32,16 +33,20 @@ import {
   wealthPost,
 } from './wealth-http';
 
-export async function getAllSipsApi(): Promise<InvestmentOrderListResponse> {
-  const response = await wealthGet<unknown>(investmentOrderPath());
+export async function getAllSipsApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<InvestmentOrderListResponse> {
+  const response = await wealthGet<unknown>(investmentOrderPath(), config);
   return normalizeInvestmentOrderListResponse(response);
 }
 
 export async function getSipDetailsApi(
   investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<InvestmentOrderDetailsResponse> {
   const response = await wealthGet<unknown>(
     investmentOrderPath(`/${investmentOrderId}`),
+    config,
   );
   return normalizeInvestmentOrderDetailsResponse(response);
 }
@@ -92,34 +97,42 @@ export function verifySipConsentOtpApi(
  */
 export async function getMandateUrlApi(
   investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<MandateUrlResponse> {
   const body = await wealthGet<unknown>(
     investmentOrderPath(`/${investmentOrderId}/mandate/url`),
+    { ...config, rateLimitReplay: 'never' },
   );
   return { link: readMandateLink(body), rawUrl: pickMandateUrl(body) };
 }
 
 export function getMandateStatusApi(
   investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<MandateStatusResponse> {
   return wealthGet<MandateStatusResponse>(
     investmentOrderPath(`/${investmentOrderId}/mandate/status`),
+    config,
   );
 }
 
 export function getPaymentStatusApi(
   investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<PaymentStatusResponse> {
   return wealthGet<PaymentStatusResponse>(
     investmentOrderPath(`/${investmentOrderId}/payment-status`),
+    config,
   );
 }
 
 export function getPaymentUrlApi(
   investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
 ): Promise<PaymentUrlResponse> {
   return wealthGet<PaymentUrlResponse>(
     wealthPath(`/payment-url/${investmentOrderId}`),
+    { ...config, rateLimitReplay: 'never' },
   );
 }
 

@@ -1,6 +1,11 @@
+import { parseRetryAfter, RateLimitError } from '@/api/errors';
+import { createRequestScheduler, routeKeyFor } from '@/api/request-scheduler';
 import { useQuery } from '@tanstack/react-query';
 
 const MANIFEST_URL = 'https://assets.blinkmoney.in/mobile-app/manifest.json';
+const MANIFEST_ROUTE_KEY = routeKeyFor('GET', MANIFEST_URL);
+/** CloudFront is a separate origin and must never consume the core API pool. */
+const cdnRequestScheduler = createRequestScheduler();
 
 /**
  * One record per CDN asset, modelled on source/asset-manifest.json.
@@ -32,18 +37,44 @@ export interface CdnManifest {
 /** Video keys assigned in scripts/generate-cdn-manifest.py. */
 export type VideoKey = 'onboarding' | 'first_sip';
 
-async function fetchVideoManifest(): Promise<CdnManifest> {
-  // Unique query param busts any browser-cached copy whose headers predate the
-  // CORS config. (RN Web's fetch polyfill ignores the `cache` option, so a
-  // cache-busting URL is the reliable way to force a fresh response.) CloudFront
-  // ignores the query string in its cache key, so the edge stays cached.
-  const res = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, {
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    throw new Error(`manifest fetch failed: ${res.status}`);
-  }
-  return (await res.json()) as CdnManifest;
+/** The scheduler owns 429 replay; React Query may retry one other CDN error. */
+export function shouldRetryVideoManifest(
+  failureCount: number,
+  error: unknown,
+): boolean {
+  return !(error instanceof RateLimitError) && failureCount < 1;
+}
+
+export function fetchVideoManifest(signal?: AbortSignal): Promise<CdnManifest> {
+  return cdnRequestScheduler.schedule(
+    async () => {
+      // Unique query param busts any browser-cached copy whose headers predate
+      // the CORS config. CloudFront ignores it in its own cache key.
+      const res = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, {
+        cache: 'no-store',
+        signal,
+      });
+      if (res.status === 429) {
+        const now = Date.now();
+        const parsed = parseRetryAfter(res.headers.get('retry-after'), now);
+        throw new RateLimitError(parsed?.retryAfter ?? 60, parsed !== null, {
+          retryAt: parsed?.retryAt ?? now + 60_000,
+          routeKey: MANIFEST_ROUTE_KEY,
+          source: parsed?.source ?? 'fallback',
+        });
+      }
+      if (!res.ok) {
+        throw new Error(`manifest fetch failed: ${res.status}`);
+      }
+      return (await res.json()) as CdnManifest;
+    },
+    {
+      method: 'GET',
+      routeKey: MANIFEST_ROUTE_KEY,
+      signal,
+      rateLimitReplay: 'safe',
+    },
+  );
 }
 
 export function findVideo(
@@ -79,8 +110,8 @@ export function cdnAssetUrl(
 export function useVideoManifest() {
   return useQuery({
     queryKey: ['video-manifest'],
-    queryFn: fetchVideoManifest,
+    queryFn: ({ signal }) => fetchVideoManifest(signal),
     staleTime: 5 * 60 * 1000,
-    retry: 1,
+    retry: shouldRetryVideoManifest,
   });
 }

@@ -27,7 +27,11 @@ export function resolveReferrerQueryOptions(
   const code = canonicalReferralCode(referralCode);
   return {
     queryKey: referrerQueryKey(code),
-    queryFn: (): Promise<ResolveReferrerResponse> => resolveReferrerApi(code),
+    queryFn: ({
+      signal,
+    }: {
+      signal: AbortSignal;
+    }): Promise<ResolveReferrerResponse> => resolveReferrerApi(code, signal),
     staleTime: REFERRER_STALE_MS,
     retry: shouldRetryReferrer,
     refetchOnReconnect: true,

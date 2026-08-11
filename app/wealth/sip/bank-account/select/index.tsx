@@ -193,9 +193,14 @@ function SelectLinkedBankAccounts() {
     loading:
       mandateStatusQuery.isLoading ||
       (mandateStatusQuery.isFetching && !mandateStatusQuery.data),
-    errorStatus: mandateStatusQuery.isError
-      ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
-      : undefined,
+    // A refresh error is not a new mandate outcome. TanStack retains the last
+    // successful body, so cached APPROVED truth must keep the bank pinned; only
+    // a cold error with no body can classify this exact-order read as missing
+    // or unreadable.
+    errorStatus:
+      mandateStatusQuery.isError && mandateStatusQuery.data === undefined
+        ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
+        : undefined,
     status: mandateStatusQuery.data?.status,
   });
   /**

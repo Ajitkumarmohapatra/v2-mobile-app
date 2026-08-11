@@ -1,6 +1,7 @@
 import type { AllocationItem, FundManager } from '@/api/types/wealth';
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { HOLDING_ICONS } from '@/components/app/wealth/sip/holding-icons';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -14,14 +15,6 @@ import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { Image, type ImageSource } from 'expo-image';
 import { ExternalLink } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-const HOLDING_ICONS: Record<string, ImageSource> = {
-  equity: require('@/assets/images/wealth/holding-stocks.png'),
-  stocks: require('@/assets/images/wealth/holding-stocks.png'),
-  fd: require('@/assets/images/wealth/holding-fd.png'),
-  debt: require('@/assets/images/wealth/holding-fd.png'),
-  gold: require('@/assets/images/wealth/holding-gold.png'),
-};
 
 const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager-avatar.png');
 

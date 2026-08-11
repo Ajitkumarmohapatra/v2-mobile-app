@@ -218,13 +218,16 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     (transactionsQuery.isFetching && !transactionsQuery.isLoading);
 
   const refetch = async (): Promise<void> => {
-    await Promise.all([
-      orderQuery.refetch(),
-      ordersQuery.refetch(),
-      transactionsQuery.refetch(),
-      isin ? fundsQuery.refetch() : Promise.resolve(),
-      isin ? holdingsQuery.refetch() : Promise.resolve(),
-    ]);
+    // This action also recovers a successfully-read but currently unmapped
+    // fund, so it deliberately refreshes every source — sequentially, never as
+    // a same-tick fan-out.
+    await orderQuery.refetch();
+    await ordersQuery.refetch();
+    await transactionsQuery.refetch();
+    if (isin) {
+      await fundsQuery.refetch();
+      await holdingsQuery.refetch();
+    }
   };
 
   return { state, refreshing, refetch };

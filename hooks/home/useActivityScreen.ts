@@ -7,42 +7,34 @@ import {
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useWealthDashboard } from '@/hooks/home/useWealthDashboard';
+import { useSubmitGuard } from '@/hooks/shared';
 import {
   buildActivitySipItems,
+  buildCadenceBuckets,
   buildMonthlySavings,
   buildReturnsLine,
   buildTotalValue,
-  countByStatus,
-  groupByCadence,
-  ungroupedItems,
-  type ActivityCadenceGroup,
+  type ActivityCadenceBucket,
   type ActivityMonthlySavings,
   type ActivityReturnsLine,
   type ActivitySipItem,
-  type ActivityStatusKey,
   type ActivityTotalValue,
 } from '@/lib/home/activity-model';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import {
   resolveFundAnnualReturn,
   type FundAnnualReturn,
 } from '@/lib/wealth/fund-returns';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_sip_list';
-
-export interface ActivityBucket {
-  items: ActivitySipItem[];
-  groups: ActivityCadenceGroup[];
-  /** Orders whose frequency is neither daily nor monthly. */
-  ungrouped: ActivitySipItem[];
-}
 
 export interface UseActivityScreen {
   totalValue: ActivityTotalValue;
   savings: ActivityMonthlySavings;
-  counts: Record<ActivityStatusKey, number>;
-  buckets: Record<ActivityStatusKey, ActivityBucket>;
+  /** One per cadence tab, in tab order. Empty tabs included, counts and all. */
+  cadences: ActivityCadenceBucket[];
   /**
    * Unfinished setups and failed orders, already carrying their stage label and
    * resume handler. Borrowed wholesale from the Invest dashboard so both
@@ -52,7 +44,7 @@ export interface UseActivityScreen {
   /** The `≈x% p.a. · vs FD` line for one SIP, or null when its ISIN is unknown. */
   returnsFor: (item: ActivitySipItem) => ActivityReturnsLine | null;
   loading: boolean;
-  /** Neither the summary nor the order list survived — nothing to render. */
+  /** Order membership is unavailable, so no list or empty bucket is truthful. */
   fatalError: boolean;
   /** Something failed, but enough arrived to draw the screen. */
   hasError: boolean;
@@ -64,10 +56,8 @@ export interface UseActivityScreen {
 /**
  * Everything the standalone investment-list screen renders.
  *
- * Every query here is one the Invest dashboard already holds, keyed identically,
- * so mounting Activity beside it costs no extra requests — only the per-fund
- * fact sheets, which are fetched once per ISIN and shared with the SIP create
- * and detail screens through the same cache key.
+ * Every query here is one the Invest dashboard already holds, keyed
+ * identically, so the duplicate observers share the same aggregate requests.
  */
 export function useActivityScreen(): UseActivityScreen {
   const summary = usePortfolioSummaryQuery();
@@ -75,6 +65,7 @@ export function useActivityScreen(): UseActivityScreen {
   const holdings = useHoldingsQuery();
   const transactions = useTransactionsQuery();
   const dashboard = useWealthDashboard();
+  const [retrying, setRetrying] = useState(false);
 
   // Per-order money for every order the screen lists. One read each, keyed the
   // same way the detail screen keys its own, so opening a card hits a warm
@@ -101,6 +92,8 @@ export function useActivityScreen(): UseActivityScreen {
     ],
   );
 
+  const cadences = useMemo(() => buildCadenceBuckets(items), [items]);
+
   // Fact sheets are only ever read for SIPs the screen actually lists, and a
   // cancelled order's trailing return is not a figure anyone acts on.
   const isins = useMemo(
@@ -111,21 +104,6 @@ export function useActivityScreen(): UseActivityScreen {
     [items],
   );
   const fundDetails = useFundInDepthList(isins);
-
-  const buckets = useMemo<Record<ActivityStatusKey, ActivityBucket>>(() => {
-    const bucketOf = (key: ActivityStatusKey): ActivityBucket => {
-      const bucketItems = items.filter((item) => item.statusKey === key);
-      return {
-        items: bucketItems,
-        groups: groupByCadence(bucketItems),
-        ungrouped: ungroupedItems(bucketItems),
-      };
-    };
-    return {
-      active: bucketOf('active'),
-      cancelled: bucketOf('cancelled'),
-    };
-  }, [items]);
 
   const returnsFor = useMemo(() => {
     const cache = new Map<string, ActivityReturnsLine>();
@@ -146,6 +124,13 @@ export function useActivityScreen(): UseActivityScreen {
     };
   }, [fundDetails]);
 
+  // The savings card speaks for the whole screen, not the open tab: it is what
+  // the user is putting away in total, whichever cadence they are looking at.
+  const activeItems = useMemo(
+    () => items.filter((item) => item.statusKey === 'active'),
+    [items],
+  );
+
   useEffect(() => {
     for (const [api, error] of [
       ['wealth/portfolio/summary', summary.error],
@@ -163,30 +148,58 @@ export function useActivityScreen(): UseActivityScreen {
     }
   }, [holdings.error, orders.error, summary.error, transactions.error]);
 
-  const summaryUnavailable = summary.isError && !summary.data;
-  const ordersUnavailable = orders.isError && !orders.data;
+  const summaryUnavailable = isQueryUnavailable(summary);
+  const ordersUnavailable = isQueryUnavailable(orders);
+  // Money sources, not membership: losing one costs the invested / current
+  // columns a figure, so it earns the inline banner but never the whole screen.
+  const moneyUnavailable =
+    isQueryUnavailable(holdings) || isQueryUnavailable(transactions);
+
+  const runRetry = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await refetchUnavailableQueries([
+        summary,
+        orders,
+        holdings,
+        transactions,
+      ]);
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/activity',
+        flow: FLOW,
+        screen: 'list',
+        action: 'retry',
+      });
+    } finally {
+      setRetrying(false);
+    }
+  }, [holdings, orders, summary, transactions]);
+  const guardedRetry = useSubmitGuard(runRetry);
+  const retry = useCallback(async () => {
+    await guardedRetry();
+  }, [guardedRetry]);
 
   return {
     totalValue: buildTotalValue(summary.data ?? {}),
-    savings: buildMonthlySavings(buckets.active.items),
-    counts: countByStatus(items),
-    buckets,
+    savings: buildMonthlySavings(activeItems),
+    cadences,
     needsAttention: dashboard.pending,
     returnsFor,
     loading:
-      (!summary.data && summary.isLoading) ||
-      (!orders.data && orders.isLoading),
-    fatalError: summaryUnavailable && ordersUnavailable,
-    hasError:
-      summary.isError ||
-      orders.isError ||
-      holdings.isError ||
-      transactions.isError,
+      (summary.data === undefined && summary.isLoading) ||
+      (orders.data === undefined && orders.isLoading),
+    fatalError: ordersUnavailable,
+    hasError: summaryUnavailable || ordersUnavailable || moneyUnavailable,
     error:
-      summary.error ?? orders.error ?? holdings.error ?? transactions.error,
-    // The dashboard hook owns the refetch: it invalidates the per-order mandate
-    // queries too, which the "Needs attention" strip reads its stage from.
-    refreshing: dashboard.refreshing,
-    retry: dashboard.retry,
+      (summaryUnavailable ? summary.error : undefined) ??
+      (ordersUnavailable ? orders.error : undefined),
+    refreshing:
+      retrying ||
+      summary.isFetching ||
+      orders.isFetching ||
+      holdings.isFetching ||
+      transactions.isFetching,
+    retry,
   };
 }

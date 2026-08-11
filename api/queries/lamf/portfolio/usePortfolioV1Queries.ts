@@ -41,7 +41,7 @@ export function useSubmitPortfolioOtpV1() {
 export function usePortfolioV1(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: [PORTFOLIO_V1_QUERY_KEY],
-    queryFn: getPortfolioV1Api,
+    queryFn: ({ signal }) => getPortfolioV1Api({ signal }),
     enabled: options?.enabled ?? true,
     // Holdings are only fresh after an explicit fetch cycle; rely on invalidation for updates.
     staleTime: Infinity,

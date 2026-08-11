@@ -12,10 +12,9 @@ export interface OrderFailedCardProps {
 }
 
 /**
- * Terminal-order summary card (`5723:20336`, failure variant). Mirrors
- * {@link CongratulationsCard} so the user sees the same order they consented
- * to — same amount, frequency and fund — under the verdict that it did not
- * go through.
+ * Terminal-order summary card (`5723:20336`, failure variant). Shows the same
+ * order the user consented to — same amount, frequency and fund — under the
+ * verdict that it did not go through.
  */
 export function OrderFailedCard({
   title,

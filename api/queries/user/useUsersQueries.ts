@@ -67,7 +67,7 @@ export interface BankVerificationStatusQueryOptions {
 export function useGetUserQuery(id: string | undefined) {
   return useQuery({
     queryKey: USERS_QUERY_KEYS.detail(id!),
-    queryFn: () => getUserApi(id!),
+    queryFn: ({ signal }) => getUserApi(id!, { signal }),
     enabled: !!id, // Only fetch if ID is provided
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
@@ -78,7 +78,7 @@ export function useGetUserBankAccountsQuery(userId: string | undefined) {
     queryKey: userId
       ? USERS_QUERY_KEYS.bankAccounts(userId)
       : (['users', 'bank-accounts', 'none'] as const),
-    queryFn: () => getUserBankAccountsApi(userId!),
+    queryFn: ({ signal }) => getUserBankAccountsApi(userId!, { signal }),
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
   });
@@ -95,7 +95,7 @@ export function useBankFetchStatusQuery(options?: {
       'bank-fetch-status',
       options?.transactionId || 'none',
     ],
-    queryFn: getBankFetchStatusApi,
+    queryFn: ({ signal }) => getBankFetchStatusApi({ signal }),
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
     retry: false,
@@ -109,7 +109,8 @@ export function useGetBankAccountVerificationStatusQuery(
 ): UseQueryResult<BankVerificationStatusResponseDto> {
   return useQuery<BankVerificationStatusResponseDto>({
     queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
-    queryFn: () => getBankAccountVerificationStatusApi(bankAccountId!),
+    queryFn: ({ signal }) =>
+      getBankAccountVerificationStatusApi(bankAccountId!, { signal }),
     enabled: (options?.enabled ?? true) && Boolean(bankAccountId),
     refetchInterval: options?.refetchInterval,
     retry: options?.retry ?? false,
@@ -151,7 +152,8 @@ export function useBankVerificationStatuses(
   const results = useQueries({
     queries: ids.map((bankAccountId) => ({
       queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
-      queryFn: () => getBankAccountVerificationStatusApi(bankAccountId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getBankAccountVerificationStatusApi(bankAccountId, { signal }),
       // Stop the moment an account reaches a verdict. Polling every unverified
       // account is only affordable because the settled ones drop out — a list
       // with a couple of rejected accounts would otherwise re-ask about them

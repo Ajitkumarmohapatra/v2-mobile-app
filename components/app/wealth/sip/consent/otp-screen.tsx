@@ -145,6 +145,7 @@ export function InvestmentOtpScreen({
             frequency={summary.frequencyLabel}
             fundName={summary.fundName ?? 'your fund'}
             goal={summary.goalLabel}
+            unitAllocationDate={summary.unitAllocationDate}
           />
         )}
 

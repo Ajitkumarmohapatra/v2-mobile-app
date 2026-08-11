@@ -12,6 +12,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -104,6 +105,7 @@ export function usePanDetails(): UsePanDetails {
   );
 
   const profileQuery = useGetUserQuery(userId);
+  const profileUnavailable = isQueryUnavailable(profileQuery);
   const updateUser = useUpdateUserMutation();
   const populateDetails = usePopulateUserDetailsMutation(userId);
   const verifyPan = useVerifyPanMutation(userId);
@@ -342,8 +344,8 @@ export function usePanDetails(): UsePanDetails {
       step !== 'fetching' ||
       !userHydrated ||
       gate.loading ||
-      profileQuery.isLoading ||
-      profileQuery.isFetching
+      (profileQuery.data === undefined &&
+        (profileQuery.isLoading || profileQuery.isFetching))
     ) {
       return;
     }
@@ -359,7 +361,7 @@ export function usePanDetails(): UsePanDetails {
       setStep('error');
       return;
     }
-    if (profileQuery.isError) {
+    if (profileUnavailable) {
       if (profileQuery.error) {
         logApiError(profileQuery.error, {
           api: 'users/:id',
@@ -383,6 +385,7 @@ export function usePanDetails(): UsePanDetails {
     profileQuery.isError,
     profileQuery.isFetching,
     profileQuery.isLoading,
+    profileUnavailable,
     gate.error,
     gate.loading,
     runAutoPopulation,
@@ -626,10 +629,8 @@ export function usePanDetails(): UsePanDetails {
     setLoadError(undefined);
     initialRunStarted.current = false;
     try {
-      await Promise.all([
-        gate.error ? gate.retry() : Promise.resolve(),
-        profileQuery.refetch({ throwOnError: true }),
-      ]);
+      if (gate.error) await gate.retry();
+      else await refetchUnavailableQueries([profileQuery]);
       setStep('fetching');
     } catch (error) {
       logApiError(error, {

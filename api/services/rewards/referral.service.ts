@@ -27,6 +27,7 @@ export function isReferralCodeLookupReady(
 
 export function resolveReferrerApi(
   referralCode: string,
+  signal?: AbortSignal,
 ): Promise<ResolveReferrerResponse> {
   const code = canonicalReferralCode(referralCode);
 
@@ -45,6 +46,6 @@ export function resolveReferrerApi(
     `${REFERRER_PATH}?referral-code=${encodeURIComponent(code)}`,
     'GET',
     undefined,
-    { requiresAuth: false },
+    { requiresAuth: false, signal },
   );
 }

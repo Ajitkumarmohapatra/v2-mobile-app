@@ -15,13 +15,14 @@ import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -54,6 +55,23 @@ export default function RootLayout() {
     if (userId)
       void identifyCleverTapUser({ identity: userId, mobile: userPhone });
   }, [userId, userPhone]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      // TanStack pauses interval polling while the app is not visible.
+      // Foreground does not trigger a blanket refetch
+      // (`refetchOnWindowFocus` stays false); focused screens keep ownership
+      // of any explicit recovery they need.
+      focusManager.setFocused(AppState.currentState === 'active');
+      const subscription = AppState.addEventListener('change', (state) => {
+        focusManager.setFocused(state === 'active');
+      });
+      return () => {
+        subscription?.remove();
+        focusManager.setFocused(undefined);
+      };
+    }
+  }, []);
 
   useEffect(() => {
     // `/` is skipped on purpose: it is the home shell, whose three states are

@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   InitPledgeResponseDto,
   ListPledgesResponseDto,
@@ -21,8 +22,13 @@ export function selectPledgesApi(
   );
 }
 
-export function listPledgesApi(): Promise<ListPledgesResponseDto> {
-  return mfPortfolioGet<ListPledgesResponseDto>(MF_PORTFOLIO_PLEDGE_BASE);
+export function listPledgesApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<ListPledgesResponseDto> {
+  return mfPortfolioGet<ListPledgesResponseDto>(
+    MF_PORTFOLIO_PLEDGE_BASE,
+    config,
+  );
 }
 
 export function initPledgeApi(): Promise<InitPledgeResponseDto> {
@@ -41,8 +47,11 @@ export function verifyPledgeOtpApi(
   );
 }
 
-export function getPledgeStatusApi(): Promise<PledgeStatusResponseDto> {
+export function getPledgeStatusApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<PledgeStatusResponseDto> {
   return mfPortfolioGet<PledgeStatusResponseDto>(
     `${MF_PORTFOLIO_PLEDGE_BASE}/status`,
+    config,
   );
 }

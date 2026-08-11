@@ -1,178 +1,626 @@
-import { RateLimitError } from '@/api/errors';
-import { logDebug } from '@/lib/observability';
+import { RateLimitError, type RateLimitSource } from '@/api/errors';
+import { logDebug } from '@/lib/observability/logging';
 
-/**
- * Outbound request scheduler: caps how many calls are in flight and absorbs the
- * edge rate limiter's 429s instead of handing them to the user.
- *
- * A cold start opens with a burst — the onboarding gate's four reads land in the
- * same tick as the dashboard's six — which is enough for the limiter to reject
- * one of them. A 429 is deliberately not retried by React Query (retrying into a
- * closed bucket is what gets an app banned), so one rejected read became a
- * full-screen "Too many requests" on every launch, even though the very same
- * call succeeds a moment later.
- *
- * Two rules fix that at the transport, where every caller gets them:
- *   1. At most `MAX_CONCURRENT_REQUESTS` sockets open, so the burst is spread
- *      out rather than fired as one salvo.
- *   2. A 429 closes the gate for everyone for the backoff window and the
- *      rejected call is re-sent afterwards. Requests queued behind it wait out
- *      the same window instead of each earning their own 429.
- *   3. A limit we cannot wait out (a minute-long `Retry-After`) is remembered
- *      against that one route, and calls to it fail locally until the window
- *      passes. The server counts a rejected request the same as a served one,
- *      so re-sending into a closed bucket buys nothing — it only costs battery
- *      and hides how long the caller actually has to wait.
- */
+const DEFAULT_MAX_CONCURRENT_REQUESTS = 4;
+const DEFAULT_MAX_PER_ROUTE = 1;
+const DEFAULT_MAX_RATE_LIMIT_RETRIES = 2;
+/** Longest server-stated cooldown a safe GET may replay automatically. */
+const DEFAULT_MAX_BACKOFF_MS = 4_000;
+/** First route cooldown when a 429 has no usable Retry-After header. */
+const DEFAULT_BASE_BACKOFF_MS = 600;
+const DEFAULT_JITTER_MS = 250;
+/** JavaScript timers overflow above a signed 32-bit millisecond delay. */
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
-const MAX_CONCURRENT_REQUESTS = 4;
-const MAX_RATE_LIMIT_RETRIES = 2;
-/** Longest a request may be held waiting out a limit before it simply fails. */
-const MAX_BACKOFF_MS = 4_000;
-/** First backoff when the server did not say how long to wait. */
-const BASE_BACKOFF_MS = 600;
-/** Spread simultaneous retries so they do not re-burst in lockstep. */
-const MAX_JITTER_MS = 250;
+export type RateLimitReplayPolicy = 'safe' | 'never';
 
-let inFlight = 0;
-const queued: (() => void)[] = [];
-/** Epoch ms before which nothing may be sent. Shared by every request. */
-let gateOpensAt = 0;
-/** Epoch ms before which a given route is known to be rate-limited. */
-const routeOpensAt = new Map<string, number>();
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+/** Structural subset shared by DOM AbortSignal and Axios's native signal. */
+export interface RequestAbortSignal {
+  readonly aborted: boolean;
+  addEventListener?: AbortSignal['addEventListener'];
+  removeEventListener?: AbortSignal['removeEventListener'];
 }
 
-function jitter(): number {
-  return Math.floor(Math.random() * MAX_JITTER_MS);
+export interface ScheduleRequestOptions {
+  method?: string;
+  routeKey?: string;
+  signal?: RequestAbortSignal;
+  /** Replay an idempotent GET only when the caller explicitly opts in. */
+  rateLimitReplay?: RateLimitReplayPolicy;
 }
 
-function acquireSlot(): Promise<void> {
-  if (inFlight < MAX_CONCURRENT_REQUESTS) {
-    inFlight += 1;
-    return Promise.resolve();
+export type RequestSchedulerState = 'normal' | 'open' | 'half-open';
+
+export interface RequestSchedulerTransition {
+  scope: 'global' | 'route';
+  state: RequestSchedulerState;
+  retryAt?: number;
+  reason: 'rate-limit' | 'probe' | 'settled';
+}
+
+export interface RequestSchedulerConfig {
+  maxConcurrent?: number;
+  maxPerRoute?: number;
+  maxRateLimitRetries?: number;
+  maxBackoffMs?: number;
+  baseBackoffMs?: number;
+  jitterMs?: number;
+  /** PII-safe state transitions containing no route detail. */
+  onTransition?: (transition: RequestSchedulerTransition) => void;
+}
+
+export interface RequestScheduler {
+  schedule<T>(
+    send: () => Promise<T>,
+    options?: ScheduleRequestOptions | string,
+  ): Promise<T>;
+}
+
+interface Circuit {
+  state: Exclude<RequestSchedulerState, 'normal'>;
+  retryAt: number;
+  source: RateLimitSource;
+}
+
+interface PendingRequest {
+  send: () => Promise<unknown>;
+  method: string;
+  routeKey?: string;
+  signal?: RequestAbortSignal;
+  rateLimitReplay: RateLimitReplayPolicy;
+  attempt: number;
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+  abortListener?: () => void;
+}
+
+interface Admission {
+  globalProbe: boolean;
+  routeProbe: boolean;
+}
+
+function positiveInteger(value: number | undefined, fallback: number): number {
+  return Number.isInteger(value) && (value ?? 0) > 0 ? value! : fallback;
+}
+
+function nonNegativeNumber(
+  value: number | undefined,
+  fallback: number,
+): number {
+  return Number.isFinite(value) && (value ?? -1) >= 0 ? value! : fallback;
+}
+
+function abortError(): Error {
+  const error = new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
+
+function isDynamicSegment(segment: string): boolean {
+  if (!segment || /^v\d+$/i.test(segment)) return false;
+  if (segment === ':id' || /^\d+$/.test(segment)) return true;
+  if (/^[^/\s@]+@[^/\s@]+\.[^/\s@]+$/.test(segment)) return true;
+  if (
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      segment,
+    )
+  ) {
+    return true;
   }
-  return new Promise<void>((resolve) => {
-    queued.push(() => {
-      inFlight += 1;
-      resolve();
-    });
-  });
-}
+  if (/^[0-9a-f]{16,}$/i.test(segment)) return true;
 
-function releaseSlot(): void {
-  inFlight -= 1;
-  queued.shift()?.();
+  // Backend identifiers such as USER10000001 and order ULIDs are long,
+  // single path segments containing digits. Short structural names (`v1`,
+  // `oauth2`) remain isolated handlers rather than being folded together.
+  return (
+    segment.length >= 8 && /\d/.test(segment) && /^[a-z0-9_-]+$/i.test(segment)
+  );
 }
 
 /**
- * The bucket a call lands in server-side: the route, not the resource.
- *
- * `/users/USER10000001` and `/users/USER10000002` are the same handler and so
- * share one limit, while `/users/:id` and `/users/:id/bank-accounts` do not.
- * Identifiers are folded away; short segments like `v1` are structure, not ids.
+ * The server-side handler bucket for a request, with resource identifiers
+ * folded away. Query strings and trailing slashes cannot split one handler.
  */
 export function routeKeyFor(method: string, endpoint: string): string {
-  const path = endpoint.split('?')[0];
-  const normalized = path
+  let path: string;
+  try {
+    path = new URL(endpoint, 'https://request-scheduler.invalid').pathname;
+  } catch {
+    path = endpoint.split(/[?#]/, 1)[0] ?? '';
+  }
+
+  const segments = path
     .split('/')
-    .map((segment) =>
-      segment.length >= 6 && /\d/.test(segment) ? ':id' : segment,
-    )
-    .join('/');
+    .filter(Boolean)
+    .map((segment) => {
+      let decoded = segment;
+      try {
+        decoded = decodeURIComponent(segment);
+      } catch {
+        // Keep malformed encoded input stable rather than throwing in logging.
+      }
+      return isDynamicSegment(decoded) ? ':id' : decoded;
+    });
+  const normalized = segments.length > 0 ? `/${segments.join('/')}` : '/';
 
   return `${method.toUpperCase()} ${normalized}`;
 }
 
-/** Milliseconds left on this route's known cooldown; 0 when it is open. */
-function routeCooldownMs(routeKey: string | undefined): number {
-  if (!routeKey) return 0;
-
-  const opensAt = routeOpensAt.get(routeKey);
-  if (opensAt === undefined) return 0;
-
-  const remaining = opensAt - Date.now();
-  if (remaining <= 0) {
-    routeOpensAt.delete(routeKey);
-    return 0;
+function normalizeOptions(
+  options: ScheduleRequestOptions | string | undefined,
+): Required<Pick<ScheduleRequestOptions, 'method' | 'rateLimitReplay'>> &
+  Pick<ScheduleRequestOptions, 'routeKey' | 'signal'> {
+  if (typeof options === 'string') {
+    return {
+      method: options.split(' ', 1)[0]?.toUpperCase() || 'GET',
+      routeKey: options,
+      rateLimitReplay: 'never',
+    };
   }
-  return remaining;
-}
 
-function rateLimitedFor(ms: number): RateLimitError {
-  return new RateLimitError(Math.ceil(ms / 1_000), true);
+  return {
+    method: (options?.method ?? 'GET').toUpperCase(),
+    routeKey: options?.routeKey,
+    signal: options?.signal,
+    rateLimitReplay: options?.rateLimitReplay ?? 'never',
+  };
 }
 
 /**
- * How long to wait before re-sending, or null when this one should not be
- * retried at all.
- *
- * A server-supplied `Retry-After` is an instruction rather than a hint: it is
- * honoured when it is short enough to wait out, and gives up when it is not —
- * the OTP endpoints answer with a minute-long cooldown, and holding the user on
- * a spinner for that is worse than the error they can act on.
+ * Create an isolated admission pool. Core API and CDN traffic use separate
+ * instances so one origin cannot consume the other's sockets or cooldowns.
  */
-function backoffMs(error: RateLimitError, attempt: number): number | null {
-  if (error.retryAfterFromServer) {
-    const ms = error.retryAfter * 1_000;
-    return ms > 0 && ms <= MAX_BACKOFF_MS ? ms : null;
-  }
-  return Math.min(BASE_BACKOFF_MS * 2 ** attempt, MAX_BACKOFF_MS);
-}
+export function createRequestScheduler(
+  config: RequestSchedulerConfig = {},
+): RequestScheduler {
+  const maxConcurrent = positiveInteger(
+    config.maxConcurrent,
+    DEFAULT_MAX_CONCURRENT_REQUESTS,
+  );
+  const maxPerRoute = positiveInteger(
+    config.maxPerRoute,
+    DEFAULT_MAX_PER_ROUTE,
+  );
+  const maxRateLimitRetries = nonNegativeNumber(
+    config.maxRateLimitRetries,
+    DEFAULT_MAX_RATE_LIMIT_RETRIES,
+  );
+  const maxBackoffMs = nonNegativeNumber(
+    config.maxBackoffMs,
+    DEFAULT_MAX_BACKOFF_MS,
+  );
+  const baseBackoffMs = nonNegativeNumber(
+    config.baseBackoffMs,
+    DEFAULT_BASE_BACKOFF_MS,
+  );
+  const jitterMs = nonNegativeNumber(config.jitterMs, DEFAULT_JITTER_MS);
 
-/**
- * Run `send` under the concurrency cap and the shared rate-limit gate.
- *
- * Retrying a 429 is safe for every method, POST included: the limiter rejects
- * the request before the backend sees it, so nothing was applied.
- */
-export async function scheduleRequest<T>(
-  send: () => Promise<T>,
-  routeKey?: string,
-): Promise<T> {
-  for (let attempt = 0; ; attempt += 1) {
-    // A route still inside a window we already saw stated cannot succeed. Fail
-    // here with the time left, so callers can count it down instead of showing
-    // a bare error the user answers by tapping again.
-    const routeCooldown = routeCooldownMs(routeKey);
-    if (routeCooldown > MAX_BACKOFF_MS) throw rateLimitedFor(routeCooldown);
-    if (routeCooldown > 0) await sleep(routeCooldown + jitter());
+  let inFlight = 0;
+  const routeInFlight = new Map<string, number>();
+  const queued: PendingRequest[] = [];
+  const routeCircuits = new Map<string, Circuit>();
+  let globalCircuit: Circuit | undefined;
+  let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+  let wakeAt = Number.POSITIVE_INFINITY;
 
-    const cooldown = gateOpensAt - Date.now();
-    if (cooldown > 0) await sleep(cooldown + jitter());
-
-    await acquireSlot();
+  function emit(transition: RequestSchedulerTransition): void {
     try {
-      return await send();
-    } catch (error) {
-      if (!(error instanceof RateLimitError)) throw error;
-
-      if (routeKey && error.retryAfterFromServer && error.retryAfter > 0) {
-        routeOpensAt.set(routeKey, Date.now() + error.retryAfter * 1_000);
-      }
-      if (attempt >= MAX_RATE_LIMIT_RETRIES) throw error;
-
-      const delay = backoffMs(error, attempt);
-      if (delay == null) throw error;
-
-      gateOpensAt = Math.max(gateOpensAt, Date.now() + delay);
-      logDebug(
-        `[api] 429 — pausing requests ${delay}ms (attempt ${attempt + 1}/${MAX_RATE_LIMIT_RETRIES})`,
-      );
-    } finally {
-      releaseSlot();
+      config.onTransition?.(transition);
+    } catch {
+      // Observability must never affect admission or request results.
     }
   }
+
+  function randomJitter(): number {
+    return jitterMs > 0 ? Math.floor(Math.random() * jitterMs) : 0;
+  }
+
+  function clearWakeTimer(): void {
+    if (wakeTimer !== undefined) clearTimeout(wakeTimer);
+    wakeTimer = undefined;
+    wakeAt = Number.POSITIVE_INFINITY;
+  }
+
+  function scheduleWake(retryAt: number): void {
+    if (retryAt >= wakeAt) return;
+    clearWakeTimer();
+    wakeAt = retryAt;
+    wakeTimer = setTimeout(
+      () => {
+        wakeTimer = undefined;
+        wakeAt = Number.POSITIVE_INFINITY;
+        pump();
+      },
+      Math.min(Math.max(0, retryAt - Date.now()), MAX_TIMER_DELAY_MS),
+    );
+  }
+
+  function openGlobal(retryAt: number, source: RateLimitSource): void {
+    const current = globalCircuit;
+    const preservedDeadline = Math.max(globalCircuit?.retryAt ?? 0, retryAt);
+    globalCircuit = {
+      state: 'open',
+      retryAt: preservedDeadline,
+      source: current && current.retryAt > retryAt ? current.source : source,
+    };
+    emit({
+      scope: 'global',
+      state: 'open',
+      retryAt: preservedDeadline,
+      reason: 'rate-limit',
+    });
+  }
+
+  function openRoute(
+    routeKey: string,
+    retryAt: number,
+    source: RateLimitSource,
+  ): void {
+    const current = routeCircuits.get(routeKey);
+    const preservedDeadline = Math.max(current?.retryAt ?? 0, retryAt);
+    routeCircuits.set(routeKey, {
+      state: 'open',
+      retryAt: preservedDeadline,
+      source: current && current.retryAt > retryAt ? current.source : source,
+    });
+    emit({
+      scope: 'route',
+      state: 'open',
+      retryAt: preservedDeadline,
+      reason: 'rate-limit',
+    });
+  }
+
+  function closeGlobal(): void {
+    if (!globalCircuit) return;
+    globalCircuit = undefined;
+    emit({ scope: 'global', state: 'normal', reason: 'settled' });
+  }
+
+  function closeRoute(routeKey: string): void {
+    if (!routeCircuits.has(routeKey)) return;
+    routeCircuits.delete(routeKey);
+    emit({
+      scope: 'route',
+      state: 'normal',
+      reason: 'settled',
+    });
+  }
+
+  function cooldownDeadline(
+    error: RateLimitError,
+    attempt: number,
+    now: number,
+  ): { retryAt: number; serverStated: boolean } {
+    const serverStated =
+      error.retryAfterFromServer && error.source !== 'fallback';
+    if (serverStated) {
+      const explicit = error.retryAt;
+      if (typeof explicit === 'number' && explicit > now) {
+        return { retryAt: explicit, serverStated: true };
+      }
+
+      const derived = now + error.retryAfter * 1_000;
+      if (Number.isFinite(derived) && derived > now) {
+        return { retryAt: derived, serverStated: true };
+      }
+    }
+
+    const delay = Math.min(baseBackoffMs * 2 ** attempt, maxBackoffMs);
+    return {
+      retryAt: now + Math.min(delay + randomJitter(), maxBackoffMs),
+      serverStated: false,
+    };
+  }
+
+  function longRouteCooldownError(
+    request: PendingRequest,
+    now: number,
+  ): RateLimitError | null {
+    if (!request.routeKey) return null;
+    const circuit = routeCircuits.get(request.routeKey);
+    if (!circuit || circuit.state !== 'open') return null;
+
+    const remainingMs = circuit.retryAt - now;
+    if (remainingMs <= maxBackoffMs) return null;
+
+    return new RateLimitError(
+      Math.max(1, Math.ceil(remainingMs / 1_000)),
+      circuit.source !== 'fallback',
+      {
+        retryAt: circuit.retryAt,
+        routeKey: request.routeKey,
+        source: circuit.source,
+      },
+    );
+  }
+
+  function mayReplay(
+    request: PendingRequest,
+    serverStated: boolean,
+    retryAt: number,
+    now: number,
+  ): boolean {
+    if (request.method !== 'GET') return false;
+    if (request.rateLimitReplay === 'never') return false;
+    if (request.attempt >= maxRateLimitRetries) return false;
+    if (request.signal?.aborted) return false;
+    if (!serverStated) return true;
+
+    const remaining = retryAt - now;
+    return remaining > 0 && remaining <= maxBackoffMs;
+  }
+
+  function detachAbort(request: PendingRequest): void {
+    if (!request.abortListener) return;
+    request.signal?.removeEventListener?.('abort', request.abortListener);
+    request.abortListener = undefined;
+  }
+
+  function queueRequest(request: PendingRequest, front = false): void {
+    if (request.signal?.aborted) {
+      request.reject(abortError());
+      return;
+    }
+
+    const onAbort = () => {
+      const index = queued.indexOf(request);
+      if (index < 0) return;
+      queued.splice(index, 1);
+      detachAbort(request);
+      request.reject(abortError());
+      pump();
+    };
+    request.abortListener = onAbort;
+    request.signal?.addEventListener?.('abort', onAbort, { once: true });
+    if (front) queued.unshift(request);
+    else queued.push(request);
+  }
+
+  function releaseAdmission(request: PendingRequest): void {
+    inFlight -= 1;
+    if (!request.routeKey) return;
+
+    const remaining = (routeInFlight.get(request.routeKey) ?? 1) - 1;
+    if (remaining > 0) routeInFlight.set(request.routeKey, remaining);
+    else routeInFlight.delete(request.routeKey);
+  }
+
+  function settleProbe(request: PendingRequest, admission: Admission): void {
+    if (admission.globalProbe) closeGlobal();
+    if (admission.routeProbe && request.routeKey) {
+      closeRoute(request.routeKey);
+    }
+  }
+
+  function completeSuccess(
+    request: PendingRequest,
+    admission: Admission,
+    value: unknown,
+  ): void {
+    releaseAdmission(request);
+    settleProbe(request, admission);
+    request.resolve(value);
+    pump();
+  }
+
+  function completeFailure(
+    request: PendingRequest,
+    admission: Admission,
+    error: unknown,
+  ): void {
+    releaseAdmission(request);
+
+    if (!(error instanceof RateLimitError)) {
+      settleProbe(request, admission);
+      request.reject(error);
+      pump();
+      return;
+    }
+
+    const now = Date.now();
+    const { retryAt, serverStated } = cooldownDeadline(
+      error,
+      request.attempt,
+      now,
+    );
+    const routeKey = request.routeKey ?? error.routeKey;
+    const circuitSource: RateLimitSource = serverStated
+      ? error.source
+      : 'fallback';
+    if (!request.routeKey && routeKey) request.routeKey = routeKey;
+
+    // A failed probe must reopen the circuit it was testing. A normal request
+    // opens its route when known, otherwise the origin-wide admission gate.
+    if (admission.globalProbe) openGlobal(retryAt, circuitSource);
+    if (admission.routeProbe && routeKey) {
+      openRoute(routeKey, retryAt, circuitSource);
+    }
+    if (!admission.globalProbe && !admission.routeProbe) {
+      if (routeKey) openRoute(routeKey, retryAt, circuitSource);
+      else openGlobal(retryAt, circuitSource);
+    }
+
+    if (mayReplay(request, serverStated, retryAt, now)) {
+      request.attempt += 1;
+      queueRequest(request, true);
+    } else if (request.signal?.aborted) {
+      request.reject(abortError());
+    } else {
+      request.reject(error);
+    }
+    pump();
+  }
+
+  function dispatch(request: PendingRequest, admission: Admission): void {
+    detachAbort(request);
+    if (request.signal?.aborted) {
+      request.reject(abortError());
+      return;
+    }
+
+    inFlight += 1;
+    if (request.routeKey) {
+      routeInFlight.set(
+        request.routeKey,
+        (routeInFlight.get(request.routeKey) ?? 0) + 1,
+      );
+    }
+    if (admission.globalProbe && globalCircuit) {
+      globalCircuit.state = 'half-open';
+      emit({
+        scope: 'global',
+        state: 'half-open',
+        retryAt: globalCircuit.retryAt,
+        reason: 'probe',
+      });
+    }
+    if (admission.routeProbe && request.routeKey) {
+      const circuit = routeCircuits.get(request.routeKey);
+      if (circuit) {
+        circuit.state = 'half-open';
+        emit({
+          scope: 'route',
+          state: 'half-open',
+          retryAt: circuit.retryAt,
+          reason: 'probe',
+        });
+      }
+    }
+
+    let sent: Promise<unknown>;
+    try {
+      // Called synchronously after the final abort/gate check. There is no
+      // microtask gap in which queued work can abort and still reach send.
+      sent = Promise.resolve(request.send());
+    } catch (error) {
+      completeFailure(request, admission, error);
+      return;
+    }
+    sent.then(
+      (value) => completeSuccess(request, admission, value),
+      (error) => completeFailure(request, admission, error),
+    );
+  }
+
+  function admissionFor(
+    request: PendingRequest,
+    now: number,
+  ): Admission | null {
+    if (
+      request.routeKey &&
+      (routeInFlight.get(request.routeKey) ?? 0) >= maxPerRoute
+    ) {
+      return null;
+    }
+
+    let globalProbe = false;
+    if (globalCircuit) {
+      if (globalCircuit.state === 'half-open') return null;
+      if (globalCircuit.retryAt > now) {
+        scheduleWake(globalCircuit.retryAt);
+        return null;
+      }
+      globalProbe = true;
+    }
+
+    let routeProbe = false;
+    if (request.routeKey) {
+      const circuit = routeCircuits.get(request.routeKey);
+      if (circuit) {
+        if (circuit.state === 'half-open') return null;
+        if (circuit.retryAt > now) {
+          scheduleWake(circuit.retryAt);
+          return null;
+        }
+        routeProbe = true;
+      }
+    }
+
+    return { globalProbe, routeProbe };
+  }
+
+  function pump(): void {
+    if (queued.length === 0) {
+      clearWakeTimer();
+      return;
+    }
+
+    // A later state change can extend a deadline. Recompute the next wake from
+    // the current circuits instead of trusting the previous timer.
+    clearWakeTimer();
+    while (inFlight < maxConcurrent) {
+      const now = Date.now();
+      let selectedIndex = -1;
+      let selectedAdmission: Admission | null = null;
+
+      for (let index = 0; index < queued.length; index += 1) {
+        const request = queued[index];
+        if (request.signal?.aborted) {
+          queued.splice(index, 1);
+          index -= 1;
+          detachAbort(request);
+          request.reject(abortError());
+          continue;
+        }
+
+        const localRateLimit = longRouteCooldownError(request, now);
+        if (localRateLimit) {
+          queued.splice(index, 1);
+          index -= 1;
+          detachAbort(request);
+          request.reject(localRateLimit);
+          continue;
+        }
+
+        const admission = admissionFor(request, now);
+        if (!admission) continue;
+        selectedIndex = index;
+        selectedAdmission = admission;
+        break;
+      }
+
+      if (selectedIndex < 0 || !selectedAdmission) return;
+      const [request] = queued.splice(selectedIndex, 1);
+      dispatch(request, selectedAdmission);
+    }
+  }
+
+  return {
+    schedule<T>(
+      send: () => Promise<T>,
+      options?: ScheduleRequestOptions | string,
+    ): Promise<T> {
+      const normalized = normalizeOptions(options);
+      return new Promise<T>((resolve, reject) => {
+        const request: PendingRequest = {
+          send,
+          method: normalized.method,
+          routeKey: normalized.routeKey,
+          signal: normalized.signal,
+          rateLimitReplay: normalized.rateLimitReplay,
+          attempt: 0,
+          resolve: (value) => resolve(value as T),
+          reject,
+        };
+        queueRequest(request);
+        pump();
+      });
+    },
+  };
 }
 
-/** Test seam: drop the queue state between scenarios. */
-export function resetRequestScheduler(): void {
-  inFlight = 0;
-  queued.length = 0;
-  gateOpensAt = 0;
-  routeOpensAt.clear();
+const coreRequestScheduler = createRequestScheduler({
+  onTransition: ({ scope, state, retryAt }) => {
+    const deadline = retryAt ? ` retryAt=${retryAt}` : '';
+    logDebug(`[api] scheduler ${scope} ${state}${deadline}`);
+  },
+});
+
+/** Run a core API request through the app-wide admission scheduler. */
+export function scheduleRequest<T>(
+  send: () => Promise<T>,
+  options?: ScheduleRequestOptions | string,
+): Promise<T> {
+  return coreRequestScheduler.schedule(send, options);
 }

@@ -36,6 +36,8 @@ export interface InvestmentSummaryCardProps {
   bankLabel?: string | null;
   bankLogo?: { uri: string } | null;
   firstPaymentDate?: string | null;
+  /** First payment + 3 working days. Row is dropped when absent. */
+  unitAllocationDate?: string | null;
 }
 
 /** Investment summary card (`5723:20032`). Values come from the real order. */
@@ -47,19 +49,33 @@ export function InvestmentSummaryCard({
   bankLabel,
   bankLogo,
   firstPaymentDate,
+  unitAllocationDate,
 }: InvestmentSummaryCardProps) {
   return (
     <View className="w-full rounded-[16px] bg-bg-card px-4 py-5">
       <View className="w-full gap-3">
-        <SummaryRow label="Saving amount" value={amount} />
+        <SummaryRow
+          label="Saving amount"
+          value={frequency ? `${amount} · ${frequency}` : amount}
+        />
         {goal ? (
           <>
             <SummaryDivider />
-            <SummaryRow label="Goal" value={goal} />
+            <SummaryRow
+              label="Goal"
+              value={
+                <View className="max-w-[60%] shrink-0 rounded-pill border-[0.5px] border-border bg-bg-page px-3 py-1">
+                  <Text
+                    className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
+                    numberOfLines={1}
+                  >
+                    {goal}
+                  </Text>
+                </View>
+              }
+            />
           </>
         ) : null}
-        <SummaryDivider />
-        <SummaryRow label="Frequency" value={frequency} />
         <SummaryDivider />
         <SummaryRow
           label="Growing in"
@@ -98,6 +114,15 @@ export function InvestmentSummaryCard({
           <>
             <SummaryDivider />
             <SummaryRow label="1st payment date" value={firstPaymentDate} />
+          </>
+        ) : null}
+        {unitAllocationDate ? (
+          <>
+            <SummaryDivider />
+            <SummaryRow
+              label="Unit allocation date"
+              value={unitAllocationDate}
+            />
           </>
         ) : null}
       </View>

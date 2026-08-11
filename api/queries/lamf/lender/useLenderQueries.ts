@@ -37,7 +37,7 @@ export function useLenderServiceabilityQuery(userId: string | undefined) {
     queryKey: userId
       ? LENDER_QUERY_KEYS.serviceability(userId)
       : (['lender', 'serviceability', 'none'] as const),
-    queryFn: () => getLenderServiceabilityApi(userId!),
+    queryFn: ({ signal }) => getLenderServiceabilityApi(userId!, { signal }),
     enabled: !!userId,
     staleTime: 1000 * 60 * 2,
   });
@@ -52,7 +52,11 @@ export function useLenderRedirectionUrlQuery(
       userId && lender
         ? LENDER_QUERY_KEYS.redirection(userId, lender)
         : (['lender', 'redirection', 'none'] as const),
-    queryFn: () => getLenderRedirectionUrlApi(userId!, lender!),
+    queryFn: ({ signal }) =>
+      getLenderRedirectionUrlApi(userId!, lender!, { signal }),
     enabled: !!userId && !!lender,
+    retry: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
   });
 }

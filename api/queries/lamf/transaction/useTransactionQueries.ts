@@ -26,7 +26,7 @@ export const TRANSACTION_QUERY_KEYS = {
 export function useGetTransactionsQuery(filters: TransactionFilterDto = {}) {
   return useQuery({
     queryKey: TRANSACTION_QUERY_KEYS.list(filters),
-    queryFn: () => getTransactionsApi(filters),
+    queryFn: ({ signal }) => getTransactionsApi(filters, { signal }),
     staleTime: 1000 * 30,
   });
 }
@@ -34,7 +34,7 @@ export function useGetTransactionsQuery(filters: TransactionFilterDto = {}) {
 export function useGetTransactionByIdQuery(id: string) {
   return useQuery({
     queryKey: TRANSACTION_QUERY_KEYS.detail(id),
-    queryFn: () => getTransactionByIdApi(id),
+    queryFn: ({ signal }) => getTransactionByIdApi(id, { signal }),
     enabled: !!id,
   });
 }

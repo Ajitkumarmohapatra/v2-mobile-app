@@ -6,10 +6,11 @@ import {
 } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipSettlingState } from '@/components/app/wealth/sip/consent/settling-state';
-import { CongratulationsCard } from '@/components/app/wealth/sip/invest/confirm/congratulations-card';
-import { ImportantNotesCard } from '@/components/app/wealth/sip/invest/confirm/important-notes-card';
+import { GoodToKnowCard } from '@/components/app/wealth/sip/invest/confirm/good-to-know-card';
 import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm/investment-live-banner';
-import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/projection-card';
+import { OrderTimelineCard } from '@/components/app/wealth/sip/invest/confirm/order-timeline-card';
+import { SipDetailsActionCard } from '@/components/app/wealth/sip/invest/confirm/sip-details-action-card';
+import { SipLiveHero } from '@/components/app/wealth/sip/invest/confirm/sip-live-hero';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -20,6 +21,12 @@ import {
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
 import { AppRoute, href } from '@/lib/routes';
+import { openSipDetails } from '@/lib/wealth/sip-navigation';
+import {
+  buildSipBalanceReminder,
+  buildSipLiveSubtitle,
+  buildSipOrderTimeline,
+} from '@/lib/wealth/sip-success-timeline';
 import { useState, type ReactNode } from 'react';
 
 const FLOW = 'wealth_sip_consent';
@@ -155,21 +162,26 @@ export function InvestmentSuccessScreen({
 
   return shell(
     <>
-      <CongratulationsCard
-        amount={summary.amountLabel}
-        frequency={summary.frequencyLabel}
-        fundName={summary.fundName ?? 'your fund'}
-        nextPaymentDate={summary.firstPaymentDate}
+      <SipLiveHero
+        subtitle={buildSipLiveSubtitle(
+          summary.contributionLabel,
+          summary.goalLabel,
+        )}
+      />
+      <OrderTimelineCard
+        milestones={buildSipOrderTimeline({
+          amountLabel: summary.amountLabel,
+          firstPaymentDate: summary.firstPaymentDate,
+          unitAllocationDate: summary.unitAllocationDate,
+        })}
+        reminder={buildSipBalanceReminder({
+          amountLabel: summary.amountLabel,
+          firstPaymentDate: summary.firstPaymentDate,
+        })}
       />
       <InvestmentLiveBanner />
-      <ImportantNotesCard />
-      <ProjectionCard
-        assumedReturnPercent={summary.projection.annualReturnPercent}
-        contributionLabel={summary.contributionLabel}
-        disclosure={summary.projection.disclosure}
-        futureValueLabel={summary.projection.futureValueLabel}
-        years={summary.projection.years}
-      />
+      <GoodToKnowCard />
+      <SipDetailsActionCard onPress={() => openSipDetails(investmentOrderId)} />
     </>,
   );
 }

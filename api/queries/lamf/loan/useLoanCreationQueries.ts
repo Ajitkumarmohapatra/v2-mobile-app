@@ -30,28 +30,28 @@ export const LOAN_QUERY_KEYS = {
 export function useGetLoanDetailsQuery() {
   return useQuery({
     queryKey: LOAN_QUERY_KEYS.details,
-    queryFn: getLoanDetailsApi,
+    queryFn: ({ signal }) => getLoanDetailsApi({ signal }),
   });
 }
 
 export function useGetRequiredAdditionalDataQuery() {
   return useQuery({
     queryKey: LOAN_QUERY_KEYS.additionalData,
-    queryFn: getRequiredAdditionalDataApi,
+    queryFn: ({ signal }) => getRequiredAdditionalDataApi({ signal }),
   });
 }
 
 export function useGetAgreementDetailQuery() {
   return useQuery({
     queryKey: LOAN_QUERY_KEYS.agreement,
-    queryFn: getAgreementDetailApi,
+    queryFn: ({ signal }) => getAgreementDetailApi({ signal }),
   });
 }
 
 export function useGetMandateDetailQuery() {
   return useQuery({
     queryKey: LOAN_QUERY_KEYS.mandate,
-    queryFn: getMandateDetailApi,
+    queryFn: ({ signal }) => getMandateDetailApi({ signal }),
   });
 }
 

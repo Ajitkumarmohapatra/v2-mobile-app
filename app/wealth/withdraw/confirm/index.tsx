@@ -9,13 +9,16 @@ import {
   FeedbackState,
   HelpDrawer,
   IconButton,
+  QueryRecoveryState,
 } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable } from '@/lib/http';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -65,6 +68,7 @@ function WithdrawConfirmFlow() {
   const [helpVisible, setHelpVisible] = useState(false);
   const [error, setError] = useState<string>();
   const [blocked, setBlocked] = useState(false);
+  const [validating, setValidating] = useState(false);
   const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawAmount));
 
   const fundId = draft.fundId?.trim() ?? '';
@@ -72,6 +76,20 @@ function WithdrawConfirmFlow() {
 
   const info = query.data?.find((item) => item.fundId === fundId);
   const maxAmount = Math.max(0, Number(info?.maxRedemptionAmount) || 0);
+  const redemptionUnavailable = isQueryUnavailable(query);
+  const decisionLoading = query.data === undefined && query.isPending;
+  const decisionFailed = query.isError || redemptionUnavailable;
+  const hasMatchingDecision = Boolean(info && maxAmount > 0);
+  const requestBusy = validating || query.isFetching || trigger.isPending;
+  const canSubmit = Boolean(
+    fundId &&
+    amount > 0 &&
+    hasMatchingDecision &&
+    amount <= maxAmount &&
+    !decisionFailed &&
+    !requestBusy &&
+    !blocked,
+  );
   const fundName = useMemo(() => {
     const fund = fundsQuery.data?.find((item) => item.fundId === fundId);
     return fund?.schemeName?.trim() || fund?.fundName?.trim() || null;
@@ -100,18 +118,47 @@ function WithdrawConfirmFlow() {
   }, [amount, fundName, maxAmount]);
 
   const runSubmit = useCallback(async () => {
-    if (!fundId || amount <= 0) return;
+    if (!canSubmit) return;
     setError(undefined);
-    haptics.confirm();
 
     // Resume, not a re-request: this exact fund and amount already has a live
     // request, so its OTP is still the valid one. Re-triggering would send a
     // second OTP and supersede the orders behind the first.
     if (isRedemptionRequestCurrent(draft, fundId, amount)) {
+      haptics.confirm();
       router.push(href(AppRoute.WealthWithdrawConsent));
       return;
     }
 
+    setValidating(true);
+    let freshMaxAmount = 0;
+    try {
+      const refreshed = await query.refetch({ throwOnError: true });
+      const freshInfo = refreshed.data?.find((item) => item.fundId === fundId);
+      freshMaxAmount = Math.max(0, Number(freshInfo?.maxRedemptionAmount) || 0);
+      if (!freshInfo || freshMaxAmount <= 0 || amount > freshMaxAmount) {
+        setError(
+          freshMaxAmount > 0
+            ? `You can now withdraw up to ${formatRupees(freshMaxAmount)} from this fund.`
+            : 'This fund is no longer available for withdrawal.',
+        );
+        haptics.error();
+        return;
+      }
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'wealth/redemption/info',
+        flow: FLOW,
+        screen: 'confirm',
+        action: 'revalidate_before_trigger',
+      });
+      haptics.error();
+      return;
+    } finally {
+      setValidating(false);
+    }
+
+    haptics.confirm();
     try {
       const response = await trigger.mutateAsync({ fundId, amount });
       if (!response.success || !response.requestId?.trim()) {
@@ -121,7 +168,7 @@ function WithdrawConfirmFlow() {
       }
       logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
         screen_is_overview: false,
-        amount_is_maximum: amount === maxAmount,
+        amount_is_maximum: amount === freshMaxAmount,
       });
       // Stamped with what it was issued for, so a later edit cannot reuse it.
       setDraft({
@@ -136,7 +183,7 @@ function WithdrawConfirmFlow() {
         flow: FLOW,
         screen: 'confirm',
         action: 'trigger_otp',
-        safePayload: { amount_is_maximum: amount === maxAmount },
+        safePayload: { amount_is_maximum: amount === freshMaxAmount },
       });
       if (getErrorStatus(cause) === 409) {
         setBlocked(true);
@@ -152,7 +199,7 @@ function WithdrawConfirmFlow() {
       );
       haptics.error();
     }
-  }, [amount, draft, fundId, maxAmount, setDraft, trigger]);
+  }, [amount, canSubmit, draft, fundId, query, setDraft, trigger]);
 
   // Ref latch, not `isPending`: React Query flips that on a re-render, so a
   // double tap could otherwise raise two redemption requests.
@@ -166,6 +213,43 @@ function WithdrawConfirmFlow() {
           actionLabel="Enter an amount"
           description="Choose how much you want to withdraw first."
           title="Withdrawal not set up"
+          onAction={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
+        />
+      </Page>
+    );
+  }
+
+  if (decisionLoading) {
+    return (
+      <Page contentClassName="gap-4">
+        <CardSkeleton height={5} />
+        <CardSkeleton height={12} />
+      </Page>
+    );
+  }
+
+  if (decisionFailed || query.data === undefined) {
+    return (
+      <Page contentClassName="justify-center">
+        <QueryRecoveryState
+          error={query.error}
+          retrying={query.isRefetching}
+          title="Couldn't verify this withdrawal"
+          onRetry={async () => {
+            await query.refetch();
+          }}
+        />
+      </Page>
+    );
+  }
+
+  if (!hasMatchingDecision) {
+    return (
+      <Page contentClassName="justify-center">
+        <FeedbackState
+          actionLabel="Choose another fund"
+          description="This fund is no longer available for withdrawal."
+          title="Withdrawal unavailable"
           onAction={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
         />
       </Page>
@@ -241,7 +325,9 @@ function WithdrawConfirmFlow() {
           ) : (
             <Button
               size="lg"
-              status={trigger.isPending ? 'loading' : 'default'}
+              status={
+                requestBusy ? 'loading' : canSubmit ? 'default' : 'disabled'
+              }
               widthStyle="fill"
               onPress={() => void submit()}
             >

@@ -14,7 +14,7 @@ export const POST_LOAN_QUERY_KEYS = {
 export function useGetPostLoanDetailsQuery() {
   return useQuery({
     queryKey: POST_LOAN_QUERY_KEYS.details,
-    queryFn: getPostLoanDetailsApi,
+    queryFn: ({ signal }) => getPostLoanDetailsApi({ signal }),
     staleTime: 1000 * 60 * 5,
   });
 }

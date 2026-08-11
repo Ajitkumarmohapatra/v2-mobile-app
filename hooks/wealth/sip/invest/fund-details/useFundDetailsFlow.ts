@@ -39,7 +39,7 @@ export type FundDetailsState =
   | { kind: 'unauthorized' }
   | { kind: 'offline' }
   | { kind: 'timeout' }
-  | { kind: 'rate-limited' }
+  | { kind: 'rate-limited'; cause: unknown }
   /** 200 whose body cannot produce a renderable fund. */
   | { kind: 'contract-error' }
   | { kind: 'error' };
@@ -59,7 +59,7 @@ export interface UseFundDetailsFlow {
   isin: string | null;
   /** True while a manual retry is in flight. */
   refreshing: boolean;
-  refetch: () => void;
+  refetch: () => Promise<void>;
   activeTab: FundDetailsTab;
   setActiveTab: (tab: FundDetailsTab) => void;
 }
@@ -69,7 +69,9 @@ function classify(error: unknown): FundDetailsState {
     return { kind: 'contract-error' };
   }
   if (error instanceof AuthError) return { kind: 'unauthorized' };
-  if (error instanceof RateLimitError) return { kind: 'rate-limited' };
+  if (error instanceof RateLimitError) {
+    return { kind: 'rate-limited', cause: error };
+  }
   if (error instanceof TimeoutError) return { kind: 'timeout' };
   if (getErrorCode(error) === 'NETWORK_UNAVAILABLE') return { kind: 'offline' };
   if (error instanceof ApiError) {
@@ -77,7 +79,7 @@ function classify(error: unknown): FundDetailsState {
     if (error.status === 404 || getErrorCode(error) === 'FUND_NOT_FOUND') {
       return { kind: 'not-found' };
     }
-    if (error.status === 429) return { kind: 'rate-limited' };
+    if (error.status === 429) return { kind: 'rate-limited', cause: error };
   }
   return { kind: 'error' };
 }
@@ -125,9 +127,9 @@ export function useFundDetailsFlow(): UseFundDetailsFlow {
   }, [isError, error]);
 
   const { refetch: refetchQuery } = query;
-  const refetch = useCallback(() => {
+  const refetch = useCallback(async () => {
     if (!validIsin) return;
-    void refetchQuery();
+    await refetchQuery();
   }, [refetchQuery, validIsin]);
 
   let state: FundDetailsState;

@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   InitDisbursementDto,
   InitRepaymentDto,
@@ -33,6 +33,7 @@ export function initiateRepaymentApi(
 
 export function getTransactionsApi(
   filters?: TransactionFilterDto,
+  config?: CustomAxiosRequestConfig,
 ): Promise<TransactionResponseDto[]> {
   // Construct query parameters if filters are provided
   const queryParams = new URLSearchParams();
@@ -50,11 +51,21 @@ export function getTransactionsApi(
   return apiRequest<TransactionResponseDto[]>(
     `${TRANSACTION_BASE}${queryString}`,
     'GET',
+    undefined,
+    config,
   );
 }
 
-export function getTransactionByIdApi(id: string): Promise<TransactionEntity> {
-  return apiRequest<TransactionEntity>(`${TRANSACTION_BASE}/${id}`, 'GET');
+export function getTransactionByIdApi(
+  id: string,
+  config?: CustomAxiosRequestConfig,
+): Promise<TransactionEntity> {
+  return apiRequest<TransactionEntity>(
+    `${TRANSACTION_BASE}/${id}`,
+    'GET',
+    undefined,
+    config,
+  );
 }
 
 export function syncTransactionStatusApi(

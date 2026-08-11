@@ -16,7 +16,7 @@ export const KYC_QUERY_KEYS = {
 export function useKycStatusQuery() {
   return useQuery({
     queryKey: KYC_QUERY_KEYS.status,
-    queryFn: getKycStatusApi,
+    queryFn: ({ signal }) => getKycStatusApi({ signal }),
     staleTime: 1000 * 60 * 5,
   });
 }

@@ -50,6 +50,14 @@ function MandateSuccess() {
   });
 
   const nextStepFailed = detailsQuery.isError;
+  // This is a financial navigation gate, so cached data may keep the approved
+  // outcome visible but cannot arm a handoff while its fresh read is still in
+  // flight or has failed. A failed background refresh also tears down any
+  // timer that was armed from an earlier successful result.
+  const nextStepResolved =
+    !detailsQuery.isFetching &&
+    !detailsQuery.isError &&
+    detailsQuery.data !== undefined;
 
   /**
    * Approval is the point of no return, so Back is swallowed rather than
@@ -77,7 +85,7 @@ function MandateSuccess() {
     });
   }, [detailsQuery.error, sipOrder.investmentOrderId]);
 
-  const nextRoute = approved
+  const nextRoute = approved && nextStepResolved
     ? resolvePostMandateRoute({
         additionalDetailsComplete: detailsQuery.data?.complete ?? null,
       })

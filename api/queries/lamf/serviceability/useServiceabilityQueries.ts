@@ -8,7 +8,7 @@ export const SERVICEABILITY_QUERY_KEYS = {
 export function useServiceabilityQuery() {
   return useQuery({
     queryKey: SERVICEABILITY_QUERY_KEYS.all,
-    queryFn: getServiceabilityApi,
+    queryFn: ({ signal }) => getServiceabilityApi({ signal }),
     // Serviceability status doesn't change rapidly, caching for 5 mins is usually safe
     staleTime: 1000 * 60 * 5,
     // You can add select to easily transform data if needed

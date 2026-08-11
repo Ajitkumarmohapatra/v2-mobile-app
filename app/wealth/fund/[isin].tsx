@@ -3,6 +3,7 @@ import {
   FeedbackState,
   HelpDrawer,
   IconButton,
+  QueryRecoveryState,
 } from '@/components/app/_shared';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
@@ -58,11 +59,6 @@ const FAILURE_COPY: Record<string, FailureCopy> = {
     title: "Couldn't load fund details",
     description: 'This is taking longer than usual. Try again.',
     retryable: true,
-  },
-  'rate-limited': {
-    title: 'Too many requests',
-    description: 'Please wait a moment, then try again.',
-    retryable: false,
   },
   'contract-error': {
     title: "Couldn't load fund details",
@@ -171,6 +167,17 @@ function renderBody({
   }
 
   if (state.kind !== 'ready') {
+    if (state.kind === 'rate-limited') {
+      return (
+        <QueryRecoveryState
+          className="mx-4"
+          error={state.cause}
+          retrying={refreshing}
+          title="Too many requests"
+          onRetry={refetch}
+        />
+      );
+    }
     const copy = FAILURE_COPY[state.kind] ?? FAILURE_COPY.error;
     return (
       <FeedbackState

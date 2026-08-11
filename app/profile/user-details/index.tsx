@@ -5,14 +5,18 @@ import {
   useGetUserQuery,
 } from '@/api/queries/user/useUsersQueries';
 import type { BankAccountResponseDto } from '@/api/types/user.types';
-import { FeedbackState, IconButton } from '@/components/app/_shared';
+import {
+  FeedbackState,
+  IconButton,
+  QueryRecoveryState,
+} from '@/components/app/_shared';
 import { DetailCard } from '@/components/app/profile/profile-ui';
 import { UserAvatar } from '@/components/ui-v2/avatar';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -29,6 +33,7 @@ import {
   Phone,
   UserRound,
   VenusAndMars,
+  type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Text, View } from 'react-native';
@@ -57,6 +62,11 @@ function UserDetailsFlow() {
   const profileQuery = useGetUserQuery(storedUser?.id);
   const bankQuery = useGetUserBankAccountsQuery(storedUser?.id);
   const { onBack } = useScreenBack(href(AppRoute.Profile));
+  const user = profileQuery.data ?? storedUser;
+  const profileReadUnavailable = isQueryUnavailable(profileQuery);
+  const profileUnavailable =
+    (user === undefined || user === null) && profileReadUnavailable;
+  const bankUnavailable = isQueryUnavailable(bankQuery);
 
   useEffect(() => {
     if (profileQuery.data) setUser(profileQuery.data);
@@ -84,7 +94,7 @@ function UserDetailsFlow() {
   const runRetry = useCallback(async () => {
     logEvent(ANALYTICS_EVENT_NAMES.PROFILE_RETRY);
     try {
-      await Promise.all([profileQuery.refetch(), bankQuery.refetch()]);
+      await refetchUnavailableQueries([profileQuery, bankQuery]);
     } catch (cause) {
       logApiError(cause, {
         api: 'profile/retry',
@@ -96,9 +106,13 @@ function UserDetailsFlow() {
   }, [bankQuery, profileQuery]);
   const retry = useSubmitGuard(runRetry);
 
-  const user = profileQuery.data ?? storedUser;
-  const details = useMemo(
-    () => [
+  const details = useMemo(() => {
+    const rows: {
+      label: string;
+      value: string;
+      icon: LucideIcon;
+      emphasized?: boolean;
+    }[] = [
       { label: 'Name', value: fullNameFromUser(user), icon: UserRound },
       {
         label: 'Mobile number',
@@ -120,15 +134,19 @@ function UserDetailsFlow() {
         value: user?.gender?.trim() || '—',
         icon: VenusAndMars,
       },
-      {
+    ];
+    // `[]` is a truthful "no bank" answer. `undefined` is not, so an
+    // unavailable bank read gets recovery instead of a fabricated dash row.
+    if (bankQuery.data !== undefined) {
+      rows.push({
         label: 'Saving bank account',
         value: primarySavingsBankName(bankQuery.data),
         icon: Landmark,
         emphasized: true,
-      },
-    ],
-    [bankQuery.data, user],
-  );
+      });
+    }
+    return rows;
+  }, [bankQuery.data, user]);
 
   if (!storedUser?.id) {
     return (
@@ -143,7 +161,10 @@ function UserDetailsFlow() {
     );
   }
 
-  if (profileQuery.isPending || bankQuery.isPending) {
+  if (
+    (!user && profileQuery.isPending) ||
+    (bankQuery.data === undefined && bankQuery.isPending)
+  ) {
     return (
       <Page contentClassName="gap-3">
         <CardSkeleton height={5} />
@@ -152,16 +173,14 @@ function UserDetailsFlow() {
     );
   }
 
-  const failure = profileQuery.error ?? bankQuery.error;
-  if (failure) {
+  if (profileUnavailable) {
     return (
       <Page contentClassName="justify-center">
-        <FeedbackState
-          actionLabel="Retry"
-          description={errorCopy(failure)}
-          loading={profileQuery.isRefetching || bankQuery.isRefetching}
+        <QueryRecoveryState
+          error={profileQuery.error}
+          retrying={profileQuery.isRefetching || bankQuery.isRefetching}
           title="Couldn't load your account details"
-          onAction={() => void retry()}
+          onRetry={() => void retry()}
         />
       </Page>
     );
@@ -193,6 +212,24 @@ function UserDetailsFlow() {
           ))}
         </View>
       </View>
+
+      {profileReadUnavailable ? (
+        <QueryRecoveryState
+          error={profileQuery.error}
+          retrying={profileQuery.isRefetching}
+          title="Couldn't refresh your profile"
+          onRetry={retry}
+        />
+      ) : null}
+
+      {bankUnavailable ? (
+        <QueryRecoveryState
+          error={bankQuery.error}
+          retrying={bankQuery.isRefetching}
+          title="Couldn't load your bank account"
+          onRetry={retry}
+        />
+      ) : null}
     </Page>
   );
 }

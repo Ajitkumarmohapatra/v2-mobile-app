@@ -8,11 +8,17 @@ import {
 import {
   ApiError,
   AuthError,
+  isRequestCanceled,
   NetworkError,
+  parseRetryAfter,
   RateLimitError,
   TimeoutError,
 } from '@/api/errors';
-import { routeKeyFor, scheduleRequest } from '@/api/request-scheduler';
+import {
+  routeKeyFor,
+  scheduleRequest,
+  type RateLimitReplayPolicy,
+} from '@/api/request-scheduler';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import { isKnownOffline } from '@/lib/device/network';
@@ -44,12 +50,18 @@ export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   encryptPayload?: boolean;
   /** How to handle a 401. `default` clears session + opens login. */
   unauthorizedHandling?: 'default' | 'passthrough';
+  /** Explicitly enable bounded transport replay for an idempotent GET. */
+  rateLimitReplay?: RateLimitReplayPolicy;
+  /** Explicit non-PII handler template used by the admission scheduler. */
+  schedulerRouteKey?: string;
 }
 
 interface CustomInternalConfig extends InternalAxiosRequestConfig {
   requiresAuth?: boolean;
   encryptPayload?: boolean;
   unauthorizedHandling?: 'default' | 'passthrough';
+  rateLimitReplay?: RateLimitReplayPolicy;
+  schedulerRouteKey?: string;
   /** Per-request timing seam for the API logger. */
   metadata?: { startTime: number };
 }
@@ -130,16 +142,16 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   return config;
 });
 
-/**
- * Which endpoint failed, with identifiers folded away.
- *
- * A failure count with no endpoint on it says something is broken and nothing
- * about what, which is the difference between a five-minute answer and a
- * code-reading exercise. `routeKeyFor` is what the rate limiter already groups
- * by, so the value matches the bucket the server rejected.
- */
-function failureRoute(config?: { method?: string; url?: string }): string {
-  return routeKeyFor(config?.method ?? 'GET', config?.url ?? '');
+/** Internal admission bucket. This value is never emitted to telemetry. */
+function schedulerRoute(config?: {
+  method?: string;
+  url?: string;
+  schedulerRouteKey?: string;
+}): string {
+  return (
+    config?.schedulerRouteKey ??
+    routeKeyFor(config?.method ?? 'GET', config?.url ?? '')
+  );
 }
 
 /** Elapsed ms since the request interceptor stamped `startTime`, or `-1`. */
@@ -174,6 +186,10 @@ apiClient.interceptors.response.use(
     const config = error.config as CustomInternalConfig | undefined;
     const data = error.response?.data as Record<string, unknown> | undefined;
 
+    // Axios cancellation is expected control flow. Preserve its identity so
+    // TanStack can discard it without recording a false network failure.
+    if (isRequestCanceled(error)) return Promise.reject(error);
+
     if (status === 401) {
       if (config?.unauthorizedHandling !== 'passthrough') {
         useAuthStore.getState().logout();
@@ -184,8 +200,9 @@ apiClient.interceptors.response.use(
 
     if (status === 429) {
       const header = error.response?.headers?.['retry-after'];
-      const parsed = header ? parseInt(String(header), 10) : Number.NaN;
-      const fromServer = Number.isFinite(parsed);
+      const now = Date.now();
+      const parsed = parseRetryAfter(header, now);
+      const routeKey = schedulerRoute(config);
       // A rate limit reported nothing at all until now, which made it the one
       // failure the app could not see: the transport swallows the ones it can
       // wait out, and the ones it cannot reach the user as somebody else's
@@ -195,18 +212,21 @@ apiClient.interceptors.response.use(
         method: (config?.method ?? 'GET').toUpperCase(),
         status: 429,
         has_response: true,
-        route: failureRoute(config),
       });
       if (__DEV__) {
         logWarn(
           `[api] ✗ 429 ${reqLabel(config)} (${elapsedMs(config)}ms)`,
-          fromServer ? `retry-after=${parsed}s` : 'no retry-after',
+          parsed ? `retry-at=${parsed.retryAt}` : 'no valid retry-after',
         );
       }
       // The fallback stays a minute: it is what the resend timers count down
       // when an OTP endpoint rate-limits without a header.
       return Promise.reject(
-        new RateLimitError(fromServer ? parsed : 60, fromServer),
+        new RateLimitError(parsed?.retryAfter ?? 60, parsed !== null, {
+          retryAt: parsed?.retryAt ?? now + 60_000,
+          routeKey,
+          source: parsed?.source ?? 'fallback',
+        }),
       );
     }
 
@@ -226,7 +246,6 @@ apiClient.interceptors.response.use(
           method: error.config?.method?.toUpperCase(),
           status: 0,
           has_response: false,
-          route: failureRoute(config),
         },
       );
 
@@ -254,7 +273,6 @@ apiClient.interceptors.response.use(
       method: error.config?.method?.toUpperCase(),
       status: status ?? 0,
       has_response: true,
-      route: failureRoute(config),
     });
 
     if (__DEV__) {
@@ -306,6 +324,12 @@ export function apiRequest<TResponse, TPayload = undefined>(
       apiClient
         .request<TResponse>({ ...config, url: endpoint, method, data: payload })
         .then((res) => res.data),
-    routeKeyFor(String(method), endpoint),
+    {
+      method: String(method),
+      routeKey:
+        config?.schedulerRouteKey ?? routeKeyFor(String(method), endpoint),
+      signal: config?.signal,
+      rateLimitReplay: config?.rateLimitReplay,
+    },
   );
 }

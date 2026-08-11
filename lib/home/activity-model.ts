@@ -15,7 +15,7 @@ import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
  * — can be read in one file and exercised without mounting a screen.
  */
 
-/** The three buckets the status tabs select between. */
+/** The two statuses the section filter selects between. */
 export type ActivityStatusKey = 'active' | 'cancelled';
 
 export const ACTIVITY_STATUS_KEYS: readonly ActivityStatusKey[] = [
@@ -28,29 +28,53 @@ export const ACTIVITY_STATUS_LABEL: Record<ActivityStatusKey, string> = {
   cancelled: 'Cancelled',
 };
 
+/**
+ * The status filter a section is currently narrowed to.
+ *
+ * `null` is not "no status" — it is every status, which is what the list shows
+ * until the user opens the filter. A cancelled SIP is part of the record of
+ * this cadence, so hiding it by default would understate what the user started.
+ */
+export type ActivityStatusFilter = ActivityStatusKey | null;
+
 const ACTIVE_STATUSES = new Set(['order_placed', 'order_active']);
 const CANCELLED_STATUSES = new Set(['order_cancelled']);
-
-/*
- * Everything else — the five setup statuses and `order_failed` — is unfinished
- * business rather than browsable history, and belongs to none of the three
- * buckets. Those orders are surfaced above the tabs, and membership is decided
- * by `isSetupIncompleteSipStatus` rather than restated here: two lists of the
- * same statuses drift, and a drifted one silently strands an order in neither
- * place.
- */
 
 /** The two cadences the backend actually issues (`WealthFrequency`). */
 export type ActivityCadence = 'daily' | 'monthly';
 
-export const ACTIVITY_CADENCES: readonly ActivityCadence[] = [
+/**
+ * A tab on the investment list.
+ *
+ * `other` is not a cadence the backend issues — it is where an order whose
+ * frequency this app does not name still gets listed, rather than falling
+ * between the two known tabs and disappearing from the user's own record.
+ */
+export type ActivityCadenceKey = ActivityCadence | 'other';
+
+export const ACTIVITY_CADENCE_KEYS: readonly ActivityCadenceKey[] = [
   'daily',
   'monthly',
+  'other',
 ];
 
 const CADENCE_LABEL: Record<ActivityCadence, string> = {
   daily: 'Daily',
   monthly: 'Monthly',
+};
+
+/** Tab wording, e.g. `Daily (3)`. */
+const CADENCE_TAB_LABEL: Record<ActivityCadenceKey, string> = {
+  daily: 'Daily',
+  monthly: 'Monthly',
+  other: 'Other',
+};
+
+/** Section heading above the cards. */
+const CADENCE_SECTION_LABEL: Record<ActivityCadenceKey, string> = {
+  daily: 'Daily SIP',
+  monthly: 'Monthly SIP',
+  other: 'Other SIPs',
 };
 
 /** Suffix on a group's total, e.g. `₹350/day total`. */
@@ -167,13 +191,28 @@ export interface ActivitySipItem {
   goal: string | null;
 }
 
-export interface ActivityCadenceGroup {
-  cadence: ActivityCadence;
+/** One cadence tab, with everything its section needs to draw itself. */
+export interface ActivityCadenceBucket {
+  key: ActivityCadenceKey;
   /** e.g. `Daily`. */
-  label: string;
+  tabLabel: string;
+  /** e.g. `Daily SIP`. */
+  sectionLabel: string;
+  /** Every listed order of this cadence, active and cancelled alike. */
   items: ActivitySipItem[];
-  /** e.g. `₹350/day total`. */
-  totalText: string;
+  counts: Record<ActivityStatusKey, number>;
+  /**
+   * e.g. `₹350/day total`, from the *active* orders alone — a cancelled SIP
+   * debits nothing, so counting it would state a commitment that has ended.
+   * Null when the cadence has no instalment rhythm to total.
+   */
+  totalText: string | null;
+  /**
+   * Whether this section offers the Active / Cancelled filter. Only the two
+   * real cadences do: `other` is already the leftovers bucket, and narrowing
+   * leftovers by status hides orders with nowhere else to appear.
+   */
+  filterable: boolean;
 }
 
 export interface ActivityMonthlySavings {
@@ -244,11 +283,11 @@ function numberOrNull(value: number | null | undefined): number | null {
  *     the sole one on its fund, where the two are the same number.
  *
  * Cancelled orders are kept rather than dropped — unlike the Invest dashboard,
- * this screen has a tab whose whole job is to show them.
+ * this screen has a filter whose whole job is to show them.
  */
 export function buildActivitySipItems(
   orders: readonly InvestmentOrderListItem[],
-  holdings: readonly WealthHolding[],
+  holdings: readonly WealthHolding[] = [],
   transactions: readonly WealthTransactionItem[] = [],
   money: Readonly<Record<string, ActivityOrderMoney>> = {},
 ): ActivitySipItem[] {
@@ -313,31 +352,53 @@ export function buildActivitySipItems(
     });
 }
 
-/** The items in one status tab, split into its cadence sections. */
-export function groupByCadence(
-  items: readonly ActivitySipItem[],
-): ActivityCadenceGroup[] {
-  return ACTIVITY_CADENCES.map((cadence) => {
-    const groupItems = items.filter((item) => item.cadence === cadence);
-    const total = groupItems.reduce((sum, item) => sum + item.sipAmount, 0);
-    return {
-      cadence,
-      label: CADENCE_LABEL[cadence],
-      items: groupItems,
-      totalText: `${rupees(total)}${CADENCE_TOTAL_SUFFIX[cadence]}`,
-    };
-  }).filter((group) => group.items.length > 0);
+/**
+ * The orders this screen lists at all.
+ *
+ * A SIP still being set up, paused or failed is not listed here: the
+ * needs-attention section above the list already owns it, and printing it twice
+ * would read as two orders.
+ */
+function listableItems(items: readonly ActivitySipItem[]): ActivitySipItem[] {
+  return items.filter((item) => item.statusKey != null);
 }
 
-/**
- * Orders whose frequency the backend sent as something other than daily or
- * monthly. They would otherwise vanish between the two groups, so they are
- * listed under their own heading rather than silently dropped.
- */
-export function ungroupedItems(
+/** The cadence tabs, in order. Empty tabs are the screen's call to hide. */
+export function buildCadenceBuckets(
   items: readonly ActivitySipItem[],
+): ActivityCadenceBucket[] {
+  const listed = listableItems(items);
+
+  return ACTIVITY_CADENCE_KEYS.map((key) => {
+    const bucketItems = listed.filter((item) =>
+      key === 'other' ? item.cadence == null : item.cadence === key,
+    );
+    const activeTotal = bucketItems
+      .filter((item) => item.statusKey === 'active')
+      .reduce((sum, item) => sum + item.sipAmount, 0);
+
+    return {
+      key,
+      tabLabel: CADENCE_TAB_LABEL[key],
+      sectionLabel: CADENCE_SECTION_LABEL[key],
+      items: bucketItems,
+      counts: countByStatus(bucketItems),
+      totalText:
+        key === 'other'
+          ? null
+          : `${rupees(activeTotal)}${CADENCE_TOTAL_SUFFIX[key]}`,
+      filterable: key !== 'other',
+    };
+  });
+}
+
+/** The items a section shows once its status filter is applied. */
+export function filterByStatus(
+  items: readonly ActivitySipItem[],
+  filter: ActivityStatusFilter,
 ): ActivitySipItem[] {
-  return items.filter((item) => item.cadence == null);
+  if (!filter) return [...items];
+  return items.filter((item) => item.statusKey === filter);
 }
 
 /**
@@ -369,7 +430,7 @@ export function buildMonthlySavings(
   };
 }
 
-/** Per-tab counts, so a tab can state its size before it is opened. */
+/** Per-status counts, so the filter can state a bucket's size before opening it. */
 export function countByStatus(
   items: readonly ActivitySipItem[],
 ): Record<ActivityStatusKey, number> {
@@ -379,17 +440,49 @@ export function countByStatus(
   };
 }
 
-/** Empty-state copy, matched to why the tab is empty rather than one wording. */
-export const ACTIVITY_EMPTY_COPY: Record<
-  ActivityStatusKey,
-  { title: string; description: string }
-> = {
-  active: {
-    title: 'No active SIPs',
-    description: 'Start one and it will show up here with its daily progress.',
-  },
-  cancelled: {
-    title: 'Nothing cancelled',
-    description: 'SIPs you cancel will be listed here for your records.',
-  },
-};
+export interface ActivityEmptyCopy {
+  title: string;
+  description: string;
+  /** True when the filter, not the absence of SIPs, is what emptied the list. */
+  causedByFilter: boolean;
+}
+
+/**
+ * Empty-state copy, matched to *why* the section is empty.
+ *
+ * A section emptied by the filter is a different situation from a section with
+ * nothing in it: one is cleared by tapping Reset, the other by starting a SIP.
+ * Offering "Start a SIP" to someone who has three cancelled daily SIPs and a
+ * Cancelled-only filter on would be answering a question they did not ask.
+ */
+export function activityEmptyCopy(
+  bucket: ActivityCadenceBucket,
+  filter: ActivityStatusFilter,
+): ActivityEmptyCopy {
+  const cadenceWord = bucket.tabLabel.toLowerCase();
+
+  if (filter && bucket.items.length > 0) {
+    return {
+      title: `No ${ACTIVITY_STATUS_LABEL[filter].toLowerCase()} ${cadenceWord} SIPs`,
+      description: `This section has ${bucket.items.length} SIP${
+        bucket.items.length === 1 ? '' : 's'
+      } under a different status. Clear the filter to see them.`,
+      causedByFilter: true,
+    };
+  }
+
+  if (bucket.key === 'other') {
+    return {
+      title: 'Nothing here',
+      description:
+        'SIPs on a schedule other than daily or monthly would be listed here.',
+      causedByFilter: false,
+    };
+  }
+
+  return {
+    title: `No ${cadenceWord} SIPs yet`,
+    description: `Start a ${cadenceWord} SIP and it will show up here with its progress.`,
+    causedByFilter: false,
+  };
+}

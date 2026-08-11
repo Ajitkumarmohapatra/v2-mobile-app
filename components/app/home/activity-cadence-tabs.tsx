@@ -1,36 +1,36 @@
 import { useHaptics } from '@/lib/haptics';
-import {
-  ACTIVITY_STATUS_KEYS,
-  ACTIVITY_STATUS_LABEL,
-  type ActivityStatusKey,
+import type {
+  ActivityCadenceBucket,
+  ActivityCadenceKey,
 } from '@/lib/home/activity-model';
 import { cn } from '@/lib/utils';
 import { Pressable, Text, View } from 'react-native';
 
 /**
- * The Active / Cancelled selector.
+ * The Daily / Monthly selector.
  *
- * Each tab states its own count, so the user can see a bucket is empty without
- * opening it.
+ * Each tab states its own count — every SIP of that cadence, whatever its
+ * status — so the number here does not move when the section filter does. A
+ * count that shrank on filtering would read as SIPs disappearing.
  */
-export function ActivityStatusTabs({
-  counts,
+export function ActivityCadenceTabs({
+  buckets,
   selected,
   onSelect,
 }: {
-  counts: Record<ActivityStatusKey, number>;
-  selected: ActivityStatusKey;
-  onSelect: (next: ActivityStatusKey) => void;
+  buckets: ActivityCadenceBucket[];
+  selected: ActivityCadenceKey;
+  onSelect: (next: ActivityCadenceKey) => void;
 }) {
   const { selection } = useHaptics();
 
   return (
     <View className="w-full flex-row items-center gap-2">
-      {ACTIVITY_STATUS_KEYS.map((key) => {
-        const isActive = key === selected;
+      {buckets.map((bucket) => {
+        const isActive = bucket.key === selected;
         return (
           <Pressable
-            key={key}
+            key={bucket.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             className={cn(
@@ -40,7 +40,7 @@ export function ActivityStatusTabs({
             onPress={() => {
               if (isActive) return;
               selection();
-              onSelect(key);
+              onSelect(bucket.key);
             }}
           >
             <Text
@@ -50,7 +50,7 @@ export function ActivityStatusTabs({
               )}
               numberOfLines={1}
             >
-              {`${ACTIVITY_STATUS_LABEL[key]} (${counts[key]})`}
+              {`${bucket.tabLabel} (${bucket.items.length})`}
             </Text>
           </Pressable>
         );

@@ -26,7 +26,7 @@ export function useUserConsentsQuery(userId: string | undefined) {
     queryKey: userId
       ? CONSENTS_QUERY_KEYS.user(userId)
       : (['consents', 'none'] as const),
-    queryFn: () => getUserConsentsApi(userId!),
+    queryFn: ({ signal }) => getUserConsentsApi(userId!, { signal }),
     enabled: !!userId,
     staleTime: 1000 * 60 * 2,
   });
@@ -55,7 +55,7 @@ export function useConsentHistoryQuery(
       userId && type
         ? CONSENTS_QUERY_KEYS.history(userId, type)
         : (['consents', 'history', 'none'] as const),
-    queryFn: () => getConsentHistoryApi(userId!, type!),
+    queryFn: ({ signal }) => getConsentHistoryApi(userId!, type!, { signal }),
     enabled: !!userId && !!type,
     staleTime: 1000 * 60 * 2,
   });

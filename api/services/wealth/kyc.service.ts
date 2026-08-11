@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   AdditionalDetailsEvaluationResponse,
   EvaluateKycResponse,
@@ -18,24 +19,31 @@ import { wealthGet, wealthPath, wealthPost } from './wealth-http';
  * Signup/details owns investor readiness pre-verification because backend now
  * requires an explicit PAN payload. KYC evaluation reads backend state directly.
  */
-export async function evaluateKycApi(): Promise<EvaluateKycResponse> {
-  return wealthGet<unknown>(wealthPath('/kyc/evaluation')).then(
+export async function evaluateKycApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<EvaluateKycResponse> {
+  return wealthGet<unknown>(wealthPath('/kyc/evaluation'), config).then(
     normalizeEvaluateKycResponse,
   );
 }
 
-export function evaluateAdditionalDetailsApi(): Promise<AdditionalDetailsEvaluationResponse> {
-  return wealthGet<unknown>(wealthPath('/additional-details/evaluation')).then(
-    normalizeAdditionalDetailsEvaluationResponse,
-  );
+export function evaluateAdditionalDetailsApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<AdditionalDetailsEvaluationResponse> {
+  return wealthGet<unknown>(
+    wealthPath('/additional-details/evaluation'),
+    config,
+  ).then(normalizeAdditionalDetailsEvaluationResponse);
 }
 
 export function initWealthKycApi(): Promise<InitWealthKycResponse> {
   return wealthPost<InitWealthKycResponse>(wealthPath('/kyc/initiation'));
 }
 
-export function getWealthKycStatusApi(): Promise<WealthKycStatusResponse> {
-  return wealthGet<unknown>(wealthPath('/kyc/status')).then(
+export function getWealthKycStatusApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<WealthKycStatusResponse> {
+  return wealthGet<unknown>(wealthPath('/kyc/status'), config).then(
     normalizeWealthKycStatusResponse,
   );
 }

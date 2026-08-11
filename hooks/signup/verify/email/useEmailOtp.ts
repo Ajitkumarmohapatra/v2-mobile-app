@@ -13,6 +13,7 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -98,6 +99,7 @@ export function useEmailOtp(): UseEmailOtp {
   const requestOtpMutation = useRequestOtp();
   const verifyOtpMutation = useVerifyOtp();
   const attempts = useOtpAttemptLimit();
+  const profileUnavailable = isQueryUnavailable(profileQuery);
   const profileErrorLogged = useRef(false);
   const navigated = useRef(false);
 
@@ -149,8 +151,8 @@ export function useEmailOtp(): UseEmailOtp {
     if (
       !userHydrated ||
       step !== 'loading' ||
-      profileQuery.isLoading ||
-      profileQuery.isFetching
+      (profileQuery.data === undefined &&
+        (profileQuery.isLoading || profileQuery.isFetching))
     ) {
       return;
     }
@@ -161,7 +163,7 @@ export function useEmailOtp(): UseEmailOtp {
       setStep('error');
       return;
     }
-    if (profileQuery.isError) {
+    if (profileUnavailable) {
       if (profileQuery.error && !profileErrorLogged.current) {
         profileErrorLogged.current = true;
         logApiError(profileQuery.error, {
@@ -203,6 +205,7 @@ export function useEmailOtp(): UseEmailOtp {
     profileQuery.isFetching,
     profileQuery.isLoading,
     profileQuery.isSuccess,
+    profileUnavailable,
     setUser,
     step,
     userHydrated,
@@ -494,10 +497,8 @@ export function useEmailOtp(): UseEmailOtp {
       setLoadError(undefined);
       setStep('loading');
       try {
-        await Promise.all([
-          gate.error ? gate.retry() : Promise.resolve(),
-          profileQuery.refetch({ throwOnError: true }),
-        ]);
+        if (gate.error) await gate.retry();
+        else await refetchUnavailableQueries([profileQuery]);
       } catch (error) {
         logApiError(error, {
           api: gate.error ? 'onboarding_gate' : 'users/:id',

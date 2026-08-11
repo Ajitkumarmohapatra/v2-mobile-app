@@ -2,9 +2,11 @@ import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import {
+  ACTIVITY_STATUS_LABEL,
   rupees,
   type ActivityReturnsLine,
   type ActivitySipItem,
+  type ActivityStatusKey,
 } from '@/lib/home/activity-model';
 import { cn } from '@/lib/utils';
 import {
@@ -24,6 +26,38 @@ function ColumnLabel({ children }: { children: string }) {
     <Text className="font-mulish text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
       {children}
     </Text>
+  );
+}
+
+const STATUS_PILL: Record<ActivityStatusKey, { box: string; text: string }> = {
+  active: {
+    box: 'border-semantic-success bg-semantic-succ-bg',
+    text: 'text-semantic-success',
+  },
+  cancelled: {
+    box: 'border-semantic-error bg-semantic-error-bg',
+    text: 'text-semantic-error',
+  },
+};
+
+/**
+ * The status word on the card.
+ *
+ * On every card, not only cancelled ones: this list mixes both statuses under
+ * one cadence, so an unmarked card would read as "the normal one" — and which
+ * of the two is normal depends on the section filter, not on the SIP.
+ */
+function StatusPill({ statusKey }: { statusKey: ActivityStatusKey }) {
+  const style = STATUS_PILL[statusKey];
+  return (
+    <View className={cn('rounded-pill border px-2 py-0.5', style.box)}>
+      <Text
+        className={cn('text-mobile-chip-text leading-[120%]', style.text)}
+        numberOfLines={1}
+      >
+        {ACTIVITY_STATUS_LABEL[statusKey]}
+      </Text>
+    </View>
   );
 }
 
@@ -128,6 +162,7 @@ export function ActivitySipCard({
             <ColumnLabel>{item.cadenceLabel}</ColumnLabel>
           ) : null}
         </View>
+        {item.statusKey ? <StatusPill statusKey={item.statusKey} /> : null}
         {onPress ? (
           <NativeWindLucideIcon
             className="text-text-secondary"
@@ -171,6 +206,8 @@ export function ActivitySipCard({
       </View>
 
       {returns ? <ReturnsStrip line={returns} /> : null}
+
+      <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full flex-row items-center justify-between gap-2">
         <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">

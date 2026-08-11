@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   FetchStepResponseDto,
   GetPortfolioV1ResponseDto,
@@ -22,6 +22,13 @@ export function submitPortfolioOtpV1Api(
 }
 
 /** GET /api/v1/portfolio — returns stored holdings after a successful fetch attempt. */
-export function getPortfolioV1Api(): Promise<GetPortfolioV1ResponseDto> {
-  return apiRequest<GetPortfolioV1ResponseDto>(PORTFOLIO_V1_BASE, 'GET');
+export function getPortfolioV1Api(
+  config?: CustomAxiosRequestConfig,
+): Promise<GetPortfolioV1ResponseDto> {
+  return apiRequest<GetPortfolioV1ResponseDto>(
+    PORTFOLIO_V1_BASE,
+    'GET',
+    undefined,
+    config,
+  );
 }

@@ -1,10 +1,12 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import { createLeadApi, normalizeSignupLeadMobile } from '@/api/services/lead';
 import { useLeadStore } from '@/store/onboarding';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { LEAD_QUERY_KEYS } from './useGetLead';
 
 export const useCreateLead = () => {
   const setLead = useLeadStore((state) => state.setLead);
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: createLeadApi,
@@ -22,7 +24,11 @@ export const useCreateLead = () => {
         source: data.utm?.gclid ? 'google ads' : data.source,
         product_interest: data.productInterest,
       });
-      setLead({ ...data, mobile: verifiedMobile });
+      const lead = { ...data, mobile: verifiedMobile };
+      setLead(lead);
+      // Creation is the only write owner. Seed the detail read it enables so
+      // onboarding never immediately asks the server for the lead it received.
+      queryClient.setQueryData(LEAD_QUERY_KEYS.detail(data.id), lead);
     },
   });
 };

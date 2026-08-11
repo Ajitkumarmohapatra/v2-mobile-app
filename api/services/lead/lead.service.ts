@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   CreateLeadApiRequest,
   LeadResponse,
@@ -20,6 +20,11 @@ export const createLeadApi = (payload: CreateLeadApiRequest) => {
   );
 };
 
-export const getLeadApi = (id: string) => {
-  return apiRequest<LeadResponse>(`${LEADS_BASE}/${id}`, 'GET');
+export const getLeadApi = (id: string, config?: CustomAxiosRequestConfig) => {
+  return apiRequest<LeadResponse>(
+    `${LEADS_BASE}/${id}`,
+    'GET',
+    undefined,
+    config,
+  );
 };

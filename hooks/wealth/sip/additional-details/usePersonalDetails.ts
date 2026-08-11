@@ -10,6 +10,7 @@ import type { UpdateUserDto } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import {
@@ -27,6 +28,7 @@ import {
   normalizeAddress,
   sanitizeAddressInput,
 } from '@/lib/utils/address';
+import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsNextStep,
@@ -93,6 +95,7 @@ export function usePersonalDetails(
   const queryClient = useQueryClient();
   const routed = useRef(false);
   const seeded = useRef(false);
+  const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
   // deps is what stops a re-render from tearing down an in-flight gate read.
   const onCompleteRef = useRef(onComplete);
@@ -146,11 +149,14 @@ export function usePersonalDetails(
   /** Reading the KYC gate for a user who owes no personal details on arrival. */
   const [resolvingNextStep, setResolvingNextStep] = useState(false);
   const [nextStepError, setNextStepError] = useState<string>();
+  const [nextStepErrorCause, setNextStepErrorCause] = useState<unknown>();
   // Structural sharing means a refetch of unchanged truth keeps the same object
   // identity, so the retry needs its own signal to re-run the gate read.
   const [gateAttempt, setGateAttempt] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<FieldMessages>({});
   const [shakeSignal, setShakeSignal] = useState<FieldSignals>(NO_SIGNALS);
+  const profileUnavailable = isQueryUnavailable(profile);
+  const evaluationUnavailable = isQueryUnavailable(evaluation);
 
   const classified = useMemo(
     () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
@@ -219,6 +225,7 @@ export function usePersonalDetails(
     routed.current = true;
     setResolvingNextStep(true);
     setNextStepError(undefined);
+    setNextStepErrorCause(undefined);
     void resolveDestination()
       .then((destination) => onCompleteRef.current(destination))
       .catch((cause) => {
@@ -233,6 +240,7 @@ export function usePersonalDetails(
         // user to a screen picked without an answer.
         routed.current = false;
         setNextStepError(KYC_GATE_ERROR);
+        setNextStepErrorCause(cause);
       })
       .finally(() => setResolvingNextStep(false));
   }, [classified, evaluation.data, gateAttempt, resolveDestination]);
@@ -441,12 +449,18 @@ export function usePersonalDetails(
       is_mcq: false,
     });
 
+    const payloadKey = stablePayloadKey({ userId: user.id, ...data });
+    let saveSucceeded = savedPayloadKeyRef.current === payloadKey;
     try {
-      await update.mutateAsync({ id: user.id, data });
-      const [refreshedProfile, refreshedEvaluation] = await Promise.all([
-        profile.refetch({ throwOnError: true }),
-        evaluation.refetch({ throwOnError: true }),
-      ]);
+      if (!saveSucceeded) {
+        await update.mutateAsync({ id: user.id, data });
+        savedPayloadKeyRef.current = payloadKey;
+        saveSucceeded = true;
+      }
+      const refreshedProfile = await profile.refetch({ throwOnError: true });
+      const refreshedEvaluation = await evaluation.refetch({
+        throwOnError: true,
+      });
       if (refreshedProfile.data) setUser(refreshedProfile.data);
       if (!refreshedEvaluation.data?.complete) {
         throw new Error('Additional details remain incomplete');
@@ -473,24 +487,31 @@ export function usePersonalDetails(
       onComplete(destination);
     } catch (cause) {
       logApiError(cause, {
-        api: 'wealth/additional-details',
+        api: saveSucceeded ? 'wealth/additional-details/recheck' : 'users/:id',
         flow: FLOW,
         screen: 'details_personal',
-        action: 'save_and_recheck',
-        safePayload: { fields_count: Object.keys(data).length },
+        action: saveSucceeded ? 'recheck_after_save' : 'save_details',
+        safePayload: {
+          fields_count: Object.keys(data).length,
+          save_succeeded: saveSucceeded,
+        },
       });
       // A 400 means the server rejected the values themselves — retrying the
       // same input cannot help, so ask the user to correct them instead. The
       // backend's own message is never surfaced.
-      const rejected = cause instanceof ApiError && cause.status === 400;
+      const rejected =
+        !saveSucceeded && cause instanceof ApiError && cause.status === 400;
       if (rejected && shows.address) setAddressTouched(true);
       setError(
-        rejected
-          ? 'Some details could not be accepted. Check your entries and try again.'
-          : errorCopy(cause, {
-              api: 'users/:id',
-              fallback: "We couldn't save your personal details. Please retry.",
-            }),
+        saveSucceeded
+          ? "Your details are saved. We couldn't confirm the next step. Please retry."
+          : rejected
+            ? 'Some details could not be accepted. Check your entries and try again.'
+            : errorCopy(cause, {
+                api: 'users/:id',
+                fallback:
+                  "We couldn't save your personal details. Please retry.",
+              }),
       );
       // The API does not identify which field it rejected. Keep the inline
       // error and semantic feedback, but do not shake an arbitrary field.
@@ -541,13 +562,11 @@ export function usePersonalDetails(
     // Re-arm the mount effect so a failed gate read is asked again rather than
     // staying stuck on the error state.
     setNextStepError(undefined);
+    setNextStepErrorCause(undefined);
     routed.current = false;
     setGateAttempt((attempt) => attempt + 1);
     try {
-      await Promise.all([
-        profile.refetch({ throwOnError: true }),
-        evaluation.refetch({ throwOnError: true }),
-      ]);
+      await refetchUnavailableQueries([profile, evaluation]);
     } finally {
       setRetrying(false);
     }
@@ -604,15 +623,23 @@ export function usePersonalDetails(
       !userHydrated ||
       resolvingNextStep ||
       (Boolean(user?.id) &&
-        (profile.isLoading || evaluation.isLoading || !evaluation.data)),
+        ((profile.data === undefined && profile.isLoading) ||
+          (evaluation.data === undefined && evaluation.isLoading) ||
+          (evaluation.data === undefined &&
+            !evaluationUnavailable &&
+            !evaluation.isSuccess))),
     loadError:
-      profile.isError || evaluation.isError
+      profileUnavailable || evaluationUnavailable
         ? "We couldn't load your KYC requirements."
         : classified.mcq.length > 0
           ? 'Complete the previous details step before continuing.'
           : classified.unsupported.length > 0
             ? 'Some required identity details need support before you can continue.'
             : nextStepError,
+    loadErrorCause:
+      (profileUnavailable ? profile.error : undefined) ??
+      (evaluationUnavailable ? evaluation.error : undefined) ??
+      nextStepErrorCause,
     blocked: classified.unsupported.length > 0,
     needsMcq: classified.mcq.length > 0,
     sessionMissing: userHydrated && !user?.id,

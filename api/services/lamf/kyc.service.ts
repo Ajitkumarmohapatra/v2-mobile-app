@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   InitResponseKycDto,
   KycStatusResponseDto,
@@ -10,8 +10,15 @@ import type {
 // Matches the @Controller({ path: 'lamf/kyc', version: '1' }) decorator
 const KYC_BASE = '/api/v1/lamf/kyc';
 
-export function getKycStatusApi(): Promise<KycStatusResponseDto> {
-  return apiRequest<KycStatusResponseDto>(`${KYC_BASE}/status`, 'GET');
+export function getKycStatusApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<KycStatusResponseDto> {
+  return apiRequest<KycStatusResponseDto>(
+    `${KYC_BASE}/status`,
+    'GET',
+    undefined,
+    config,
+  );
 }
 
 export function initKycApi(type?: KycTypeEnum): Promise<InitResponseKycDto> {

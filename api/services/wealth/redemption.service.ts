@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   RedemptionInfoResponse,
   TriggerRedemptionPayload,
@@ -27,8 +28,10 @@ function normalizeRedemptionInfo(raw: unknown): RedemptionInfoResponse {
   });
 }
 
-export function getRedemptionInfoApi(): Promise<RedemptionInfoResponse> {
-  return wealthGet<unknown>(wealthPath('/redemption/info')).then(
+export function getRedemptionInfoApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<RedemptionInfoResponse> {
+  return wealthGet<unknown>(wealthPath('/redemption/info'), config).then(
     normalizeRedemptionInfo,
   );
 }

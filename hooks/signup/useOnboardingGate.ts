@@ -5,6 +5,7 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import { useWealthOrdersQuery } from '@/api/queries/wealth/useWealthQueries';
 import { errorCopy, GENERIC_ERROR_COPY } from '@/lib/errors';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import {
   isSignupProductInterest,
@@ -22,7 +23,7 @@ import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'onboarding_gate';
 
@@ -33,6 +34,10 @@ export interface UseOnboardingGate {
   loading: boolean;
   /** Set when the gate could not be resolved; show a retry, never a blank. */
   error: string | undefined;
+  /** The original failure behind `error`, for flow-specific recovery copy. */
+  errorCause: unknown | undefined;
+  /** A manual recovery is re-reading the missing blocking queries. */
+  refreshing: boolean;
   retry: () => Promise<void>;
   /**
    * The non-user inputs the gate resolved with. A screen that has just saved
@@ -113,19 +118,29 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   );
 
   const userQuery = useGetUserQuery(enabled ? userId : undefined);
-  const leadMobile = userQuery.data?.mobile || storedUser?.mobile;
-  const leadQuery = useGetLead(
-    enabled ? leadId : undefined,
-    enabled && !leadId ? leadMobile : undefined,
-  );
+  const leadQuery = useGetLead(enabled ? leadId : undefined);
   const bankQuery = useGetUserBankAccountsQuery(enabled ? userId : undefined);
+  // Orders do not depend on lead truth. Starting them alongside the other
+  // blocking reads saves a waterfall and keeps an advisory lead failure from
+  // hiding an in-progress investment order.
+  const ordersEnabled = enabled && Boolean(userId);
+  const ordersQuery = useWealthOrdersQuery({ enabled: ordersEnabled });
+  const [refreshing, setRefreshing] = useState(false);
+
+  const userUnavailable = isQueryUnavailable(userQuery);
+  const bankUnavailable = isQueryUnavailable(bankQuery);
+  const ordersUnavailable = ordersEnabled && isQueryUnavailable(ordersQuery);
 
   // The lead is advisory: it contributes `productInterest` and nothing else,
   // so a lead failure must not hold up the gate.
   const blockingLoading =
-    enabled && Boolean(userId) && (userQuery.isPending || bankQuery.isPending);
-  const hasLeadLookup = Boolean(leadId || leadMobile);
-  const leadSettled = !hasLeadLookup || !leadQuery.isPending;
+    enabled &&
+    Boolean(userId) &&
+    ((userQuery.data === undefined && userQuery.isPending) ||
+      (bankQuery.data === undefined && bankQuery.isPending) ||
+      (ordersEnabled &&
+        ordersQuery.data === undefined &&
+        ordersQuery.isPending));
   const serverProductInterest = leadQuery.data?.productInterest;
   const productInterest = isSignupProductInterest(serverProductInterest)
     ? serverProductInterest
@@ -148,22 +163,12 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   // from server truth. Deliberately not conditioned on `productInterest`: the
   // lead is frequently unreadable, and a missing lead must not cost a user the
   // order they are mid-way through.
-  const ordersEnabled =
-    enabled &&
-    Boolean(userId) &&
-    !userQuery.isPending &&
-    !userQuery.isError &&
-    leadSettled;
-  const ordersQuery = useWealthOrdersQuery({ enabled: ordersEnabled });
-  const ordersLoading = ordersEnabled && ordersQuery.isPending;
-  const ordersError = ordersEnabled && ordersQuery.isError;
-  const loading =
-    blockingLoading ||
-    (enabled && hasLeadLookup && !leadSettled) ||
-    ordersLoading;
-  const blockingError = userQuery.isError || bankQuery.isError || ordersError;
+  const loading = blockingLoading;
+  const blockingError = userUnavailable || bankUnavailable || ordersUnavailable;
   const blockingErrorValue =
-    userQuery.error ?? bankQuery.error ?? ordersQuery.error;
+    (userUnavailable ? userQuery.error : undefined) ??
+    (bankUnavailable ? bankQuery.error : undefined) ??
+    (ordersUnavailable ? ordersQuery.error : undefined);
 
   /**
    * The one order the remaining invest steps belong to.
@@ -241,64 +246,57 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   ]);
 
   const retry = useCallback(async () => {
-    await Promise.all([
-      userQuery.refetch(),
-      bankQuery.refetch(),
-      hasLeadLookup ? leadQuery.refetch() : Promise.resolve(),
-      ordersEnabled ? ordersQuery.refetch() : Promise.resolve(),
-    ]);
-  }, [
-    bankQuery,
-    hasLeadLookup,
-    leadQuery,
-    ordersEnabled,
-    ordersQuery,
-    userQuery,
-  ]);
+    setRefreshing(true);
+    try {
+      await refetchUnavailableQueries([
+        userQuery,
+        bankQuery,
+        ...(ordersEnabled ? [ordersQuery] : []),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [bankQuery, ordersEnabled, ordersQuery, userQuery]);
 
   // Log each failure combination once, not once per render.
   const loggedFailure = useRef('');
   useEffect(() => {
-    const hasFailure = blockingError || leadQuery.isError;
+    const hasFailure = blockingError || isQueryUnavailable(leadQuery);
     if (!hasFailure) {
       loggedFailure.current = '';
       return;
     }
     const failureKey = [
-      userQuery.isError ? 'user' : '',
-      bankQuery.isError ? 'bank' : '',
-      leadQuery.isError ? 'lead' : '',
-      ordersError ? 'orders' : '',
+      userUnavailable ? 'user' : '',
+      bankUnavailable ? 'bank' : '',
+      isQueryUnavailable(leadQuery) ? 'lead' : '',
+      ordersUnavailable ? 'orders' : '',
     ].join(':');
     if (loggedFailure.current === failureKey) return;
     loggedFailure.current = failureKey;
-    logApiError(
-      userQuery.error ??
-        bankQuery.error ??
-        ordersQuery.error ??
-        leadQuery.error,
-      {
-        api: 'onboarding_gate',
-        flow: FLOW,
-        action: 'resolve_step',
-        safePayload: {
-          user_failed: userQuery.isError,
-          bank_failed: bankQuery.isError,
-          lead_failed: leadQuery.isError,
-          orders_failed: ordersError,
-        },
+    logApiError(blockingErrorValue ?? leadQuery.error, {
+      api: 'onboarding_gate',
+      flow: FLOW,
+      action: 'resolve_step',
+      safePayload: {
+        user_failed: userUnavailable,
+        bank_failed: bankUnavailable,
+        lead_failed: isQueryUnavailable(leadQuery),
+        orders_failed: ordersUnavailable,
       },
-    );
+    });
   }, [
     bankQuery.error,
-    bankQuery.isError,
+    bankUnavailable,
     blockingError,
+    blockingErrorValue,
     leadQuery.error,
-    leadQuery.isError,
+    leadQuery,
     ordersQuery.error,
-    ordersError,
+    ordersUnavailable,
     userQuery.error,
-    userQuery.isError,
+    userQuery,
+    userUnavailable,
   ]);
 
   const invalidInterestLogged = useRef(false);
@@ -378,6 +376,8 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
           fallback: GENERIC_ERROR_COPY,
         })
       : undefined,
+    errorCause: blockingError ? blockingErrorValue : undefined,
+    refreshing,
     retry,
     productInterest,
     productInterestNeeded,

@@ -38,12 +38,66 @@ function ordinal(day: number): string {
   }
 }
 
-/** ISO date → `17th June 2026`. Returns null for missing/invalid input. */
-export function formatSipDate(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
+/** ISO date (or Date) → `17th June 2026`. Null for missing/invalid input. */
+export function formatSipDate(
+  value: string | Date | null | undefined,
+): string | null {
+  if (!value) return null;
+  const date = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return null;
   return `${ordinal(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/**
+ * Device's local calendar day, pinned to UTC midnight so it formats through the
+ * same UTC getters `formatSipDate` uses on API dates.
+ */
+function todayAsUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
+/**
+ * First debit date shown on the confirmation screen.
+ *
+ * A daily SIP always starts tomorrow — the order is created before the day's
+ * cut-off, so the API's start date lags a day behind what the user is told.
+ * Every other frequency uses the date the order actually carries.
+ */
+export function resolveSipFirstPaymentDate(
+  frequency: string | null | undefined,
+  startDate: string | null | undefined,
+): Date | null {
+  if (frequency?.toLowerCase() === 'daily') {
+    const tomorrow = todayAsUtc();
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    return tomorrow;
+  }
+  if (!startDate) return null;
+  const parsed = new Date(startDate);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/** Advance by `days` working days (Mon–Fri), skipping weekends. */
+export function addWorkingDays(date: Date, days: number): Date {
+  const result = new Date(date.getTime());
+  let added = 0;
+  while (added < days) {
+    result.setUTCDate(result.getUTCDate() + 1);
+    const weekday = result.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) added += 1;
+  }
+  return result;
+}
+
+/** Units land three working days after the money leaves the bank. */
+export const UNIT_ALLOCATION_WORKING_DAYS = 3;
+
+export function resolveUnitAllocationDate(
+  firstPaymentDate: Date | null,
+): Date | null {
+  if (!firstPaymentDate) return null;
+  return addWorkingDays(firstPaymentDate, UNIT_ALLOCATION_WORKING_DAYS);
 }
 
 export function formatSipAmount(amount: number | null | undefined): string {

@@ -18,7 +18,7 @@ import {
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { ReturnsComparisonCard } from '@/components/app/wealth/sip/details/returns-comparison-card';
 import { SipOrderCard } from '@/components/app/wealth/sip/details/sip-order-card';
-import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
+import { WhatsInsideCard } from '@/components/app/wealth/sip/details/whats-inside-card';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -38,9 +38,9 @@ import {
   sipCancellationRoute,
 } from '@/lib/routes';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
+import { toAllocationSlices } from '@/lib/wealth/fund-allocation';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
-import { resolveSipAllocationAmount } from '@/lib/wealth/sip-accumulated-value';
 import {
   continueSip,
   sipInvestmentOrderRoute,
@@ -297,15 +297,24 @@ function FundDetailFlow() {
     details.nextInstallmentDate ?? details.startDate,
   );
   const annualReturn = resolveFundAnnualReturn(fundSheet.data);
+  // The line under the fund's name on the order card: the buckets it actually
+  // holds, largest first — the same order the split below it is drawn in.
+  const assetClasses = toAllocationSlices(data.fund.allocation)
+    .sort((a, b) => b.percent - a.percent)
+    .map((slice) => slice.label);
 
   /**
    * What this order is waiting on and where it resumes.
    *
-   * `getSipStageModel` is the single status → next-action policy in the app; the
-   * dashboard card reads the same function, so a card and this page can never
-   * disagree about what the same order needs next. There is no backend
+   * `getSipStageModel` is the single status → next-action policy in the app,
+   * and this is the only screen that can feed it: the mandate, details and KYC
+   * reads below are what turn a status into an exact step. There is no backend
    * `nextAction`, so this is the authority — and it is fed the order's *own*
    * mandate status, never a user-level one.
+   *
+   * The dashboard cards deliberately do not call it. Without these reads it
+   * answers "Resolving next step", so a list card names the milestone its
+   * status proves and sends the user here for the step itself.
    */
   const setupStage = isSetupIncompleteSipStatus(details.status)
     ? getSipStageModel(details.status, {
@@ -316,11 +325,6 @@ function FundDetailFlow() {
         kycNeeded: kycQuery.data?.kycNeeded ?? null,
       })
     : null;
-  const allocationAmount = resolveSipAllocationAmount(
-    accumulatedValue,
-    amount,
-    setupStage !== null,
-  );
 
   const continueSetup = (): void => {
     if (!setupStage?.route) return;
@@ -393,14 +397,18 @@ function FundDetailFlow() {
         <SipOrderCard
           accumulatedValue={accumulatedValue}
           amount={amount}
+          assetClasses={assetClasses}
           checkingMandate={mandateStatusQuery.isLoading}
           currentValue={currentValue}
           frequency={frequency}
+          fundName={fundName}
           gainAmount={gain}
           gainPercentage={gainPercentage}
+          goal={details.goal}
           nextPayment={nextPayment}
           setupStage={setupStage}
           onContinueSetup={continueSetup}
+          onOpenFund={data.isin ? openFundDetails : undefined}
         />
         {setupResolutionError ? (
           <View className="w-full gap-2 rounded-small-card bg-semantic-error-bg p-4">
@@ -417,27 +425,6 @@ function FundDetailFlow() {
             </Button>
           </View>
         ) : null}
-        <FundBasketCard
-          allocation={data.fund.allocation}
-          amount={allocationAmount}
-          amountLabel={
-            setupStage
-              ? `Where your ${money(amount)} will go`
-              : allocationAmount == null
-                ? undefined
-                : `Where your ${money(allocationAmount)} is invested`
-          }
-          fundName={fundName}
-          manager={fundSheet.data?.manager ?? null}
-          returnsLabel={`~${annualReturn.percent}% p.a.*`}
-          onPress={data.isin ? openFundDetails : undefined}
-        />
-        {/*
-        This fund against a typical FD. Both figures are real: the fund's own
-        published return and the shared benchmark rate — the card previously
-        hardcoded 39.1% for every fund, on bars whose lengths were unrelated to
-        the numbers beside them.
-      */}
         <ReturnsComparisonCard
           disclosure={
             annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
@@ -456,6 +443,8 @@ function FundDetailFlow() {
             },
           ]}
         />
+
+        <WhatsInsideCard allocation={data.fund.allocation} />
 
         {isActive ? (
           <View className="w-full gap-2">

@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   AgreementInitResponseDto,
   GetRequiredAdditionalDataResponseDto,
@@ -35,10 +35,14 @@ export function verifyBankAccountApi(
   );
 }
 
-export function getRequiredAdditionalDataApi(): Promise<GetRequiredAdditionalDataResponseDto> {
+export function getRequiredAdditionalDataApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<GetRequiredAdditionalDataResponseDto> {
   return apiRequest<GetRequiredAdditionalDataResponseDto>(
     `${LOAN_BASE}/required/additional-data`,
     'GET',
+    undefined,
+    config,
   );
 }
 
@@ -56,8 +60,15 @@ export function createLoanApi(): Promise<StatusSuccessResponseDto> {
   return apiRequest<StatusSuccessResponseDto>(`${LOAN_BASE}/create`, 'POST');
 }
 
-export function getLoanDetailsApi(): Promise<LoanEntity | null> {
-  return apiRequest<LoanEntity | null>(`${LOAN_BASE}/details`, 'GET');
+export function getLoanDetailsApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<LoanEntity | null> {
+  return apiRequest<LoanEntity | null>(
+    `${LOAN_BASE}/details`,
+    'GET',
+    undefined,
+    config,
+  );
 }
 
 export function submitLoanApi(): Promise<StatusSuccessResponseDto> {
@@ -71,10 +82,14 @@ export function initAgreementApi(): Promise<AgreementInitResponseDto> {
   );
 }
 
-export function getAgreementDetailApi(): Promise<LoanAgreementEntity | null> {
+export function getAgreementDetailApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<LoanAgreementEntity | null> {
   return apiRequest<LoanAgreementEntity | null>(
     `${LOAN_BASE}/agreement/detail`,
     'GET',
+    undefined,
+    config,
   );
 }
 
@@ -85,9 +100,13 @@ export function initMandateApi(): Promise<MandateInitResponseDto> {
   );
 }
 
-export function getMandateDetailApi(): Promise<LoanMandateEntity | null> {
+export function getMandateDetailApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<LoanMandateEntity | null> {
   return apiRequest<LoanMandateEntity | null>(
     `${LOAN_BASE}/mandate/detail`,
     'GET',
+    undefined,
+    config,
   );
 }

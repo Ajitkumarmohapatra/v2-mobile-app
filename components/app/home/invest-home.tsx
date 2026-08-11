@@ -32,14 +32,27 @@ function DashboardSkeleton() {
   );
 }
 
-/** Active SIPs only — a SIP still in setup resumes its step instead. */
-function openSip(item: HomeSipItem): void {
+function openSip(item: HomeSipItem, isPending = false): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
-    is_pending: false,
+    is_pending: isPending,
   });
   // Only the order id travels. The screen resolves the fund itself, so a stale
   // display name from the dashboard can never become its title.
   router.push(sipDetailsRoute(item.id));
+}
+
+/**
+ * Pending and live SIPs are the same row and the same tap: both open the
+ * order's own page. A pending one goes through its resume handler so the
+ * dashboard still records the resume, and falls back to a plain open so no card
+ * can ever be listed and be dead.
+ */
+function pressSip(item: HomeSipItem, isPending: boolean): void {
+  if (isPending && item.setup?.onResume) {
+    item.setup.onResume();
+    return;
+  }
+  openSip(item, isPending);
 }
 
 /** The Invest state of the home shell — `/?tab=invest`. */
@@ -113,7 +126,7 @@ export function InvestHome() {
               key={item.id}
               item={item}
               className="rounded-xl border-[0.5px] border-border"
-              onPress={item.setup?.onResume}
+              onPress={() => pressSip(item, true)}
             />
           ))}
         </View>
@@ -129,7 +142,7 @@ export function InvestHome() {
               key={sip.id}
               className="rounded-xl border-[0.5px] border-border"
               item={sip}
-              onPress={() => openSip(sip)}
+              onPress={() => pressSip(sip, false)}
             />
           ))}
           {!dashboard.active.length && !dashboard.ordersUnavailable ? (

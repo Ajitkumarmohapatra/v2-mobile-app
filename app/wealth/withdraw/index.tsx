@@ -9,9 +9,9 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import { getSipLifecyclePhase } from '@/api/services/wealth/sip-status-policy';
 import {
-  FeedbackState,
   HelpDrawer,
   IconButton,
+  QueryRecoveryState,
 } from '@/components/app/_shared';
 import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-comparison-table';
 import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
@@ -40,8 +40,8 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
 import { openHomeScreen } from '@/lib/home/home-navigation';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import {
@@ -145,6 +145,24 @@ function WithdrawFlow() {
    * offer, and anything beyond it is a support matter.
    */
   const ordersQuery = useWealthOrdersQuery();
+  const ordersUnavailable = isQueryUnavailable(ordersQuery);
+  const optionalUnavailable =
+    isQueryUnavailable(holdingsQuery) ||
+    isQueryUnavailable(fundsQuery) ||
+    isQueryUnavailable(transactionsQuery);
+  const portfolioDetailsUnavailable =
+    isQueryUnavailable(holdingsQuery) || isQueryUnavailable(fundsQuery);
+  const portfolioDetailsLoading =
+    (holdingsQuery.data === undefined && holdingsQuery.isPending) ||
+    (fundsQuery.data === undefined && fundsQuery.isPending);
+  const transactionsLoading =
+    transactionsQuery.data === undefined && transactionsQuery.isPending;
+  const optionalError =
+    (isQueryUnavailable(holdingsQuery) ? holdingsQuery.error : undefined) ??
+    (isQueryUnavailable(fundsQuery) ? fundsQuery.error : undefined) ??
+    (isQueryUnavailable(transactionsQuery)
+      ? transactionsQuery.error
+      : undefined);
   const activeSipCount = useMemo(
     () =>
       (ordersQuery.data?.data ?? []).filter(
@@ -169,7 +187,13 @@ function WithdrawFlow() {
       screen_is_overview: true,
     });
     try {
-      await query.refetch({ throwOnError: true });
+      await refetchUnavailableQueries([
+        query,
+        holdingsQuery,
+        fundsQuery,
+        transactionsQuery,
+        ordersQuery,
+      ]);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/redemption/info',
@@ -178,8 +202,14 @@ function WithdrawFlow() {
         action: 'retry',
       });
     }
-  }, [query]);
+  }, [fundsQuery, holdingsQuery, ordersQuery, query, transactionsQuery]);
   const retry = useSubmitGuard(runRetry);
+  const retrying =
+    query.isRefetching ||
+    holdingsQuery.isRefetching ||
+    fundsQuery.isRefetching ||
+    transactionsQuery.isRefetching ||
+    ordersQuery.isRefetching;
 
   if (query.isLoading && !query.data) {
     return (
@@ -194,26 +224,46 @@ function WithdrawFlow() {
   if (query.isError && !query.data) {
     return (
       <Page>
-        <FeedbackState
-          actionLabel="Retry"
-          description={errorCopy(query.error, {
+        <QueryRecoveryState
+          copyOptions={{
             api: 'wealth/redemption/info',
             fallback: 'Check your connection and try again.',
-          })}
-          loading={query.isRefetching}
+          }}
+          error={query.error}
+          retrying={retrying}
           title="Could not load withdrawal details"
-          onAction={() => void retry()}
+          onRetry={retry}
         />
       </Page>
     );
   }
 
-  if (
-    !query.data?.some(
-      (item) =>
-        Boolean(item.fundId?.trim()) && Number(item.maxRedemptionAmount) > 0,
-    )
-  ) {
+  const hasRedeemable = query.data?.some(
+    (item) =>
+      Boolean(item.fundId?.trim()) && Number(item.maxRedemptionAmount) > 0,
+  );
+
+  if (!hasRedeemable) {
+    if (ordersQuery.data === undefined && ordersQuery.isPending) {
+      return (
+        <Page contentClassName="gap-4">
+          <CardSkeleton height={4} />
+          <CardSkeleton height={10} />
+        </Page>
+      );
+    }
+    if (ordersUnavailable) {
+      return (
+        <Page contentClassName="justify-center">
+          <QueryRecoveryState
+            error={ordersQuery.error}
+            retrying={retrying}
+            title="Couldn't check your investments"
+            onRetry={retry}
+          />
+        </Page>
+      );
+    }
     return (
       <>
         <Page contentClassName="gap-6">
@@ -286,7 +336,20 @@ function WithdrawFlow() {
             router.push(activityTransactionsRoute({ type: 'withdrawal' }));
           }}
         />
-        <InvestedFundsCard funds={investedFunds} />
+        {transactionsLoading ? <CardSkeleton height={3} /> : null}
+        {optionalUnavailable ? (
+          <QueryRecoveryState
+            error={optionalError}
+            retrying={retrying}
+            title="Some withdrawal details are unavailable"
+            onRetry={retry}
+          />
+        ) : null}
+        {portfolioDetailsLoading ? (
+          <CardSkeleton height={14} />
+        ) : portfolioDetailsUnavailable ? null : (
+          <InvestedFundsCard funds={investedFunds} />
+        )}
         <WithdrawModeSelector
           value={mode}
           onChange={(next) => {
@@ -362,7 +425,7 @@ function WithdrawFlow() {
               useWealthRedemptionFlowStore.getState().resetRedemptionFlow();
               logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
                 screen_is_overview: true,
-                available_fund_count: query.data.length,
+                available_fund_count: query.data?.length ?? 0,
               });
               router.push(href(AppRoute.WealthWithdrawAmount));
             }}

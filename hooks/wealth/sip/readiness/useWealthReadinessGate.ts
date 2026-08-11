@@ -10,6 +10,7 @@ import type {
   WealthPreVerificationResponse,
 } from '@/api/types/wealth';
 import { errorCopy } from '@/lib/errors';
+import { isQueryUnavailable } from '@/lib/http';
 import {
   getDobMismatchMessage,
   getNameMismatchMessage,
@@ -167,10 +168,15 @@ export function useWealthReadinessGate(
   // Structural sharing keeps query object identity stable across a refetch of
   // unchanged truth, so a retry needs its own signal to re-run the effect.
   const [attempt, setAttempt] = useState(0);
+  const profileUnavailable = isQueryUnavailable(profile);
 
   // Latched before the first await so a re-render mid-run cannot start a
   // second `POST /wealth/pre-verification` for the same user.
   const started = useRef(false);
+  // A retry after the KYC gate fails must resume at that failed read. Without
+  // this checkpoint it re-issued the already successful details evaluation.
+  const evaluationCheckpointRef =
+    useRef<AdditionalDetailsEvaluationResponse | null>(null);
 
   const fail = useCallback((failureTitle: string, detail: string) => {
     setTitle(failureTitle);
@@ -189,8 +195,9 @@ export function useWealthReadinessGate(
     }
     // Read the user fresh: `isPanVerified` flips server-side during the PAN
     // step, and a persisted copy from before it would block a verified user.
-    if (profile.isLoading || profile.isFetching) return;
-    if (profile.isError) {
+    if (profile.data === undefined && (profile.isLoading || profile.isFetching))
+      return;
+    if (profileUnavailable) {
       logApiError(profile.error, {
         api: 'users/:id',
         flow: FLOW,
@@ -231,6 +238,9 @@ export function useWealthReadinessGate(
         if (isPreVerificationFresh(cached)) {
           readinessEstablished = true;
         } else {
+          // A genuinely new readiness run can change the required fields, so
+          // no gate answer from the prior run is valid beyond this point.
+          evaluationCheckpointRef.current = null;
           const result = await runPreVerification(undefined);
           setResult(result);
           if (result.panVerified !== true) {
@@ -260,26 +270,22 @@ export function useWealthReadinessGate(
           return;
         }
 
-        // Both gates are re-read from the server, never from cache: the run
-        // above is exactly what can change their answers.
-        await queryClient.invalidateQueries({
-          queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
-        });
-        await queryClient.invalidateQueries({
-          queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
-        });
-        const [evaluation, kyc] = await Promise.all([
-          queryClient.fetchQuery({
+        // Each canonical gate is fetched exactly once after readiness. A prior
+        // invalidate used to refetch active observers and then fetch the same
+        // keys again here, doubling the request count for one decision.
+        const evaluation =
+          evaluationCheckpointRef.current ??
+          (await queryClient.fetchQuery<AdditionalDetailsEvaluationResponse>({
             queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
-            queryFn: evaluateAdditionalDetailsApi,
+            queryFn: ({ signal }) => evaluateAdditionalDetailsApi({ signal }),
             staleTime: 0,
-          }),
-          queryClient.fetchQuery({
-            queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
-            queryFn: fetchKycEvaluation,
-            staleTime: 0,
-          }),
-        ]);
+          }));
+        evaluationCheckpointRef.current = evaluation;
+        const kyc = await queryClient.fetchQuery({
+          queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
+          queryFn: ({ signal }) => fetchKycEvaluation(signal),
+          staleTime: 0,
+        });
 
         setNext(resolveNextScreen(evaluation, kyc.kycNeeded));
         setStatus('ready');
@@ -317,6 +323,7 @@ export function useWealthReadinessGate(
     profile.isError,
     profile.isFetching,
     profile.isLoading,
+    profileUnavailable,
     queryClient,
     runPreVerification,
     setResult,
@@ -340,8 +347,8 @@ export function useWealthReadinessGate(
     setBlockedReason(null);
     started.current = false;
     setAttempt((value) => value + 1);
-    void refetchProfile();
-  }, [refetchProfile]);
+    if (profileUnavailable) void refetchProfile();
+  }, [profileUnavailable, refetchProfile]);
 
   return {
     status,

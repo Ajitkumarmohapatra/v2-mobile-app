@@ -1,6 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
+import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
   useFundsQuery,
   useInvestmentOrderQuery,
@@ -15,6 +15,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -179,11 +180,14 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
   const amountTouched = useRef(false);
   const navigated = useRef(false);
 
-  // Fact sheets for every listed fund. These carry the per-fund figures the
-  // screen illustrates with — a fund's own return, category and risk — none of
-  // which are in the funds list itself.
-  const fundIsins = useMemo(() => funds.map((fund) => fund.isin), [funds]);
-  const fundDetailsByIsin = useFundInDepthList(fundIsins);
+  const selectedFund = useMemo(
+    () => resolveSelectedFund(funds, selectedFundId),
+    [funds, selectedFundId],
+  );
+  // The screen illustrates only the selected fund. Fetching one fact sheet per
+  // card on mount turned a fund list into an unbounded request fan-out.
+  const selectedFundDetailsQuery = useFundInDepth(selectedFund?.isin);
+  const selectedFundDetails = selectedFundDetailsQuery.data;
 
   // The order this screen may edit comes from the route and nowhere else.
   //
@@ -265,10 +269,6 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     router.replace(href(AppRoute.SignupVerifyMobile));
   }, [gate.error, gate.loading, userHydrated, userId]);
 
-  const selectedFund = useMemo(
-    () => resolveSelectedFund(funds, selectedFundId),
-    [funds, selectedFundId],
-  );
   const limits = useMemo(
     () => getAmountLimits(selectedFund, frequency),
     [frequency, selectedFund],
@@ -277,7 +277,10 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     () =>
       funds.map((fund) => {
         const fundLimits = getAmountLimits(fund, frequency);
-        const details = fundDetailsByIsin[fund.isin.toUpperCase()];
+        const details =
+          selectedFund?.isin.toUpperCase() === fund.isin.toUpperCase()
+            ? selectedFundDetails
+            : undefined;
         // What the fund actually competes on. Every value is the backend's own
         // display string — nothing is reformatted, and a fund with no fact
         // sheet simply shows fewer facts rather than invented ones.
@@ -304,12 +307,8 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
           facts,
         };
       }),
-    [frequency, fundDetailsByIsin, funds],
+    [frequency, funds, selectedFund?.isin, selectedFundDetails],
   );
-
-  const selectedFundDetails = selectedFund
-    ? fundDetailsByIsin[selectedFund.isin.toUpperCase()]
-    : undefined;
 
   // One rate for every figure on this screen — the horizons, the "could grow
   // to" line and the comparison bar — so a fund switch moves all of them
@@ -689,17 +688,20 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
     }
   }, [gate.error, guardedRefetch]);
 
-  const fetchErrorValue = gate.error ? undefined : fundsQuery.error;
-  const hasFetchError = Boolean(gate.error) || fundsQuery.isError;
+  const fundsUnavailable = isQueryUnavailable(fundsQuery);
+  const fetchErrorValue = gate.error ? gate.errorCause : fundsQuery.error;
+  const hasFetchError = Boolean(gate.error) || fundsUnavailable;
 
   return {
     loading:
       !userHydrated ||
       gate.loading ||
-      fundsQuery.isLoading ||
+      (fundsQuery.data === undefined && fundsQuery.isLoading) ||
       // Editing: the screen must not render the amount stepper before the
       // order's own values have arrived, or the user edits a placeholder.
-      (Boolean(editingOrderId) && editingOrderQuery.isLoading),
+      (Boolean(editingOrderId) &&
+        editingOrderQuery.data === undefined &&
+        editingOrderQuery.isLoading),
     refreshing: retrying || (fundsQuery.isFetching && !fundsQuery.isLoading),
     fetchError: hasFetchError,
     fetchErrorTitle: gate.error ? "Couldn't continue" : "Couldn't load funds",
@@ -709,7 +711,8 @@ export function useCreateSip(routeInvestmentOrderId = ''): UseCreateSip {
         api: 'wealth/funds',
         fallback: 'Check your connection and try again.',
       }),
-    empty: !fundsQuery.isLoading && !hasFetchError && funds.length === 0,
+    empty:
+      fundsQuery.data !== undefined && !hasFetchError && funds.length === 0,
     refetch,
     funds,
     fundOptions,

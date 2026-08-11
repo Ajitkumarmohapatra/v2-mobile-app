@@ -17,7 +17,72 @@ export class AuthError extends ApiError {
   }
 }
 
+/** True for Axios cancellation without importing Axios into shared errors. */
+export function isRequestCanceled(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { code?: unknown; name?: unknown };
+  return (
+    candidate.code === 'ERR_CANCELED' || candidate.name === 'CanceledError'
+  );
+}
+
+export type RateLimitSource =
+  'retry-after-delta' | 'retry-after-date' | 'fallback';
+
+export interface ParsedRetryAfter {
+  /** Positive whole seconds remaining, kept for existing countdown callers. */
+  retryAfter: number;
+  /** Absolute epoch-millisecond deadline used by the admission scheduler. */
+  retryAt: number;
+  source: Exclude<RateLimitSource, 'fallback'>;
+}
+
+/**
+ * Parse either Retry-After wire format into one absolute deadline.
+ *
+ * Zero, expired dates, and malformed values are deliberately treated as an
+ * absent header. They must not create an already-expired circuit that lets a
+ * burst straight back through.
+ */
+export function parseRetryAfter(
+  value: unknown,
+  now = Date.now(),
+): ParsedRetryAfter | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+
+  const raw = String(value).trim();
+  if (!raw) return null;
+
+  if (/^\d+$/.test(raw)) {
+    const retryAfter = Number(raw);
+    if (!Number.isSafeInteger(retryAfter) || retryAfter <= 0) return null;
+
+    const retryAt = now + retryAfter * 1_000;
+    if (!Number.isFinite(retryAt)) return null;
+    return { retryAfter, retryAt, source: 'retry-after-delta' };
+  }
+
+  const retryAt = Date.parse(raw);
+  if (!Number.isFinite(retryAt) || retryAt <= now) return null;
+
+  return {
+    retryAfter: Math.ceil((retryAt - now) / 1_000),
+    retryAt,
+    source: 'retry-after-date',
+  };
+}
+
+export interface RateLimitErrorContext {
+  retryAt?: number;
+  routeKey?: string;
+  source?: RateLimitSource;
+}
+
 export class RateLimitError extends ApiError {
+  public readonly retryAt: number | undefined;
+  public readonly routeKey: string | undefined;
+  public readonly source: RateLimitSource;
+
   constructor(
     public readonly retryAfter: number,
     /**
@@ -26,9 +91,19 @@ export class RateLimitError extends ApiError {
      * but only guesses a backoff when the server stated nothing.
      */
     public readonly retryAfterFromServer: boolean = false,
+    context: RateLimitErrorContext = {},
   ) {
     super('Too many requests. Please try again later.', 429);
     this.name = 'RateLimitError';
+    this.retryAt =
+      context.retryAt ??
+      (retryAfterFromServer && Number.isFinite(retryAfter) && retryAfter > 0
+        ? Date.now() + retryAfter * 1_000
+        : undefined);
+    this.routeKey = context.routeKey;
+    this.source =
+      context.source ??
+      (retryAfterFromServer ? 'retry-after-delta' : 'fallback');
   }
 }
 

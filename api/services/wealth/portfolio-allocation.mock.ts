@@ -21,8 +21,24 @@ const MOCK_ALLOCATION: PortfolioAllocationResponse = {
   typesCount: 4,
 };
 
-export function getPortfolioAllocationMock(): Promise<PortfolioAllocationResponse> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(MOCK_ALLOCATION), NETWORK_DELAY_MS),
-  );
+export function getPortfolioAllocationMock(
+  signal?: AbortSignal,
+): Promise<PortfolioAllocationResponse> {
+  return new Promise((resolve, reject) => {
+    const rejectAborted = () => {
+      clearTimeout(timer);
+      const error = new Error('Request canceled');
+      error.name = 'AbortError';
+      reject(error);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', rejectAborted);
+      resolve(MOCK_ALLOCATION);
+    }, NETWORK_DELAY_MS);
+    if (signal?.aborted) {
+      rejectAborted();
+      return;
+    }
+    signal?.addEventListener('abort', rejectAborted, { once: true });
+  });
 }

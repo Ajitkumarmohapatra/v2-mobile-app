@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   FetchStepResponseDto,
   GetPortfolioResponseDto,
@@ -25,6 +26,8 @@ export function submitFetchOtpApi(
   );
 }
 
-export function getHoldingsApi(): Promise<GetPortfolioResponseDto> {
-  return mfPortfolioGet<GetPortfolioResponseDto>(MF_PORTFOLIO_API_BASE);
+export function getHoldingsApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<GetPortfolioResponseDto> {
+  return mfPortfolioGet<GetPortfolioResponseDto>(MF_PORTFOLIO_API_BASE, config);
 }

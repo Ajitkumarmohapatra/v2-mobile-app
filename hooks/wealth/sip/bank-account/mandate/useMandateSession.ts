@@ -262,7 +262,8 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
     pollFailures.current = 0;
     setPollExhausted(false);
     setWaitExhausted(false);
-    await Promise.all([refetchStatus(), refetchOrder()]);
+    await refetchStatus();
+    await refetchOrder();
   }, [refetchOrder, refetchStatus]);
 
   const reset = useCallback(() => {

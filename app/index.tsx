@@ -1,4 +1,6 @@
+import { QueryRecoveryState } from '@/components/app/_shared';
 import HomeShell from '@/components/app/home/home-shell';
+import { Page } from '@/components/ui-v2/page';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { AppRoute, href } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
@@ -33,6 +35,18 @@ export default function Index() {
   }
 
   if (gate.loading) return null;
+  if (gate.errorCause !== undefined) {
+    return (
+      <Page contentClassName="justify-center">
+        <QueryRecoveryState
+          error={gate.errorCause}
+          retrying={gate.refreshing}
+          title="Couldn't check your account"
+          onRetry={gate.retry}
+        />
+      </Page>
+    );
+  }
   if (gate.step && gate.step !== 'done' && gate.route) {
     return <Redirect href={gate.route} />;
   }

@@ -12,7 +12,7 @@ export function useOffersQuery(options?: {
 }) {
   return useQuery({
     queryKey: OFFER_QUERY_KEYS.list,
-    queryFn: getOffersApi,
+    queryFn: ({ signal }) => getOffersApi({ signal }),
     enabled: options?.enabled ?? true,
     refetchOnMount: options?.refetchOnMount,
   });

@@ -5,9 +5,10 @@ import { Pressable, Text, View } from 'react-native';
 
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 
+/** The step line beside the instalment. Styled from the same tones as the chip. */
 export type HomeSipSetup = {
   label: string;
-  tone: 'action' | 'progress' | 'danger';
+  tone: HomeSipStatusTone;
   onResume?: () => void;
 };
 
@@ -23,23 +24,26 @@ export type HomeSipItem = {
 };
 
 const PILL: Record<HomeSipStatusTone, { box: string; text: string }> = {
-  success: { box: 'border-semantic-success', text: 'text-semantic-success' },
-  warning: { box: 'border-semantic-warning', text: 'text-semantic-warning' },
-  danger: { box: 'border-semantic-error', text: 'text-semantic-error' },
-  muted: { box: 'border-border', text: 'text-text-secondary' },
+  success: {
+    box: 'border-semantic-success bg-semantic-succ-bg',
+    text: 'text-semantic-success',
+  },
+  warning: {
+    box: 'border-semantic-warning bg-semantic-warn-bg',
+    text: 'text-semantic-warning',
+  },
+  danger: {
+    box: 'border-semantic-error bg-semantic-error-bg',
+    text: 'text-semantic-error',
+  },
+  muted: { box: 'border-border bg-bg-chip', text: 'text-text-secondary' },
 };
 
-const PILL_BACKGROUND: Record<HomeSipStatusTone, string> = {
-  success: 'bg-semantic-succ-bg',
-  warning: 'bg-semantic-warn-bg',
-  danger: 'bg-semantic-error-bg',
-  muted: 'bg-bg-chip',
-};
-
-const SETUP_TEXT: Record<HomeSipSetup['tone'], string> = {
-  action: 'text-semantic-warning',
-  progress: 'text-text-secondary',
+const SETUP_TEXT: Record<HomeSipStatusTone, string> = {
+  success: 'text-semantic-success',
+  warning: 'text-semantic-warning',
   danger: 'text-semantic-error',
+  muted: 'text-text-secondary',
 };
 
 function MetaDivider() {
@@ -55,9 +59,10 @@ export function SipBasketCard({
   className?: string;
   onPress?: () => void;
 }) {
-  const setup = item.setup;
   const chip = item.status ?? null;
   const chipStyle = chip ? PILL[chip.tone] : null;
+  const setup =
+    item.setup && item.setup.label !== chip?.label ? item.setup : null;
 
   return (
     <Pressable
@@ -65,8 +70,7 @@ export function SipBasketCard({
       disabled={!onPress}
       onPress={onPress}
       className={cn(
-        'w-full flex-row items-center bg-bg-card',
-        setup ? 'gap-4 p-4' : 'gap-3 p-3',
+        'w-full flex-row items-center gap-4 bg-bg-card p-4',
         className,
       )}
     >
@@ -76,22 +80,24 @@ export function SipBasketCard({
 
       <View className="min-w-0 flex-1 gap-0.5">
         <Text
-          className={cn(
-            'leading-[150%] text-text-primary',
-            setup
-              ? 'font-mulish text-mobile-heading-3'
-              : 'font-mulish-bold text-mobile-body-text',
-          )}
-          numberOfLines={setup ? 1 : 2}
+          className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
+          numberOfLines={1}
         >
           {item.name}
         </Text>
-        <View className="min-w-0 flex-row items-center gap-2">
+        <View className="min-w-0 flex-row items-center gap-1">
           <Text
             className="shrink-0 font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
             numberOfLines={1}
           >
-            <Numerals>{`${item.amount} · ${item.cadence.toLowerCase()}`}</Numerals>
+            <Numerals>{item.amount}</Numerals>
+          </Text>
+          <MetaDivider />
+          <Text
+            className="shrink-0 font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
+            numberOfLines={1}
+          >
+            {item.cadence.toLowerCase()}
           </Text>
           {setup ? (
             <>
@@ -123,10 +129,8 @@ export function SipBasketCard({
           {chip && chipStyle ? (
             <View
               className={cn(
-                'shrink-0 rounded-pill border',
-                setup ? 'px-3 py-1' : 'px-2 py-0.5',
+                'shrink-0 rounded-pill border px-3 py-1',
                 chipStyle.box,
-                setup && PILL_BACKGROUND[chip.tone],
               )}
             >
               <Text

@@ -39,7 +39,7 @@ export function useSubmitPortfolioOtp() {
 export function usePortfolio(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: [PORTFOLIO_QUERY_KEY],
-    queryFn: getPortfolioApi,
+    queryFn: ({ signal }) => getPortfolioApi({ signal }),
     enabled: options?.enabled ?? true,
   });
 }
@@ -47,7 +47,7 @@ export function usePortfolio(options?: { enabled?: boolean }) {
 export function useLazyPortfolio() {
   return useQuery({
     queryKey: [PORTFOLIO_QUERY_KEY],
-    queryFn: getPortfolioApi,
+    queryFn: ({ signal }) => getPortfolioApi({ signal }),
     enabled: false,
   });
 }

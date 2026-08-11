@@ -1,6 +1,7 @@
 import { useGetUserBankAccountsQuery } from '@/api/queries/user/useUsersQueries';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
 import {
@@ -13,6 +14,8 @@ import {
   formatSipDate,
   formatSipFrequency,
   projectSipGrowth,
+  resolveSipFirstPaymentDate,
+  resolveUnitAllocationDate,
 } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect } from 'react';
@@ -27,6 +30,8 @@ export interface SipOrderSummary {
   /** Emoji + name of the picked goal; null when this order has none saved. */
   goalLabel: string | null;
   firstPaymentDate: string | null;
+  /** First payment + 3 working days — when the units actually land. */
+  unitAllocationDate: string | null;
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
   bankLogo: BankLogo;
@@ -81,6 +86,8 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
   }, [accountsQuery.error, investmentOrderId, orderQuery.error]);
 
   const order = orderQuery.data;
+  const orderUnavailable = isQueryUnavailable(orderQuery);
+  const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const amount = order?.amount ?? null;
   const frequency = order?.frequency ?? null;
 
@@ -94,12 +101,17 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
   // Same rate the amount screen illustrated with, resolved from the same fact
   // sheet — otherwise the SIP the user confirms projects differently from the
   // one they just set up. A fund with no sheet falls back to the house rate.
+  const firstPaymentDate = resolveSipFirstPaymentDate(
+    frequency,
+    order?.startDate ?? order?.nextInstallmentDate,
+  );
+
   const fundDetailsQuery = useFundInDepth(order?.isin);
   const annualReturn = resolveFundAnnualReturn(fundDetailsQuery.data);
   const projection = projectSipGrowth(amount, frequency, annualReturn.rate);
 
   const retry = useCallback(async () => {
-    await Promise.all([orderQuery.refetch(), accountsQuery.refetch()]);
+    await refetchUnavailableQueries([orderQuery, accountsQuery]);
     // Both refetch functions are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -111,8 +123,9 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     fundName: order?.fundName ?? null,
     // Stored free text: it is already the chip's label, so it renders as-is.
     goalLabel: order?.goal?.trim() || null,
-    firstPaymentDate: formatSipDate(
-      order?.startDate ?? order?.nextInstallmentDate,
+    firstPaymentDate: formatSipDate(firstPaymentDate),
+    unitAllocationDate: formatSipDate(
+      resolveUnitAllocationDate(firstPaymentDate),
     ),
     bankLabel: bankTail ? `•••• ${bankTail}` : null,
     bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,
@@ -124,10 +137,15 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     },
     // Hold the skeleton until the funding bank has loaded too, otherwise the
     // card renders once without it and then jumps.
-    loading: orderQuery.isLoading || accountsQuery.isLoading,
+    loading:
+      (orderQuery.data === undefined && orderQuery.isLoading) ||
+      (accountsQuery.data === undefined && accountsQuery.isLoading),
     // Settled with no order counts as a failure: every figure below would
     // otherwise render as ₹0, which on a confirmation screen reads as fact.
-    error: orderQuery.isError || (orderQuery.isSuccess && !order),
+    error:
+      orderUnavailable ||
+      accountsUnavailable ||
+      (orderQuery.isSuccess && order === undefined),
     retry,
   };
 }

@@ -33,6 +33,9 @@ export interface UseSignupName {
   hydrating: boolean;
   canContinue: boolean;
   loading: boolean;
+  gateErrorCause: unknown | undefined;
+  gateRetrying: boolean;
+  retryGate: () => Promise<void>;
   setName: (value: string) => void;
   /** Collapse whitespace on blur without fighting the user mid-type. */
   normalizeOnBlur: () => void;
@@ -147,6 +150,7 @@ export function useSignupName(): UseSignupName {
   const valid = hasFirstName(name);
 
   const runSubmit = useCallback(async () => {
+    if (gate.error) return;
     setTouched(true);
     if (!valid) {
       setError(INVALID_NAME_COPY);
@@ -185,7 +189,7 @@ export function useSignupName(): UseSignupName {
         errorCopy(err, { api: 'users/update', fallback: SAVE_FAILED_COPY }),
       );
     }
-  }, [goNext, name, setAadhaarName, setUser, updateUser, valid]);
+  }, [gate.error, goNext, name, setAadhaarName, setUser, updateUser, valid]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
 
@@ -212,8 +216,11 @@ export function useSignupName(): UseSignupName {
       error ??
       (touched && name.trim() && !valid ? INVALID_NAME_COPY : undefined),
     hydrating,
-    canContinue: valid && !loading,
+    canContinue: valid && !loading && !gate.error,
     loading,
+    gateErrorCause: gate.errorCause,
+    gateRetrying: gate.refreshing,
+    retryGate: gate.retry,
     setName,
     normalizeOnBlur,
     submit,

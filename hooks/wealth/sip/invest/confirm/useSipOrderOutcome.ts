@@ -4,6 +4,7 @@ import {
   getSipOrderOutcome,
   type SipOrderOutcome,
 } from '@/api/services/wealth/sip-status-policy';
+import { isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -61,14 +62,15 @@ export function useSipOrderOutcome(
 
   const status = query.data?.status ?? null;
   const outcome = getSipOrderOutcome(status);
+  const queryUnavailable = isQueryUnavailable(query);
 
   useEffect(() => {
     if (outcome !== 'settling') setSettled(true);
   }, [outcome]);
 
   useEffect(() => {
-    setReadFailed(query.isError);
-  }, [query.isError]);
+    setReadFailed(queryUnavailable);
+  }, [queryUnavailable]);
 
   useEffect(() => {
     if (!shouldPoll) return;
@@ -109,10 +111,10 @@ export function useSipOrderOutcome(
   return {
     outcome,
     status: status == null ? null : String(status),
-    loading: query.isLoading,
+    loading: query.data === undefined && query.isLoading,
     // Settled with no order is a failure to read, not a failed order: the
     // screen must claim neither outcome when it cannot see the status.
-    error: query.isError || (query.isSuccess && !query.data),
+    error: queryUnavailable || (query.isSuccess && query.data === undefined),
     polling: shouldPoll,
     pollTimedOut: pollTimedOut && outcome === 'settling',
     retry,

@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   BulkUpdateConsentDto,
   Consent,
@@ -11,6 +11,8 @@ import type {
 import { ConsentType } from '@/api/types/consents.types';
 
 const CONSENTS_BASE = '/api/consents';
+const CONSENTS_BY_USER_ROUTE = 'GET /api/consents/:id';
+const CONSENT_HISTORY_ROUTE = 'GET /api/consents/:id/:type/history';
 
 function unwrapList(res: ConsentsListResponse): Consent[] {
   return res.data;
@@ -21,11 +23,15 @@ function unwrapHistory(res: ConsentHistoryResponse): ConsentHistoryEntry[] {
 }
 
 /** GET /consents/:userId */
-export function getUserConsentsApi(userId: string): Promise<Consent[]> {
+export function getUserConsentsApi(
+  userId: string,
+  config?: CustomAxiosRequestConfig,
+): Promise<Consent[]> {
   return apiRequest<ConsentsListResponse>(
     `${CONSENTS_BASE}/${encodeURIComponent(userId)}`,
     'GET',
     undefined,
+    { ...config, schedulerRouteKey: CONSENTS_BY_USER_ROUTE },
   ).then(unwrapList);
 }
 
@@ -44,11 +50,13 @@ export function revokeConsentApi(
 export function getConsentHistoryApi(
   userId: string,
   type: ConsentType,
+  config?: CustomAxiosRequestConfig,
 ): Promise<ConsentHistoryEntry[]> {
   return apiRequest<ConsentHistoryResponse>(
     `${CONSENTS_BASE}/${encodeURIComponent(userId)}/${encodeURIComponent(type)}/history`,
     'GET',
     undefined,
+    { ...config, schedulerRouteKey: CONSENT_HISTORY_ROUTE },
   ).then(unwrapHistory);
 }
 

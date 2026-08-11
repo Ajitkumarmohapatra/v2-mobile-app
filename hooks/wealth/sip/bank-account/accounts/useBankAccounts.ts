@@ -15,6 +15,7 @@ import {
 } from '@/hooks/wealth/sip/bank-account/add/useBankFetchStatusOwner';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
+import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import {
   bankVerificationUiState,
@@ -86,6 +87,7 @@ export function useBankAccounts({
   const userId = useUserStore((s) => s.user?.id);
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
+  const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const bankFetchHydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
@@ -540,6 +542,10 @@ export function useBankAccounts({
     }
   }, [guardedSelect]);
 
+  const retryAccounts = useCallback(async () => {
+    await refetchUnavailableQueries([accountsQuery]);
+  }, [accountsQuery]);
+
   return {
     accounts,
     selectedId,
@@ -572,17 +578,17 @@ export function useBankAccounts({
     lockedBankId,
     /** Failure of the *selection*, shown beside the CTA — never replaces the list. */
     actionError,
-    loading: accountsQuery.isLoading,
+    loading: accountsQuery.data === undefined && accountsQuery.isLoading,
     fetching: accountsQuery.isFetching,
     /** Failure of the *list* itself. Only this may take over the screen. */
-    error: accountsQuery.isError
+    error: accountsUnavailable
       ? "We couldn't load your bank accounts."
       : undefined,
     // Suppress "no accounts" only while a fetch is genuinely still running —
     // gating on the cached status alone left the screen stuck on a spinner
     // forever when a user abandoned the UPI payment.
     empty:
-      !accountsQuery.isLoading &&
+      accountsQuery.data !== undefined &&
       accounts.length === 0 &&
       !awaitingRow &&
       !settleFailed &&
@@ -605,7 +611,7 @@ export function useBankAccounts({
     selectionSubmitting: upsert.isPending,
     /** Verification recovery has its own action and loading state. */
     verificationActionLoading: preVerification.isPending,
-    retry: accountsQuery.refetch,
+    retry: retryAccounts,
     selectForOrder,
   };
 }

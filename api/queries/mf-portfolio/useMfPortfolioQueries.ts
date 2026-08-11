@@ -66,7 +66,7 @@ function invalidatePledgeRead(queryClient: QueryClient) {
 export function useHoldingsQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.holdings,
-    queryFn: getHoldingsApi,
+    queryFn: ({ signal }) => getHoldingsApi({ signal }),
     enabled: options?.enabled ?? true,
   });
 }
@@ -108,7 +108,7 @@ function isTerminalFetchStatus(status: FetchStatus): boolean {
 export function usePledgesQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.pledges,
-    queryFn: listPledgesApi,
+    queryFn: ({ signal }) => listPledgesApi({ signal }),
     enabled: options?.enabled ?? true,
   });
 }
@@ -119,7 +119,7 @@ export function usePledgeStatusQuery(options?: {
 }) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.pledgeStatus,
-    queryFn: getPledgeStatusApi,
+    queryFn: ({ signal }) => getPledgeStatusApi({ signal }),
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
   });
@@ -157,7 +157,7 @@ export function useVerifyPledgeOtpMutation() {
 export function useEligibilitySummaryQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.eligibilitySummary,
-    queryFn: getEligibilitySummaryApi,
+    queryFn: ({ signal }) => getEligibilitySummaryApi({ signal }),
     enabled: options?.enabled ?? true,
   });
 }
@@ -168,7 +168,7 @@ export function useEligibilityDetailQuery(
 ) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.eligibilityDetail(lender),
-    queryFn: () => getEligibilityDetailApi(lender),
+    queryFn: ({ signal }) => getEligibilityDetailApi(lender, { signal }),
     enabled: options?.enabled ?? true,
   });
 }
@@ -186,7 +186,7 @@ export function useRecomputeEligibilityMutation() {
 export function useServiceabilityQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.serviceability,
-    queryFn: getServiceabilityApi,
+    queryFn: ({ signal }) => getServiceabilityApi({ signal }),
     enabled: options?.enabled ?? true,
   });
 }

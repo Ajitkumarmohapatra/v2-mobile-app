@@ -1,3 +1,4 @@
+import { QueryRecoveryState } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
@@ -28,6 +29,9 @@ function SignupNameForm() {
     hydrating,
     canContinue,
     loading,
+    gateErrorCause,
+    gateRetrying,
+    retryGate,
     setName,
     normalizeOnBlur,
     submit,
@@ -37,6 +41,20 @@ function SignupNameForm() {
   // early would flash an empty field at a user whose name we already have.
   if (hydrating) {
     return <View className="flex-1 bg-bg-page" accessibilityLabel="Loading" />;
+  }
+
+  if (gateErrorCause !== undefined) {
+    return (
+      <Page contentClassName="justify-center">
+        <PageHeader logo />
+        <QueryRecoveryState
+          error={gateErrorCause}
+          retrying={gateRetrying}
+          title="Couldn't check your signup progress"
+          onRetry={retryGate}
+        />
+      </Page>
+    );
   }
 
   return (

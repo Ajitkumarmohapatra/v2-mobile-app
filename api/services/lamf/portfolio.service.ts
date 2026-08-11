@@ -1,4 +1,4 @@
-import { apiRequest } from '@/api/client';
+import { apiRequest, type CustomAxiosRequestConfig } from '@/api/client';
 import type {
   EligibilityResponseDto,
   InitPortfolioFetchRequestDto,
@@ -40,11 +40,14 @@ export function submitPortfolioOtpApi(
  * GET /api/v2/portfolio — eligibility + holdings summary (JWT user inferred server-side).
  * Backend may return `null` while sync is pending.
  */
-export function getPortfolioApi(): Promise<EligibilityResponseDto | null> {
+export function getPortfolioApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<EligibilityResponseDto | null> {
   return apiRequest<EligibilityResponseDto | null>(
     PORTFOLIO_BASE,
     'GET',
     undefined,
+    config,
   );
 }
 

@@ -1,3 +1,4 @@
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import type { FundDetailsResponse } from '@/api/types/wealth';
 import { normalizeFundDetailsResponse } from './normalizers';
 import { wealthGet, wealthPath } from './wealth-http';
@@ -9,14 +10,20 @@ function asRecord(raw: unknown): Record<string, unknown> {
 /**
  * `GET /api/v1/wealth/funds` — returns the configured fund list (no ISIN query param).
  */
-export async function getFundsApi(options?: {
-  forceSync?: boolean;
-}): Promise<FundDetailsResponse[]> {
+export async function getFundsApi(
+  options?: {
+    forceSync?: boolean;
+  },
+  config?: CustomAxiosRequestConfig,
+): Promise<FundDetailsResponse[]> {
   const search = new URLSearchParams();
   if (options?.forceSync) search.set('forceSync', 'true');
   const q = search.toString();
   const suffix = q ? `?${q}` : '';
-  const response = await wealthGet<unknown>(wealthPath(`/funds${suffix}`));
+  const response = await wealthGet<unknown>(
+    wealthPath(`/funds${suffix}`),
+    config,
+  );
   if (!Array.isArray(response)) return [];
   return response.map((item) => normalizeFundDetailsResponse(asRecord(item)));
 }

@@ -2,6 +2,7 @@ import {
   FeedbackState,
   HelpDrawer,
   IconButton,
+  QueryRecoveryState,
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
 import { DetailsIntro } from '@/components/app/wealth/sip/additional-details/details-intro';
@@ -92,18 +93,25 @@ function PersonalDetailsFlow() {
   if (flow.loadError) {
     return (
       <Page>
-        <FeedbackState
-          actionLabel={flow.blocked ? 'Contact support' : 'Retry'}
-          description={flow.loadError}
-          title="Couldn't load your KYC requirements"
-          onAction={
-            flow.retrying
-              ? undefined
-              : flow.blocked
-                ? flow.openHelp
-                : () => void flow.retryLoad()
-          }
-        />
+        {flow.loadErrorCause !== undefined && !flow.blocked ? (
+          <QueryRecoveryState
+            error={flow.loadErrorCause}
+            retrying={flow.retrying}
+            title="Couldn't load your KYC requirements"
+            onRetry={flow.retryLoad}
+          />
+        ) : (
+          <FeedbackState
+            actionLabel={flow.blocked ? 'Contact support' : 'Retry'}
+            actionDisabled={flow.retrying}
+            description={flow.loadError}
+            loading={flow.retrying}
+            title="Couldn't load your KYC requirements"
+            onAction={
+              flow.blocked ? flow.openHelp : () => void flow.retryLoad()
+            }
+          />
+        )}
       </Page>
     );
   }
