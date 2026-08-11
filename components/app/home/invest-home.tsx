@@ -21,9 +21,6 @@ import { CirclePile } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
 import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
-/** Breathing room above the section a jump lands on. */
-const SECTION_SCROLL_GAP = 16;
-
 function DashboardSkeleton() {
   return (
     <PageScroll {...HOME_BODY} contentClassName="gap-4">
@@ -50,20 +47,10 @@ export function InvestHome() {
   const dashboard = useWealthDashboard();
   const totalValue = useTotalValueCard();
   const scrollRef = useRef<ScrollView | null>(null);
-  // A ref, not state: the position is only read on press, and re-rendering the
-  // whole dashboard every time the section is measured buys nothing.
   const sipSectionY = useRef(0);
 
   const onSipSectionLayout = useCallback((event: LayoutChangeEvent) => {
     sipSectionY.current = event.nativeEvent.layout.y;
-  }, []);
-
-  const scrollToSips = useCallback(() => {
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_DAILY_SIP_OPENED);
-    scrollRef.current?.scrollTo({
-      y: Math.max(sipSectionY.current - SECTION_SCROLL_GAP, 0),
-      animated: true,
-    });
   }, []);
 
   if (dashboard.loading) return <DashboardSkeleton />;
