@@ -102,7 +102,10 @@ function StatusChip({ status }: { status: string }) {
   const tone = getStatusTone(status);
   return (
     <View
-      className={cn('rounded-full border px-1 py-0.5', STATUS_CHIP_CLASS[tone])}
+      className={cn(
+        'items-center justify-center rounded-full border px-2 py-0.5',
+        STATUS_CHIP_CLASS[tone],
+      )}
     >
       <Text
         className={cn(
@@ -137,9 +140,9 @@ export function TransactionRow({
       bg="card"
       border
       className="rounded-small-card"
-      contentClassName="gap-3 p-3"
+      contentClassName="gap-2 px-3 py-2"
     >
-      <View className="w-full flex-row items-center gap-3">
+      <View className="w-full flex-row items-center gap-1">
         <TransactionDirectionIcon type={transaction.type} />
         <View className="min-w-0 flex-1 gap-1">
           <Text
@@ -167,12 +170,12 @@ export function TransactionRow({
           <StatusChip status={transaction.status} />
         </View>
       </View>
-      {transaction.description ? (
+      {/* {transaction.description ? (
         <Text className="w-full font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
           <Text className="font-mulish-bold text-text-primary">Remarks: </Text>
           <Numerals>{transaction.description}</Numerals>
         </Text>
-      ) : null}
+      ) : null} */}
     </Card>
   );
 }

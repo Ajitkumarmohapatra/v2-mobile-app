@@ -220,10 +220,7 @@ function ProjectionRow({
 }
 
 function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
-  const rateLabel =
-    projection.ratePercent < 0
-      ? `Change at ${percent(projection.ratePercent)} p.a.`
-      : `Growth at ${percent(projection.ratePercent)} p.a.`;
+  const rateLabel = `Growth at ${percent(projection.ratePercent)} p.a.`;
 
   return (
     <Accordion size="custom" variant="custom">

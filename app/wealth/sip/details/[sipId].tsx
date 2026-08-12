@@ -243,7 +243,7 @@ function FundDetailFlow() {
   // loaded screen would have to invent the numbers it is missing.
   if (state.kind === 'loading') {
     return (
-      <Page className="bg-bg-page" contentClassName="gap-4">
+      <Page className="bg-bg-page" contentClassName="gap-6">
         <CardSkeleton height={4} />
         <CardSkeleton height={16} />
         <CardSkeleton height={10} />

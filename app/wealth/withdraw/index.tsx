@@ -213,7 +213,7 @@ function WithdrawFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={14} />
@@ -246,7 +246,7 @@ function WithdrawFlow() {
   if (!hasRedeemable) {
     if (ordersQuery.data === undefined && ordersQuery.isPending) {
       return (
-        <Page contentClassName="gap-4">
+        <Page contentClassName="gap-6">
           <CardSkeleton height={4} />
           <CardSkeleton height={10} />
         </Page>

@@ -36,6 +36,7 @@ export interface TotalValueModel {
 const ACTIVE_STATUS = 'order_active';
 const PROJECTION_DAYS = 365;
 const PROJECTION_MONTHS = 12;
+const PROJECTION_RATE_PERCENT = 12;
 
 function token(value: string | null | undefined): string {
   return String(value ?? '')
@@ -77,9 +78,9 @@ function buildProjection(
   summary: PortfolioSummaryResponse,
   orders: readonly OrderFacts[],
 ): PortfolioProjection | null {
-  const ratePercent = summary.xirr;
-  if (!Number.isFinite(ratePercent) || ratePercent < -100) return null;
+  if (!Number.isFinite(summary.currentMarketValue)) return null;
 
+  const ratePercent = PROJECTION_RATE_PERCENT;
   const dailyAmount = sumActiveSipAmount(orders, 'daily');
   const monthlyAmount = sumActiveSipAmount(orders, 'monthly');
   const annualFactor = 1 + ratePercent / 100;

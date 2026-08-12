@@ -27,7 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 /* -------------------------------------------------------------------------- */
 
 /** The bottom sheet surface. Full width, content-height, capped by maxHeight. */
-const sheetVariants = cva('relative flex w-full flex-col overflow-hidden', {
+const sheetVariants = cva('relative flex w-full flex-col', {
   variants: {
     maxHeight: {
       fit: 'max-h-drawer',

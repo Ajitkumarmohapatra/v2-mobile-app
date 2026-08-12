@@ -201,7 +201,7 @@ export function ActivityHome() {
       ) : (
         <SectionList
           className="w-full flex-1"
-          contentContainerClassName="grow px-4 pb-bottom-nav"
+          contentContainerClassName="grow gap-2 px-4 pb-bottom-nav"
           keyExtractor={(item, index) =>
             `${item.id}-${item.date}-${item.type}-${index}`
           }

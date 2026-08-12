@@ -84,7 +84,7 @@ function PersonalDetailsFlow() {
 
   if (flow.initialLoading) {
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={5} />
         <CardSkeleton height={9} />
       </Page>

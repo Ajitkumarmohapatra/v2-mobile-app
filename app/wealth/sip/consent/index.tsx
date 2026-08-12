@@ -89,7 +89,7 @@ function ConfirmInvestment() {
     );
   if (readinessFailed)
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <FeedbackState
           actionLabel="Retry"
           description={readiness.message}
@@ -102,7 +102,7 @@ function ConfirmInvestment() {
     );
   if (sending)
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={5} />
         <CardSkeleton height={12} />
       </Page>

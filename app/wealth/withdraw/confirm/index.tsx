@@ -221,7 +221,7 @@ function WithdrawConfirmFlow() {
 
   if (decisionLoading) {
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={5} />
         <CardSkeleton height={12} />
       </Page>

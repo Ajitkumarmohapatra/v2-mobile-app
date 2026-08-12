@@ -4,6 +4,7 @@ import { FeedbackState } from '@/components/app/_shared';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
+import { RecentSipOrders } from '@/components/app/home/recent-sip-orders';
 import {
   SipBasketCard,
   type HomeSipItem,
@@ -93,7 +94,8 @@ export function InvestHome() {
   }
 
   return (
-    <PageScroll {...HOME_BODY} contentClassName="gap-8" scrollRef={scrollRef}>
+    <PageScroll {...HOME_BODY} contentClassName="gap-6" scrollRef={scrollRef}>
+      <RecentSipOrders />
       <TotalValueCard model={totalValue} />
       <HomeActionButtons />
 
@@ -134,7 +136,7 @@ export function InvestHome() {
 
       <View className="w-full gap-2" onLayout={onSipSectionLayout}>
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-          Your SIP
+          Your active SIP
         </Text>
         <View className="w-full gap-2">
           {dashboard.active.map((sip) => (

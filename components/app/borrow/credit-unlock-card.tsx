@@ -34,7 +34,7 @@ export function CreditUnlockCard({
   const notStarted = invested <= 0;
 
   return (
-    <Card bg="card" border contentClassName="gap-5" padding="card">
+    <Card bg="card" border contentClassName="gap-4" padding="card">
       <View className="w-full flex-row items-center justify-between">
         <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
           Unlocks at {formatInrCompact(threshold)}

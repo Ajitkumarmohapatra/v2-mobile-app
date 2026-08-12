@@ -80,7 +80,7 @@ function ReadinessGate() {
 
   if (gate.status === 'error') {
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <PageHeader
           pageName="Almost there"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
@@ -98,7 +98,7 @@ function ReadinessGate() {
   }
 
   return (
-    <Page contentClassName="gap-4">
+    <Page contentClassName="gap-6">
       <CardSkeleton height={5} />
       <CardSkeleton height={12} />
     </Page>

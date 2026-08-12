@@ -50,7 +50,7 @@ export function CancelPlanDrawer({
     <Drawer
       backdropClassName="bg-black/40"
       blurIntensity={18}
-      className="overflow-visible rounded-t-3xl bg-bg-card"
+      className="rounded-t-3xl bg-bg-card"
       closeOnBackdropPress={false}
       contentClassName="px-4 pb-2 pt-8"
       maxHeight="fit"
@@ -68,8 +68,6 @@ export function CancelPlanDrawer({
         source={CANCEL_ALERT}
         style={{ top: -31, height: 62, width: 62 }}
       />
-
-      {/* Close */}
       <Pressable
         accessibilityLabel="Close"
         accessibilityRole="button"

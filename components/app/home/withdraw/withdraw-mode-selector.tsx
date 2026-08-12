@@ -49,7 +49,7 @@ export function WithdrawModeSelector({
         <RadioGroupItem
           key={option.value}
           accessibilityLabel={`${option.title} — ${option.subtitle}`}
-          contentClassName="min-w-0 flex-1 gap-1 "
+          contentClassName="min-w-0 flex-1 gap-1"
           value={option.value}
         >
           <View className="w-full gap-1">

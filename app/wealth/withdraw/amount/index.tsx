@@ -171,7 +171,7 @@ function WithdrawAmountFlow() {
 
   if (query.isLoading && !query.data) {
     return (
-      <Page contentClassName="gap-4">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={4} />
         <CardSkeleton height={10} />
         <CardSkeleton height={6} />

@@ -166,7 +166,7 @@ function UserDetailsFlow() {
     (bankQuery.data === undefined && bankQuery.isPending)
   ) {
     return (
-      <Page contentClassName="gap-3">
+      <Page contentClassName="gap-6">
         <CardSkeleton height={5} />
         <CardSkeleton height={22} />
       </Page>
