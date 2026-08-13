@@ -6,7 +6,7 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 const FLOW = 'wealth_sip_order';
 
 function SipOrderFailed() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 

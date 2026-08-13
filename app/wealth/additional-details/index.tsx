@@ -62,7 +62,9 @@ export default function PersonalDetailsScreen() {
 }
 
 function PersonalDetailsFlow() {
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const flow = usePersonalDetails((destination) =>
     router.replace(sipRoute(DESTINATION_ROUTES[destination])),
   );

@@ -38,6 +38,17 @@ const NEXT_ROUTES: Record<WealthReadinessNext, AppRoute> = {
  * be right.
  */
 function ReadinessGate() {
+  /**
+   * No setup-context fallback here, deliberately.
+   *
+   * This screen advances on its own — it runs `POST /wealth/pre-verification`
+   * and then replaces the route with whatever the gate answers — so an id it
+   * recovered rather than one it was handed would be a navigation the user
+   * never asked for. Every real caller (`resolvePostMandateRoute`, the
+   * additional-details steps, `continueSip`) routes through `sipRoute(...)` and
+   * carries the order, so there is nothing to recover; what a fallback would
+   * add is a deep link that pushes a user into a SIP's remaining steps.
+   */
   const {
     investmentOrderId,
     missingOrderId,

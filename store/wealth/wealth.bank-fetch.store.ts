@@ -91,6 +91,15 @@ interface WealthBankFetchState {
   setHasHydrated: (value: boolean) => void;
   setBankFetchSession: (patch: Partial<WealthBankFetchSession>) => void;
   resetBankFetchSession: () => void;
+  /**
+   * Take over the attempt the server is actually reporting on.
+   *
+   * `GET bank/verification/status` answers with the newest attempt for the
+   * user, so a transaction id we do not recognise can only mean our own session
+   * is stale — a later `initiate` landed and this one was superseded. The link
+   * is dropped with it: it belongs to the attempt we just stopped following.
+   */
+  adoptBankFetchTransaction: (transactionId: string) => void;
   /** The user is back from the UPI hand-off with no verdict yet. */
   markBankFetchReturned: () => void;
   /** Reopening the link starts the wait over. */
@@ -112,6 +121,19 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
         set((state) => ({ session: { ...state.session, ...patch } })),
       resetBankFetchSession: () =>
         set({ session: createEmptyBankFetchSession() }),
+      adoptBankFetchTransaction: (transactionId) =>
+        set((state) => {
+          const id = transactionId.trim();
+          if (!id || state.session.transactionId === id) return {};
+          return {
+            session: {
+              ...state.session,
+              transactionId: id,
+              verificationLink: null,
+              startedAt: state.session.startedAt ?? Date.now(),
+            },
+          };
+        }),
       markBankFetchReturned: () =>
         set((state) =>
           state.session.transactionId && state.session.returnedAt == null
@@ -160,6 +182,24 @@ export function canResumeBankFetch(
   return (
     Boolean(session.verificationLink) && isBankFetchSessionActive(session, now)
   );
+}
+
+/**
+ * True when the attempt's own link may be re-opened.
+ *
+ * Only before the hand-off. Once the user has been to their UPI app and come
+ * back without a verdict, that transaction is spent: the payment page shows its
+ * own failure, and — because `bank/verification/status` reports the *latest*
+ * attempt for the user, refreshed from the provider only while it is the latest
+ * — a superseded row can never move again. So the way to retry after a return
+ * is a new `initiate`, never this link. Re-opening it is what left users
+ * bouncing off a dead "Payment failed" page with no way forward.
+ */
+export function canReopenBankFetchLink(
+  session: WealthBankFetchSession,
+  now: number = Date.now(),
+): boolean {
+  return session.returnedAt == null && canResumeBankFetch(session, now);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
+import { BANK_ROW_WATCH_MS, USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useBankVerificationStatuses,
   useGetUserBankAccountsQuery,
@@ -32,9 +32,19 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_bank_setup';
-/** How long to wait for the asynchronously-created bank row before giving up. */
-const SETTLE_WINDOW_MS = 10_000;
-const SETTLE_POLL_MS = 2_000;
+/**
+ * How long to wait for the asynchronously-created bank row before giving up,
+ * and how often to look.
+ *
+ * The cadence is a server budget, not a UX choice: this list lives on
+ * `UsersController`, capped at 5 requests a minute. Polling it every 2s spent
+ * the whole minute's allowance in ten seconds and earned a 429 with a
+ * minute-long `Retry-After` — so a *successful* ₹1 verification ended on
+ * "Couldn't load your bank accounts". Slower, over a longer window, reads the
+ * same row without ever tripping the limit. See `api/poll-intervals.ts`.
+ */
+const SETTLE_WINDOW_MS = 20_000;
+const SETTLE_POLL_MS = 5_000;
 const VERIFICATION_POLL_MS = USERS_STATUS_POLL_MS;
 /**
  * How long a `PENDING` verification may run before the screen stops waiting.
@@ -86,7 +96,21 @@ export function useBankAccounts({
 }) {
   const userId = useUserStore((s) => s.user?.id);
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
-  const accountsQuery = useGetUserBankAccountsQuery(userId);
+  /**
+   * Watch the list itself while a ₹1 attempt is unresolved.
+   *
+   * `bank/verification/status` is not the only way that check finishes —
+   * core-server's RPD listener writes the bank row independently — and it is
+   * the less reliable of the two: it reports on the newest attempt for the
+   * user, so it can lag, fail, or answer about a different transaction while
+   * the account already exists. The row appearing is proof; nothing else has to
+   * agree with it. Set below, once the status owner has said there is an
+   * attempt to wait for.
+   */
+  const [watchingBankRow, setWatchingBankRow] = useState(false);
+  const accountsQuery = useGetUserBankAccountsQuery(userId, {
+    refetchInterval: watchingBankRow ? BANK_ROW_WATCH_MS : false,
+  });
   const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const bankFetchHydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const upsert = useUpsertInvestmentOrderMutation();
@@ -282,7 +306,8 @@ export function useBankAccounts({
   const {
     active: bankFetchActive,
     status: bankFetchStatus,
-    unconfirmed: bankFetchUnconfirmed,
+    unconfirmed: bankFetchReturnedUnconfirmed,
+    degraded: bankFetchDegraded,
     fetching: bankFetchChecking,
     recheck: recheckBankFetchStatus,
   } = useBankFetchStatusOwner({
@@ -290,6 +315,34 @@ export function useBankAccounts({
     owner: 'bank_select',
     onOutcome: handleBankFetchOutcome,
   });
+
+  /**
+   * Waiting has stopped being a plan — either the user came back without
+   * approving, or the status cannot be read at all.
+   *
+   * Both end in the same place on this screen: an attempt that is not
+   * progressing, with a re-check and a way to start over. The add-bank screen
+   * separates them because it owns the retry; here the recovery is identical.
+   */
+  const bankFetchUnconfirmed =
+    bankFetchReturnedUnconfirmed || bankFetchDegraded;
+
+  /*
+    Arm the list watch declared at the top of this hook.
+
+    Three conditions, and the third is a budget rather than a behaviour: this
+    route and the per-account verification poll share one 5/min allowance on
+    `UsersController`, so two 15s polls at once would spend eight requests a
+    minute and earn a 429 — turning a successful verification into "Couldn't
+    load your bank accounts", which is the failure the poll cadences in
+    `api/poll-intervals.ts` exist to prevent. While accounts are being verified
+    that poll is already watching the same state, so this one stands down.
+  */
+  useEffect(() => {
+    setWatchingBankRow(
+      screenFocused && bankFetchActive && unverifiedIds.length === 0,
+    );
+  }, [bankFetchActive, screenFocused, unverifiedIds.length]);
 
   /**
    * A ₹1 attempt is still genuinely running.

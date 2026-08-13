@@ -3,6 +3,7 @@ import { Stepper } from '@/components/app/signup/_shared';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { AddBankChoiceDrawer } from '@/components/app/wealth/sip/bank-account/add/add-bank-choice-drawer';
 import { Button } from '@/components/ui-v2/button';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import {
   TextInput,
@@ -17,10 +18,14 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
+import { useSignupProductInterest } from '@/hooks/signup/useSignupProductInterest';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute, href } from '@/lib/routes';
-import { canReturnToOrderScreen } from '@/lib/wealth/sip-navigation';
+import {
+  parseBankAddEntryParam,
+  resolveAddBankBackHref,
+} from '@/lib/wealth/sip-setup-back';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
@@ -33,21 +38,53 @@ import { Text, View } from 'react-native';
 const FLOW = 'wealth_bank_setup';
 
 function AddBankForm() {
-  const sipOrder = useSipInvestmentOrderRoute();
-  const { bankAccountId } = useLocalSearchParams<{ bankAccountId?: string }>();
-  const nextRoute = sipOrder.investmentOrderId
-    ? sipOrder.route(AppRoute.SipBankAccountSelect)
-    : href(AppRoute.Home);
-  // Back is not the flow's next step. The select screen reads this order back
-  // by ID, so sending Back there after that read failed only swaps this screen
-  // for "Couldn't load this SIP" — leave the order's screens instead.
-  const backRoute = canReturnToOrderScreen({
+  /**
+   * The borrow flow shares this screen and has no SIP at all.
+   *
+   * Its hand-off arrives with no order parameter — which is exactly the shape
+   * the setup-context fallback exists to repair — so without this a LAMF user
+   * with a half-finished SIP from earlier in the day would finish bank setup
+   * inside that SIP's flow instead of on Home. The fallback is for a *dropped*
+   * order id, never for a flow that never had one.
+   */
+  const productInterest = useSignupProductInterest();
+  const sipOrder = useSipInvestmentOrderRoute({
+    fallbackToContext: productInterest !== 'lamf',
+  });
+  const { bankAccountId, from } = useLocalSearchParams<{
+    bankAccountId?: string;
+    from?: string;
+  }>();
+  // The order is named but unreadable. Nothing scoped to it can be trusted as a
+  // destination, including the account list this screen normally continues to.
+  const orderUnreadable =
+    Boolean(sipOrder.investmentOrderId) &&
+    sipOrder.orderQuery.isError &&
+    !sipOrder.order;
+  const nextRoute =
+    sipOrder.investmentOrderId && !orderUnreadable
+      ? sipOrder.route(AppRoute.SipBankAccountSelect)
+      : href(AppRoute.Home);
+  /*
+    Back depends on how this screen was reached, and it can only know because
+    the caller says so.
+
+    Pushed from the account list, Back is that list — it is really behind the
+    user. Onboarding, though, arrives here with `replace`: the list has never
+    been on the stack, so sending Back there did not go back at all, it replaced
+    this screen with one the user had not reached yet. There, Back is the flow's
+    previous step, the amount screen, which carries this order's id.
+
+    Both of those read the order back by id, so a failed read overrides the
+    entry marker and Back leaves the order's screens entirely.
+  */
+  const backRoute = resolveAddBankBackHref({
+    entry: parseBankAddEntryParam(from),
     investmentOrderId: sipOrder.investmentOrderId,
-    orderLoaded: Boolean(sipOrder.order),
-    orderError: sipOrder.orderQuery.isError,
-  })
-    ? nextRoute
-    : href(AppRoute.Home);
+    status: sipOrder.order?.status,
+    orderUnreadable,
+    selectHref: nextRoute,
+  });
   const { onBack } = useScreenBack(backRoute);
   const flow = useAddBankAccount(() => router.replace(nextRoute), {
     bankAccountId: Array.isArray(bankAccountId)
@@ -70,14 +107,72 @@ function AddBankForm() {
   // An abandoned ₹1 attempt has to be answered before anything else — the
   // choice drawer over it would only offer to start the same thing again.
   useEffect(() => {
-    if (flow.fetchUnconfirmed) setShowBankChoice(false);
-  }, [flow.fetchUnconfirmed]);
+    if (flow.fetchUnconfirmed || flow.fetchDegraded) setShowBankChoice(false);
+  }, [flow.fetchDegraded, flow.fetchUnconfirmed]);
+
+  /*
+    The setup context has not been read back yet, so this screen does not know
+    which order it belongs to. Every destination it computes — Back, the next
+    step, the drawer's own copy — would be resolved against an empty id, so it
+    waits rather than answering from a blank.
+  */
+  if (sipOrder.resolving) {
+    return (
+      <Page contentClassName="gap-6">
+        <PageHeader />
+        <CardSkeleton height={5} />
+        <CardSkeleton height={16} />
+      </Page>
+    );
+  }
 
   // The ₹1 check owns the whole screen while it is unresolved: one thing is
   // happening, and the way out of it belongs in the footer with every other
   // primary action in this flow — not as a small button inside a card.
-  if (flow.fetching || flow.fetchUnconfirmed) {
-    const waiting = flow.fetching;
+  if (flow.fetching || flow.fetchUnconfirmed || flow.fetchDegraded) {
+    /*
+      Three different things, and the difference is the whole point.
+
+      `waiting`     — the request is out and the user is expected to be in their
+                      UPI app. The only state that may promise an answer.
+      `unconfirmed` — they are back and nothing was confirmed. Wrong PIN, a
+                      cancel, or a back press all land here: the payment page
+                      tells us nothing, so this screen states what it knows
+                      rather than inventing a reason.
+      `unreadable`  — we cannot read the status. Not a verdict about the ₹1
+                      request, and deliberately not a failure: the attempt is
+                      kept so a retry cannot raise a second one.
+    */
+    const phase = flow.fetching
+      ? 'waiting'
+      : flow.fetchUnconfirmed
+        ? 'unconfirmed'
+        : 'unreadable';
+    const waiting = phase === 'waiting';
+
+    const COPY = {
+      waiting: {
+        title: 'Waiting for your ₹1 approval',
+        description:
+          "Approve the ₹1 request in your UPI app — it's refunded automatically. Keep this screen open and we'll continue the moment your bank confirms it.",
+        icon: Smartphone,
+        tone: 'info' as const,
+      },
+      unconfirmed: {
+        title: 'Bank check not completed',
+        description:
+          flow.fetchRecheckMessage ??
+          "Your bank hasn't confirmed the ₹1 request, so nothing has been added yet. Retrying starts a fresh ₹1 request — if the earlier one is still open in your UPI app, ignore it. Either way, ₹1 is refunded automatically.",
+        icon: TriangleAlert,
+        tone: 'warning' as const,
+      },
+      unreadable: {
+        title: "Couldn't check with your bank",
+        description: flow.fetchDegradedMessage,
+        icon: TriangleAlert,
+        tone: 'warning' as const,
+      },
+    }[phase];
 
     return (
       <Page contentClassName="gap-6">
@@ -93,21 +188,7 @@ function AddBankForm() {
           highlightedText="bank account"
         />
         <View className="flex-1 justify-center">
-          <FeedbackState
-            description={
-              waiting
-                ? "Approve the ₹1 request in your UPI app — it's refunded automatically. Keep this screen open and we'll continue the moment your bank confirms it."
-                : (flow.fetchRecheckMessage ??
-                  "Your bank hasn't confirmed the ₹1 request, so nothing has been added yet. Retry the check, tell us you've already approved it, or add the account by hand instead.")
-            }
-            icon={waiting ? Smartphone : TriangleAlert}
-            title={
-              waiting
-                ? 'Waiting for your ₹1 approval'
-                : 'Bank check not completed'
-            }
-            tone={waiting ? 'info' : 'warning'}
-          />
+          <FeedbackState {...COPY} />
         </View>
         <PageFooter>
           {waiting ? (
@@ -126,22 +207,45 @@ function AddBankForm() {
             </View>
           ) : (
             <View className="w-full gap-2">
+              {/*
+                An unreadable status leads with another read: the attempt may
+                well have gone through, and starting a second ₹1 request to
+                find out is the wrong first move.
+              */}
               <Button
                 size="lg"
-                status={flow.loading ? 'loading' : 'default'}
+                status={
+                  (phase === 'unreadable' ? flow.fetchRechecking : flow.loading)
+                    ? 'loading'
+                    : 'default'
+                }
                 widthStyle="fill"
-                onPress={() => void flow.fetchBank()}
+                onPress={() =>
+                  phase === 'unreadable'
+                    ? void flow.recheckFetch()
+                    : void flow.fetchBank()
+                }
               >
-                Retry ₹1 check
+                {phase === 'unreadable' ? 'Check again' : 'Retry ₹1 check'}
               </Button>
               <View className="flex-row items-center justify-center gap-4">
-                <Button
-                  status={flow.fetchRechecking ? 'loading' : 'default'}
-                  variant="link"
-                  onPress={() => void flow.recheckFetch()}
-                >
-                  I&apos;ve completed it
-                </Button>
+                {phase === 'unreadable' ? (
+                  <Button
+                    status={flow.loading ? 'loading' : 'default'}
+                    variant="link"
+                    onPress={() => void flow.fetchBank()}
+                  >
+                    Retry ₹1 check
+                  </Button>
+                ) : (
+                  <Button
+                    status={flow.fetchRechecking ? 'loading' : 'default'}
+                    variant="link"
+                    onPress={() => void flow.recheckFetch()}
+                  >
+                    I&apos;ve completed it
+                  </Button>
+                )}
                 <Button variant="link" onPress={flow.resetFetch}>
                   Enter details manually
                 </Button>

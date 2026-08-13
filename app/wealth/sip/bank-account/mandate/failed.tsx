@@ -19,7 +19,7 @@ import { ActivityIndicator } from 'react-native';
 const FLOW = 'wealth_mandate';
 
 function MandateFailed() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const session = useMandateSession(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   const focused = useIsFocused();

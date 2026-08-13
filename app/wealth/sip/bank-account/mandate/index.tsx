@@ -32,7 +32,7 @@ const FLOW = 'wealth_mandate';
  * place where four states argued over one footer.
  */
 function MandateInit() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const session = useMandateSession(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   /**

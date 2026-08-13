@@ -50,7 +50,9 @@ function SignatureFrame() {
 }
 
 function SignatureFlow() {
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [captured, setCaptured] = useState<CameraCapturedPicture>();

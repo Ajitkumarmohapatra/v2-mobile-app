@@ -18,8 +18,17 @@ import { useCallback, useEffect, useRef } from 'react';
 const FLOW = 'wealth_sip_consent';
 
 function ConfirmInvestment() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const missingOrder = sipOrder.missingOrderId;
+  /**
+   * The order is not known *yet* — the setup context is still being read back.
+   *
+   * `missingOrderId` is deliberately false here, so without this the screen
+   * would read "an order exists" and start the readiness gate and the consent
+   * OTP against an empty id. Neither is a read: the gate posts pre-verification
+   * and the OTP is sent to the user's phone.
+   */
+  const resolving = sipOrder.resolving;
 
   /**
    * Last line of defence before the order is placed.
@@ -32,21 +41,25 @@ function ConfirmInvestment() {
    * real work for a deep link, a restored route, or a stale resume that came
    * in around the step.
    */
-  const readiness = useWealthReadinessGate({ enabled: !missingOrder });
+  const readiness = useWealthReadinessGate({
+    enabled: !missingOrder && !resolving,
+  });
   const readinessBlocked = readiness.status === 'blocked';
   const readinessFailed = readiness.status === 'error';
-  const ready = readiness.status === 'ready';
+  const ready = readiness.status === 'ready' && !resolving;
 
   const flow = useSipConsentOtp(sipOrder.investmentOrderId, { ready });
 
   // Sending the consent OTP, or still confirming readiness before it can be
-  // sent — both are "nothing for the user to do yet".
+  // sent — both are "nothing for the user to do yet". So is waiting for the
+  // context to come back, which is why `resolving` shows the same skeleton.
   const sending =
-    !missingOrder &&
-    !flow.success &&
-    !readinessFailed &&
-    !readinessBlocked &&
-    (!ready || (!flow.requestId && flow.loading));
+    resolving ||
+    (!missingOrder &&
+      !flow.success &&
+      !readinessFailed &&
+      !readinessBlocked &&
+      (!ready || (!flow.requestId && flow.loading)));
   const investmentOrderId = sipOrder.investmentOrderId;
 
   const toDashboard = useCallback(

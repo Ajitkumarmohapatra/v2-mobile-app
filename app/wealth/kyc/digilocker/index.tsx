@@ -16,7 +16,9 @@ import { useEffect, useRef, useState } from 'react';
 const FLOW = 'wealth_kyc';
 
 function DigilockerFlow() {
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
+  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const flow = useDigilockerFlow(investmentOrderId);
   const [authorised, setAuthorised] = useState(false);
   const navigated = useRef(false);

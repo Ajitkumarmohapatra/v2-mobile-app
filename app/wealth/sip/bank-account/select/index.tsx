@@ -22,12 +22,7 @@ import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { logApiError } from '@/lib/observability';
-import {
-  AppRoute,
-  href,
-  routeWithSearchParams,
-  sipDetailsRoute,
-} from '@/lib/routes';
+import { AppRoute, routeWithSearchParams } from '@/lib/routes';
 import { getPostBankAction } from '@/lib/signup/intent';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import {
@@ -45,12 +40,13 @@ import {
   resolveLockedBankMissing,
   type BankSelectState,
 } from '@/lib/wealth/sip-bank-selection-state';
-import {
-  canReturnToOrderScreen,
-  returnToScreen,
-  startNewSip,
-} from '@/lib/wealth/sip-navigation';
+import { returnToScreen, startNewSip } from '@/lib/wealth/sip-navigation';
 import { isTerminalSipStatus } from '@/lib/wealth/sip-order-status';
+import {
+  BANK_ADD_ENTRY_PARAM,
+  resolveSipSetupBackHref,
+  sipSetupBackLabel,
+} from '@/lib/wealth/sip-setup-back';
 import {
   SIP_SETUP_STEP,
   SIP_SETUP_TOTAL_STEPS,
@@ -149,7 +145,7 @@ interface RecoveryCta {
 }
 
 function SelectLinkedBankAccounts() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const screenFocused = useIsFocused();
   const orderRequired = Boolean(sipOrder.investmentOrderId);
   const orderLoading =
@@ -327,6 +323,7 @@ function SelectLinkedBankAccounts() {
     router.push(
       routeWithSearchParams(sipOrder.route(AppRoute.WealthBankAccountAdd), {
         bankAccountId: flow.selectedId,
+        [BANK_ADD_ENTRY_PARAM]: 'select',
       }),
     );
   }, [flow.selectedId, sipOrder]);
@@ -341,28 +338,42 @@ function SelectLinkedBankAccounts() {
       flow.verificationUnreadable ||
       flow.verificationUnavailable);
 
-  // The SIP details screen reads the same order this screen just failed to
-  // read, so Back must leave the order's screens entirely rather than hand the
-  // user the identical error one screen further along with no way out of it.
-  const canReturnToSip = canReturnToOrderScreen({
+  /*
+    Back is the previous *step*, not the order's status hub.
+
+    While an order is still at `amount_selected` its details page has nothing to
+    show — no ISIN mapping to render, no instalments — so Back landed users on
+    "Fund unavailable" for a SIP that was perfectly healthy and mid-setup. The
+    amount screen is where they actually came from in both flows, and it carries
+    this order's id. Past the edit lock, the details page is the only valid
+    target and `resolveSipSetupBackHref` returns it.
+
+    `orderUnreadable` is what keeps Back out of both when the order's own read
+    has failed: every target reads it back by the same id, so any of them would
+    just repeat this screen's error one step further along.
+  */
+  const backRoute = resolveSipSetupBackHref({
     investmentOrderId: sipOrder.investmentOrderId,
-    orderLoaded: Boolean(sipOrder.order),
-    orderError: sipOrder.orderQuery.isError,
+    status: sipOrder.order?.status,
+    orderUnreadable: orderFailed,
   });
 
   const goBackToOrder = useCallback(() => {
-    if (!canReturnToSip) {
-      returnToScreen(href(AppRoute.Home));
-      return;
-    }
-    returnToScreen(sipDetailsRoute(sipOrder.investmentOrderId));
-  }, [canReturnToSip, sipOrder.investmentOrderId]);
+    returnToScreen(backRoute);
+  }, [backRoute]);
 
   useScreenBackHandler(goBackToOrder);
 
+  // Marked as coming from this list, so Back there returns here rather than
+  // stepping the user out of bank selection entirely.
+  const addBankRoute = routeWithSearchParams(
+    sipOrder.route(AppRoute.WealthBankAccountAdd),
+    { [BANK_ADD_ENTRY_PARAM]: 'select' },
+  );
+
   const openAddBank = useCallback(() => {
-    router.push(sipOrder.route(AppRoute.WealthBankAccountAdd));
-  }, [sipOrder]);
+    router.push(addBankRoute);
+  }, [addBankRoute]);
 
   // Says why the user is back on this screen. Not a takeover state: the list
   // below it is the way forward, whichever account they end up on.
@@ -385,7 +396,7 @@ function SelectLinkedBankAccounts() {
     mandateDeclinedNotice ??
     mandateUnreadableNotice;
   const noAccounts = flow.accounts.length === 0;
-  const leaveLabel = canReturnToSip ? 'Back to SIP' : 'Back to home';
+  const leaveLabel = sipSetupBackLabel(sipOrder.investmentOrderId, orderFailed);
 
   /*
     Decided by `resolveBankSelectState`, whose input has no field for the mandate
@@ -581,12 +592,7 @@ function SelectLinkedBankAccounts() {
             </>
           ) : null}
           {mandateLocked || selectionBlocked ? null : (
-            <Button
-              variant="link"
-              onPress={() =>
-                router.push(sipOrder.route(AppRoute.WealthBankAccountAdd))
-              }
-            >
+            <Button variant="link" onPress={openAddBank}>
               + Add another bank account
             </Button>
           )}

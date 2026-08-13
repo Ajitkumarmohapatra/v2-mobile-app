@@ -11,7 +11,9 @@ const FLOW = 'wealth_kyc';
 const frameStyle: CSSProperties = { border: 0, height: '100%', width: '100%' };
 
 function KycRedirectWebFlow() {
-  const { investmentOrderId } = useSipInvestmentOrderRoute();
+  const { investmentOrderId } = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const flow = useKycRedirectFlow(investmentOrderId);
   const [loaded, setLoaded] = useState(false);
   // Browser back tears the verification session down the same way the header

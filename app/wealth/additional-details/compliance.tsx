@@ -79,7 +79,7 @@ export default function AdditionalDetailsScreen() {
 }
 
 function AdditionalDetailsFlow() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const flow = useAdditionalDetails((destination) =>
     router.replace(sipOrder.route(DESTINATION_ROUTES[destination])),
   );

@@ -10,7 +10,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const FLOW = 'wealth_kyc';
 
 function KycRedirectFlow() {
-  const { investmentOrderId } = useSipInvestmentOrderRoute();
+  const { investmentOrderId } = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const flow = useKycRedirectFlow(investmentOrderId);
   // Back tears the verification session down the same way the header dismiss
   // does — leaving it open would strand a half-finished KYC behind.

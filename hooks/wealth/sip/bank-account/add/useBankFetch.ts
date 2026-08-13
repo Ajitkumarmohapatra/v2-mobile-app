@@ -4,7 +4,10 @@ import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { noteBankFetchOpened } from '@/lib/wealth/bank-fetch-status';
-import { canResumeBankFetch, useWealthBankFetchStore } from '@/store/wealth';
+import {
+  canReopenBankFetchLink,
+  useWealthBankFetchStore,
+} from '@/store/wealth';
 import { useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
@@ -34,6 +37,9 @@ const START_ERROR =
 const STILL_PENDING_COPY =
   "Your bank hasn't confirmed the ₹1 request yet. Approve it in your UPI app and check again, retry the check, or enter your details manually.";
 
+const UNREADABLE_COPY =
+  "We couldn't check the ₹1 request with your bank just now. Check again in a moment, or enter your details manually.";
+
 export interface UseBankFetch {
   /** True from initiate until the attempt reaches a terminal state. */
   pending: boolean;
@@ -42,6 +48,14 @@ export interface UseBankFetch {
    * The screen owes them a way out here, not more waiting.
    */
   unconfirmed: boolean;
+  /**
+   * The attempt is live but its status cannot be read. Not a failure — the
+   * screen offers another check, and the attempt is deliberately kept so a
+   * retry cannot raise a second ₹1 request.
+   */
+  degraded: boolean;
+  /** Copy for {@link degraded}. */
+  degradedMessage: string;
   /** Terminal failure copy; undefined while pending or on success. */
   error: string | undefined;
   /** Result of the last manual "I've completed it" check, when it found nothing. */
@@ -53,7 +67,10 @@ export interface UseBankFetch {
   start: () => Promise<void>;
   /** Re-read the status on the user's word that they already approved it. */
   recheck: () => Promise<void>;
+  /** Leave the waiting UI, keeping the attempt alive in the background. */
   reset: () => void;
+  /** Drop the attempt for good. Only for a caller that knows it is finished. */
+  abandon: () => void;
 }
 
 export interface UseBankFetchParams {
@@ -88,11 +105,7 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
         onSuccess();
         return;
       }
-      setError(
-        outcome.status === 'UNREADABLE'
-          ? FAILURE_COPY.ERROR
-          : FAILURE_COPY[outcome.status],
-      );
+      setError(FAILURE_COPY[outcome.status]);
       haptics.error();
     },
     [onSuccess],
@@ -102,6 +115,7 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
     active,
     status,
     unconfirmed,
+    degraded,
     fetching: statusFetching,
     recheck: recheckStatus,
   } = useBankFetchStatusOwner({
@@ -128,16 +142,27 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
     setError(undefined);
     setRecheckMessage(undefined);
     setDismissed(false);
-    // Reopening the link is a fresh wait, not a continuation of the abandoned
-    // one — otherwise the recovery state would still be showing on return.
-    clearReturn();
 
-    // `initiate` fetches *and* verifies, so calling it again while an attempt
-    // is still live would raise a second ₹1 request against the user's
-    // account. A pending attempt is resumed by reopening its own link; only a
-    // failed or expired one earns a fresh initiate.
+    /**
+     * Re-open the same link only while the user has never left with it.
+     *
+     * `initiate` fetches *and* verifies, so re-calling it under a genuinely
+     * untouched attempt would raise a second ₹1 request — that guard stays.
+     * Once the user has been handed off and come back without a verdict, the
+     * opposite is true: that transaction is spent (its payment page shows its
+     * own failure) and the server only ever refreshes the *latest* attempt, so
+     * re-opening the link parks the user on a dead page against a row that can
+     * no longer move. A new attempt is the only thing that can still resolve.
+     *
+     * Read before anything is cleared: the return mark is what decides this,
+     * so clearing it first would make every attempt look untouched and hand
+     * the spent link straight back.
+     */
     const live = useWealthBankFetchStore.getState().session;
-    if (canResumeBankFetch(live) && live.verificationLink) {
+    if (canReopenBankFetchLink(live) && live.verificationLink) {
+      // Reopening the link is a fresh wait, not a continuation of the abandoned
+      // one — otherwise the recovery state would still be showing on return.
+      clearReturn();
       noteBankFetchOpened(live.transactionId);
       noteBrowserClosed(
         await WebBrowser.openBrowserAsync(live.verificationLink),
@@ -202,28 +227,51 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   }, [recheckStatus]);
 
   /**
-   * Dismiss the waiting UI without abandoning the attempt.
+   * Step away from the ₹1 check — without abandoning it.
    *
-   * The session is deliberately kept: the ₹1 request may still be live in the
-   * user's UPI app, and clearing it here would make the next tap call
-   * `initiate` again — a second ₹1 request. Polling continues in the
-   * background, so a late approval still resolves.
+   * This is what "enter details manually" does, and the ₹1 request may still be
+   * sitting unanswered in the user's UPI app. The session is therefore kept and
+   * polling continues, so a late approval still resolves into an account rather
+   * than leaving the user to type in one they are about to be given anyway.
+   *
+   * Dropping the attempt here was wrong for two reasons: the next tap would
+   * call `initiate` and raise a *second* ₹1 request, and a user who typed their
+   * details while the first one landed would end up with the same bank added
+   * twice. Retrying already abandons the attempt where it belongs — inside
+   * {@link start}, which re-initiates precisely because a returned transaction
+   * is spent.
    */
   const reset = useCallback(() => {
     setError(undefined);
     setRecheckMessage(undefined);
-    if (canResumeBankFetch(useWealthBankFetchStore.getState().session)) {
-      setDismissed(true);
-      return;
-    }
+    setDismissed(true);
+  }, []);
+
+  /**
+   * Drop the attempt outright.
+   *
+   * For the one caller that knows it is over: the account row has appeared, so
+   * whatever the status endpoint still has to say about this transaction is
+   * history, and leaving it live would keep a poll running against it.
+   */
+  const abandon = useCallback(() => {
+    setError(undefined);
+    setRecheckMessage(undefined);
+    setDismissed(false);
     resetSession();
   }, [resetSession]);
 
   return {
     pending:
       initiate.isPending ||
-      (active && !dismissed && !unconfirmed && status !== 'SUCCESS'),
+      (active &&
+        !dismissed &&
+        !unconfirmed &&
+        !degraded &&
+        status !== 'SUCCESS'),
     unconfirmed: unconfirmed && !dismissed,
+    degraded: degraded && !unconfirmed && !dismissed,
+    degradedMessage: UNREADABLE_COPY,
     /** A live attempt the user stepped away from; tapping fetch resumes it. */
     resumable: active && dismissed,
     error,
@@ -232,5 +280,6 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
     start,
     recheck,
     reset,
+    abandon,
   };
 }

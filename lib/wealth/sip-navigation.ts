@@ -1,5 +1,6 @@
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import {
+  clearSipOrderContext,
   useInvestmentOrderFlowStore,
   useWealthConsentPaymentStore,
   useWealthKycSessionStore,
@@ -18,24 +19,6 @@ export {
 } from './sip-order-route';
 
 /**
- * Whether Back may stay on this order's screens.
- *
- * Every order-scoped screen reads the same order back by ID, so once that read
- * has failed, routing Back into another one of them only hands the user a
- * second copy of the same error — which is how leaving the bank step landed on
- * "Couldn't load this SIP" with nothing to do there but press Back again.
- */
-export function canReturnToOrderScreen(input: {
-  investmentOrderId: string;
-  orderLoaded: boolean;
-  orderError: boolean;
-}): boolean {
-  return (
-    Boolean(input.investmentOrderId) && (input.orderLoaded || !input.orderError)
-  );
-}
-
-/**
  * Drop every scrap of state that belongs to *an* investment order.
  *
  * The draft alone was not enough: a mandate session or a consent-payment
@@ -50,6 +33,9 @@ export function resetSipDraftForNewOrder(): void {
   useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow();
   useWealthMandateSessionStore.getState().resetMandateSession();
   useWealthConsentPaymentStore.getState().resetConsentPaymentSession();
+  // The remembered setup context names the *previous* order. A new SIP must not
+  // inherit it — that is the whole reason the fallback is scoped and cleared.
+  clearSipOrderContext();
   useWealthKycSessionStore.getState().setKycSession({
     returnTo: null,
     redirectUrl: null,

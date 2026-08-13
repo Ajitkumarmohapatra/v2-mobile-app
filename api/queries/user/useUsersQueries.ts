@@ -73,7 +73,18 @@ export function useGetUserQuery(id: string | undefined) {
   });
 }
 
-export function useGetUserBankAccountsQuery(userId: string | undefined) {
+/**
+ * @param options.refetchInterval Poll cadence, for the one caller that needs the
+ * list as a *signal* rather than as data: the bank row created by core-server's
+ * RPD listener is the only proof a ₹1 verification succeeded that does not go
+ * through the status endpoint. This route is on `UsersController` (5/min), so
+ * anything passed here belongs at or above `USERS_STATUS_POLL_MS` — see
+ * `api/poll-intervals.ts`.
+ */
+export function useGetUserBankAccountsQuery(
+  userId: string | undefined,
+  options?: { refetchInterval?: number | false },
+) {
   return useQuery({
     queryKey: userId
       ? USERS_QUERY_KEYS.bankAccounts(userId)
@@ -81,6 +92,7 @@ export function useGetUserBankAccountsQuery(userId: string | undefined) {
     queryFn: ({ signal }) => getUserBankAccountsApi(userId!, { signal }),
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 }
 

@@ -16,11 +16,13 @@ import { useTransactionStore } from './lamf/lamf.transaction.store';
 import { useMfPortfolioStore } from './mf-portfolio/mf-portfolio.store';
 import {
   useInvestmentOrderFlowStore,
+  useWealthBankFetchStore,
   useWealthConsentPaymentStore,
   useWealthKycSessionStore,
   useWealthMandateSessionStore,
   useWealthPreVerificationStore,
   useWealthRedemptionFlowStore,
+  useWealthSipContextStore,
 } from './wealth';
 
 /**
@@ -55,6 +57,11 @@ export const clearAllStores = (): void => {
     () => useWealthMandateSessionStore.persist.clearStorage(),
     () => useWealthConsentPaymentStore.persist.clearStorage(),
     () => useWealthRedemptionFlowStore.persist.clearStorage(),
+    // Both name one user's in-flight work: the SIP they were setting up, and
+    // the ₹1 verification attempt running against their bank. On a shared
+    // device the next person to sign in must inherit neither.
+    () => useWealthSipContextStore.persist.clearStorage(),
+    () => useWealthBankFetchStore.persist.clearStorage(),
     () => useLenderStore.persist.clearStorage(),
     () => useKycStore.persist.clearStorage(),
     () => useServiceabilityStore.persist.clearStorage(),
@@ -75,6 +82,9 @@ export const clearAllStores = (): void => {
     () => useWealthMandateSessionStore.getState().resetMandateSession(),
     () => useWealthConsentPaymentStore.getState().resetConsentPaymentSession(),
     () => useWealthRedemptionFlowStore.getState().resetRedemptionFlow(),
+    () => useWealthSipContextStore.getState().clearSipOrder(),
+    () => useWealthBankFetchStore.getState().resetBankFetchSession(),
+    () => useWealthBankFetchStore.getState().clearBankFetchCompletion(),
     () => useLenderStore.getState().resetLender(),
     () => usePortfolioStore.getState().resetPortfolioState(),
     () => useMfPortfolioStore.getState().resetMfPortfolioState(),

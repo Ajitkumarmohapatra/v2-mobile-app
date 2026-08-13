@@ -24,7 +24,7 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Page, PageHeader } from '@/components/ui-v2/page';
+import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { getErrorStatus } from '@/lib/errors';
@@ -126,7 +126,7 @@ function ActionRow({
 function FundDetailFlow() {
   const { sipId } = useLocalSearchParams<{ sipId?: string }>();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
-  const { state, refreshing, refetch } = useSipFundDetails(orderId);
+  const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
   // The dashboard is this page's only real parent: it is pushed from the home
@@ -137,7 +137,12 @@ function FundDetailFlow() {
   // This order's own mandate, by its own ID. `mandate_pending` is the one status
   // that cannot say whether the bank has answered yet, so it is the only one
   // worth the extra call.
-  const orderStatus = state.kind === 'ready' ? state.data.order.status : null;
+  //
+  // Read from the order rather than from `state === 'ready'`: whether this SIP
+  // has a mandate has nothing to do with whether its *fund* could be looked up,
+  // and tying the two meant a failed funds read also took away the answer to
+  // "what is this SIP waiting on" — the one thing the user came here for.
+  const orderStatus = order?.status ?? null;
   const needsMandateLookup =
     orderStatus === 'bank_linked' || orderStatus === 'mandate_pending';
   const mandateStatusQuery = useMandateStatusQuery(orderId, {
@@ -199,7 +204,11 @@ function FundDetailFlow() {
   const fundSheet = useFundInDepth(fundIsin);
 
   useEffect(() => {
-    if (state.kind !== 'order-error' && state.kind !== 'fund-unavailable') {
+    if (
+      state.kind !== 'order-error' &&
+      state.kind !== 'lookup-error' &&
+      state.kind !== 'fund-unavailable'
+    ) {
       return;
     }
     logApiError(new Error(`SIP details unresolved: ${state.kind}`), {
@@ -225,6 +234,62 @@ function FundDetailFlow() {
     }
   }, [refetch]);
   const retry = useSubmitGuard(runRetry);
+
+  /**
+   * What this order is waiting on and where it resumes.
+   *
+   * `getSipStageModel` is the single status → next-action policy in the app,
+   * and this is the only screen that can feed it: the mandate, details and KYC
+   * reads above are what turn a status into an exact step. There is no backend
+   * `nextAction`, so this is the authority — and it is fed the order's *own*
+   * mandate status, never a user-level one.
+   *
+   * The dashboard cards deliberately do not call it. Without these reads it
+   * answers "Resolving next step", so a list card names the milestone its
+   * status proves and sends the user here for the step itself.
+   *
+   * Resolved above the fund gates on purpose. Continuing a SIP needs the order
+   * and nothing else; hiding the CTA behind a fund lookup turned "we could not
+   * reach the funds list" into "this SIP can no longer be continued", which is
+   * the one thing this screen exists to make possible.
+   */
+  const setupStage =
+    order && isSetupIncompleteSipStatus(order.status)
+      ? getSipStageModel(order.status, {
+          mandateLookup,
+          mandateStatus: mandateStatusQuery.data?.status,
+          additionalDetailsComplete:
+            additionalDetailsQuery.data?.complete ?? null,
+          kycNeeded: kycQuery.data?.kycNeeded ?? null,
+        })
+      : null;
+
+  const continueSetup = useCallback((): void => {
+    if (!setupStage?.route) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
+      stage: setupStage.stage,
+    });
+    /**
+     * A failed order's "Try again" is a *new* SIP, not a return to this one.
+     *
+     * The stage model points at the amount screen, which is right about the
+     * destination and wrong about the identity: that screen refuses to edit an
+     * order past `amount_selected` and bounces straight back here, so carrying
+     * this order's id made the button do nothing at all. `startNewSip` is what
+     * the copy already promises, and it clears the previous order's state on
+     * the way so the fresh flow cannot inherit it.
+     */
+    if (setupStage.route === AppRoute.SipCreate) {
+      startNewSip();
+      return;
+    }
+    continueSip(order?.investmentOrderId || orderId, setupStage.route);
+  }, [order?.investmentOrderId, orderId, setupStage]);
+
+  /** The resume action, for the states that can offer nothing else. */
+  const resumeAction = setupStage?.route
+    ? { label: setupStage.ctaLabel ?? 'Continue setup', onPress: continueSetup }
+    : undefined;
 
   if (state.kind === 'invalid') {
     return (
@@ -265,18 +330,46 @@ function FundDetailFlow() {
     );
   }
 
-  // Reached only once the order, orders list and fund list have all settled and
-  // the fund is genuinely absent from the configured list.
-  if (state.kind === 'fund-unavailable') {
+  /*
+    A read this screen depends on failed, or the fund is genuinely unmapped.
+    Either way the *order* is readable, so this is a fund problem and not a SIP
+    problem — and if that SIP is mid-setup, the step it is waiting on is still
+    the most useful thing on the screen. Withholding it was how a rate-limited
+    funds list, or an order whose ISIN had not been written back yet, turned
+    into a SIP the user could look at but not continue.
+  */
+  if (state.kind === 'lookup-error' || state.kind === 'fund-unavailable') {
+    /*
+      "No longer offered" is a claim about a live SIP's fund, and it is only
+      ever true of one. An order still in setup has not been mapped *yet* —
+      core-server writes the ISIN onto the list row, which a freshly created
+      order has not been read back with — so telling that user their fund was
+      withdrawn describes the wrong thing entirely, right at the moment they
+      were trying to finish setting it up.
+    */
+    const unmapped = state.kind === 'fund-unavailable' && !setupStage;
     return (
-      <Page className="bg-bg-page">
+      <Page className="bg-bg-page" contentClassName="gap-6">
         <FeedbackState
           actionLabel="Retry"
-          description="This fund is no longer offered or is not mapped to your SIP. Your investment is unaffected — contact support if this persists."
+          description={
+            unmapped
+              ? 'This fund is no longer offered or is not mapped to your SIP. Your investment is unaffected — contact support if this persists.'
+              : `We couldn't load this SIP's fund details just now. Your investment is unaffected${
+                  resumeAction ? ', and you can carry on setting it up' : ''
+                }.`
+          }
           loading={refreshing}
-          title="Fund unavailable"
+          title={unmapped ? 'Fund unavailable' : "Couldn't load fund details"}
           onAction={() => void retry()}
         />
+        {resumeAction ? (
+          <PageFooter>
+            <Button size="lg" widthStyle="fill" onPress={resumeAction.onPress}>
+              {resumeAction.label}
+            </Button>
+          </PageFooter>
+        ) : null}
       </Page>
     );
   }
@@ -302,37 +395,6 @@ function FundDetailFlow() {
   const assetClasses = toAllocationSlices(data.fund.allocation)
     .sort((a, b) => b.percent - a.percent)
     .map((slice) => slice.label);
-
-  /**
-   * What this order is waiting on and where it resumes.
-   *
-   * `getSipStageModel` is the single status → next-action policy in the app,
-   * and this is the only screen that can feed it: the mandate, details and KYC
-   * reads below are what turn a status into an exact step. There is no backend
-   * `nextAction`, so this is the authority — and it is fed the order's *own*
-   * mandate status, never a user-level one.
-   *
-   * The dashboard cards deliberately do not call it. Without these reads it
-   * answers "Resolving next step", so a list card names the milestone its
-   * status proves and sends the user here for the step itself.
-   */
-  const setupStage = isSetupIncompleteSipStatus(details.status)
-    ? getSipStageModel(details.status, {
-        mandateLookup,
-        mandateStatus: mandateStatusQuery.data?.status,
-        additionalDetailsComplete:
-          additionalDetailsQuery.data?.complete ?? null,
-        kycNeeded: kycQuery.data?.kycNeeded ?? null,
-      })
-    : null;
-
-  const continueSetup = (): void => {
-    if (!setupStage?.route) return;
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
-      stage: setupStage.stage,
-    });
-    continueSip(details.investmentOrderId || orderId, setupStage.route);
-  };
 
   // Editing this order's amount is only possible while it is still in setup.
   // Past that, a mandate has been taken against the current amount, so raising

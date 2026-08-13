@@ -19,9 +19,13 @@ import {
   stepToRoute,
   type OnboardingStep,
 } from '@/lib/signup/onboarding-flow';
-import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
+import { resolveActiveSetupOrderId } from '@/lib/wealth/sip-order-selection';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import {
+  isSipOrderContextFresh,
+  useWealthSipContextStore,
+} from '@/store/wealth';
 import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -53,7 +57,7 @@ export interface UseOnboardingGate {
   bankAccountCount: number;
   /**
    * The exact order the post-amount invest steps belong to, from server truth.
-   * Null when there is none, or when more than one is still in setup.
+   * Null when the user has none, or when the list could not be read.
    */
   investmentOrderId: string | null;
   /**
@@ -164,36 +168,53 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
   // lead is frequently unreadable, and a missing lead must not cost a user the
   // order they are mid-way through.
   const loading = blockingLoading;
-  const blockingError = userUnavailable || bankUnavailable || ordersUnavailable;
+  /**
+   * The orders list is advisory, exactly as the lead is.
+   *
+   * It used to block, which meant a wealth-service outage put every user —
+   * including borrow users who have no orders at all — on a retry card instead
+   * of Home, for a read that answers one question about one branch of
+   * onboarding. It is now allowed to be unknown: `investmentOrdersUnknown`
+   * below tells the resolver to skip the question rather than guess at it, so
+   * an unreadable list can neither lock the app nor push a user who is
+   * mid-setup into creating a second order.
+   */
+  const blockingError = userUnavailable || bankUnavailable;
   const blockingErrorValue =
     (userUnavailable ? userQuery.error : undefined) ??
-    (bankUnavailable ? bankQuery.error : undefined) ??
-    (ordersUnavailable ? ordersQuery.error : undefined);
+    (bankUnavailable ? bankQuery.error : undefined);
 
   /**
-   * The one order the remaining invest steps belong to.
+   * The id this flow was last seen carrying, used only to break a tie.
    *
-   * Resolved from the server list, never from a persisted draft: a draft
-   * survives a finished SIP and would hand the next flow the previous order's
-   * identity. Deliberately null when more than one order is still in setup —
-   * the gate cannot know which one this user is mid-way through, and guessing is
-   * exactly the bug. Callers fail closed to the dashboard, where the user picks
-   * the SIP themselves.
+   * Never a persisted *draft*: a draft outlives the order it was written for and
+   * would hand the next flow the previous order's identity. This is narrower —
+   * it is written from a route that actually named an order, expires within the
+   * day, and is only honoured while that order is still in setup, so it can
+   * neither invent an order nor resurrect a finished one.
    */
-  const resolvedInvestmentOrderId = useMemo<string | null>(() => {
-    const rows = (ordersQuery.data?.data ?? []).filter((order) =>
-      order.id?.trim(),
-    );
-    const inSetup = rows.filter((order) =>
-      isSetupIncompleteSipStatus(order.status),
-    );
-    // The one order still being set up is unambiguously the one this run
-    // belongs to. Past that, any order answers the only other question asked of
-    // this id — whether the amount step is behind the user — and the newest is
-    // the one they were last working on.
-    if (inSetup.length === 1) return inSetup[0].id.trim();
-    return rows[0]?.id.trim() ?? null;
-  }, [ordersQuery.data?.data]);
+  const rememberedOrderId = useWealthSipContextStore((state) =>
+    isSipOrderContextFresh(state.context)
+      ? (state.context.investmentOrderId?.trim() ?? '')
+      : '',
+  );
+
+  /**
+   * Ordering is `resolveActiveSetupOrderId`'s job, not this hook's.
+   *
+   * The rule it applies — the flow's own remembered id while it is still in
+   * setup, then the newest order in setup, then the newest of any kind — used
+   * to live here as `inSetup[0]`, which is *list position*, not age. The list
+   * is not ordered by contract: it is seeded locally on upsert (newest first)
+   * and then replaced by whatever the refetch returns, so the same user can get
+   * a different "first row" one second apart. Sorting on the server's own
+   * `createdAt` is the only stable answer, and it lives in one place so this
+   * hook and any other caller cannot drift apart.
+   */
+  const resolvedInvestmentOrderId = useMemo<string | null>(
+    () => resolveActiveSetupOrderId(ordersQuery.data?.data, rememberedOrderId),
+    [ordersQuery.data?.data, rememberedOrderId],
+  );
 
   /**
    * Pin the requirement the first time it is known, so it outlives both the
@@ -232,12 +253,14 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       productInterestNeeded,
       productInterest,
       investmentOrderId: resolvedInvestmentOrderId,
+      investmentOrdersUnknown: ordersUnavailable,
     });
   }, [
     bankQuery.data,
     blockingError,
     enabled,
     loading,
+    ordersUnavailable,
     resolvedInvestmentOrderId,
     productInterest,
     productInterestNeeded,
@@ -333,10 +356,12 @@ export function useOnboardingGate(enabled = true): UseOnboardingGate {
       productInterestNeeded,
       productInterest,
       investmentOrderId: resolvedInvestmentOrderId,
+      investmentOrdersUnknown: ordersUnavailable,
       ...overrides,
     }),
     [
       bankQuery.data?.length,
+      ordersUnavailable,
       productInterest,
       productInterestNeeded,
       resolvedInvestmentOrderId,

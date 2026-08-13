@@ -44,6 +44,9 @@ const PAGE_NAME = 'E-Mandate';
  * nothing. The init screen's status poll owns that.
  */
 function MandateAuthorize() {
+  // No setup-context fallback: asking for a link is asking for a mandate, and
+  // that request may only be made against an order the caller named. Both
+  // callers navigate here with the id.
   const sipOrder = useSipInvestmentOrderRoute();
   const investmentOrderId = sipOrder.investmentOrderId;
   const link = useMandateLink(investmentOrderId, { consumeOnRead: true });

@@ -21,10 +21,18 @@ export interface OnboardingContext {
   bankAccountCount: number;
   /**
    * The exact order the remaining invest steps belong to, resolved from the
-   * server. Null when there is none, or when more than one is in setup and the
-   * gate therefore cannot say which one this user is mid-way through.
+   * server. Null when the user has none.
    */
   investmentOrderId?: string | null;
+  /**
+   * The investment-order list could not be read at all.
+   *
+   * Distinct from "no orders": a failed read is not evidence that the amount
+   * step is still owed, and treating it as such sent a user who was mid-setup
+   * back to create a *second* order. When this is true the amount question is
+   * skipped rather than answered from a blank.
+   */
+  investmentOrdersUnknown?: boolean;
   /**
    * Whether this user still owes us the intent → amount portion of onboarding.
    * True for a lead whose `productInterest` is null; false once the lead has
@@ -47,10 +55,29 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
     productInterestNeeded,
     productInterest,
     investmentOrderId,
+    investmentOrdersUnknown,
   } = ctx;
   const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
+  const emailVerified = hasText(user?.email) && Boolean(user?.isEmailVerified);
 
   if (!hasText(user?.firstName)) return 'name';
+
+  /**
+   * Onboarding, once finished, stays finished.
+   *
+   * Everything below this line is a step the user owes us; this is the check
+   * that they owe us nothing. It sits above the intent/amount block on purpose,
+   * because that block is the only part of onboarding derived from investment
+   * orders — and orders move on their own. Cancelling a SIP removes it from the
+   * list entirely (core-server filters `order_cancelled`), so a user who had
+   * completed every step could come back the next morning to a list of zero
+   * orders and be sent to the amount screen on every single app open. Order
+   * state must never be able to reopen an onboarding a user has already closed.
+   */
+  const onboardingComplete =
+    panVerified && emailVerified && bankAccountCount > 0;
+  if (onboardingComplete) return 'done';
+
   // Both screens are mandatory for a user who has never declared an interest,
   // and only for them. Borrow users skip the amount screen: their flow goes
   // straight from intent to PAN.
@@ -59,7 +86,13 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
     // The order's own id is the evidence the amount step is behind them: it is
     // the thing that step produces, the thing every step after it is scoped to,
     // and the thing a caller can hand back the moment the server returns it.
-    if (productInterest === 'invest' && !hasText(investmentOrderId)) {
+    // An unreadable list is not that evidence *and not its absence* — it says
+    // nothing, so the question goes unanswered rather than answered wrongly.
+    if (
+      productInterest === 'invest' &&
+      !hasText(investmentOrderId) &&
+      !investmentOrdersUnknown
+    ) {
       return 'amount';
     }
   }
@@ -67,7 +100,7 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
   // branches. The verified PAN screen then resolves the next missing step and
   // hands off to the email OTP without losing the investment-order identity.
   if (!panVerified) return 'pan';
-  if (!hasText(user?.email) || !user?.isEmailVerified) return 'email';
+  if (!emailVerified) return 'email';
   if (bankAccountCount <= 0) return 'bank';
   return 'done';
 }

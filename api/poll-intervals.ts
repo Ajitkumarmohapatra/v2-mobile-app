@@ -23,6 +23,18 @@
  */
 export const USERS_STATUS_POLL_MS = 15_000;
 
+/**
+ * Watching `users/:id/bank-accounts` for the row a ₹1 verification creates.
+ *
+ * Slower than the status poll above because it is not the only thing spending
+ * this controller's minute: the screen doing the watching also reads the list
+ * on the way in and re-reads it on demand. Three polls a minute leaves room for
+ * those without ever reaching the cap. The row is written by core-server's RPD
+ * listener seconds after the user approves, so a slower look costs nothing but
+ * a little latency on a path that is already waiting on a bank.
+ */
+export const BANK_ROW_WATCH_MS = 20_000;
+
 /** Routes on `WealthController` — the global 20/min, so 3s is the floor. */
 export const WEALTH_STATUS_POLL_MS = 4_000;
 

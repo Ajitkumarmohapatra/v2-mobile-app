@@ -35,6 +35,11 @@ const HANDOFF_DELAY_MS = 1200;
  * screen that creates one.
  */
 function MandateSuccess() {
+  // No setup-context fallback: this screen hands off by itself, on a timer, so
+  // it may only ever act on an order it was actually given. Both callers (the
+  // init screen and the failure screen) route here with the id; a param-less
+  // entry is a deep link, and a deep link must not walk a user into the rest of
+  // a SIP's setup.
   const sipOrder = useSipInvestmentOrderRoute();
   const session = useMandateSession(sipOrder.investmentOrderId);
   const navigated = useRef(false);
@@ -85,11 +90,12 @@ function MandateSuccess() {
     });
   }, [detailsQuery.error, sipOrder.investmentOrderId]);
 
-  const nextRoute = approved && nextStepResolved
-    ? resolvePostMandateRoute({
-        additionalDetailsComplete: detailsQuery.data?.complete ?? null,
-      })
-    : null;
+  const nextRoute =
+    approved && nextStepResolved
+      ? resolvePostMandateRoute({
+          additionalDetailsComplete: detailsQuery.data?.complete ?? null,
+        })
+      : null;
 
   useEffect(() => {
     if (navigated.current || !focused) return;

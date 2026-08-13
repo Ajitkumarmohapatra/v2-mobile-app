@@ -36,10 +36,18 @@ export type SipFundDetailsState =
   /** The order itself could not be loaded. Retryable. */
   | { kind: 'order-error' }
   /**
+   * A read the fund depends on failed — the orders list (which carries the
+   * ISIN) or the fund list itself. Retryable, and emphatically not a verdict
+   * about the fund: a rate limit or a dropped request used to surface as "this
+   * fund is no longer offered" for a perfectly live SIP, which is the same
+   * failure wearing a much more alarming hat.
+   */
+  | { kind: 'lookup-error' }
+  /**
    * Every lookup finished and the fund is genuinely not resolvable — the order
    * carries no ISIN, or the ISIN is absent from the configured fund list
-   * (delisted, inactive, or unmapped). Only reachable after the requests
-   * settle, never while they are pending.
+   * (delisted, inactive, or unmapped). Only reachable after every read
+   * succeeded, never while they are pending and never when one failed.
    */
   | { kind: 'fund-unavailable' }
   | { kind: 'ready'; data: SipFundDetailsData };
@@ -74,6 +82,16 @@ function normalizeIsin(value: string | null | undefined): string {
 
 export interface UseSipFundDetails {
   state: SipFundDetailsState;
+  /**
+   * The order itself, whenever it could be read — including when the fund could
+   * not be.
+   *
+   * The two are independent facts and the screen needs them separately: the
+   * order alone is enough to say what this SIP is waiting on and where it
+   * resumes, and gating that behind a fund lookup is what made a rate-limited
+   * funds list look like a SIP the user could no longer continue.
+   */
+  order: InvestmentOrderDetailsResponse | undefined;
   /** True while a manual refresh is in flight over already-rendered data. */
   refreshing: boolean;
   refetch: () => Promise<void>;
@@ -142,15 +160,17 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
       if (ordersQuery.isLoading || ordersQuery.isFetching) {
         return { kind: 'loading' };
       }
-      // Both sources settled without an ISIN: the order is unmapped.
+      // The list is the only response pairing an order with its ISIN, and
+      // core-server sets it at creation — so a missing ISIN here means that
+      // read failed, not that the order is unmapped.
+      if (ordersQuery.data === undefined) return { kind: 'lookup-error' };
       return { kind: 'fund-unavailable' };
     }
 
     if (!fundsQuery.data) {
-      // A failed fund list is not a verdict on the fund — treat it as loading
-      // until it errors, then as unavailable rather than inventing a fund.
+      // A failed fund list says nothing about this fund: retry, don't declare.
       return fundsQuery.isError
-        ? { kind: 'fund-unavailable' }
+        ? { kind: 'lookup-error' }
         : { kind: 'loading' };
     }
 
@@ -201,6 +221,7 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     orderId,
     orderQuery.data,
     orderQuery.isError,
+    ordersQuery.data,
     ordersQuery.isLoading,
     ordersQuery.isFetching,
     isin,
@@ -230,5 +251,5 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     }
   };
 
-  return { state, refreshing, refetch };
+  return { state, order: orderQuery.data, refreshing, refetch };
 }

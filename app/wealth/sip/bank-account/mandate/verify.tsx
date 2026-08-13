@@ -21,7 +21,7 @@ const FLOW = 'wealth_mandate';
  * the only thing that knows.
  */
 function VerifyMandate() {
-  const sipOrder = useSipInvestmentOrderRoute();
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
   return <Redirect href={sipOrder.route(AppRoute.SipBankAccountMandate)} />;

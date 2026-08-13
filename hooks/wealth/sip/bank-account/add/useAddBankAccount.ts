@@ -1,3 +1,4 @@
+import { BANK_ROW_WATCH_MS } from '@/api/poll-intervals';
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import {
   useCreateBankAccountMutation,
@@ -79,9 +80,20 @@ export function useAddBankAccount(
   const createMutation = useCreateBankAccountMutation(userId);
   const updateMutation = useUpdateBankAccountMutation(userId);
 
-  const accountsQuery = useGetUserBankAccountsQuery(
-    isEditing ? userId : undefined,
-  );
+  /**
+   * Read for every visit, not only edits.
+   *
+   * The bank row is written by core-server's RPD listener, independently of the
+   * verification status this screen polls. So the list gaining an account is
+   * proof the ₹1 check went through even when the status read never says so —
+   * the one success signal available without a callback from the payment page.
+   * Cached for five minutes and shared with the select screen, so this costs
+   * nothing on the way in.
+   */
+  const [watchingBankRow, setWatchingBankRow] = useState(false);
+  const accountsQuery = useGetUserBankAccountsQuery(userId, {
+    refetchInterval: watchingBankRow ? BANK_ROW_WATCH_MS : false,
+  });
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
@@ -93,6 +105,17 @@ export function useAddBankAccount(
     onSuccess: useCallback(() => onCreated(), [onCreated]),
   });
 
+  /**
+   * Account count when the current ₹1 attempt was started.
+   *
+   * `null` means "not known", which is emphatically not the same as zero: with
+   * the two conflated, a user who already had accounts and whose list had not
+   * loaded got a baseline of 0, and the very next read — their existing
+   * accounts, unchanged — counted as the new row arriving. The screen then
+   * announced a bank it had not added. Nothing may be concluded from a baseline
+   * we never established.
+   */
+  const accountsBeforeFetch = useRef<number | null>(null);
   const prefilled = useRef(false);
   useEffect(() => {
     if (!isEditing || prefilled.current || !editedAccount) return;
@@ -252,8 +275,80 @@ export function useAddBankAccount(
       return;
     }
     setError(undefined);
+    /*
+      What "no account yet" looked like before this attempt, so a row that
+      appears while the user is away can be recognised as its result.
+
+      Read before the hand-off, and read for real: an unloaded or errored list
+      is settled first, because a baseline is the only thing that gives the row
+      watcher below its meaning. If it still cannot be established, the watcher
+      stays off and the status endpoint remains the sole authority — degraded,
+      but never wrong.
+    */
+    let baseline = accountsQuery.data?.length ?? null;
+    if (baseline == null) {
+      const settled = await accountsQuery.refetch();
+      baseline = settled.data?.length ?? null;
+    }
+    accountsBeforeFetch.current = baseline;
     await bankFetch.start();
-  }, [bankFetch, fail, userId]);
+    // `refetch` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountsQuery.data?.length, bankFetch, fail, userId]);
+
+  /**
+   * Watch for the row itself, for as long as an attempt is unresolved.
+   *
+   * The ₹1 verification has two independent completions and only one of them is
+   * observable through `bank/verification/status`: core-server's RPD listener
+   * writes the bank row on its own, and that endpoint reports on the newest
+   * attempt alone — so a status read can lag, fail, or answer about a different
+   * transaction entirely while the account the user was promised already
+   * exists. Polling the list is the second signal, and the more truthful one:
+   * an account cannot appear unless the check went through.
+   *
+   * Paced at the `UsersController` budget, and only while there is something to
+   * wait for. TanStack pauses interval polling when the app is not focused, so
+   * this costs nothing during the UPI hand-off itself and resumes exactly when
+   * the user comes back — which is when the row usually lands.
+   */
+  const attemptUnresolved =
+    bankFetch.pending || bankFetch.unconfirmed || bankFetch.degraded;
+  const canWatchBankRow =
+    attemptUnresolved && accountsBeforeFetch.current != null;
+  useEffect(() => {
+    setWatchingBankRow(canWatchBankRow);
+  }, [canWatchBankRow]);
+
+  /**
+   * The row landed, so the ₹1 check succeeded whatever the status says.
+   *
+   * Latched: this ends the screen, and it must do so once even though the count
+   * it reads stays elevated for every render afterwards.
+   */
+  const rowHandled = useRef(false);
+  const accountCount = accountsQuery.data?.length ?? null;
+  // The callbacks, not the hook's return object — that is a fresh literal on
+  // every render and would re-run this on each one.
+  const abandonFetch = bankFetch.abandon;
+  useEffect(() => {
+    if (!attemptUnresolved) {
+      rowHandled.current = false;
+      return;
+    }
+    if (rowHandled.current) return;
+    const before = accountsBeforeFetch.current;
+    if (before == null || accountCount == null || accountCount <= before)
+      return;
+
+    rowHandled.current = true;
+    accountsBeforeFetch.current = null;
+    setWatchingBankRow(false);
+    // Finished, not merely stepped away from: leaving it live would keep a poll
+    // running against a transaction whose outcome is already on file.
+    abandonFetch();
+    onCreated();
+  }, [abandonFetch, accountCount, attemptUnresolved, onCreated]);
 
   // Ref latches, not `isPending`: React Query flips that on a re-render, so a
   // fast double tap would otherwise create two bank accounts, or start two ₹1
@@ -421,6 +516,9 @@ export function useAddBankAccount(
     fetching: bankFetch.pending,
     /** The user returned from the UPI app without the ₹1 request going through. */
     fetchUnconfirmed: bankFetch.unconfirmed,
+    /** The attempt is live but unreadable — offer another check, not a verdict. */
+    fetchDegraded: bankFetch.degraded,
+    fetchDegradedMessage: bankFetch.degradedMessage,
     /** Outcome of the last manual "I've completed it" check. */
     fetchRecheckMessage: bankFetch.recheckMessage,
     fetchRechecking: bankFetch.rechecking,
