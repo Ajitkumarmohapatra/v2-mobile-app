@@ -62,24 +62,12 @@ function ConfirmInvestment() {
       (!ready || (!flow.requestId && flow.loading)));
   const investmentOrderId = sipOrder.investmentOrderId;
 
-  const toDashboard = useCallback(
-    () => returnToScreen(href(AppRoute.Home)),
-    [],
-  );
   const toOrder = useCallback(
     () => returnToScreen(sipLockedBackHref(investmentOrderId)),
     [investmentOrderId],
   );
-  // The OTP and success views each own a back control and register it
-  // themselves — leave those states alone, or this would answer first and
-  // swallow the press. These in-between states have no control to match, so the
-  // route names their destination rather than leaving back to the OS.
   useScreenBackHandler(
-    missingOrder
-      ? toDashboard
-      : sending || readinessFailed
-        ? toOrder
-        : undefined,
+    !missingOrder && (sending || readinessFailed) ? toOrder : undefined,
   );
 
   // A missing session or an unverified PAN is not something this screen can

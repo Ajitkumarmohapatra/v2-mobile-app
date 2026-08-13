@@ -39,14 +39,11 @@ function releaseBack(routeKey: string, id: string): void {
   if (at >= 0) claims.splice(at, 1);
   if (claims.length === 0) backClaims.delete(routeKey);
 }
+
 function ownsBack(routeKey: string, id: string): boolean {
   const claims = backClaims.get(routeKey);
   if (!claims?.length) return true;
-  return claims[0] === id;
-}
-
-export function hasScreenBackClaim(): boolean {
-  return backClaims.size > 0;
+  return claims[claims.length - 1] === id;
 }
 
 export function useScreenBackHandler(onBack: ScreenBackIntent): void {

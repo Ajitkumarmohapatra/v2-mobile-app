@@ -77,7 +77,10 @@ function MandateSuccess() {
   const leave = useCallback(() => {
     returnToScreen(sipLockedBackHref(sipOrder.investmentOrderId));
   }, [sipOrder.investmentOrderId]);
-  useScreenBackHandler(nextStepFailed ? leave : null);
+
+  useScreenBackHandler(
+    sipOrder.missingOrderId ? undefined : nextStepFailed ? leave : null,
+  );
 
   useEffect(() => {
     if (!detailsQuery.error) return;

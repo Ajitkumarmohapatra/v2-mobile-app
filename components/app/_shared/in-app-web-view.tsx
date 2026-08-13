@@ -1,5 +1,6 @@
 import { Dialog } from '@/components/ui-v2/dialog';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { useScreenBackHandler } from '@/hooks/shared';
 import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
 import { openExternalTarget } from '@/lib/navigation/external-target';
 import {
@@ -79,6 +80,8 @@ export function InAppWebView({
   const [fatalMessage, setFatalMessage] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [noExternalAppVisible, setNoExternalAppVisible] = useState(false);
+
+  useScreenBackHandler(onDismiss);
 
   useEffect(() => {
     setDisplayUrl(withHideDownloadCta(url));

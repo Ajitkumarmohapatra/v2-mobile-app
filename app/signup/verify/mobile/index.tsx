@@ -11,8 +11,9 @@ import {
 import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 
@@ -76,16 +77,17 @@ function SignupVerifyMobileFlow() {
     setScreen('mobile');
   }, [clearOtpRequest, otp]);
 
-  // OTP entry goes back to the number field, exactly as its "change number"
-  // control does. The number field itself is the app's entry point for a signed
-  // out user, so back there is left to the OS and closes the app; the success
-  // splash is mid-navigation and must not be interruptible.
+  const leaveNumberEntry = useCallback(() => {
+    if (router.canGoBack()) return;
+    BackHandler.exitApp();
+  }, []);
+
   useScreenBackHandler(
     screen === 'otp'
       ? handleChangeNumber
       : screen === 'success'
         ? null
-        : undefined,
+        : leaveNumberEntry,
   );
 
   if (screen === null) {

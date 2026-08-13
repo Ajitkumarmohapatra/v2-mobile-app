@@ -53,9 +53,6 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   const trigger = useTriggerRedemptionMutation();
   const verify = useVerifyRedemptionConsentMutation();
   const attemptLimit = useOtpAttemptLimit();
-  // Back returns to the amount step, and drops the request ID on the way: the
-  // OTP behind it is spent, and the amount screen triggers a fresh one when it
-  // is submitted again.
   // Back returns to the confirm step and drops the request on the way: the OTP
   // behind it is spent, so the next attempt must raise a fresh one rather than
   // resume a request whose code no longer works.

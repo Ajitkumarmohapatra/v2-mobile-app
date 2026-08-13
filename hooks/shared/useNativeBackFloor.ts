@@ -1,4 +1,3 @@
-import { hasScreenBackClaim } from '@/hooks/shared/useScreenBack';
 import { isAppEntryRoute } from '@/lib/navigation/app-entry-routes';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { homeRoute } from '@/lib/routes';
@@ -17,8 +16,6 @@ export function useNativeBackFloor(): void {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        if (hasScreenBackClaim()) return false;
-
         if (router.canGoBack()) {
           router.back();
           return true;
