@@ -1,6 +1,6 @@
 export const INITIAL_ADDITIONAL_DETAILS_SELECTIONS = {
-  maritalStatus: null,
-  gender: null,
-  income: null,
-  occupation: null,
+  maritalStatus: 'single',
+  gender: 'male',
+  income: 'lt_5l',
+  occupation: 'salaried',
 } as const;

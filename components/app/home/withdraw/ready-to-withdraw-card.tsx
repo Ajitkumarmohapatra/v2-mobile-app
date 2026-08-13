@@ -40,7 +40,7 @@ export function ReadyToWithdrawCard({
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
           {formatRupees(amount)}
         </Text>
-        <Text className="font-mulish-bold text-mobile-secondary-text">
+        <Text className="font-mulish-bold text-mobile-secondary-text text-text-secondary">
           From your mutual fund investments
         </Text>
       </View>

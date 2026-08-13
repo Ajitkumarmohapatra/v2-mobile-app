@@ -66,7 +66,7 @@ export function GoalsPicker({
                 haptics.selection();
                 onSelect?.(goal.id);
               }}
-              className="bg-bg-chip font-bold text-text-highlighted-text"
+              className="bg-bg-chip font-mulish-bold text-text-highlighted-text"
             >
               {goal.label}
             </Chip>

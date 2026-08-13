@@ -135,15 +135,11 @@ export function MobileInputScreen({
             disabled={loading}
             className="w-full"
             inputClassName="text-left font-mulish"
-            // No `maxLength`: a native cap runs against the raw text, so
-            // pasting `+91 98765 43210` would keep its first ten *characters*
-            // and store the wrong number. The variant's sanitizer takes the
-            // last ten digits of a pasted number instead.
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
               <View className="flex-row items-center justify-center gap-2">
-                <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-primary">
+                <Text className="text-center font-mulish-light text-mobile-body-text leading-[150%] text-text-primary">
                   🇮🇳 +91
                 </Text>
                 <View className="h-8 w-px bg-border-input"></View>
@@ -152,7 +148,7 @@ export function MobileInputScreen({
             prefixPosition="inside"
             shakeSignal={mobileShakeSignal}
             suffix={
-              <Text className="text-center font-mulish text-mobile-body-text font-light leading-[150%] text-text-secondary">
+              <Text className="text-center font-mulish-light text-mobile-body-text leading-[150%] text-text-secondary">
                 {digitCount}/10
               </Text>
             }
@@ -257,7 +253,7 @@ export function MobileInputScreen({
               and{' '}
               <Text
                 accessibilityRole="link"
-                className={`text-mobile-secondary-text font-bold leading-[150%] text-text-link underline`}
+                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline`}
                 suppressHighlighting={false}
                 onPress={openLegalDoc(PRIVACY_DOC)}
               >

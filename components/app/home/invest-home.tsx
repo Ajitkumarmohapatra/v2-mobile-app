@@ -94,7 +94,11 @@ export function InvestHome() {
   }
 
   return (
-    <PageScroll {...HOME_BODY} contentClassName="gap-6" scrollRef={scrollRef}>
+    <PageScroll
+      {...HOME_BODY}
+      contentClassName="gap-6 py-6"
+      scrollRef={scrollRef}
+    >
       <RecentSipOrders />
       <TotalValueCard model={totalValue} />
       <HomeActionButtons />

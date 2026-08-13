@@ -63,7 +63,7 @@ export function BorrowHome() {
   const notStarted = invested <= 0;
 
   return (
-    <PageScroll {...HOME_BODY} contentClassName="gap-6">
+    <PageScroll {...HOME_BODY} contentClassName="gap-6 py-6">
       <BorrowBanner invested={invested} threshold={CREDIT_UNLOCK_THRESHOLD} />
 
       <CreditUnlockCard

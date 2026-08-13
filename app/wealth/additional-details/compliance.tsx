@@ -233,19 +233,31 @@ function AdditionalDetailsFlow() {
       <PageFooter>
         <View className="w-full gap-4">
           <CheckboxInput
-            accessibilityLabel="I confirm the above information is accurate, I am an Indian Resident and I am not a politically exposed person or related to one"
-            checked={flow.pepDeclarationAccepted}
+            accessibilityLabel="I confirm the above information is accurate and I am an Indian Resident"
+            checked={flow.accuracyAccepted}
             boxClassName="h-5 w-5 rounded-[4px]"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                I confirm the above information is accurate, I am an Indian
-                Resident and I am not a politically exposed person (PEP) or
-                related to one.
+                I confirm the above information is accurate and I am an Indian
+                Resident.
               </Text>
             }
             size="md"
-            onCheckedChange={flow.setPepDeclarationAccepted}
+            onCheckedChange={flow.setAccuracyAccepted}
+          />
+          <CheckboxInput
+            accessibilityLabel="I am a politically exposed person or related to one"
+            checked={flow.politicallyExposed}
+            boxClassName="h-5 w-5 rounded-[4px]"
+            disabled={flow.actionLoading}
+            label={
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                I am a politically exposed person (PEP) or related to one.
+              </Text>
+            }
+            size="md"
+            onCheckedChange={flow.setPoliticallyExposed}
           />
           {flow.error ? (
             <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
@@ -258,7 +270,7 @@ function AdditionalDetailsFlow() {
             status={
               flow.actionLoading
                 ? 'loading'
-                : !flow.pepDeclarationAccepted
+                : !flow.accuracyAccepted
                   ? 'disabled'
                   : 'default'
             }

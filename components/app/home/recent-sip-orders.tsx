@@ -36,10 +36,7 @@ function RecentSipOrderCard({ order }: { order: RecentSipOrder }) {
       </View>
 
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text
-          className="font-mulish-bold text-mobile-body-text leading-150 text-text-primary"
-          numberOfLines={1}
-        >
+        <Text className="font-mulish-bold text-mobile-body-text leading-150 text-text-primary">
           {`${order.title} · ${order.note}`}
         </Text>
         <Text

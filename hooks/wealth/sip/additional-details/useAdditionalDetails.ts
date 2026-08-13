@@ -21,7 +21,8 @@ import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
 import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
-  INITIAL_PEP_DECLARATION_ACCEPTED,
+  INITIAL_ACCURACY_ACCEPTED,
+  INITIAL_POLITICALLY_EXPOSED,
   canSubmitAdditionalDetails,
 } from '@/lib/wealth/additional-details-declaration';
 import {
@@ -135,8 +136,11 @@ export function useAdditionalDetails(
   const [occupation, setOccupation] = useState<OccupationChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.occupation,
   );
-  const [pepDeclarationAccepted, setPepDeclarationAccepted] = useState(
-    INITIAL_PEP_DECLARATION_ACCEPTED,
+  const [accuracyAccepted, setAccuracyAccepted] = useState<boolean>(
+    INITIAL_ACCURACY_ACCEPTED,
+  );
+  const [politicallyExposed, setPoliticallyExposed] = useState<boolean>(
+    INITIAL_POLITICALLY_EXPOSED,
   );
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
@@ -246,7 +250,7 @@ export function useAdditionalDetails(
     (!shows.occupation || occupation),
   );
   const canSubmit = canSubmitAdditionalDetails({
-    declarationAccepted: pepDeclarationAccepted,
+    accuracyAccepted,
     detailsComplete,
     submitting,
   });
@@ -272,7 +276,13 @@ export function useAdditionalDetails(
     setError(undefined);
     setSubmitting(true);
 
-    const data: UpdateUserDto = { pepDetails: PepDetails.NOT_APPLICABLE };
+    // One checkbox cannot separate "is a PEP" from "related to a PEP", so a
+    // ticked box declares the stricter of the two.
+    const data: UpdateUserDto = {
+      pepDetails: politicallyExposed
+        ? PepDetails.PEP_EXPOSED
+        : PepDetails.NOT_APPLICABLE,
+    };
     if (shows.maritalStatus && maritalStatus) {
       data.maritalStatus = maritalStatus === 'married' ? 'Married' : 'Single';
     }
@@ -360,6 +370,7 @@ export function useAdditionalDetails(
     maritalStatus,
     occupation,
     onComplete,
+    politicallyExposed,
     profile,
     resolveDestination,
     setUser,
@@ -445,8 +456,10 @@ export function useAdditionalDetails(
       if (invalidField === 'occupation') setInvalidField(undefined);
       setOccupation(value);
     },
-    pepDeclarationAccepted,
-    setPepDeclarationAccepted,
+    accuracyAccepted,
+    setAccuracyAccepted,
+    politicallyExposed,
+    setPoliticallyExposed,
     canSubmit,
     submit,
     error,

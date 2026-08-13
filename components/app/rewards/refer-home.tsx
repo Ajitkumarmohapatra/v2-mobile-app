@@ -15,9 +15,9 @@ export function ReferHome() {
   const linkCopied = invite.copied === 'link';
 
   return (
-    <PageScroll {...HOME_BODY}>
+    <PageScroll {...HOME_BODY} contentClassName="gap-6 py-6">
       <View className="w-full gap-12">
-        <View className="mt-6 w-full flex-1 gap-6">
+        <View className="w-full flex-1 gap-6">
           <View className="w-full flex-1 items-center justify-center gap-4">
             <IllustrationImage
               accessibilityLabel="BlinkMoney coin"
