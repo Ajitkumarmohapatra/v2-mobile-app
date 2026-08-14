@@ -1,5 +1,6 @@
+import { ApiError } from '@/api/errors';
 import type { UpdateUserDto, User } from '@/api/types/user.types';
-import { errorCopy } from '@/lib/errors';
+import { errorCopy, getErrorCode } from '@/lib/errors';
 import { normalizeIsoDate } from '@/lib/utils';
 
 export interface SplitName {
@@ -8,12 +9,43 @@ export interface SplitName {
   lastName: string | null;
 }
 
+/** Which input the failure belongs to; null when no single field is at fault. */
+export type PanErrorField = 'pan' | 'name' | 'dob';
+
 export type PanVerificationErrorKind =
-  'duplicate' | 'dob' | 'name' | 'identity' | 'pan_not_found' | 'generic';
+  | 'duplicate'
+  | 'session'
+  | 'already_verified'
+  | 'pending'
+  | 'pan_mismatch'
+  | 'pan_invalid'
+  | 'pan_not_found'
+  | 'pan_missing'
+  | 'pan_unverified'
+  | 'name_mismatch'
+  | 'name_invalid'
+  | 'name_not_found'
+  | 'name_missing'
+  | 'name_unverified'
+  | 'dob_mismatch'
+  | 'dob_invalid'
+  | 'dob_not_found'
+  | 'dob_missing'
+  | 'dob_unverified'
+  | 'generic';
 
 export interface PanVerificationError {
   kind: PanVerificationErrorKind;
+  /** Field to mark and shake, or null for a screen-level failure. */
+  field: PanErrorField | null;
+  /** Callout headline — names the thing that is wrong. */
+  title: string;
+  /** Callout body — says what to do about it. */
   message: string;
+  /** Short line under the offending input. */
+  fieldMessage?: string;
+  /** Masked mobile owning a duplicate PAN, when the backend supplies it. */
+  linkedPhone?: string | null;
 }
 
 export function splitFullName(value: string): SplitName {
@@ -80,11 +112,198 @@ export function formatProfileName(
     .trim();
 }
 
+type PanErrorReason =
+  'mismatch' | 'invalid' | 'not_found' | 'missing' | 'pending';
+
+type PanErrorCopy = Omit<PanVerificationError, 'kind' | 'linkedPhone'>;
+
 /**
- * Maps a PAN failure to a UI outcome.
+ * One entry per outcome core-server can produce, so every failure names the
+ * thing that is actually wrong instead of falling into one shared line.
+ */
+const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
+  duplicate: {
+    field: null,
+    title: 'This PAN is already in use',
+    message: 'This PAN is already linked to another BlinkMoney account.',
+  },
+  session: {
+    field: null,
+    title: 'Your session has expired',
+    message: 'Please sign in again to continue.',
+  },
+  already_verified: {
+    field: null,
+    title: 'This PAN is already verified',
+    message: 'Your PAN is verified on this account. Continue to the next step.',
+  },
+  pending: {
+    field: null,
+    title: 'Verification is taking longer than usual',
+    message:
+      'The PAN records are slow to respond right now. Wait a moment and tap Verify PAN again.',
+  },
+  pan_mismatch: {
+    field: 'pan',
+    title: "This PAN doesn't match your details",
+    message:
+      'This PAN is registered to a different name or date of birth. Check the PAN number, or correct the name and date of birth below.',
+    fieldMessage: "Doesn't match the name and date of birth entered",
+  },
+  pan_invalid: {
+    field: 'pan',
+    title: 'This PAN number is invalid',
+    message:
+      'A PAN is 10 characters — five letters, four digits, then one letter (eg. ABCDE1234F). Check it against your PAN card.',
+    fieldMessage: 'Invalid PAN number. eg. ABCDE1234F',
+  },
+  pan_not_found: {
+    field: 'pan',
+    title: 'PAN not found',
+    message:
+      "This PAN number isn't in the NSDL records. Even one wrong character fails the lookup — check every character and try again.",
+    fieldMessage: 'PAN not found in NSDL records',
+  },
+  pan_missing: {
+    field: 'pan',
+    title: 'Enter your PAN',
+    message: 'We need your PAN number to run the KYC check.',
+    fieldMessage: 'Enter your PAN',
+  },
+  // The backend's per-field fallback (`We couldn't verify your <field>.`).
+  // Only the PAN one leaves the field unmarked: the users-service catch-all for
+  // an empty pre-verification error reads the same way, and that failure is not
+  // the user's PAN to fix.
+  pan_unverified: {
+    field: null,
+    title: "We couldn't verify your PAN",
+    message:
+      'The PAN records did not confirm this PAN. Check the number against your PAN card and try again.',
+  },
+  name_mismatch: {
+    field: 'name',
+    title: "This name doesn't match your PAN",
+    message:
+      'Enter your name exactly as printed on your PAN card — same spelling, and the middle name if it is on the card.',
+    fieldMessage: "Doesn't match the name on this PAN",
+  },
+  name_invalid: {
+    field: 'name',
+    title: 'This name is invalid',
+    message:
+      'Use the name as printed on your PAN card — letters only, no initials, digits or extra punctuation.',
+    fieldMessage: 'Enter your name as printed on PAN',
+  },
+  name_not_found: {
+    field: 'name',
+    title: 'No PAN record for this name',
+    message:
+      "We couldn't find a PAN record under this name. Check the spelling against your PAN card and try again.",
+    fieldMessage: 'No PAN record found for this name',
+  },
+  name_missing: {
+    field: 'name',
+    title: 'Enter your full name',
+    message: 'We need your name as printed on your PAN card to verify it.',
+    fieldMessage: 'Enter your full name as shown on PAN',
+  },
+  name_unverified: {
+    field: 'name',
+    title: "We couldn't verify this name",
+    message:
+      'The PAN records did not confirm this name. Check it against your PAN card and try again.',
+    fieldMessage: 'Check this against your PAN card',
+  },
+  dob_mismatch: {
+    field: 'dob',
+    title: "This date of birth doesn't match your PAN",
+    message:
+      'Enter the date of birth registered against this PAN, exactly as printed on your PAN card.',
+    fieldMessage: "Doesn't match the date of birth on this PAN",
+  },
+  dob_invalid: {
+    field: 'dob',
+    title: 'This date of birth is invalid',
+    message: 'Enter your date of birth as DD-MM-YYYY.',
+    fieldMessage: 'Enter a valid date of birth',
+  },
+  dob_not_found: {
+    field: 'dob',
+    title: 'No PAN record for this date of birth',
+    message:
+      "We couldn't find a PAN record with this date of birth. Check it against your PAN card and try again.",
+    fieldMessage: 'No PAN record for this date of birth',
+  },
+  dob_missing: {
+    field: 'dob',
+    title: 'Enter your date of birth',
+    message: 'We need your date of birth to verify your PAN.',
+    fieldMessage: 'Enter your date of birth',
+  },
+  dob_unverified: {
+    field: 'dob',
+    title: "We couldn't verify this date of birth",
+    message:
+      'The PAN records did not confirm this date of birth. Check it against your PAN card and try again.',
+    fieldMessage: 'Check this against your PAN card',
+  },
+  generic: {
+    field: null,
+    title: "We couldn't verify your PAN",
+    message: 'Please try again.',
+  },
+};
+
+/**
+ * Which field the backend is complaining about.
  *
- * Backend currently returns plain error strings for identity mismatches, so
- * matching is limited to classification. User-facing copy stays app-owned.
+ * PAN wins over name because `PAN does not match the identity records for the
+ * provided name and mobile` names both — and it is the PAN that is wrong.
+ */
+function detectField(normalized: string): PanErrorField | null {
+  if (/date of birth|\bdob\b/.test(normalized)) return 'dob';
+  if (/\bpan\b/.test(normalized)) return 'pan';
+  if (/\bname\b/.test(normalized)) return 'name';
+  return null;
+}
+
+function detectReason(normalized: string): PanErrorReason | null {
+  if (normalized.includes('taking longer than expected')) return 'pending';
+  if (/does not match|do not match|doesn't match|mismatch/.test(normalized)) {
+    return 'mismatch';
+  }
+  if (/is invalid|invalid pan|must be a valid/.test(normalized)) {
+    return 'invalid';
+  }
+  if (/could not be found|not found/.test(normalized)) return 'not_found';
+  if (/is required/.test(normalized)) return 'missing';
+  return null;
+}
+
+function resolve(
+  kind: PanVerificationErrorKind,
+  extra?: Partial<PanVerificationError>,
+): PanVerificationError {
+  return { kind, ...ERROR_COPY[kind], ...extra };
+}
+
+/** Masked mobile the backend attaches to a `PAN_ALREADY_IN_USE` body. */
+function readLinkedPhone(error: unknown): string | null {
+  if (!(error instanceof ApiError) || !error.data) return null;
+  const masked = (error.data as { maskedMobile?: unknown }).maskedMobile;
+  return typeof masked === 'string' && masked.trim() ? masked.trim() : null;
+}
+
+/**
+ * Maps a PAN failure to a named UI outcome.
+ *
+ * `/users/pan/verify` reports a failed check as a field-labelled sentence —
+ * `"<PAN|Name|Date of birth> <does not match our records|is invalid|could not
+ * be found>. Please check and try again."` — built by the wealth service from
+ * the per-field pre-verification status, plus a handful of fixed strings thrown
+ * by the users service itself. Both shapes are classified here into the field
+ * at fault and why, so the screen can point at the right input. User-facing
+ * copy stays app-owned; the backend string is never displayed.
  */
 export function getPanVerificationError(error: unknown): PanVerificationError {
   const backendMessage =
@@ -93,59 +312,36 @@ export function getPanVerificationError(error: unknown): PanVerificationError {
 
   // `NotFoundException('User not found')` also contains "not found" — it is a
   // session/account problem, not a bad PAN, so it must not open the
-  // PAN-not-found popup. Checked before the generic "not found" branch below.
-  if (normalized.includes('user not found')) {
-    return {
-      kind: 'generic',
-      message: 'Your session has expired. Please sign in again.',
-    };
-  }
+  // PAN-not-found popup. Checked before every "not found" branch below.
+  if (normalized.includes('user not found')) return resolve('session');
 
   if (
+    getErrorCode(error) === 'PAN_ALREADY_IN_USE' ||
     normalized.includes('another user') ||
     normalized.includes('already linked') ||
     normalized.includes('already in use')
   ) {
-    return {
-      kind: 'duplicate',
-      message: 'This PAN is already linked to another BlinkMoney account.',
-    };
+    return resolve('duplicate', { linkedPhone: readLinkedPhone(error) });
   }
-  if (normalized.includes('date of birth')) {
-    return {
-      kind: 'dob',
-      message:
-        "Date of birth doesn't match the PAN record. Check it and try again.",
-    };
+
+  if (normalized.includes('already verified for this user')) {
+    return resolve('already_verified');
   }
-  if (normalized.includes('name is required')) {
-    return { kind: 'name', message: 'Enter your full name as shown on PAN.' };
+
+  const field = detectField(normalized);
+  const reason = detectReason(normalized);
+
+  if (reason === 'pending') return resolve('pending');
+  if (field) {
+    return resolve(
+      `${field}_${reason ?? 'unverified'}` as PanVerificationErrorKind,
+    );
   }
-  if (
-    normalized.includes('does not match the identity') ||
-    normalized.includes('details do not match')
-  ) {
-    return {
-      kind: 'identity',
-      message:
-        "Your name doesn't match the PAN record. Enter it exactly as shown on PAN.",
-    };
-  }
-  if (
-    normalized.includes('not found') ||
-    normalized.includes('could not be found') ||
-    normalized.includes('invalid pan')
-  ) {
-    return {
-      kind: 'pan_not_found',
-      message: 'PAN not found. Check the number and try again.',
-    };
-  }
-  return {
-    kind: 'generic',
+
+  return resolve('generic', {
     message: errorCopy(error, {
       api: 'users/pan/verify',
       fallback: "We couldn't verify your PAN right now. Please try again.",
     }),
-  };
+  });
 }

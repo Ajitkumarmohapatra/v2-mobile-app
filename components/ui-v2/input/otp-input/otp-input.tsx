@@ -244,7 +244,10 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
             })}
           </Pressable>
         </Animated.View>
-        {helper ? <View className="justify-center">{helper}</View> : null}
+        {/* Held open whether or not there is anything to say — a wrong code
+            arriving under the boxes must not move the boxes, which on an OTP
+            screen sit directly above the keyboard. */}
+        <View className="min-h-[1.125rem] justify-center">{helper}</View>
       </View>
     );
   },

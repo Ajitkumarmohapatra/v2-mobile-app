@@ -19,7 +19,6 @@ import {
 import { Pressable, Text, View } from 'react-native';
 
 /** Shown in place of money the backend has not supplied for this order yet. */
-const UNKNOWN = '—';
 
 function ColumnLabel({ children }: { children: string }) {
   return (
@@ -179,7 +178,7 @@ export function ActivitySipCard({
             className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
             numberOfLines={1}
           >
-            {item.investedValue == null ? UNKNOWN : rupees(item.investedValue)}
+            {rupees(item.investedValue ?? 0)}
           </Text>
         </View>
 
@@ -196,7 +195,7 @@ export function ActivitySipCard({
               className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text"
               numberOfLines={1}
             >
-              {item.currentValue == null ? UNKNOWN : rupees(item.currentValue)}
+              {rupees(item.currentValue ?? 0)}
             </Text>
             {item.gainPercentage == null ? null : (
               <GainPill percent={item.gainPercentage} />

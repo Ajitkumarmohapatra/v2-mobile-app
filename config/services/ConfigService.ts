@@ -39,6 +39,8 @@ export const CONFIG_KEYS = {
   forceUpdate: 'force_update',
   maintenanceMode: 'maintenance_mode',
   firebaseNotificationsEnabled: 'firebase_push_enabled',
+  googleWebClientId: 'GOOGLE_WEB_CLIENT_ID',
+  googleIosClientId: 'GOOGLE_IOS_CLIENT_ID',
 } as const;
 
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
@@ -53,6 +55,8 @@ const KIND: Record<ConfigKey, ConfigKind> = {
   [CONFIG_KEYS.forceUpdate]: 'bool',
   [CONFIG_KEYS.maintenanceMode]: 'bool',
   [CONFIG_KEYS.firebaseNotificationsEnabled]: 'bool',
+  [CONFIG_KEYS.googleWebClientId]: 'string',
+  [CONFIG_KEYS.googleIosClientId]: 'string',
 };
 
 function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
@@ -70,6 +74,8 @@ function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
     [CONFIG_KEYS.forceUpdate]: false,
     [CONFIG_KEYS.maintenanceMode]: false,
     [CONFIG_KEYS.firebaseNotificationsEnabled]: true,
+    [CONFIG_KEYS.googleWebClientId]: '',
+    [CONFIG_KEYS.googleIosClientId]: '',
   };
 }
 

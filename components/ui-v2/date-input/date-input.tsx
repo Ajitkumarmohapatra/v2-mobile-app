@@ -11,6 +11,7 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   Pressable,
   ScrollView,
   Text,
@@ -507,6 +508,11 @@ export function DateInput({
     setOpen((nextOpen) => {
       const willOpen = !nextOpen;
       if (willOpen) {
+        // The calendar drops in below the fields, which is exactly where the
+        // keyboard is. `keyboardShouldPersistTaps="handled"` means this press
+        // does not dismiss it on its own, and nothing re-focuses afterwards —
+        // the calendar is the input from here on.
+        Keyboard.dismiss();
         setVisibleMonth(
           getInitialMonth(selectedDate, effectiveMinDate, effectiveMaxDate),
         );

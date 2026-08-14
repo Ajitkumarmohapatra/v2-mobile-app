@@ -21,6 +21,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_PAN_HELP_OPENED: 'signup_pan_help_opened',
   SIGNUP_PAN_RETRY: 'signup_pan_retry',
   SIGNUP_PAN_VERIFY: 'signup_pan_verify',
+  SIGNUP_PAN_VERIFY_FAILED: 'signup_pan_verify_failed',
   SIGNUP_PAN_CHANGE_AFTER_CONFLICT: 'signup_pan_change_after_conflict',
   SIGNUP_PAN_RECHECK_NOT_FOUND: 'signup_pan_recheck_not_found',
   SIGNUP_PAN_SUPPORT_OPENED: 'signup_pan_support_opened',
@@ -30,6 +31,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_EMAIL_RESEND_OTP: 'signup_email_resend_otp',
   SIGNUP_EMAIL_EDIT: 'signup_email_edit',
   SIGNUP_EMAIL_VERIFY_OTP: 'signup_email_verify_otp',
+  SIGNUP_EMAIL_VERIFY_GOOGLE: 'signup_email_verify_google',
   SIGNUP_EMAIL_RETRY: 'signup_email_retry',
   WEALTH_ADDITIONAL_DETAILS_HELP_OPENED:
     'wealth_additional_details_help_opened',

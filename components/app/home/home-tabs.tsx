@@ -10,6 +10,13 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/**
+ * Breathing room under the labels when the system leaves none of its own —
+ * gesture navigation, or a device with no bottom inset at all.
+ */
+const MIN_BOTTOM_PADDING = 24;
 
 const TABS: { id: HomeScreenKey; label: string; Icon: LucideIcon }[] = [
   { id: 'invest', label: 'Grow', Icon: TrendingUp },
@@ -26,6 +33,11 @@ export function HomeTabs({
   onSelect: (next: HomeScreenKey) => void;
 }) {
   const { selection } = useHaptics();
+  // The bar sits outside `PageFrame`, pinned to the raw bottom of the screen,
+  // so nothing above it has already answered the system navigation bar. Under
+  // Android edge-to-edge that bar draws straight over the labels unless the
+  // inset is paid here.
+  const insets = useSafeAreaInsets();
 
   const selectTab = (tab: HomeScreenKey): void => {
     // Tapping the tab already showing changes nothing, so it stays silent.
@@ -35,7 +47,12 @@ export function HomeTabs({
   };
 
   return (
-    <View className="flex-4 absolute bottom-0 w-full flex-row items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-bg-card px-6 pb-6 pt-0">
+    <View
+      className="flex-4 absolute bottom-0 w-full flex-row items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-bg-card px-6 pt-0"
+      style={{
+        paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_PADDING),
+      }}
+    >
       {TABS.map((tab) => {
         const isActive = tab.id === screen;
         return (

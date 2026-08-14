@@ -55,8 +55,8 @@ function ConsequenceItem({
 function CancelPlanFlow() {
   const {
     sipId,
-    dailyAmount = '₹200',
-    investedValue = '₹452',
+    dailyAmount = '₹0',
+    investedValue = '₹0',
     streakDays = '24',
   } = useLocalSearchParams<{
     sipId?: string;

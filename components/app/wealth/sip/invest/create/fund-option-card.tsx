@@ -64,10 +64,7 @@ export function FundOptionCard({
         </View>
 
         <View className="min-w-0 flex-1 gap-1">
-          <Text
-            className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
-            style={{ fontWeight: '700' }}
-          >
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
             {title}
           </Text>
           <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">

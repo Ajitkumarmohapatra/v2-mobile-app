@@ -71,16 +71,10 @@ function AllocationLegendItem({
 }: AllocationLegendEntry) {
   return (
     <View className="items-center">
-      <Text
-        className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
-        style={{ color, fontWeight: '700', marginBottom: -4 }}
-      >
+      <Text className="-mb-1 font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-primary">
         {label}
       </Text>
-      <Text
-        className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
-        style={{ fontWeight: '700' }}
-      >
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         {percent}%
       </Text>
     </View>
@@ -98,10 +92,7 @@ function HoldingRow({ name, percent }: FundHoldingItem) {
       >
         {name}
       </Text>
-      <Text
-        className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
-        style={{ fontWeight: '700' }}
-      >
+      <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
         {percent}
       </Text>
     </View>

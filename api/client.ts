@@ -22,7 +22,12 @@ import {
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import { isKnownOffline } from '@/lib/device/network';
-import { logDebug, logWarn, recordCrashError } from '@/lib/observability';
+import {
+  forLog,
+  logInfo,
+  logWarn,
+  recordCrashError,
+} from '@/lib/observability';
 import { useAuthRequiredStore, useAuthStore } from '@/store/auth';
 import {
   create,
@@ -128,6 +133,10 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
   if (override) config.baseURL = override;
 
+  // Captured before encryption: after `maybeEncryptRequestBody` the body is an
+  // RSA/AES envelope, so logging it there would only ever print ciphertext.
+  const plaintextBody = config.data;
+
   await maybeEncryptRequestBody(config);
   applyHeaders(config);
 
@@ -137,7 +146,9 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   }
 
   config.metadata = { startTime: Date.now() };
-  logDebug(`[api] → ${reqLabel(config)} (base=${config.baseURL ?? ''})`);
+  logInfo(
+    `[api] → ${reqLabel(config)} body=${forLog(plaintextBody)} (base=${config.baseURL ?? ''})`,
+  );
 
   return config;
 });
@@ -176,8 +187,9 @@ function getErrorMessage(
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     const config = response.config as CustomInternalConfig;
-    logDebug(
-      `[api] ← ${response.status} ${reqLabel(config)} (${elapsedMs(config)}ms)`,
+    logInfo(
+      `[api] ← ${response.status} ${reqLabel(config)} (${elapsedMs(config)}ms) ` +
+        `body=${forLog(response.data)}`,
     );
     return response;
   },
@@ -275,13 +287,12 @@ apiClient.interceptors.response.use(
       has_response: true,
     });
 
-    if (__DEV__) {
-      logWarn(
-        `[api] ✗ ${status ?? 'ERR'} ${reqLabel(config)} (${elapsedMs(config)}ms)`,
-        error.code ?? '',
-        message,
-      );
-    }
+    // Every environment, with the response body: a failure you cannot see the
+    // body of is the one that costs the most time to diagnose.
+    logWarn(
+      `[api] ✗ ${status ?? 'ERR'} ${reqLabel(config)} (${elapsedMs(config)}ms) ` +
+        `code=${error.code ?? '-'} msg=${message} body=${forLog(data)}`,
+    );
 
     const errorCode =
       data && typeof data.error === 'string' ? data.error : undefined;

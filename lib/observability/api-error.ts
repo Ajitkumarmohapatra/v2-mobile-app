@@ -92,5 +92,16 @@ export function logApiError(error: unknown, ctx: ApiErrorContext): void {
     ...safePayload,
   });
 
-  if (__DEV__) logError(`[api_error] ${ctx.flow}/${ctx.api}`, error);
+  // Logged in every environment, with the resolved context inline. Previously
+  // this was __DEV__-only and passed the bare error, so a failure whose detail
+  // lived in `safePayload`/`detail` printed as a bare label and nothing else.
+  logError(`[api_error] ${ctx.flow}/${ctx.api}`, {
+    screen: ctx.screen,
+    action: ctx.action,
+    error_code: errorCode,
+    status,
+    detail: ctx.detail,
+    ...safePayload,
+    error,
+  });
 }

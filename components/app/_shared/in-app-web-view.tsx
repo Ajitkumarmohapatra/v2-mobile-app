@@ -1,4 +1,5 @@
 import { Dialog } from '@/components/ui-v2/dialog';
+import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
@@ -274,7 +275,7 @@ export function InAppWebView({
   return (
     <SafeAreaView className="flex-1 bg-bg-card" edges={['top', 'bottom']}>
       <WebViewHeader host={maskedHost} title={title} onDismiss={onDismiss} />
-      <View className="relative flex-1">
+      <KeyboardAvoidingView behavior="padding" className="relative flex-1">
         {!firstLoadDone ? (
           <View className="absolute inset-0 z-10 items-center justify-center bg-bg-card/80">
             <ActivityIndicator color="#00BAFF" size="large" />
@@ -306,7 +307,7 @@ export function InAppWebView({
           onOpenWindow={onOpenWindow}
           onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         />
-      </View>
+      </KeyboardAvoidingView>
 
       <Dialog
         open={noExternalAppVisible}

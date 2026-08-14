@@ -1,8 +1,7 @@
 import { IconButton } from '@/components/app/_shared';
-import { BmHeaderLogo } from '@/components/app/signup/_shared';
+import { BmHeaderLogo, Toast } from '@/components/app/signup/_shared';
 import { IntentHeading } from '@/components/app/signup/intent/intent-heading';
 import { IntentOptions } from '@/components/app/signup/intent/intent-options';
-import { Toast } from '@/components/app/signup/intent/toast';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';

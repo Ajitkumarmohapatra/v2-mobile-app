@@ -45,6 +45,8 @@ function SignupVerifyEmailFlow() {
       email={flow.email}
       emailError={flow.emailError}
       emailShakeSignal={flow.emailShakeSignal}
+      googleAvailable={flow.googleAvailable}
+      googleLoading={flow.googleLoading}
       loading={flow.actionLoading}
       otp={flow.otp}
       otpError={flow.otpError}
@@ -59,6 +61,7 @@ function SignupVerifyEmailFlow() {
       onOtpComplete={(code) => void flow.verifyOtpCode(code)}
       onResend={() => void flow.resendOtp()}
       onSubmit={() => void flow.submit()}
+      onVerifyWithGoogle={() => void flow.verifyWithGoogle()}
     />
   );
 }

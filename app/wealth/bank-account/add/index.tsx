@@ -266,7 +266,18 @@ function AddBankForm() {
         currentStep={SIP_SETUP_STEP.bankAccount}
         totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
-      <View className="mt-4 w-full flex-1 gap-6">
+      {/*
+        Height comes from the content, never from the viewport.
+
+        `flex-1` here read as "fill the page", but this column is the scroll
+        view's content: growing it to the viewport is what caps the content at
+        exactly one screen. The keyboard-aware scroller answers a keyboard by
+        appending its height as padding below the body and scrolling into it —
+        with a flex-grown child that padding is absorbed rather than added, the
+        content stays one screen tall, and there is nothing to scroll, so the
+        focused field never leaves the keyboard.
+      */}
+      <View className="w-full gap-6">
         <View className="gap-1">
           <PageHeading
             leadingText={flow.isEditing ? 'Edit your' : 'Add your'}

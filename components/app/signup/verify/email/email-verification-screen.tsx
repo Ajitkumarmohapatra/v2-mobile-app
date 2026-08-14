@@ -1,6 +1,6 @@
 import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo, Stepper } from '@/components/app/signup/_shared';
-import { Button } from '@/components/ui-v2/button';
+import { Button, GoogleButton } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -28,6 +28,8 @@ export interface EmailVerificationViewProps {
   secondsRemaining: number;
   canSubmit: boolean;
   loading?: boolean;
+  googleAvailable?: boolean;
+  googleLoading?: boolean;
   currentStep?: number;
   totalSteps?: number;
   onEmailBlur: () => void;
@@ -38,6 +40,7 @@ export interface EmailVerificationViewProps {
   onOtpComplete: (otp: string) => void;
   onResend: () => void;
   onSubmit: () => void;
+  onVerifyWithGoogle: () => void;
 }
 
 function EmailHeader() {
@@ -48,6 +51,18 @@ function EmailHeader() {
         SEBI requires us to send your investment statements and alerts via
         email. We don&apos;t read your emails.
       </Text>
+    </View>
+  );
+}
+
+function OrDivider() {
+  return (
+    <View className="w-full flex-row items-center justify-center gap-4">
+      <View className="h-0.5 flex-1 bg-border-subtle" />
+      <Text className="font-mulish-bold text-mobile-body-text leading-[100%] text-text-tertiary">
+        or
+      </Text>
+      <View className="h-0.5 flex-1 bg-border-subtle" />
     </View>
   );
 }
@@ -80,6 +95,8 @@ export function EmailVerificationView({
   secondsRemaining,
   canSubmit,
   loading = false,
+  googleAvailable = false,
+  googleLoading = false,
   currentStep = 2,
   totalSteps = 7,
   onEmailBlur,
@@ -90,11 +107,20 @@ export function EmailVerificationView({
   onOtpComplete,
   onResend,
   onSubmit,
+  onVerifyWithGoogle,
 }: EmailVerificationViewProps) {
   const canResend = otpSent && secondsRemaining <= 0 && !loading;
-  const buttonStatus = loading
+  const buttonStatus = googleLoading
+    ? 'disabled'
+    : loading
+      ? 'loading'
+      : otpSent && !canSubmit
+        ? 'disabled'
+        : 'default';
+
+  const googleStatus = googleLoading
     ? 'loading'
-    : otpSent && !canSubmit
+    : loading
       ? 'disabled'
       : 'default';
 
@@ -191,6 +217,13 @@ export function EmailVerificationView({
           </Text>
         ) : null}
         <SecureFooterText />
+
+        {googleAvailable && !otpSent ? (
+          <>
+            <GoogleButton status={googleStatus} onPress={onVerifyWithGoogle} />
+            <OrDivider />
+          </>
+        ) : null}
         <Button
           icon={ArrowRight}
           size="lg"

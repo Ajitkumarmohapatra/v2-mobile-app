@@ -4,7 +4,10 @@ import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-miss
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { useMandateSession } from '@/hooks/wealth/sip/bank-account/mandate';
+import {
+  useMandateBank,
+  useMandateSession,
+} from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
@@ -42,6 +45,8 @@ function MandateSuccess() {
   // a SIP's setup.
   const sipOrder = useSipInvestmentOrderRoute();
   const session = useMandateSession(sipOrder.investmentOrderId);
+  // Display only — names the account the approved mandate is now tied to.
+  const bank = useMandateBank(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   // Only the focused screen hands off; anything else would replace whatever
   // route happens to be above this one.
@@ -178,6 +183,7 @@ function MandateSuccess() {
             ]
           : []
       }
+      bank={bank}
       busy={!nextStepFailed && !nextRoute}
       copy={MANDATE_COPY.approved}
       errorLine={
@@ -185,6 +191,7 @@ function MandateSuccess() {
           ? "AutoPay succeeded, but we couldn't resolve the next step."
           : undefined
       }
+      helpScreen="mandate_success"
       noticeLine={
         nextStepFailed && retriedAt
           ? 'Checked again just now — still no answer. Your AutoPay is set up either way; you can pick this SIP up from its own page.'

@@ -4,20 +4,10 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export interface PageFrameProps {
-  /** Outer container classes. */
   className?: string;
   children?: ReactNode;
 }
 
-/**
- * The frame every screen shares: safe-area insets and the readable-width
- * column inside them.
- *
- * Split out of {@link Page} so a shell that keeps one header and one footer
- * across several swappable bodies — the home tabs — can own a single frame,
- * rather than each body carrying insets of its own and remounting them on
- * every switch.
- */
 export function PageFrame({ className, children }: PageFrameProps) {
   return (
     <SafeAreaView

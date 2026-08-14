@@ -15,16 +15,15 @@ const SEBI_DISCLAIMER =
 
 function DetailRow({ label, value }: FundFact) {
   return (
-    <View className="w-full flex-row items-center justify-between">
+    <View className="w-full flex-row items-center justify-between gap-4">
       <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         {label}
       </Text>
       <Text
         className={cn(
           'shrink text-right',
-          'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
+          'font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary',
         )}
-        style={{ fontWeight: '700' }}
       >
         <Numerals>{value}</Numerals>
       </Text>

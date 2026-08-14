@@ -11,7 +11,6 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   runOnJS,
@@ -368,71 +367,82 @@ export function Drawer({
       visible={mounted}
       onRequestClose={requestHardwareBackClose}
     >
-      {/* A Modal is its own window, which the root provider does not reach into
-          — keyboard frames inside the sheet are only reported if the subtree
-          hosts its own provider. */}
-      <KeyboardProvider>
-        <View
-          className="absolute inset-0 flex flex-col"
-          pointerEvents={open ? 'box-none' : 'none'}
-          testID={testID}
-        >
-          {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
-          <Animated.View
-            className="absolute inset-0"
-            pointerEvents="box-none"
-            style={backdropStyle}
-          >
-            {blurIntensity > 0 ? (
-              <BackdropBlur
-                className={cn('absolute inset-0', blurClassName)}
-                intensity={blurIntensity}
-              >
-                {scrim}
-              </BackdropBlur>
-            ) : (
-              scrim
-            )}
-          </Animated.View>
+      {/*
+        No nested `KeyboardProvider` here, deliberately.
 
-          {/* Bottom-anchored, keyboard-aware positioning layer. `padding` (not
+        A Modal is its own window, and the root provider does reach into it:
+        `ModalAttachedWatcher` picks up the Modal's show event, attaches to the
+        sheet's own window and republishes those frames through the root
+        provider's view. A second provider in here does not add that — it takes
+        it away. Both watchers claim the same single-slot
+        `dialog.setOnDismissListener`, the nested one registers last and wins,
+        and the root's dismiss handler — the one that lifts the `suspend(true)`
+        put on the root callback when the sheet opened — never runs. The root
+        provider stays suspended for the life of the screen, so every
+        compensator under it silently freezes: `KeyboardAwareScrollView` stops
+        padding, `KeyboardStickyFooter` stops translating, and a form behind a
+        dismissed sheet can no longer be scrolled out from under the keyboard.
+      */}
+      <View
+        className="absolute inset-0 flex flex-col"
+        pointerEvents={open ? 'box-none' : 'none'}
+        testID={testID}
+      >
+        {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
+        <Animated.View
+          className="absolute inset-0"
+          pointerEvents="box-none"
+          style={backdropStyle}
+        >
+          {blurIntensity > 0 ? (
+            <BackdropBlur
+              className={cn('absolute inset-0', blurClassName)}
+              intensity={blurIntensity}
+            >
+              {scrim}
+            </BackdropBlur>
+          ) : (
+            scrim
+          )}
+        </Animated.View>
+
+        {/* Bottom-anchored, keyboard-aware positioning layer. `padding` (not
               a sticky translate) so the sheet's `maxHeight` percentage resolves
               against the shrunken box and a tall sheet cannot run off the top. */}
-          <KeyboardAvoidingView
-            behavior="padding"
-            className="absolute inset-0 flex flex-col justify-end"
-            enabled={keyboardAvoiding}
-            pointerEvents="box-none"
+        <KeyboardAvoidingView
+          behavior="padding"
+          className="absolute inset-0 flex flex-col justify-end"
+          enabled={keyboardAvoiding}
+          pointerEvents="box-none"
+        >
+          <Animated.View
+            accessibilityLabel={accessibilityLabel}
+            accessibilityViewIsModal
+            aria-modal
+            className={cn(
+              sheetVariants({ maxHeight, radius, variant, shadow }),
+              className,
+            )}
+            style={sheetStyle}
+            onLayout={onSheetLayout}
           >
-            <Animated.View
-              accessibilityLabel={accessibilityLabel}
-              accessibilityViewIsModal
-              aria-modal
-              className={cn(
-                sheetVariants({ maxHeight, radius, variant, shadow }),
-                className,
-              )}
-              style={sheetStyle}
-              onLayout={onSheetLayout}
-            >
-              {/* Only the handle drags — keeps body scroll/press intact. */}
-              {handle ? (
-                <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
-              ) : null}
-              {safeArea ? (
-                <SafeAreaView
-                  className="flex min-h-0 w-full shrink flex-col"
-                  edges={['bottom', 'left', 'right']}
-                >
-                  {body}
-                </SafeAreaView>
-              ) : (
-                body
-              )}
-            </Animated.View>
-          </KeyboardAvoidingView>
-        </View>
-      </KeyboardProvider>
+            {/* Only the handle drags — keeps body scroll/press intact. */}
+            {handle ? (
+              <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
+            ) : null}
+            {safeArea ? (
+              <SafeAreaView
+                className="flex min-h-0 w-full shrink flex-col"
+                edges={['bottom', 'left', 'right']}
+              >
+                {body}
+              </SafeAreaView>
+            ) : (
+              body
+            )}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

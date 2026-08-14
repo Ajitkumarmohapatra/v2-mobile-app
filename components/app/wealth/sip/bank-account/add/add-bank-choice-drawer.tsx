@@ -37,13 +37,9 @@ export function AddBankChoiceDrawer({
   return (
     <Drawer
       backdropClassName="bg-black/50"
-      // Flat scrim, as before: this sheet covers a form the user has not filled
-      // in yet, so there is nothing behind it worth blurring into view.
       blurIntensity={0}
       className="border-t-2 border-border-strong bg-bg-card"
       contentClassName="px-4 pt-4"
-      // No exit but the two buttons — dismissing would leave the form behind it
-      // with no way to choose how the account gets added.
       dismissable={false}
       maxHeight="fit"
       open={visible}

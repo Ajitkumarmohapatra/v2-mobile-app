@@ -1,10 +1,15 @@
-import { KeyboardStickyFooter } from '@/components/ui-v2/keyboard';
+import {
+  KeyboardStickyFooter,
+  useKeyboardTransition,
+} from '@/components/ui-v2/keyboard';
 import { PageFrame } from '@/components/ui-v2/page/page-frame';
 import { PageScroll } from '@/components/ui-v2/page/page-scroll';
 import {
   Children,
   isValidElement,
   useCallback,
+  useEffect,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
@@ -30,10 +35,6 @@ export interface PageProps {
   keyboardAware?: boolean;
   /** Extra body clearance for an overlay that sits above the screen frame. */
   bottomClearance?: 'none' | 'navigation';
-  /**
-   * Receives the body scroll view so a screen can scroll itself to a section.
-   * Stays `null` while `scrollable` is false — there is nothing to scroll.
-   */
   scrollRef?: RefObject<ScrollView | null>;
   children?: ReactNode;
 }
@@ -47,12 +48,34 @@ export function Page({
   scrollRef,
   children,
 }: PageProps) {
+  const keyboard = useKeyboardTransition();
   const [footerHeight, setFooterHeight] = useState(0);
+  const measuredFooterHeight = useRef(0);
 
-  const onFooterLayout = useCallback((event: LayoutChangeEvent) => {
-    const next = Math.round(event.nativeEvent.layout.height);
-    setFooterHeight((current) => (next > current ? next : current));
+  const commitFooterHeight = useCallback((keyboardVisible: boolean) => {
+    setFooterHeight((current) => {
+      const next = keyboardVisible
+        ? Math.max(current, measuredFooterHeight.current)
+        : measuredFooterHeight.current;
+      return next === current ? current : next;
+    });
   }, []);
+
+  const onFooterLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      measuredFooterHeight.current = Math.round(
+        event.nativeEvent.layout.height,
+      );
+      if (keyboard.moving) return;
+      commitFooterHeight(keyboard.visible);
+    },
+    [commitFooterHeight, keyboard.moving, keyboard.visible],
+  );
+
+  useEffect(() => {
+    if (keyboard.moving) return;
+    commitFooterHeight(keyboard.visible);
+  }, [commitFooterHeight, keyboard.moving, keyboard.visible]);
 
   let header: ReactNode = null;
   let footer: ReactNode = null;

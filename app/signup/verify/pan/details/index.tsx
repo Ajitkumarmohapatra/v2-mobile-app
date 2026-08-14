@@ -1,5 +1,5 @@
 import { IconButton, IconButtonSpacer } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
+import { Stepper, Toast } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import {
   PanDetailsHeading,
@@ -132,14 +132,15 @@ function PanDetailsScreenBody() {
 
         <PageFooter>
           <View className="w-full gap-2">
+            {/* Named callout, not one shared line: the title says which of PAN,
+                name or date of birth failed, and the field it names is marked
+                red at the same time. */}
             {pan.submitError ? (
-              <Text
-                className={
-                  'text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error'
-                }
-              >
-                {pan.submitError}
-              </Text>
+              <Toast
+                description={pan.submitError.message}
+                title={pan.submitError.title}
+                variant="error"
+              />
             ) : null}
             <View className="flex-row items-center justify-center gap-1">
               <NativeWindLucideIcon

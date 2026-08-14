@@ -1,30 +1,28 @@
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
-import {
-  FeedbackState,
-  IconButton,
-  InAppWebView,
-} from '@/components/app/_shared';
+import { InAppWebView } from '@/components/app/_shared';
+import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
-import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { useMandateLink } from '@/hooks/wealth/sip/bank-account/mandate';
+import {
+  useMandateBank,
+  useMandateLink,
+} from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { AppRoute, href } from '@/lib/routes';
+import { MANDATE_LINK_STATE_COPY } from '@/lib/wealth/mandate-copy';
 import { isMandateTerminal } from '@/lib/wealth/mandate-status';
 import {
   returnToScreen,
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-navigation';
-import { Link2Off, RefreshCw } from 'lucide-react-native';
 import { useCallback, useEffect, useRef } from 'react';
 import type { AppStateStatus } from 'react-native';
-import { ActivityIndicator, AppState, View } from 'react-native';
+import { AppState } from 'react-native';
 
 const FLOW = 'wealth_mandate';
-const PAGE_NAME = 'E-Mandate';
+const PAGE_NAME = 'Set autopay';
 
 /**
  * Screen 2 of 5 — **AutoPay in-app view**.
@@ -50,6 +48,8 @@ function MandateAuthorize() {
   const sipOrder = useSipInvestmentOrderRoute();
   const investmentOrderId = sipOrder.investmentOrderId;
   const link = useMandateLink(investmentOrderId, { consumeOnRead: true });
+  // Display only — the account this authorisation must be approved from.
+  const bank = useMandateBank(investmentOrderId);
 
   const closed = useRef(false);
   const returnCheckInFlight = useRef(false);
@@ -115,67 +115,44 @@ function MandateAuthorize() {
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
-  const header = (
-    <PageHeader
-      pageName={PAGE_NAME}
-      leftContent={<IconButton variant="back" onPress={close} />}
-    />
-  );
-
   if (link.loading || (!link.link && !link.problem)) {
     return (
-      <Page scrollable={false}>
-        {header}
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" />
-        </View>
-      </Page>
+      <MandateStateScreen
+        loading
+        copy={MANDATE_LINK_STATE_COPY.opening}
+        helpScreen="mandate_authorize"
+        onBack={close}
+      />
     );
   }
 
   if (!link.link) {
     return (
-      <Page scrollable={false}>
-        {header}
-        <View className="flex-1 justify-center">
-          <FeedbackState
-            description={link.message}
-            icon={Link2Off}
-            title="Couldn't open your bank's page"
-            tone="warning"
-          />
-        </View>
-        {/*
-          Only a problem another request could fix gets a retry. A 409 or a 404
-          is about the mandate's state or the order's, so the honest way forward
-          is the screen that re-reads them — a retry there would only reproduce
-          the same answer.
-        */}
-        <PageFooter>
-          <View className="w-full gap-2">
-            {link.retryable ? (
-              <>
-                <Button
-                  icon={RefreshCw}
-                  iconPosition="left"
-                  size="lg"
-                  widthStyle="fill"
-                  onPress={() => void link.retry()}
-                >
-                  Get a new link
-                </Button>
-                <Button variant="link" onPress={close}>
-                  Back to AutoPay
-                </Button>
-              </>
-            ) : (
-              <Button size="lg" widthStyle="fill" onPress={close}>
-                Back to AutoPay
-              </Button>
-            )}
-          </View>
-        </PageFooter>
-      </Page>
+      /*
+        Only a problem another request could fix gets a retry. A 409 or a 404
+        is about the mandate's state or the order's, so the honest way forward
+        is the screen that re-reads them — a retry there would only reproduce
+        the same answer.
+      */
+      <MandateStateScreen
+        actions={
+          link.retryable
+            ? [
+                { label: 'Get a new link', onPress: () => void link.retry() },
+                {
+                  label: 'Back to AutoPay',
+                  variant: 'secondary',
+                  onPress: close,
+                },
+              ]
+            : [{ label: 'Back to AutoPay', onPress: close }]
+        }
+        bank={bank}
+        copy={MANDATE_LINK_STATE_COPY.unavailable}
+        errorLine={link.message}
+        helpScreen="mandate_authorize"
+        onBack={close}
+      />
     );
   }
 
@@ -186,33 +163,22 @@ function MandateAuthorize() {
    */
   if (link.link.kind === 'external') {
     return (
-      <Page scrollable={false}>
-        {header}
-        <View className="flex-1 justify-center">
-          <FeedbackState
-            description="Your bank's authorisation page opens outside the app. Come back here once you're done — we'll confirm it with your bank."
-            title="Continue in your browser"
-            tone="info"
-          />
-        </View>
-        <PageFooter>
-          <View className="w-full gap-2">
-            <Button
-              size="lg"
-              widthStyle="fill"
-              onPress={() => {
-                const target = link.link;
-                if (target) void openSystemBrowser(target.url);
-              }}
-            >
-              Open bank page
-            </Button>
-            <Button variant="link" onPress={close}>
-              Back to AutoPay
-            </Button>
-          </View>
-        </PageFooter>
-      </Page>
+      <MandateStateScreen
+        actions={[
+          {
+            label: 'Open bank page',
+            onPress: () => {
+              const target = link.link;
+              if (target) void openSystemBrowser(target.url);
+            },
+          },
+          { label: 'Back to AutoPay', variant: 'secondary', onPress: close },
+        ]}
+        bank={bank}
+        copy={MANDATE_LINK_STATE_COPY.external}
+        helpScreen="mandate_authorize"
+        onBack={close}
+      />
     );
   }
 

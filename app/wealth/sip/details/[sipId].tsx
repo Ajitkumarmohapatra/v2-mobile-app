@@ -380,7 +380,6 @@ function FundDetailFlow() {
   const amount = details.amount;
   const currentValue = data.currentValue;
   const investedValue = data.investedValue;
-  const accumulatedValue = data.accumulatedValue;
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
   const frequency = details.frequency?.trim() || 'daily';
@@ -457,7 +456,6 @@ function FundDetailFlow() {
         />
 
         <SipOrderCard
-          accumulatedValue={accumulatedValue}
           amount={amount}
           assetClasses={assetClasses}
           checkingMandate={mandateStatusQuery.isLoading}
@@ -467,6 +465,7 @@ function FundDetailFlow() {
           gainAmount={gain}
           gainPercentage={gainPercentage}
           goal={details.goal}
+          investedValue={investedValue}
           nextPayment={nextPayment}
           setupStage={setupStage}
           onContinueSetup={continueSetup}
@@ -595,7 +594,7 @@ function FundDetailFlow() {
           router.push(
             sipCancellationRoute(orderId, {
               dailyAmount: money(amount),
-              investedValue: investedValue == null ? '—' : money(investedValue),
+              investedValue: money(investedValue ?? 0),
               streakDays: '24',
             }),
           );

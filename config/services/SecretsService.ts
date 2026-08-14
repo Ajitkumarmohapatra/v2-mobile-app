@@ -17,10 +17,42 @@ export interface AppSecrets {
   clevertapAccountId: string;
   clevertapToken: string;
   clevertapRegion: string;
+  googleWebClientId: string;
+  googleIosClientId: string;
 }
 
 const RSA_SPKI_BASE64 =
   'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmiq8HdOmqasK5Br4HDY2Yg+ae9nEuBaaX/LCnqY8DloTrvbIUeTePzDvqPpEzvLyI83mHplPpuYotcsTpQ+uWgXylPjfqKVRlMrEYbsXqBarX2PqE7w2+vaJ6cEc4+S9H+koeNLaUK43eIDNKFT0GYMszdvsJp5Fv6o77TNLo56KmfnhfLPb+LVJuv0Rr0IK0EDXtdMkWtjjN/KN3DSdEguxOooDqIQ513juidsdDV3Dwtr/zJSP7fYZ3mkvNJih75Joyn3+XAyx6L/q97rjIynZYV0N2LEkQYihT7FanWjeZjnwX9MS/ox1JeyO2nI36wyBqhPMrXhg7qqsqD3tsQIDAQAB';
+
+/**
+ * Google email-verification OAuth client IDs. Public identifiers, not secrets.
+ *
+ * All clients live in the one `blinkmoney-prod` Cloud project: Android only
+ * issues an ID token when the app's OAuth client and the requested
+ * serverClientId belong to the same project. Separate *credentials* per
+ * environment is what isolates uat from prod, not separate projects.
+ *
+ * Android client IDs are deliberately absent — Play Services matches the app by
+ * package + signing SHA-1, so they are never named here nor validated by the
+ * backend (they surface only as `azp`).
+ *
+ * dev and uat share one web client, mirroring their shared Android package
+ * `com.mridulmathur.blinkmoney`. Each backend environment allowlists only its
+ * own web client, so a uat-issued token is not accepted by prod.
+ */
+const GOOGLE_WEB_CLIENT_ID_UAT =
+  '671790023144-801uhekbg45iavf1rcgtkppaqs3rjjhf.apps.googleusercontent.com';
+const GOOGLE_WEB_CLIENT_ID_PROD =
+  '671790023144-05chih0utpfc6tbsdcsvnbmj9jpl1bnm.apps.googleusercontent.com';
+
+/**
+ * One iOS client across every channel — there is no separate UAT iOS app yet.
+ * Both backends therefore accept this audience; the BlinkMoney JWT is what
+ * actually scopes a request to an environment. Split it here and in both
+ * backends' `GOOGLE_AUTH_IOS_CLIENT_ID` if a UAT iOS app ever exists.
+ */
+const GOOGLE_IOS_CLIENT_ID =
+  '671790023144-hbresjhkp37ha1h2jvgl3apb5a7do845.apps.googleusercontent.com';
 
 const POSTHOG_KEY = 'phc_xNGJr4PiciFo58gSzqUcx8ToGrNZprdidPgyUW4VK6Mp';
 const POSTHOG_URL = 'https://us.i.posthog.com';
@@ -39,7 +71,7 @@ const FIREBASE_WEB_PROD: FirebaseWebConfig = {
 
 const DEFAULTS: Record<AppEnv, AppSecrets> = {
   dev: {
-    apiUrl: 'http://10.0.2.2:8080', //android studio emulator ? 'http://10.0.2.2:8080' : 'http://localhost:8080'
+    apiUrl: 'http://localhost:8080', //android studio emulator ? 'http://10.0.2.2:8080' : 'http://localhost:8080'
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {},
     firebaseWeb: null,
@@ -48,6 +80,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapAccountId: '',
     clevertapToken: '',
     clevertapRegion: '',
+    googleWebClientId: GOOGLE_WEB_CLIENT_ID_UAT,
+    googleIosClientId: GOOGLE_IOS_CLIENT_ID,
   },
   uat: {
     apiUrl: 'https://prod.blinkmoney.in',
@@ -59,9 +93,11 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapAccountId: '',
     clevertapToken: '',
     clevertapRegion: '',
+    googleWebClientId: GOOGLE_WEB_CLIENT_ID_UAT,
+    googleIosClientId: GOOGLE_IOS_CLIENT_ID,
   },
   prod: {
-    apiUrl: 'https://prod.blinkmoney.in',
+    apiUrl: 'http://localhost:8080',
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {
       'prod.blinkmoney.in': [
@@ -75,6 +111,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapAccountId: '4WZ-Z78-Z77Z',
     clevertapToken: '',
     clevertapRegion: '',
+    googleWebClientId: GOOGLE_WEB_CLIENT_ID_PROD,
+    googleIosClientId: GOOGLE_IOS_CLIENT_ID,
   },
 };
 

@@ -15,32 +15,68 @@ export interface AllocationSlice {
   /** Percentage points, normalised so the slices sum to 100. */
   percent: number;
   color: string;
+  /** Which artwork the slice draws with. Always resolves. */
+  bucket: HoldingBucket;
+}
+
+/**
+ * The four marks a slice can be drawn with. `money` is the catch-all: cash,
+ * "other", and anything the column invents later are all money-shaped, so they
+ * get the rupee glyph rather than a bare swatch.
+ */
+export type HoldingBucket = 'stocks' | 'fd' | 'gold' | 'money';
+
+/**
+ * Bucket per raw type, matched on the squashed key so casing, spacing and
+ * punctuation can't break it.
+ *
+ * The column is free text — the same fund reported `equity` on the fact sheet
+ * and `stock` in production, and an unmatched key is what drew the biggest
+ * slice of a multi-asset fund as an empty square. Gold is tested before FD so
+ * that a sovereign gold bond keeps its own artwork.
+ */
+const BUCKET_RULES: [RegExp, HoldingBucket][] = [
+  [/stock|equit|share/, 'stocks'],
+  [/gold|bullion/, 'gold'],
+  [/^fd$|deposit|debt|bond|gsec|gilt|treasur/, 'fd'],
+];
+
+export function holdingBucketFor(type: string): HoldingBucket {
+  const squashed = type.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const [pattern, bucket] of BUCKET_RULES) {
+    if (pattern.test(squashed)) return bucket;
+  }
+  return 'money';
 }
 
 const LABELS: Record<string, string> = {
-  // Production sends `equity`; every screen words it as Stocks.
+  // The fact sheet sends `equity` and production sends `stock`; every screen
+  // words either one as Stocks.
   equity: 'Stocks',
+  stock: 'Stocks',
   stocks: 'Stocks',
   fd: 'FD',
   debt: 'Debt',
   gold: 'Gold',
   cash: 'Cash',
+  other: 'Other',
 };
 
 /**
  * Per-bucket colours. Equity and debt keep the values the donut already used,
  * so the fund-details chart is unchanged for funds that only report those two.
  */
-const COLORS: Record<string, string> = {
-  equity: '#b277ff',
+const BUCKET_COLORS: Record<HoldingBucket, string> = {
   stocks: '#b277ff',
-  debt: '#f97171',
   fd: '#f97171',
   gold: '#c08a2e',
-  cash: '#12b76a',
+  money: '#7a5af8',
 };
 
-const FALLBACK_COLORS = ['#2e6be6', '#12b76a', '#c08a2e', '#7a5af8', '#f04438'];
+/** Overrides for types that read as their own thing inside a bucket. */
+const COLORS: Record<string, string> = {
+  cash: '#12b76a',
+};
 
 function labelFor(type: string): string {
   const key = type.toLowerCase();
@@ -69,13 +105,16 @@ export function toAllocationSlices(
   const total = usable.reduce((sum, item) => sum + item.percentage, 0);
   if (!usable.length || total <= 0) return [];
 
-  return usable.map((item, index) => {
-    const key = item.type.trim().toLowerCase();
+  return usable.map((item) => {
+    const type = item.type.trim();
+    const key = type.toLowerCase();
+    const bucket = holdingBucketFor(type);
     return {
       key,
-      label: labelFor(item.type.trim()),
+      label: labelFor(type),
       percent: Math.round((item.percentage / total) * 100),
-      color: COLORS[key] ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length],
+      color: COLORS[key] ?? BUCKET_COLORS[bucket],
+      bucket,
     };
   });
 }

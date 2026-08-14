@@ -120,10 +120,7 @@ function HoldingRow({ holding }: { holding: BasketHolding }) {
           {holding.label}
         </Text>
       </View>
-      <Text
-        className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary"
-        style={{ fontWeight: '700' }}
-      >
+      <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
         {holding.amount}
       </Text>
     </View>
@@ -185,9 +182,8 @@ export function BasketCard({
                 <Text
                   className={cn(
                     'underline',
-                    'font-mulish text-mobile-body-text leading-[150%] text-brand-secondary',
+                    'font-mulish-bold text-mobile-body-text leading-[150%] text-brand-secondary',
                   )}
-                  style={{ fontWeight: '700' }}
                 >
                   {title}
                 </Text>
@@ -205,10 +201,7 @@ export function BasketCard({
         </View>
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-3 py-1">
-          <Text
-            className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary"
-            style={{ fontWeight: '500' }}
-          >
+          <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
             Historical Returns
           </Text>
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
@@ -217,10 +210,7 @@ export function BasketCard({
         </View>
 
         <View className="w-full gap-2 px-1">
-          <Text
-            className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary"
-            style={{ fontWeight: '700' }}
-          >
+          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-secondary">
             <Numerals className="font-mulish-bold">{amountLabel}</Numerals>
           </Text>
 
@@ -239,16 +229,10 @@ export function BasketCard({
             style={{ width: 24, height: 24, borderRadius: 12 }}
           />
           <View className="min-w-0 flex-1">
-            <Text
-              className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-secondary"
-              style={{ fontWeight: '700' }}
-            >
+            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-secondary">
               {managerName}
             </Text>
-            <Text
-              className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
-              style={{ fontWeight: '600' }}
-            >
+            <Text className="font-mulish-medium text-mobile-tertiary-text leading-[150%] text-text-secondary">
               <Numerals>{managerBio}</Numerals>
             </Text>
           </View>

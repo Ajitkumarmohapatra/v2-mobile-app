@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
+  useMandateBank,
   useMandateLink,
   useMandateSession,
 } from '@/hooks/wealth/sip/bank-account/mandate';
@@ -21,6 +22,9 @@ const FLOW = 'wealth_mandate';
 function MandateFailed() {
   const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const session = useMandateSession(sipOrder.investmentOrderId);
+  // Display only — the account the declined attempt was raised against, so the
+  // retry below names the same one the user is about to approve from again.
+  const bank = useMandateBank(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   const focused = useIsFocused();
 
@@ -88,8 +92,10 @@ function MandateFailed() {
           onPress: chooseAnotherBank,
         },
       ]}
+      bank={bank}
       copy={MANDATE_COPY.failed}
       errorLine={declineReason ?? link.message}
+      helpScreen="mandate_failed"
       onBack={leave}
     />
   );

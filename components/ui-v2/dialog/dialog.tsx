@@ -5,7 +5,6 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -291,113 +290,114 @@ export function Dialog({
       onRequestClose={requestHardwareBackClose}
     >
       {open ? (
-        // A Modal is its own window, which the root provider does not reach
-        // into — keyboard frames inside the dialog are only reported if the
-        // subtree hosts its own provider.
-        <KeyboardProvider>
-          <View className="absolute inset-0 flex flex-col" testID={testID}>
-            {/* Backdrop: the dark scrim sits inside the blur, so the blur reads
+        /*
+          No nested `KeyboardProvider` here — see the note in `Drawer`. The
+          root provider already follows the keyboard into a Modal's window;
+          a second one only strips the dismiss handler that un-suspends it,
+          leaving every keyboard compensator on the screen behind dead.
+        */
+        <View className="absolute inset-0 flex flex-col" testID={testID}>
+          {/* Backdrop: the dark scrim sits inside the blur, so the blur reads
                 through it rather than being buried under it. Opacity by progress. */}
-            <Animated.View
-              className="absolute inset-0"
-              pointerEvents="box-none"
-              style={backdropStyle}
+          <Animated.View
+            className="absolute inset-0"
+            pointerEvents="box-none"
+            style={backdropStyle}
+          >
+            <BackdropBlur
+              className={cn('absolute inset-0', blurClassName)}
+              intensity={BACKDROP_BLUR_INTENSITY}
             >
-              <BackdropBlur
-                className={cn('absolute inset-0', blurClassName)}
-                intensity={BACKDROP_BLUR_INTENSITY}
-              >
-                <Pressable
-                  accessibilityLabel={
-                    canDismissBackdrop ? 'Close dialog' : undefined
-                  }
-                  accessibilityRole={canDismissBackdrop ? 'button' : undefined}
-                  className={cn(
-                    'absolute inset-0 bg-black/25',
-                    backdropClassName,
-                  )}
-                  disabled={!canDismissBackdrop}
-                  importantForAccessibility={
-                    canDismissBackdrop ? 'yes' : 'no-hide-descendants'
-                  }
-                  onPress={requestBackdropClose}
-                />
-              </BackdropBlur>
-            </Animated.View>
+              <Pressable
+                accessibilityLabel={
+                  canDismissBackdrop ? 'Close dialog' : undefined
+                }
+                accessibilityRole={canDismissBackdrop ? 'button' : undefined}
+                className={cn(
+                  'absolute inset-0 bg-black/25',
+                  backdropClassName,
+                )}
+                disabled={!canDismissBackdrop}
+                importantForAccessibility={
+                  canDismissBackdrop ? 'yes' : 'no-hide-descendants'
+                }
+                onPress={requestBackdropClose}
+              />
+            </BackdropBlur>
+          </Animated.View>
 
-            {/* Positioning layer (keyboard-aware, safe-area padded). The box is
+          {/* Positioning layer (keyboard-aware, safe-area padded). The box is
                 shrunk rather than translated, so a centred dialog re-centres in
                 the space left above the keyboard instead of riding its edge. */}
-            <KeyboardAvoidingView
-              behavior="padding"
-              className="absolute inset-0 flex flex-col"
-              enabled={keyboardAvoiding}
+          <KeyboardAvoidingView
+            behavior="padding"
+            className="absolute inset-0 flex flex-col"
+            enabled={keyboardAvoiding}
+            pointerEvents="box-none"
+          >
+            <SafeAreaView
+              className={positionVariants({ position })}
+              edges={['top', 'bottom', 'left', 'right']}
               pointerEvents="box-none"
             >
-              <SafeAreaView
-                className={positionVariants({ position })}
-                edges={['top', 'bottom', 'left', 'right']}
-                pointerEvents="box-none"
-              >
-                <GestureDetector gesture={panGesture}>
-                  <Animated.View
-                    accessibilityLabel={accessibilityLabel}
-                    accessibilityViewIsModal
-                    aria-modal
-                    className={cn(
-                      contentVariants({
-                        width,
-                        maxHeight,
-                        radius,
-                        variant,
-                        shadow,
-                      }),
-                      className,
-                    )}
-                    style={contentStyle}
-                  >
-                    {scrollable ? (
-                      // The ScrollView is itself a touch responder, so it both
-                      // scrolls and absorbs taps (no reach-through to backdrop).
-                      //
-                      // Plain, not keyboard-aware: the box above is already
-                      // shrunk to the space left over the keyboard by the one
-                      // `KeyboardAvoidingView`, so a second compensator in here
-                      // would pad and scroll against a frame that is moving
-                      // underneath it.
-                      <ScrollView
-                        className="w-full"
-                        contentContainerClassName={cn(
-                          'flex flex-col',
-                          paddingClass[padding],
-                          contentClassName,
-                        )}
-                        keyboardShouldPersistTaps="handled"
-                        nestedScrollEnabled
-                        showsVerticalScrollIndicator={false}
-                      >
-                        {children}
-                      </ScrollView>
-                    ) : (
-                      // Absorb taps here (no scroll to break) so a press on the
-                      // content never falls through to the backdrop.
-                      <View
-                        className={cn(
-                          'flex w-full flex-col',
-                          paddingClass[padding],
-                          contentClassName,
-                        )}
-                        onStartShouldSetResponder={() => true}
-                      >
-                        {children}
-                      </View>
-                    )}
-                  </Animated.View>
-                </GestureDetector>
-              </SafeAreaView>
-            </KeyboardAvoidingView>
-          </View>
-        </KeyboardProvider>
+              <GestureDetector gesture={panGesture}>
+                <Animated.View
+                  accessibilityLabel={accessibilityLabel}
+                  accessibilityViewIsModal
+                  aria-modal
+                  className={cn(
+                    contentVariants({
+                      width,
+                      maxHeight,
+                      radius,
+                      variant,
+                      shadow,
+                    }),
+                    className,
+                  )}
+                  style={contentStyle}
+                >
+                  {scrollable ? (
+                    // The ScrollView is itself a touch responder, so it both
+                    // scrolls and absorbs taps (no reach-through to backdrop).
+                    //
+                    // Plain, not keyboard-aware: the box above is already
+                    // shrunk to the space left over the keyboard by the one
+                    // `KeyboardAvoidingView`, so a second compensator in here
+                    // would pad and scroll against a frame that is moving
+                    // underneath it.
+                    <ScrollView
+                      className="w-full"
+                      contentContainerClassName={cn(
+                        'flex flex-col',
+                        paddingClass[padding],
+                        contentClassName,
+                      )}
+                      keyboardShouldPersistTaps="handled"
+                      nestedScrollEnabled
+                      showsVerticalScrollIndicator={false}
+                    >
+                      {children}
+                    </ScrollView>
+                  ) : (
+                    // Absorb taps here (no scroll to break) so a press on the
+                    // content never falls through to the backdrop.
+                    <View
+                      className={cn(
+                        'flex w-full flex-col',
+                        paddingClass[padding],
+                        contentClassName,
+                      )}
+                      onStartShouldSetResponder={() => true}
+                    >
+                      {children}
+                    </View>
+                  )}
+                </Animated.View>
+              </GestureDetector>
+            </SafeAreaView>
+          </KeyboardAvoidingView>
+        </View>
       ) : null}
     </Modal>
   );

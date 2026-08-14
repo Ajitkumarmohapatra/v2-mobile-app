@@ -1,15 +1,26 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
+import { useVerifyEmailWithGoogle } from '@/api/queries/auth/useVerifyEmailWithGoogle';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import {
   useGetUserQuery,
   useUpdateUserMutation,
 } from '@/api/queries/user/useUsersQueries';
 import { ChannelEnum } from '@/api/types/auth.types';
-import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
+// Pure helper module, not the barrel: importing the barrel would drag the OTP
+// component (and Reanimated) into a logic-only hook.
+import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input/otp-input-utils';
 import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import {
+  googleEmailErrorCopy,
+  googleNativeFailureCopy,
+} from '@/lib/auth/google-email-errors';
+import {
+  isGoogleEmailVerifyAvailable,
+  requestGoogleIdToken,
+} from '@/lib/auth/google-email-verify';
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
@@ -56,6 +67,9 @@ export interface UseEmailOtp {
   secondsRemaining: number;
   canSubmit: boolean;
   actionLoading: boolean;
+  /** False when this build has no Google client IDs; OTP is then the only path. */
+  googleAvailable: boolean;
+  googleLoading: boolean;
   loadError: string | undefined;
   retrying: boolean;
   setEmailValue: (value: string) => void;
@@ -65,6 +79,7 @@ export interface UseEmailOtp {
   resendOtp: () => Promise<void>;
   submit: () => Promise<void>;
   verifyOtpCode: (code?: string) => Promise<void>;
+  verifyWithGoogle: () => Promise<void>;
   retryLoad: () => Promise<void>;
   openHelp: () => void;
 }
@@ -98,6 +113,7 @@ export function useEmailOtp(): UseEmailOtp {
   const updateUserMutation = useUpdateUserMutation();
   const requestOtpMutation = useRequestOtp();
   const verifyOtpMutation = useVerifyOtp();
+  const verifyGoogleMutation = useVerifyEmailWithGoogle();
   const attempts = useOtpAttemptLimit();
   const profileUnavailable = isQueryUnavailable(profileQuery);
   const profileErrorLogged = useRef(false);
@@ -114,8 +130,12 @@ export function useEmailOtp(): UseEmailOtp {
   const [otpSent, setOtpSent] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
   const [actionLoading, setActionLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | undefined>();
   const [retrying, setRetrying] = useState(false);
+  // Resolved once: the client IDs are baked in at build time and cannot change
+  // while the screen is mounted.
+  const googleAvailable = useMemo(() => isGoogleEmailVerifyAvailable(), []);
 
   useEffect(() => {
     if (
@@ -123,6 +143,9 @@ export function useEmailOtp(): UseEmailOtp {
       gate.loading ||
       gate.error ||
       actionLoading ||
+      // Same reason as `actionLoading`: a gate refresh must not yank the screen
+      // out from under an open Google account picker.
+      googleLoading ||
       step === 'success' ||
       navigated.current
     ) {
@@ -142,6 +165,7 @@ export function useEmailOtp(): UseEmailOtp {
     gate.loading,
     gate.route,
     gate.step,
+    googleLoading,
     step,
     userHydrated,
     userId,
@@ -371,6 +395,44 @@ export function useEmailOtp(): UseEmailOtp {
     }
   }, [actionLoading, requestCode, resetOtpState, secondsRemaining, validEmail]);
 
+  /**
+   * The single post-verification continuation, shared by OTP and Google.
+   *
+   * Both paths land here so onboarding continues down exactly one code path:
+   * refresh the profile the backend just changed, then hand off to the
+   * success screen, which routes via `successRoute`.
+   */
+  const completeVerification = useCallback(
+    async (verifiedEmail: string, screen: string) => {
+      try {
+        const refreshed = await profileQuery.refetch({ throwOnError: true });
+        if (refreshed.data) {
+          setUser(refreshed.data);
+          if (refreshed.data.email) setEmail(refreshed.data.email.trim());
+        } else {
+          mergeUser({ email: verifiedEmail, isEmailVerified: true });
+          setEmail(verifiedEmail);
+        }
+      } catch (refreshError) {
+        logApiError(refreshError, {
+          api: 'users/:id',
+          flow: FLOW,
+          screen,
+          action: 'refresh_verified_profile',
+          safePayload: { user_id_present: true },
+        });
+        // The backend has already recorded the verification; a failed refresh
+        // must not strand the user on the form.
+        mergeUser({ email: verifiedEmail, isEmailVerified: true });
+        setEmail(verifiedEmail);
+      }
+
+      haptics.success();
+      setStep('success');
+    },
+    [mergeUser, profileQuery, setUser],
+  );
+
   const runVerifyOtpCode = useCallback(
     async (code?: string) => {
       const digits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
@@ -401,23 +463,7 @@ export function useEmailOtp(): UseEmailOtp {
           generateAuth: false,
         });
 
-        try {
-          const refreshed = await profileQuery.refetch({ throwOnError: true });
-          if (refreshed.data) setUser(refreshed.data);
-          else mergeUser({ email: normalizedEmail, isEmailVerified: true });
-        } catch (refreshError) {
-          logApiError(refreshError, {
-            api: 'users/:id',
-            flow: FLOW,
-            screen: 'email_otp',
-            action: 'refresh_verified_profile',
-            safePayload: { user_id_present: true },
-          });
-          mergeUser({ email: normalizedEmail, isEmailVerified: true });
-        }
-
-        haptics.success();
-        setStep('success');
+        await completeVerification(normalizedEmail, 'email_otp');
       } catch (error) {
         logApiError(error, {
           api: 'auth/otp/verify',
@@ -469,20 +515,88 @@ export function useEmailOtp(): UseEmailOtp {
       applyRetryAfter,
       attempts,
       clearOtpRequest,
-      mergeUser,
+      completeVerification,
       normalizedEmail,
       otp,
-      profileQuery,
-      setUser,
       verifyOtpMutation,
     ],
   );
+
+  /**
+   * Google path: open the account picker, hand the ID token to core-server and
+   * continue down the same success path as OTP.
+   *
+   * The client never decides that an email is verified — it only forwards the
+   * token. The ID token is never logged, stored or sent to analytics.
+   */
+  const runVerifyWithGoogle = useCallback(async () => {
+    if (actionLoading || googleLoading || !userId) return;
+
+    setGoogleLoading(true);
+    setOtpError(undefined);
+    setActionError(undefined);
+    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_VERIFY_GOOGLE);
+
+    try {
+      const google = await requestGoogleIdToken();
+      if (google.status === 'failed') {
+        // Dismissing the picker is an ordinary action, not a failure to report.
+        const message = googleNativeFailureCopy(google.reason);
+        if (message) {
+          logApiError(`google_signin_${google.reason}`, {
+            api: 'google/signin',
+            flow: FLOW,
+            screen: 'email_input',
+            action: 'google_signin',
+            // Goes through `detail`, not `safePayload`: safePayload keeps only
+            // booleans and counter-ish numbers, so a string status code would
+            // be silently dropped. Google's numeric status (10 =
+            // DEVELOPER_ERROR) is a config signal, not user data.
+            detail: `reason=${google.reason} native_code=${google.code ?? 'none'}`,
+          });
+          setActionError(message);
+          haptics.error();
+        }
+        return;
+      }
+
+      const result = await verifyGoogleMutation.mutateAsync({
+        idToken: google.idToken,
+      });
+
+      clearOtpRequest();
+      await completeVerification(result.email, 'email_google');
+    } catch (error) {
+      logApiError(error, {
+        api: 'auth/email/google/verify',
+        flow: FLOW,
+        screen: 'email_input',
+        action: 'verify_email_google',
+        // No token, no email — only whether the call happened.
+        safePayload: { user_id_present: true },
+      });
+      applyRetryAfter(error);
+      setActionError(googleEmailErrorCopy(error));
+      haptics.error();
+    } finally {
+      setGoogleLoading(false);
+    }
+  }, [
+    actionLoading,
+    applyRetryAfter,
+    clearOtpRequest,
+    completeVerification,
+    googleLoading,
+    userId,
+    verifyGoogleMutation,
+  ]);
 
   // Ref latches, not `actionLoading`: that flag is set on a re-render, so
   // `onComplete` firing alongside the button can dispatch two requests first.
   const guardedSendOtp = useSubmitGuard(runSendOtp);
   const guardedResendOtp = useSubmitGuard(runResendOtp);
   const guardedVerifyOtpCode = useSubmitGuard(runVerifyOtpCode);
+  const guardedVerifyWithGoogle = useSubmitGuard(runVerifyWithGoogle);
   const guardedRetryLoad = useSubmitGuard(
     useCallback(async () => {
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_RETRY, {
@@ -556,6 +670,11 @@ export function useEmailOtp(): UseEmailOtp {
     [guardedVerifyOtpCode, runSafely],
   );
 
+  const verifyWithGoogle = useCallback(
+    () => runSafely(() => guardedVerifyWithGoogle(), 'verify_email_google'),
+    [guardedVerifyWithGoogle, runSafely],
+  );
+
   const submit = useCallback(async () => {
     if (otpSent) await verifyOtpCode();
     else await sendOtp();
@@ -584,6 +703,8 @@ export function useEmailOtp(): UseEmailOtp {
     secondsRemaining,
     canSubmit,
     actionLoading,
+    googleAvailable,
+    googleLoading,
     loadError,
     retrying,
     setEmailValue: (value: string) => {
@@ -612,6 +733,7 @@ export function useEmailOtp(): UseEmailOtp {
     resendOtp,
     submit,
     verifyOtpCode,
+    verifyWithGoogle,
     retryLoad,
     openHelp: () => {
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_HELP_OPENED);

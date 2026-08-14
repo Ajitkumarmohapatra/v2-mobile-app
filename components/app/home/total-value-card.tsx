@@ -32,8 +32,9 @@ function rupees(value: number): string {
   return `₹${Math.round(Math.abs(value)).toLocaleString('en-IN')}`;
 }
 
+/** An amount the backend has not supplied reads as ₹0, never as a dash. */
 function amountText(value: AmountValue): string {
-  return value.kind === 'amount' ? rupees(value.value) : UNKNOWN;
+  return rupees(value.kind === 'amount' ? value.value : 0);
 }
 
 function percent(value: number): string {

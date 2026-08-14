@@ -6,9 +6,6 @@ import {
 } from '@/lib/home/activity-model';
 import { Text, View } from 'react-native';
 
-/** Shown in place of a figure the backend has not supplied. */
-const UNKNOWN = '—';
-
 function SectionLabel({ children }: { children: string }) {
   return (
     <Text className="font-mulish text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
@@ -68,7 +65,7 @@ export function ActivityTotalValueCard({
           className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-highlighted-text"
           numberOfLines={1}
         >
-          {model.total == null ? UNKNOWN : rupees(model.total)}
+          {rupees(model.total ?? 0)}
         </Text>
       </View>
 

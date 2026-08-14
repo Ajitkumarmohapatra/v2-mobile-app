@@ -4,6 +4,8 @@ import type {
   OtpRequestResponse,
   OtpVerifyPayload,
   OtpVerifyResponse,
+  VerifyEmailWithGooglePayload,
+  VerifyEmailWithGoogleResponse,
 } from '@/api/types/auth.types';
 
 export const requestOtpApi = (payload: OtpRequestPayload) => {
@@ -20,6 +22,16 @@ export const verifyOtpApi = (payload: OtpVerifyPayload) => {
     'POST',
     payload,
   );
+};
+
+/** Google-based email verification. Requires the existing BlinkMoney JWT. */
+export const verifyEmailWithGoogleApi = (
+  payload: VerifyEmailWithGooglePayload,
+) => {
+  return apiRequest<
+    VerifyEmailWithGoogleResponse,
+    VerifyEmailWithGooglePayload
+  >('/api/v1/auth/email/google/verify', 'POST', payload);
 };
 
 export const logoutApi = () => {

@@ -11,6 +11,7 @@ import type {
   WealthHolding,
 } from '@/api/types/wealth';
 import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
+import { resolveSipMoney } from '@/lib/wealth/sip-money';
 import { useMemo } from 'react';
 
 /**
@@ -60,6 +61,10 @@ export interface SipFundDetailsData {
   fundName: string;
   /** Null when this SIP has no holding yet — a new SIP has not been debited. */
   holding: WealthHolding | null;
+  /**
+   * Everything this order has put in, from whichever source can attribute it —
+   * see `resolveSipMoney`. Null only when none can; screens render that as ₹0.
+   */
   investedValue: number | null;
   /**
    * What this order alone has debited, summed off its own transactions.
@@ -148,6 +153,20 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     [holdingsQuery.data?.holdings, isin],
   );
 
+  /**
+   * True only when this order is the only one feeding its fund.
+   *
+   * A holding is keyed by ISIN, so its figures belong to every order behind it.
+   * Until that is ruled out they cannot be attributed to this SIP — and an
+   * orders list that has not been read rules nothing out, so an absent list
+   * answers false rather than assuming this is the only order.
+   */
+  const soleOrderOnFund = useMemo(() => {
+    const rows = ordersQuery.data?.data;
+    if (!rows || !isin) return false;
+    return rows.filter((row) => normalizeIsin(row.isin) === isin).length === 1;
+  }, [ordersQuery.data?.data, isin]);
+
   const state = useMemo<SipFundDetailsState>(() => {
     if (!orderId) return { kind: 'invalid' };
 
@@ -176,16 +195,20 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
 
     if (!fund) return { kind: 'fund-unavailable' };
 
-    const investedValue = holding?.investedAmount ?? null;
-    const currentValue = holding?.currentMarketValue ?? null;
-    const gainAmount =
-      investedValue == null || currentValue == null
-        ? null
-        : currentValue - investedValue;
-    const gainPercentage =
-      gainAmount == null || !investedValue
-        ? null
-        : (gainAmount / investedValue) * 100;
+    /*
+      The order's own `holdings` block first, then the fund's holding when this
+      is its only order, and this order's debited instalments last — see
+      `resolveSipMoney`. Reading invested off the transactions page alone is
+      what printed a dash beside a current value the screen already had: that
+      page attributes nothing to an order whose instalments have scrolled off
+      it.
+    */
+    const money = resolveSipMoney({
+      orderMoney: orderQuery.data.holdings,
+      accumulatedValue,
+      holding,
+      soleOrderOnFund,
+    });
 
     const allocation =
       fund.allocation && fund.allocation.length > 0
@@ -209,11 +232,8 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
           orderQuery.data.fundName?.trim() ||
           'Your fund',
         holding,
-        investedValue,
         accumulatedValue,
-        currentValue,
-        gainAmount,
-        gainPercentage,
+        ...money,
         allocation: allocation && allocation.length > 0 ? allocation : null,
       },
     };
@@ -229,6 +249,7 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     fundsQuery.isError,
     fund,
     holding,
+    soleOrderOnFund,
     accumulatedValue,
   ]);
 

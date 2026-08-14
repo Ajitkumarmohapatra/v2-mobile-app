@@ -54,3 +54,13 @@ export interface OtpVerifyResponse {
   loggedInAt?: string;
   user: LoginUserDto;
 }
+
+export interface VerifyEmailWithGooglePayload {
+  idToken: string;
+}
+
+export interface VerifyEmailWithGoogleResponse {
+  success: boolean;
+  email: string;
+  alreadyVerified: boolean;
+}

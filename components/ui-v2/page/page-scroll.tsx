@@ -41,7 +41,9 @@ export function PageScroll({
   scrollRef,
   children,
 }: PageScrollProps) {
-  useMissingKeyboardAwarenessWarning(keyboardAware);
+  useMissingKeyboardAwarenessWarning(
+    !keyboardAware ? 'not-aware' : !scrollable ? 'not-scrollable' : null,
+  );
 
   // A callback ref, not the caller's object: the keyboard-aware scroll view's
   // ref type is a superset of `ScrollView`, and only a callback lets the same
@@ -75,17 +77,20 @@ export function PageScroll({
 
   return keyboardAware ? (
     <KeyboardAwareScrollView
+      automaticallyAdjustKeyboardInsets={false}
       bottomOffset={bottomOffset}
       className="min-h-0 w-full flex-1"
       contentContainerClassName={bodyClassName}
+      keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       ref={attachScroll}
-      showsVerticalScrollIndicator={false}
+      showsVerticalScrollIndicator={true}
     >
       {children}
     </KeyboardAwareScrollView>
   ) : (
     <ScrollView
+      automaticallyAdjustKeyboardInsets={false}
       className="min-h-0 w-full flex-1"
       contentContainerClassName={bodyClassName}
       keyboardShouldPersistTaps="handled"

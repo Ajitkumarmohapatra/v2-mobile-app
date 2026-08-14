@@ -3,13 +3,17 @@ import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-miss
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { useMandateSession } from '@/hooks/wealth/sip/bank-account/mandate';
+import {
+  useMandateBank,
+  useMandateSession,
+} from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { AppRoute } from '@/lib/routes';
 import {
   MANDATE_COPY,
   MANDATE_LINK_COPY,
   MANDATE_ORDER_COPY,
+  MANDATE_SETUP_CHARGE,
 } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
@@ -34,6 +38,9 @@ const FLOW = 'wealth_mandate';
 function MandateInit() {
   const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const session = useMandateSession(sipOrder.investmentOrderId);
+  // Display only. Reads the same cached order and account list the step before
+  // this one filled, and renders nothing when either is unavailable.
+  const bank = useMandateBank(sipOrder.investmentOrderId);
   const navigated = useRef(false);
   /**
    * This screen stays mounted underneath the authorisation page, and the status
@@ -144,7 +151,9 @@ function MandateInit() {
       : [
           {
             label:
-              phase === 'pending' ? 'Open bank page again' : 'Continue to bank',
+              phase === 'pending'
+                ? 'Open bank page again'
+                : `Pay ${MANDATE_SETUP_CHARGE} with UPI app`,
             onPress: authorize,
           },
         ];
@@ -152,6 +161,7 @@ function MandateInit() {
   return (
     <MandateStateScreen
       actions={actions}
+      bank={bank}
       copy={MANDATE_COPY[phase]}
       errorLine={
         session.mandate.unreadable
@@ -177,6 +187,7 @@ function MandateInit() {
             ? MANDATE_ORDER_COPY.unreadable
             : undefined
       }
+      helpScreen="mandate_init"
       onBack={leave}
     />
   );

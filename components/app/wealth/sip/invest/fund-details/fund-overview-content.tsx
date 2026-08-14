@@ -74,7 +74,7 @@ function CardHeading({ children }: { children: ReactNode }) {
 
 function StatCard({ label, value }: FundFact) {
   return (
-    <View className="max-h-full w-full gap-1 rounded-small-card border border-border bg-bg-card p-4">
+    <View className="w-full flex-1 gap-1 rounded-small-card border border-border bg-bg-card p-4">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
       </Text>
@@ -149,7 +149,7 @@ export function FundOverviewContent({
       {facts.length > 0 ? (
         <View className="w-full flex-row flex-wrap gap-2">
           {facts.map((fact, index) => (
-            <View key={`${fact.label}-${index}`} className="w-[48%]">
+            <View key={`${fact.label}-${index}`} className="w-[48%] self-stretch">
               <StatCard {...fact} />
             </View>
           ))}

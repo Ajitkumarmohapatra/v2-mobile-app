@@ -47,6 +47,12 @@ const FLOW = 'signup_pan';
 
 export type PanStep = 'fetching' | 'form' | 'verified' | 'error';
 
+/** Headline + body of a named failure, rendered as a callout above the CTA. */
+export interface PanErrorCallout {
+  title: string;
+  message: string;
+}
+
 function isValidBirthDate(iso: string): boolean {
   const birth = parseIsoDate(iso);
   return Boolean(birth && birth.getTime() <= Date.now());
@@ -64,7 +70,8 @@ export interface UsePanDetails {
   panShakeSignal: number;
   nameShakeSignal: number;
   dobShakeSignal: number;
-  submitError: string | undefined;
+  /** Named failure callout shown above the CTA; undefined when there is none. */
+  submitError: PanErrorCallout | undefined;
   loadError: string | undefined;
   retrying: boolean;
   verifiedRoute: Href;
@@ -136,7 +143,8 @@ export function usePanDetails(): UsePanDetails {
   const [retrying, setRetrying] = useState(false);
   const [panInUseVisible, setPanInUseVisible] = useState(false);
   const [panNotFoundVisible, setPanNotFoundVisible] = useState(false);
-  const [submitError, setSubmitError] = useState<string | undefined>();
+  const [linkedPhone, setLinkedPhone] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<PanErrorCallout | undefined>();
   /**
    * Seconds left on a server-stated rate-limit cooldown.
    *
@@ -564,18 +572,43 @@ export function usePanDetails(): UsePanDetails {
       }
 
       const mapped = getPanVerificationError(error);
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY_FAILED, {
+        kind: mapped.kind,
+        field: mapped.field ?? 'none',
+        stage,
+      });
+
+      // The offending input is marked and shaken whatever else happens, so the
+      // callout above the button and the field it names always agree.
+      if (mapped.field === 'pan') {
+        setServerPanError(mapped.fieldMessage ?? mapped.title);
+        setPanShakeSignal((signal) => signal + 1);
+      } else if (mapped.field === 'name') {
+        setServerNameError(mapped.fieldMessage ?? mapped.title);
+        setNameShakeSignal((signal) => signal + 1);
+      } else if (mapped.field === 'dob') {
+        setServerDobError(mapped.fieldMessage ?? mapped.title);
+        setDobShakeSignal((signal) => signal + 1);
+      }
+
       if (mapped.kind === 'duplicate') {
+        setLinkedPhone(mapped.linkedPhone ?? null);
         setPanInUseVisible(true);
       } else if (mapped.kind === 'pan_not_found') {
         setPanNotFoundVisible(true);
-      } else if (mapped.kind === 'dob') {
-        setServerDobError(mapped.message);
-        setDobShakeSignal((signal) => signal + 1);
-      } else if (mapped.kind === 'name' || mapped.kind === 'identity') {
-        setServerNameError(mapped.message);
-        setNameShakeSignal((signal) => signal + 1);
+      } else if (mapped.kind === 'already_verified') {
+        // The account is already verified server-side — the block was stale
+        // state, not a bad PAN. Re-read the profile and move on if it confirms.
+        const refreshed = await profileQuery.refetch();
+        if (refreshed.data?.isPanVerified) {
+          hydrateFromProfile(refreshed.data, { verified: true });
+          haptics.success();
+          setStep('verified');
+          return;
+        }
+        setSubmitError({ title: mapped.title, message: mapped.message });
       } else {
-        setSubmitError(mapped.message);
+        setSubmitError({ title: mapped.title, message: mapped.message });
       }
       haptics.error();
     } finally {
@@ -609,9 +642,10 @@ export function usePanDetails(): UsePanDetails {
         action: 'submit_unexpected',
         safePayload: { unexpected: true },
       });
-      setSubmitError(
-        "We couldn't verify your PAN right now. Please try again.",
-      );
+      setSubmitError({
+        title: "We couldn't verify your PAN",
+        message: 'Something went wrong on our side. Please try again.',
+      });
       haptics.error();
       setSubmitting(false);
     }
@@ -689,7 +723,10 @@ export function usePanDetails(): UsePanDetails {
     dobShakeSignal,
     submitError:
       cooldownSeconds > 0
-        ? `Too many attempts. Please try again in ${cooldownSeconds}s.`
+        ? {
+            title: 'Too many attempts',
+            message: `PAN verification is capped per account. Please try again in ${cooldownSeconds}s.`,
+          }
         : submitError,
     loadError,
     retrying,
@@ -698,7 +735,7 @@ export function usePanDetails(): UsePanDetails {
     submitting,
     panInUseVisible,
     panNotFoundVisible,
-    linkedPhone: null,
+    linkedPhone,
     // `useCallback`ed, not inline: a fresh arrow each render defeats the
     // field's memo, so one PAN keystroke would re-render the name field and the
     // date picker beside it.

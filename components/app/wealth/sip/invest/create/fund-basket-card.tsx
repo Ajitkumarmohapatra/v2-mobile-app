@@ -1,7 +1,7 @@
 import type { AllocationItem, FundManager } from '@/api/types/wealth';
 import BestForYouTag from '@/assets/images/best-for-you.svg';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
-import { HOLDING_ICONS } from '@/components/app/wealth/sip/holding-icons';
+import { HoldingIcon } from '@/components/app/wealth/sip/holding-icon';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -46,24 +46,10 @@ function HoldingRow({
   slice: AllocationSlice;
   value: number;
 }) {
-  const icon = HOLDING_ICONS[slice.key];
-
   return (
     <View className="w-full flex-row items-center justify-between py-1">
       <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        {icon ? (
-          <Image
-            accessibilityIgnoresInvertColors
-            contentFit="contain"
-            source={icon}
-            style={{ width: 20, height: 20, borderRadius: 6 }}
-          />
-        ) : (
-          <View
-            className="size-8 rounded-[6px]"
-            style={{ backgroundColor: `${slice.color}33` }}
-          />
-        )}
+        <HoldingIcon size={20} slice={slice} />
         <Text
           className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
           numberOfLines={1}

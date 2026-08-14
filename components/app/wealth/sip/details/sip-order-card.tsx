@@ -29,10 +29,10 @@ export interface SipOrderCardProps {
   /** Null until the first instalment has actually been debited. */
   currentValue: number | null;
   /**
-   * Everything this order has debited — its own instalments summed, allotted and
-   * awaiting allotment alike. Null until the first one is debited.
+   * Everything this order has put in. Null when no source can attribute a
+   * figure to this order, which is drawn as ₹0 rather than as a dash.
    */
-  accumulatedValue: number | null;
+  investedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
   nextPayment: string;
@@ -90,7 +90,7 @@ export function SipOrderCard({
   amount,
   frequency,
   currentValue,
-  accumulatedValue,
+  investedValue,
   gainAmount,
   gainPercentage,
   nextPayment,
@@ -251,11 +251,11 @@ export function SipOrderCard({
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full flex-row items-center justify-between px-4">
+        {/* `formatSipAmount` floors a missing figure at ₹0 — an amount column
+            never shows a dash. */}
         <StatColumn
           label="Invested value"
-          value={
-            accumulatedValue == null ? '—' : formatSipAmount(accumulatedValue)
-          }
+          value={formatSipAmount(investedValue)}
         />
         <StatColumn
           align="center"

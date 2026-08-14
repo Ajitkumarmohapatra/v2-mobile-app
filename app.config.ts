@@ -66,6 +66,8 @@ function buildSecretsExtra(): Record<string, string> {
     clevertapAccountId: process.env.CLEVERTAP_ACCOUNT_ID,
     clevertapToken: process.env.CLEVERTAP_TOKEN,
     clevertapRegion: process.env.CLEVERTAP_REGION,
+    googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+    googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
   };
   return Object.fromEntries(
     Object.entries(pick).filter(([, v]) => v && v.trim() !== ''),
@@ -117,6 +119,35 @@ function cleverTapPlugin(
   ];
 }
 
+const GOOGLE_SIGNIN_PLUGIN = '@react-native-google-signin/google-signin';
+
+const GOOGLE_IOS_CLIENT_ID =
+  process.env.GOOGLE_IOS_CLIENT_ID?.trim() ||
+  '671790023144-hbresjhkp37ha1h2jvgl3apb5a7do845.apps.googleusercontent.com';
+
+function googleSignInPlugin(): [string, Record<string, unknown>] | null {
+  const iosClientId = GOOGLE_IOS_CLIENT_ID;
+  if (!iosClientId) {
+    console.warn(
+      '[app.config] No iOS Google client ID — "Continue with Google" will be ' +
+        'unavailable on iOS in this build. Email OTP is unaffected.',
+    );
+    return null;
+  }
+
+  const suffix = '.apps.googleusercontent.com';
+  if (!iosClientId.endsWith(suffix)) {
+    throw new Error(
+      `[app.config] GOOGLE_IOS_CLIENT_ID must end with "${suffix}"`,
+    );
+  }
+  const iosUrlScheme = `com.googleusercontent.apps.${iosClientId.slice(
+    0,
+    -suffix.length,
+  )}`;
+  return [GOOGLE_SIGNIN_PLUGIN, { iosUrlScheme }];
+}
+
 function warnIfMissing(relPath: string): string {
   if (!existsSync(resolve(__dirname, relPath))) {
     console.warn(
@@ -130,8 +161,12 @@ function warnIfMissing(relPath: string): string {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
 
-  const ctPlugin = cleverTapPlugin(APP_ENV);
-  const plugins = ctPlugin ? [...(base.plugins ?? []), ctPlugin] : base.plugins;
+  const extraPlugins = [cleverTapPlugin(APP_ENV), googleSignInPlugin()].filter(
+    (plugin): plugin is [string, Record<string, unknown>] => plugin !== null,
+  );
+  const plugins = extraPlugins.length
+    ? [...(base.plugins ?? []), ...extraPlugins]
+    : base.plugins;
 
   return {
     ...base,
