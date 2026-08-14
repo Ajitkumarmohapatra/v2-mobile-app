@@ -11,6 +11,8 @@
  */
 
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const PROFILES = ['dev', 'uat', 'prod'];
 const [, , command, ...args] = process.argv;
@@ -28,6 +30,32 @@ function usage() {
 function assertProfile(value) {
   if (!PROFILES.includes(value)) usage();
   return value;
+}
+
+/**
+ * Resolve the EAS binary. `npx eas` does not work: npm resolves the bare name
+ * to a registry package called `eas` (which ships no executable) and never
+ * looks at globally installed bins. Prefer the local install, then a global
+ * `eas` on PATH, and only fall back to fetching `eas-cli` through npx.
+ */
+function easCommand() {
+  const local = path.join(
+    __dirname,
+    '..',
+    'node_modules',
+    '.bin',
+    process.platform === 'win32' ? 'eas.cmd' : 'eas',
+  );
+  if (fs.existsSync(local)) return [local, []];
+
+  const lookup = process.platform === 'win32' ? 'where' : 'which';
+  const found = spawnSync(lookup, ['eas'], {
+    stdio: 'ignore',
+    shell: process.platform === 'win32',
+  });
+  if (found.status === 0) return ['eas', []];
+
+  return ['npx', ['eas-cli']];
 }
 
 function run(bin, runArgs, profile) {
@@ -52,14 +80,16 @@ if (command === 'config') {
   const profile = assertProfile(args[1]);
   const local = args.includes('--local') ? ['--local'] : [];
   if (!['android', 'ios', 'all'].includes(platform)) usage();
+  const [bin, prefix] = easCommand();
   run(
-    'npx',
-    ['eas', 'build', '-p', platform, '--profile', profile, ...local],
+    bin,
+    [...prefix, 'build', '-p', platform, '--profile', profile, ...local],
     profile,
   );
 } else if (command === 'update') {
   const profile = assertProfile(args[0]);
-  run('npx', ['eas', 'update', '--channel', profile], profile);
+  const [bin, prefix] = easCommand();
+  run(bin, [...prefix, 'update', '--channel', profile], profile);
 } else {
   usage();
 }
