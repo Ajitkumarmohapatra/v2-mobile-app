@@ -4,7 +4,6 @@ import {
   IconButton,
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
-import { DetailsIntro } from '@/components/app/wealth/sip/additional-details/details-intro';
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
@@ -12,7 +11,12 @@ import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import {
   useAdditionalDetails,
   type AdditionalDetailsDestination,
@@ -25,7 +29,6 @@ import {
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
 import { router } from 'expo-router';
-import { ClipboardCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -206,19 +209,12 @@ function AdditionalDetailsFlow() {
         currentStep={SIP_SETUP_STEP.complianceDetails}
         totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
-
-      <DetailsIntro
-        description="SEBI asks every mutual fund investor for these. It takes about a minute."
-        highlightedText="details"
-        icon={ClipboardCheck}
-        leadingText="A few compliance"
-      />
-
-      {/*
-        Hairlines between groups, not gaps alone: with four stacked pill rows
-        the eye needs a boundary to tell where one question ends and the next
-        begins.
-      */}
+      <View className="gap-2">
+        <PageHeading leadingText="A few last" highlightedText="details" />
+        <Text className="font-mulish text-mobile-body-text text-text-secondary">
+          Required by SEBI to create your account
+        </Text>
+      </View>
       <View className="w-full rounded-small-card border border-border bg-bg-card px-4 py-6">
         {groups.map((group, index) => (
           <View key={index} className="w-full">

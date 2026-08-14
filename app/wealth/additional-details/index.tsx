@@ -5,7 +5,6 @@ import {
   QueryRecoveryState,
 } from '@/components/app/_shared';
 import { Stepper } from '@/components/app/signup/_shared';
-import { DetailsIntro } from '@/components/app/wealth/sip/additional-details/details-intro';
 import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
@@ -13,7 +12,12 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import {
   usePersonalDetails,
   type PersonalDetailsDestination,
@@ -27,7 +31,6 @@ import {
   SIP_SETUP_TOTAL_STEPS,
 } from '@/lib/wealth/sip-setup-steps';
 import { router } from 'expo-router';
-import { UserRoundCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -133,12 +136,12 @@ function PersonalDetailsFlow() {
         totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
 
-      <DetailsIntro
-        description="These go on your KYC record exactly as you enter them."
-        highlightedText="details"
-        icon={UserRoundCheck}
-        leadingText="A few personal"
-      />
+      <View className="gap-2">
+        <PageHeading leadingText="A few personal" highlightedText="details" />
+        <Text className="font-mulish text-mobile-body-text text-text-secondary">
+          These go on your KYC record exactly as you enter them
+        </Text>
+      </View>
 
       <View className="w-full gap-6 rounded-small-card border border-border bg-bg-card px-4 py-6">
         {flow.shows.dateOfBirth ? (
