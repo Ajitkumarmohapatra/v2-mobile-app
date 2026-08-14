@@ -97,7 +97,7 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
   },
   prod: {
-    apiUrl: 'http://localhost:8080',
+    apiUrl: 'https://prod.blinkmoney.in',
     payloadEncKey: RSA_SPKI_BASE64,
     sslPins: {
       'prod.blinkmoney.in': [
