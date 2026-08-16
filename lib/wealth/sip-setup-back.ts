@@ -1,4 +1,9 @@
-import { AppRoute, href } from '@/lib/routes';
+import {
+  AppRoute,
+  href,
+  routeWithSearchParams,
+  type StaticAppRoute,
+} from '@/lib/routes';
 import type { Href } from 'expo-router';
 import { getSipCreationBackHref } from './sip-back-routing';
 import { sipInvestmentOrderRoute } from './sip-order-route';
@@ -54,6 +59,89 @@ export function resolveSipSetupBackHref(input: {
   if (locked) return locked;
 
   return sipInvestmentOrderRoute(String(href(AppRoute.SipCreate)), orderId);
+}
+
+/**
+ * The setup screens that have a step behind them, and what that step is.
+ *
+ * Every one of these used to name Home. Home is not behind any of them — it is
+ * where the flow *started*, several steps back — so filling in a page of
+ * compliance answers and pressing Back threw the whole run away. The chain is
+ * the order the readiness gate walks (`resolveNextScreen`): amount → compliance
+ * → personal → identity KYC → consent, with signature and the DigiLocker web
+ * view pushed off the KYC step.
+ *
+ * Only reached when the order is still `amount_selected`. Past that it is
+ * locked, and {@link getSipCreationBackHref} sends Back to the order's own
+ * details page instead — see {@link sipSetupStepBackHref}.
+ */
+const SIP_SETUP_PREVIOUS_ROUTE: Record<SipSetupBackStep, StaticAppRoute> = {
+  readiness: AppRoute.SipCreate,
+  compliance: AppRoute.SipCreate,
+  personal: AppRoute.WealthAdditionalDetailsCompliance,
+  identityKyc: AppRoute.WealthAdditionalDetails,
+  signature: AppRoute.WealthKycDigilocker,
+  consent: AppRoute.WealthKycDigilocker,
+};
+
+export type SipSetupBackStep =
+  | 'readiness'
+  | 'compliance'
+  | 'personal'
+  | 'identityKyc'
+  | 'signature'
+  | 'consent';
+
+/**
+ * Marks a setup screen as having been *returned to* rather than advanced into.
+ *
+ * The KYC screen forwards itself to consent the moment it reads a complete
+ * verification, which is exactly the state a user pressing Back from consent
+ * arrives in — so without this the two bounce off each other and Back does
+ * nothing. Same shape and same reason as the signup flow's `from` marker.
+ */
+export const SIP_SETUP_RESUME_PARAM = 'from';
+
+export function isSipSetupResumeParam(
+  value: string | string[] | undefined,
+): boolean {
+  const raw = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
+  return raw === 'back';
+}
+
+/**
+ * Where Back goes from a screen inside SIP setup.
+ *
+ * The locked and unreadable answers are unchanged and still win: an order past
+ * `amount_selected` belongs on its details page whatever step the user is
+ * standing on, and an order that could not be read belongs on Home. The step
+ * chain only decides the case those two do not cover — a setup still in
+ * progress, where the previous screen is a real place the user just came from.
+ */
+export function sipSetupStepBackHref(input: {
+  step: SipSetupBackStep;
+  investmentOrderId: string;
+  /** The order's status, when it has been read. */
+  status?: string | null;
+  /** The order's own read failed, so no order-scoped screen can serve Back. */
+  orderUnreadable?: boolean;
+}): Href {
+  const orderId = input.investmentOrderId.trim();
+  if (!orderId || input.orderUnreadable) return href(AppRoute.Home);
+
+  const locked = getSipCreationBackHref({
+    status: input.status,
+    investmentOrderId: orderId,
+  });
+  if (locked) return locked;
+
+  return routeWithSearchParams(
+    sipInvestmentOrderRoute(
+      String(href(SIP_SETUP_PREVIOUS_ROUTE[input.step])),
+      orderId,
+    ),
+    { [SIP_SETUP_RESUME_PARAM]: 'back' },
+  );
 }
 
 /** Label for the secondary "leave this step" action, matching the target. */

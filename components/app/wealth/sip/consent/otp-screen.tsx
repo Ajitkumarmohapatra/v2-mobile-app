@@ -1,7 +1,5 @@
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
+import { IconButton } from '@/components/app/_shared';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
@@ -14,17 +12,11 @@ import {
 } from '@/components/ui-v2/page';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { ShieldCheck } from 'lucide-react-native';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
-
-const FLOW = 'wealth_sip_consent';
 
 const resendClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
@@ -77,21 +69,13 @@ export function InvestmentOtpScreen({
     lockWhileLoading: true,
     fallbackHref: href(AppRoute.Home),
   });
-  const [helpVisible, setHelpVisible] = useState(false);
   return (
     <>
       <Page keyboardAware contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.SIP_CONSENT_OTP}
           pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
-        />
-
-        <Stepper
-          currentStep={SIP_SETUP_STEP.consent}
-          totalSteps={SIP_SETUP_TOTAL_STEPS}
         />
 
         <View className="gap-2">
@@ -173,13 +157,6 @@ export function InvestmentOtpScreen({
           </View>
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{ flow: FLOW, screen: 'sip_otp' }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

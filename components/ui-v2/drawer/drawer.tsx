@@ -19,7 +19,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /* -------------------------------------------------------------------------- */
 /* Variants                                                                    */
@@ -107,6 +107,17 @@ const BACKDROP_IN_MS = 110;
 const BACKDROP_OUT_MS = 160;
 const BACKDROP_OUT_DELAY_MS = 80;
 
+/**
+ * Floor for the gap between the body's last row and the screen's bottom edge.
+ *
+ * The bottom inset alone is not clearance: it is the width of the unsafe strip,
+ * so a device that hides its nav bar reports `0` and the last row ends up flush
+ * against the physical edge. The sheet takes whichever of the two is larger
+ * rather than stacking them — an iPhone's 34pt home-indicator inset is already
+ * generous, and adding to it reads as a hole in the sheet.
+ */
+const MIN_BOTTOM_CLEARANCE = 32;
+
 /** Fallback offscreen offset (px) until the sheet height is measured. */
 const OFFSCREEN_FALLBACK = 800;
 /** Swipe-down distance (px) past which the drawer dismisses. */
@@ -156,6 +167,12 @@ export interface DrawerProps {
    * the sheet applies its own inset-aware padding.
    */
   safeArea?: boolean;
+  /**
+   * Floor (px) for that bottom padding when the inset is smaller. Default
+   * {@link MIN_BOTTOM_CLEARANCE}. Raise it for a sheet whose last row is a
+   * primary action. Ignored while `safeArea` is `false`.
+   */
+  bottomClearance?: number;
   /** Blur strength behind the sheet. `0` disables the blur layer. */
   blurIntensity?: number;
   animationDuration?: DrawerAnimationDuration;
@@ -188,11 +205,13 @@ export function Drawer({
   scrollable = true,
   dismissable = true,
   safeArea = true,
+  bottomClearance = MIN_BOTTOM_CLEARANCE,
   blurIntensity = 10,
   animationDuration = 'normal',
   accessibilityLabel,
   testID,
 }: DrawerProps) {
+  const insets = useSafeAreaInsets();
   const slideInMs = SHEET_IN_MS[animationDuration];
   const slideOutMs = SHEET_OUT_MS[animationDuration];
   const exitMs = Math.max(slideOutMs, BACKDROP_OUT_DELAY_MS + BACKDROP_OUT_MS);
@@ -367,22 +386,6 @@ export function Drawer({
       visible={mounted}
       onRequestClose={requestHardwareBackClose}
     >
-      {/*
-        No nested `KeyboardProvider` here, deliberately.
-
-        A Modal is its own window, and the root provider does reach into it:
-        `ModalAttachedWatcher` picks up the Modal's show event, attaches to the
-        sheet's own window and republishes those frames through the root
-        provider's view. A second provider in here does not add that — it takes
-        it away. Both watchers claim the same single-slot
-        `dialog.setOnDismissListener`, the nested one registers last and wins,
-        and the root's dismiss handler — the one that lifts the `suspend(true)`
-        put on the root callback when the sheet opened — never runs. The root
-        provider stays suspended for the life of the screen, so every
-        compensator under it silently freezes: `KeyboardAwareScrollView` stops
-        padding, `KeyboardStickyFooter` stops translating, and a form behind a
-        dismissed sheet can no longer be scrolled out from under the keyboard.
-      */}
       <View
         className="absolute inset-0 flex flex-col"
         pointerEvents={open ? 'box-none' : 'none'}
@@ -405,10 +408,6 @@ export function Drawer({
             scrim
           )}
         </Animated.View>
-
-        {/* Bottom-anchored, keyboard-aware positioning layer. `padding` (not
-              a sticky translate) so the sheet's `maxHeight` percentage resolves
-              against the shrunken box and a tall sheet cannot run off the top. */}
         <KeyboardAvoidingView
           behavior="padding"
           className="absolute inset-0 flex flex-col justify-end"
@@ -430,13 +429,30 @@ export function Drawer({
             {handle ? (
               <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
             ) : null}
+            {/*
+              Insets as padding on the body, not a `SafeAreaView` around the
+              sheet — and never around the Modal's content root.
+
+              The scrim is that root, and it is deliberately edge-to-edge under a
+              translucent status bar; inset it and the dimming stops short of both
+              system bars. The sheet itself has the same problem one level down:
+              its background is meant to run behind the home indicator, with only
+              the *content* held clear of it.
+
+              A `SafeAreaView` here would also only ever apply the raw inset, and
+              the raw inset is not clearance — see MIN_BOTTOM_CLEARANCE.
+            */}
             {safeArea ? (
-              <SafeAreaView
+              <View
                 className="flex min-h-0 w-full shrink flex-col"
-                edges={['bottom', 'left', 'right']}
+                style={{
+                  paddingBottom: Math.max(insets.bottom, bottomClearance),
+                  paddingLeft: insets.left,
+                  paddingRight: insets.right,
+                }}
               >
                 {body}
-              </SafeAreaView>
+              </View>
             ) : (
               body
             )}

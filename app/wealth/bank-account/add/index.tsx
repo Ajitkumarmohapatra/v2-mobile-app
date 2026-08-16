@@ -1,5 +1,4 @@
 import { FeedbackState, IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { AddBankChoiceDrawer } from '@/components/app/wealth/sip/bank-account/add/add-bank-choice-drawer';
 import { Button } from '@/components/ui-v2/button';
@@ -21,15 +20,12 @@ import { useScreenBack } from '@/hooks/shared';
 import { useSignupProductInterest } from '@/hooks/signup/useSignupProductInterest';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import {
   parseBankAddEntryParam,
   resolveAddBankBackHref,
 } from '@/lib/wealth/sip-setup-back';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -119,7 +115,7 @@ function AddBankForm() {
   if (sipOrder.resolving) {
     return (
       <Page contentClassName="gap-6">
-        <PageHeader />
+        <PageHeader faqPage={FAQPage.BANK_ACCOUNT_ADD} />
         <CardSkeleton height={5} />
         <CardSkeleton height={16} />
       </Page>
@@ -177,16 +173,11 @@ function AddBankForm() {
     return (
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.BANK_ACCOUNT_ADD}
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
-        <Stepper
-          currentStep={SIP_SETUP_STEP.bankAccount}
-          totalSteps={SIP_SETUP_TOTAL_STEPS}
-        />
-        <PageHeading
-          leadingText="Verify your "
-          highlightedText="bank account"
-        />
+
+        <PageHeading leadingText="Verify your" highlightedText="bank account" />
         <View className="flex-1 justify-center">
           <FeedbackState {...COPY} />
         </View>
@@ -201,17 +192,17 @@ function AddBankForm() {
               >
                 I&apos;ve completed it
               </Button>
-              <Button variant="link" onPress={flow.resetFetch}>
+              <Button
+                variant="link"
+                widthStyle="fill"
+                textClassName="text-center"
+                onPress={flow.resetFetch}
+              >
                 Cancel and enter details manually
               </Button>
             </View>
           ) : (
             <View className="w-full gap-2">
-              {/*
-                An unreadable status leads with another read: the attempt may
-                well have gone through, and starting a second ₹1 request to
-                find out is the wrong first move.
-              */}
               <Button
                 size="lg"
                 status={
@@ -228,25 +219,36 @@ function AddBankForm() {
               >
                 {phase === 'unreadable' ? 'Check again' : 'Retry ₹1 check'}
               </Button>
-              <View className="flex-row items-center justify-center gap-4">
+              <View className="w-full flex-1 items-center justify-center gap-4">
                 {phase === 'unreadable' ? (
                   <Button
+                    className="flex-1"
                     status={flow.loading ? 'loading' : 'default'}
                     variant="link"
+                    widthStyle="fill"
+                    textClassName="text-center"
                     onPress={() => void flow.fetchBank()}
                   >
                     Retry ₹1 check
                   </Button>
                 ) : (
                   <Button
+                    className="flex-1"
                     status={flow.fetchRechecking ? 'loading' : 'default'}
                     variant="link"
+                    widthStyle="fill"
+                    textClassName="text-center"
                     onPress={() => void flow.recheckFetch()}
                   >
                     I&apos;ve completed it
                   </Button>
                 )}
-                <Button variant="link" onPress={flow.resetFetch}>
+                <Button
+                  variant="link"
+                  widthStyle="fill"
+                  textClassName="text-center"
+                  onPress={flow.resetFetch}
+                >
                   Enter details manually
                 </Button>
               </View>
@@ -260,23 +262,10 @@ function AddBankForm() {
   return (
     <Page>
       <PageHeader
+        faqPage={FAQPage.BANK_ACCOUNT_ADD}
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
-      <Stepper
-        currentStep={SIP_SETUP_STEP.bankAccount}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
-      />
-      {/*
-        Height comes from the content, never from the viewport.
 
-        `flex-1` here read as "fill the page", but this column is the scroll
-        view's content: growing it to the viewport is what caps the content at
-        exactly one screen. The keyboard-aware scroller answers a keyboard by
-        appending its height as padding below the body and scrolling into it —
-        with a flex-grown child that padding is absorbed rather than added, the
-        content stays one screen tall, and there is nothing to scroll, so the
-        focused field never leaves the keyboard.
-      */}
       <View className="w-full gap-6">
         <View className="gap-1">
           <PageHeading
@@ -370,7 +359,7 @@ function AddBankForm() {
         </Text>
       ) : null}
       <PageFooter>
-        <View className="flex-row items-center justify-center gap-1">
+        <View className="w-full flex-row items-start justify-center gap-1 px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide">
           <NativeWindLucideIcon
             className="text-brand-secondary"
             icon={ShieldCheck}

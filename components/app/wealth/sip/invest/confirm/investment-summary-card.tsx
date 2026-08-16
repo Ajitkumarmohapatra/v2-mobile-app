@@ -10,7 +10,7 @@ const valueClass =
 
 function SummaryRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-16">
+    <View className="w-full flex-row items-center justify-between gap-12">
       <Text className={labelClass}>{label}</Text>
       {typeof value === 'string' ? (
         <Text className={`${valueClass} shrink flex-wrap text-wrap text-right`}>

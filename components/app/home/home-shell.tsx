@@ -1,6 +1,6 @@
 import { logEvent, logScreenView } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { FeedbackState, HelpDrawer } from '@/components/app/_shared';
+import { FeedbackState } from '@/components/app/_shared';
 import { BorrowHome } from '@/components/app/borrow/borrow-home';
 import { ActivityHome } from '@/components/app/home/activity-home';
 import { HOME_BODY } from '@/components/app/home/home-body';
@@ -11,7 +11,7 @@ import { ReferHome } from '@/components/app/rewards/refer-home';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { PageFrame, PageScroll } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { HOME_HELP } from '@/lib/home/home-help';
+import { FAQPage } from '@/lib/faq';
 import { switchHomeScreen } from '@/lib/home/home-navigation';
 import {
   DEFAULT_HOME_SCREEN,
@@ -23,18 +23,20 @@ import {
 import { homeRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 const FLOW = 'home';
 
-/** The flow each section reports crashes and support requests under. */
+/** The answers each section's Help button opens. */
+const HOME_FAQ_PAGE: Record<HomeScreenKey, FAQPage> = {
+  invest: FAQPage.HOME_INVEST,
+  borrow: FAQPage.HOME_BORROW,
+  activity: FAQPage.HOME_ACTIVITY,
+  refer: FAQPage.HOME_REFER,
+};
+
+/** The flow each section reports crashes under. */
 const SECTION_FLOW: Record<HomeScreenKey, string> = {
   invest: 'wealth_dashboard',
   borrow: 'borrow',
@@ -100,7 +102,6 @@ export default function HomeShell() {
   const screen = parseHomeScreen(
     params[HOME_SCREEN_PARAM] ?? params[LEGACY_HOME_SCREEN_PARAM],
   );
-  const [helpVisible, setHelpVisible] = useState(false);
 
   // Adding to a set is idempotent, so doing it in render costs nothing and the
   // section a deep link lands on is mounted in the very first pass.
@@ -112,11 +113,6 @@ export default function HomeShell() {
   // skips `/` for exactly this reason.
   useEffect(() => {
     logScreenView(String(homeRoute(screen)));
-  }, [screen]);
-
-  // Help belongs to the section that was showing when it was opened.
-  useEffect(() => {
-    setHelpVisible(false);
   }, [screen]);
 
   const selectScreen = useCallback((next: HomeScreenKey) => {
@@ -136,17 +132,10 @@ export default function HomeShell() {
       : () => switchHomeScreen(DEFAULT_HOME_SCREEN),
   );
 
-  const help = HOME_HELP[screen];
-
   return (
     <ErrorBoundary flow={FLOW} screen={screen}>
       <PageFrame>
-        <HomeHeader
-          onHelpPress={() => {
-            logEvent(help.openedEvent);
-            setHelpVisible(true);
-          }}
-        />
+        <HomeHeader faqPage={HOME_FAQ_PAGE[screen]} />
 
         {mounted.current.has('invest') ? (
           <HomeSection active={screen === 'invest'} screen="invest">
@@ -171,13 +160,6 @@ export default function HomeShell() {
       </PageFrame>
 
       <HomeTabs screen={screen} onSelect={selectScreen} />
-      <HelpDrawer
-        items={help.items}
-        subtitle={help.subtitle}
-        supportContext={help.supportContext}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </ErrorBoundary>
   );
 }

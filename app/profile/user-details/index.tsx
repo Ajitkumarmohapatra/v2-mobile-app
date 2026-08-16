@@ -16,6 +16,7 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { FAQPage } from '@/lib/faq';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
@@ -189,6 +190,7 @@ function UserDetailsFlow() {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.PROFILE_ACCOUNT_DETAILS}
         leftContent={<IconButton variant="back" onPress={onBack} />}
         pageName="Account Details"
       />

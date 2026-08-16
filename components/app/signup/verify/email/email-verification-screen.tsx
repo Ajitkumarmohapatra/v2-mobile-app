@@ -1,5 +1,4 @@
-import { IconButton } from '@/components/app/_shared';
-import { BmHeaderLogo, Stepper } from '@/components/app/signup/_shared';
+import { BmHeaderLogo } from '@/components/app/signup/_shared';
 import { Button, GoogleButton } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { TextInput } from '@/components/ui-v2/input/text-input';
@@ -10,6 +9,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import { FAQPage } from '@/lib/faq';
 import { cn } from '@/lib/utils';
 import { ArrowRight, Pencil, ShieldCheck } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -30,12 +30,9 @@ export interface EmailVerificationViewProps {
   loading?: boolean;
   googleAvailable?: boolean;
   googleLoading?: boolean;
-  currentStep?: number;
-  totalSteps?: number;
   onEmailBlur: () => void;
   onEmailChange: (email: string) => void;
   onEditEmail: () => void;
-  onHelp: () => void;
   onOtpChange: (otp: string) => void;
   onOtpComplete: (otp: string) => void;
   onResend: () => void;
@@ -97,12 +94,9 @@ export function EmailVerificationView({
   loading = false,
   googleAvailable = false,
   googleLoading = false,
-  currentStep = 2,
-  totalSteps = 7,
   onEmailBlur,
   onEmailChange,
   onEditEmail,
-  onHelp,
   onOtpChange,
   onOtpComplete,
   onResend,
@@ -127,12 +121,10 @@ export function EmailVerificationView({
   return (
     <Page contentClassName="flex-grow gap-6">
       <PageHeader
+        faqPage={FAQPage.SIGNUP_EMAIL}
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}
-        rightContent={<IconButton variant="help" onPress={onHelp} />}
       />
-
-      <Stepper currentStep={currentStep} totalSteps={totalSteps} />
       <EmailHeader />
       <View className="w-full gap-6">
         <TextInput

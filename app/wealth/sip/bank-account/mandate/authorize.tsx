@@ -9,6 +9,7 @@ import {
   useMandateLink,
 } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { AppRoute, href } from '@/lib/routes';
 import { MANDATE_LINK_STATE_COPY } from '@/lib/wealth/mandate-copy';
@@ -120,7 +121,7 @@ function MandateAuthorize() {
       <MandateStateScreen
         loading
         copy={MANDATE_LINK_STATE_COPY.opening}
-        helpScreen="mandate_authorize"
+        faqPage={FAQPage.MANDATE_AUTHORIZE}
         onBack={close}
       />
     );
@@ -150,7 +151,7 @@ function MandateAuthorize() {
         bank={bank}
         copy={MANDATE_LINK_STATE_COPY.unavailable}
         errorLine={link.message}
-        helpScreen="mandate_authorize"
+        faqPage={FAQPage.MANDATE_AUTHORIZE}
         onBack={close}
       />
     );
@@ -176,7 +177,7 @@ function MandateAuthorize() {
         ]}
         bank={bank}
         copy={MANDATE_LINK_STATE_COPY.external}
-        helpScreen="mandate_authorize"
+        faqPage={FAQPage.MANDATE_AUTHORIZE}
         onBack={close}
       />
     );

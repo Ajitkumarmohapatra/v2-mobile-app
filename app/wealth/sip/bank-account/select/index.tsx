@@ -4,7 +4,6 @@ import {
   IconButton,
   type FeedbackStateProps,
 } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -19,6 +18,7 @@ import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { logApiError } from '@/lib/observability';
@@ -47,10 +47,6 @@ import {
   resolveSipSetupBackHref,
   sipSetupBackLabel,
 } from '@/lib/wealth/sip-setup-back';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
 import { router, useIsFocused } from 'expo-router';
 import {
@@ -522,13 +518,11 @@ function SelectLinkedBankAccounts() {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.BANK_ACCOUNT_SELECT}
         pageName=""
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
-      <Stepper
-        currentStep={SIP_SETUP_STEP.bankAccount}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
-      />
+
       <PageHeading highlightedText="bank account" leadingText="Select" />
       {screenState === 'loading' ? (
         <View className="gap-2">
@@ -579,13 +573,20 @@ function SelectLinkedBankAccounts() {
             <>
               <Button
                 variant="link"
+                textClassName="text-center"
+                widthStyle="fill"
                 status={flow.verificationActionLoading ? 'loading' : 'default'}
                 onPress={() => void flow.recheckVerification()}
               >
                 Check verification again
               </Button>
               {flow.canEditSelected ? (
-                <Button variant="link" onPress={editSelectedAccount}>
+                <Button
+                  variant="link"
+                  textClassName="text-center"
+                  widthStyle="fill"
+                  onPress={editSelectedAccount}
+                >
                   Edit bank details
                 </Button>
               ) : null}
@@ -610,6 +611,7 @@ function SelectLinkedBankAccounts() {
               <Button
                 size="lg"
                 widthStyle="fill"
+                textClassName="text-center"
                 status={recovery.loading ? 'loading' : 'default'}
                 onPress={recovery.onPress}
               >
@@ -619,6 +621,7 @@ function SelectLinkedBankAccounts() {
                 <Button
                   status={recovery.linkLoading ? 'loading' : 'default'}
                   variant="link"
+                  textClassName="text-center"
                   onPress={recovery.onLink}
                 >
                   {recovery.linkLabel}

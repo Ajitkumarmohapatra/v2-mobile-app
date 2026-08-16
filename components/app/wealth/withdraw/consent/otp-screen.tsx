@@ -4,7 +4,7 @@ import {
   useTriggerRedemptionMutation,
   useVerifyRedemptionConsentMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
+import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import {
@@ -24,8 +24,8 @@ import {
   otpErrorCopy,
 } from '@/lib/auth/otp-errors';
 import { isInfraError } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
@@ -66,7 +66,6 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   const mobileDisplay = mobile?.trim()
     ? mobile.trim()
     : 'your registered mobile';
-  const [helpVisible, setHelpVisible] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string>();
   const [errorNonce, setErrorNonce] = useState(0);
@@ -223,11 +222,9 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.WITHDRAW_OTP}
           pageName="Verify OTP"
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         <View className="w-full gap-2">
@@ -306,15 +303,6 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           </View>
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        }))}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

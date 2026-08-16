@@ -9,6 +9,7 @@ import {
   useMandateSession,
 } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
@@ -191,7 +192,7 @@ function MandateSuccess() {
           ? "AutoPay succeeded, but we couldn't resolve the next step."
           : undefined
       }
-      helpScreen="mandate_success"
+      faqPage={FAQPage.MANDATE_SUCCESS}
       noticeLine={
         nextStepFailed && retriedAt
           ? 'Checked again just now — still no answer. Your AutoPay is set up either way; you can pick this SIP up from its own page.'

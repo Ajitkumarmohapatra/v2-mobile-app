@@ -1,4 +1,3 @@
-import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo, Toast } from '@/components/app/signup/_shared';
 import { IntentHeading } from '@/components/app/signup/intent/intent-heading';
 import { IntentOptions } from '@/components/app/signup/intent/intent-options';
@@ -7,10 +6,9 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { useIntentSelection } from '@/hooks/signup/intent';
-import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
+import { FAQPage } from '@/lib/faq';
 import { INTENT_CTA_LABEL } from '@/lib/signup/intent';
 import { useOnboardingStore } from '@/store/onboarding';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -55,15 +53,8 @@ function IntentScreenBody() {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.SIGNUP_INTENT}
         leftContent={<BmHeaderLogo size="mark" />}
-        rightContent={
-          <IconButton
-            variant="help"
-            onPress={() => {
-              router.push(helpCenterRoute(href(AppRoute.SignupIntent)));
-            }}
-          />
-        }
       />
 
       <IntentHeading />

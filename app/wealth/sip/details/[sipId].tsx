@@ -10,16 +10,11 @@ import {
   getSipCapabilities,
   getSipLifecyclePhase,
 } from '@/api/services/wealth/sip-status-policy';
-import {
-  FeedbackState,
-  HelpDrawer,
-  IconButton,
-} from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { ReturnsComparisonCard } from '@/components/app/wealth/sip/details/returns-comparison-card';
 import { SipOrderCard } from '@/components/app/wealth/sip/details/sip-order-card';
 import { WhatsInsideCard } from '@/components/app/wealth/sip/details/whats-inside-card';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -28,6 +23,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { getErrorStatus } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
@@ -35,6 +31,7 @@ import {
   AppRoute,
   fundDetailsRoute,
   href,
+  parseReturnToParam,
   sipCancellationRoute,
 } from '@/lib/routes';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
@@ -124,15 +121,25 @@ function ActionRow({
 }
 
 function FundDetailFlow() {
-  const { sipId } = useLocalSearchParams<{ sipId?: string }>();
+  const { sipId, returnTo } = useLocalSearchParams<{
+    sipId?: string;
+    returnTo?: string;
+  }>();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
   const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [helpVisible, setHelpVisible] = useState(false);
-  // The dashboard is this page's only real parent: it is pushed from the home
-  // SIP cards and replaced into from fund details. Every setup step that sits
-  // "behind" it in the stack is one this order has already moved past.
-  const { onBack } = useScreenBack(href(AppRoute.Home));
+  /**
+   * The dashboard is this page's default parent — it is pushed from the home
+   * SIP cards and replaced into from fund details, and every setup step that
+   * sits "behind" it in the stack is one this order has already moved past.
+   *
+   * The full SIP list is the exception, and says so in the route: it pushes
+   * this page from a screen the user genuinely came from, so sending them to
+   * the dashboard skipped the list they were reading.
+   */
+  const { onBack } = useScreenBack(
+    parseReturnToParam(returnTo) ?? href(AppRoute.Home),
+  );
 
   // This order's own mandate, by its own ID. `mandate_pending` is the one status
   // that cannot say whether the bank has answered yet, so it is the only one
@@ -448,11 +455,9 @@ function FundDetailFlow() {
     <>
       <Page className="bg-bg-page" contentClassName="gap-6 py-2">
         <PageHeader
+          faqPage={FAQPage.SIP_DETAILS}
           pageName="SIP details"
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         <SipOrderCard
@@ -578,12 +583,6 @@ function FundDetailFlow() {
           </View>
         ) : null}
       </Page>
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{ flow: FLOW, screen: 'details' }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
       <CancelPlanDrawer
         dailyAmount={money(amount)}
         nextDate={nextPayment}

@@ -83,12 +83,12 @@ const sizeClass: Record<
     rootGap: 'gap-1',
   },
   md: {
-    box: 'h-6 w-6 rounded-input',
+    box: 'h-6 w-6 rounded-[4px]',
     icon: 16,
     rootGap: 'gap-1',
   },
   lg: {
-    box: 'h-8 w-8 rounded-button',
+    box: 'h-8 w-8 rounded-[4px]',
     icon: 24,
     rootGap: 'gap-1',
   },

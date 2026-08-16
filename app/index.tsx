@@ -2,6 +2,7 @@ import { QueryRecoveryState } from '@/components/app/_shared';
 import HomeShell from '@/components/app/home/home-shell';
 import { Page } from '@/components/ui-v2/page';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
+import { launchEntryHref } from '@/lib/navigation/app-entry-routes';
 import { AppRoute, href } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
 import { useOnboardingStore } from '@/store/onboarding';
@@ -48,7 +49,10 @@ export default function Index() {
     );
   }
   if (gate.step && gate.step !== 'done' && gate.route) {
-    return <Redirect href={gate.route} />;
+    // Marked as a launch destination: this redirect replaces `/`, so the step
+    // it lands on has nothing behind it and must not send Back to the screen
+    // that would only resolve it again. See `launchEntryHref`.
+    return <Redirect href={launchEntryHref(gate.route)} />;
   }
 
   return <HomeShell />;

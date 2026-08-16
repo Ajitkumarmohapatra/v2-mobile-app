@@ -4,6 +4,7 @@ import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { useKycRedirectFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Text, View } from 'react-native';
 
@@ -42,6 +43,7 @@ function KycRedirectWebFlow() {
   return (
     <Page contentClassName="p-0" scrollable={false}>
       <PageHeader
+        faqPage={FAQPage.KYC_DIGILOCKER}
         pageName={flow.title}
         leftContent={<IconButton variant="back" onPress={flow.cancel} />}
       />

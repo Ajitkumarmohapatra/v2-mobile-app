@@ -9,6 +9,7 @@ import {
   useMandateSession,
 } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute } from '@/lib/routes';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
@@ -95,7 +96,7 @@ function MandateFailed() {
       bank={bank}
       copy={MANDATE_COPY.failed}
       errorLine={declineReason ?? link.message}
-      helpScreen="mandate_failed"
+      faqPage={FAQPage.MANDATE_FAILED}
       onBack={leave}
     />
   );

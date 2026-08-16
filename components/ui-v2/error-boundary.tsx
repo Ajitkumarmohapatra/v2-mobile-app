@@ -2,6 +2,7 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { FAQPage } from '@/lib/faq';
 import { logError, recordCrashError } from '@/lib/observability';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -75,7 +76,7 @@ export class ErrorBoundary extends Component<
 
     return (
       <Page>
-        <PageHeader logo={true} />
+        <PageHeader faqPage={FAQPage.APP_ERROR} logo={true} />
         <View className="w-full flex-1 justify-center gap-2">
           <Text className={headingClass}>Something went wrong</Text>
           <Text className={bodyClass}>

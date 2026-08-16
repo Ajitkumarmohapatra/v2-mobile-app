@@ -158,9 +158,7 @@ export function InvestDayRow({
                     <Text
                       className={cn(
                         'font-mulish text-mobile-body-text leading-[150%]',
-                        selected
-                          ? 'text-brand-tint-light'
-                          : 'text-text-primary',
+                        selected ? 'text-text-on-accent' : 'text-text-primary',
                       )}
                     >
                       {day}

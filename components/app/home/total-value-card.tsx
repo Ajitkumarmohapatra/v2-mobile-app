@@ -228,7 +228,7 @@ function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
       <AccordionItem className="bg-bg-elevated" value="projection">
         <AccordionTrigger
           accessibilityLabel="Twelve-month portfolio projection"
-          className="border-collapse border-b border-dashed border-border-input bg-none p-3"
+          className=" bg-none p-3"
         >
           <View className="w-full flex-row items-center justify-between gap-space-12">
             <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-150 text-text-secondary">
@@ -243,7 +243,10 @@ function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
           </View>
         </AccordionTrigger>
 
-        <AccordionContent innerClassName="gap-4 p-4">
+        <AccordionContent
+          className="border-collapse border-t border-dashed border-border-strong"
+          innerClassName="gap-4 p-4"
+        >
           <ProjectionRow
             label="Value today"
             value={rupees(projection.currentValue)}
@@ -256,7 +259,7 @@ function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
             label={rateLabel}
             value={signedRupees(projection.growth)}
           />
-          <View className="w-full border-t border-border-subtle" />
+          <View className="w-full border-t border-border-strong" />
           <ProjectionRow
             emphasize
             label="Projected total"

@@ -22,12 +22,12 @@ function openWithdraw(): void {
 /** Withdraw + Invest more CTAs (`5723:20730`). */
 export function HomeActionButtons() {
   return (
-    <View className="w-full flex-[2] flex-row gap-2">
+    <View className="w-full flex-[5] flex-row gap-2">
       <Button
-        className="flex-[1]"
+        className="flex-[2]"
         iconPosition="left"
         icon={BanknoteArrowDown}
-        size="lg"
+        size="md"
         widthStyle="fill"
         variant="secondary"
         onPress={openWithdraw}
@@ -35,10 +35,10 @@ export function HomeActionButtons() {
         Withdraw
       </Button>
       <Button
-        className="flex-[1]"
+        className="flex-[3]"
         icon={Plus}
         iconPosition="left"
-        size="lg"
+        size="md"
         widthStyle="fill"
         onPress={startNewSip}
       >

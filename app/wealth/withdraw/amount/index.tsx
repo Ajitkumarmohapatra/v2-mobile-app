@@ -4,11 +4,7 @@ import {
   useFundsQuery,
   useRedemptionInfoQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import {
-  FeedbackState,
-  HelpDrawer,
-  IconButton,
-} from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { AmountInput } from '@/components/ui-v2/amount-input';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -17,8 +13,8 @@ import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message'
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics, useShakeOnSignal } from '@/lib/feedback';
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { cn, formatRupees, parseRupees } from '@/lib/utils';
@@ -55,7 +51,6 @@ function WithdrawAmountFlow() {
   const setDraft = useWealthRedemptionFlowStore(
     (state) => state.setRedemptionDraft,
   );
-  const [helpVisible, setHelpVisible] = useState(false);
   const [amountText, setAmountText] = useState(() =>
     draft.amount && draft.amount > 0 ? String(Math.round(draft.amount)) : '',
   );
@@ -214,10 +209,8 @@ function WithdrawAmountFlow() {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.WITHDRAW_AMOUNT}
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         <View className="w-full items-center gap-1">
@@ -314,15 +307,6 @@ function WithdrawAmountFlow() {
           </Button>
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        }))}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

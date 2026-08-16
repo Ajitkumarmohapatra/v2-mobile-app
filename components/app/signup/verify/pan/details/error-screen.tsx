@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { FAQPage } from '@/lib/faq';
 import { Text, View } from 'react-native';
 
 export interface PanErrorScreenProps {
@@ -15,7 +16,7 @@ export function PanErrorScreen({
 }: PanErrorScreenProps) {
   return (
     <Page>
-      <PageHeader />
+      <PageHeader faqPage={FAQPage.SIGNUP_PAN} />
       <View className="flex-1 items-center justify-center gap-2">
         <Text
           className={

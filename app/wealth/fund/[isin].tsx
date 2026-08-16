@@ -1,11 +1,9 @@
 import type { FundFact } from '@/api/types/wealth';
 import {
   FeedbackState,
-  HelpDrawer,
   IconButton,
   QueryRecoveryState,
 } from '@/components/app/_shared';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { FundDetailsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-details-content';
 import { FundDetailsTabs } from '@/components/app/wealth/sip/invest/fund-details/fund-details-tabs';
 import { FundHoldingsContent } from '@/components/app/wealth/sip/invest/fund-details/fund-holdings-content';
@@ -21,10 +19,10 @@ import {
 } from '@/hooks/wealth/sip/invest/fund-details';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { resolveAmcLogoSource } from '@/lib/assets';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, sipDetailsRoute } from '@/lib/routes';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 interface FailureCopy {
@@ -82,7 +80,6 @@ function fundHouseFrom(stats: FundFact[]): string | null {
 export default function FundDetailsScreen() {
   const { route: sipRoute } = useSipInvestmentOrderRoute();
   const { sipId } = useLocalSearchParams<{ sipId?: string | string[] }>();
-  const [helpVisible, setHelpVisible] = useState(false);
   const { state, allocation, refreshing, refetch, activeTab, setActiveTab } =
     useFundDetailsFlow();
 
@@ -99,11 +96,9 @@ export default function FundDetailsScreen() {
     <>
       <Page contentClassName="px-0 pt-0" className="px-0">
         <PageHeader
+          faqPage={FAQPage.FUND_DETAILS}
           pageName="Fund Details"
           leftContent={<IconButton variant="back" onPress={goBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         {renderBody({
@@ -129,12 +124,6 @@ export default function FundDetailsScreen() {
           </PageFooter>
         ) : null}
       </Page>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }
@@ -224,7 +213,7 @@ function renderBody({
           />
         ) : null}
         {activeTab === 'details' ? (
-          <FundDetailsContent details={data.details} />
+          <FundDetailsContent details={data.details} stats={data.stats} />
         ) : null}
       </View>
     </View>

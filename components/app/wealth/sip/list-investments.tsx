@@ -25,7 +25,12 @@ import {
   type ActivitySipItem as ActivitySip,
   type ActivityStatusFilter,
 } from '@/lib/home/activity-model';
-import { activityTransactionsRoute, sipDetailsRoute } from '@/lib/routes';
+import {
+  activityTransactionsRoute,
+  AppRoute,
+  href,
+  sipDetailsRoute,
+} from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
 import { Receipt, SlidersHorizontal } from 'lucide-react-native';
@@ -204,7 +209,11 @@ export function ListInvestments() {
       cadence: bucket.key,
       status: item.statusKey,
     });
-    router.push(sipDetailsRoute(item.id));
+    // This list is a screen of its own, so it is where Back belongs — not the
+    // dashboard the page defaults to.
+    router.push(
+      sipDetailsRoute(item.id, { returnTo: href(AppRoute.WealthSipList) }),
+    );
   };
 
   const startSip = (): void => {

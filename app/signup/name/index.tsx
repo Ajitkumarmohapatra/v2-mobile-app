@@ -10,6 +10,7 @@ import {
 } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import { useSignupName } from '@/hooks/signup/name';
+import { FAQPage } from '@/lib/faq';
 import { ArrowRight } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
@@ -46,7 +47,7 @@ function SignupNameForm() {
   if (gateErrorCause !== undefined) {
     return (
       <Page contentClassName="justify-center">
-        <PageHeader logo />
+        <PageHeader faqPage={FAQPage.SIGNUP_NAME} logo />
         <QueryRecoveryState
           error={gateErrorCause}
           retrying={gateRetrying}
@@ -59,7 +60,7 @@ function SignupNameForm() {
 
   return (
     <Page>
-      <PageHeader logo />
+      <PageHeader faqPage={FAQPage.SIGNUP_NAME} logo />
 
       <View className="w-full gap-6">
         <View className="gap-2">

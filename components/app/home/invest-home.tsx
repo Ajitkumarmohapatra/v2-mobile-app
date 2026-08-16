@@ -173,7 +173,7 @@ export function InvestHome() {
 
       {dashboard.active.length ? (
         <Button
-          size="lg"
+          size="md"
           iconPosition="left"
           icon={CirclePile}
           onPress={() => router.push(href(AppRoute.WealthSipList))}

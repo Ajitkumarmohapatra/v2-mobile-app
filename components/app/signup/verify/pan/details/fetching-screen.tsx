@@ -1,4 +1,3 @@
-import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
@@ -11,8 +10,6 @@ const bodyClass =
 export function PanFetchingScreen() {
   return (
     <Page className="bg-bg-page">
-      <Stepper currentStep={6} totalSteps={7} />
-
       <View className="flex-1 items-center justify-center">
         <View className="w-full items-center gap-2">
           <LoadingSpinner accessibilityLabel="Fetching your PAN details" />

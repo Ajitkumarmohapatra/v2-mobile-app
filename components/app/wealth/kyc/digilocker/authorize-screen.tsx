@@ -1,5 +1,4 @@
 import { IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
 import { DigilockerStepsCard } from '@/components/app/wealth/sip/digilocker/digilocker-steps-card';
 import { IdentityShieldIcon } from '@/components/app/wealth/sip/digilocker/identity-shield-icon';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
@@ -11,10 +10,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
+import { FAQPage } from '@/lib/faq';
 import { Text, View } from 'react-native';
 
 export interface DigilockerAuthorizeScreenProps {
@@ -31,7 +27,6 @@ export interface DigilockerAuthorizeScreenProps {
   onBack: () => void;
   onAuthorisedChange: (authorised: boolean) => void;
   onContinue: () => void;
-  onHelp: () => void;
 }
 
 /** DigiLocker authorize view (`4960:25928`) — consent + continue CTA. */
@@ -43,19 +38,13 @@ export function DigilockerAuthorizeScreen({
   onBack,
   onAuthorisedChange,
   onContinue,
-  onHelp,
 }: DigilockerAuthorizeScreenProps) {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.KYC_DIGILOCKER}
         pageName="Verification"
         leftContent={<IconButton variant="back" onPress={onBack} />}
-        rightContent={<IconButton variant="help" onPress={onHelp} />}
-      />
-
-      <Stepper
-        currentStep={SIP_SETUP_STEP.identityKyc}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
 
       <View className="items-center gap-2">

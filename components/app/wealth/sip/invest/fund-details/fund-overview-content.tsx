@@ -13,8 +13,8 @@ const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager
  *
  * They live in `details`, not `stats` — the fact sheet keeps fund house,
  * category, minimums and load in the long list, while `stats` carries size /
- * expense / NAV / rating. Labels are matched, not indexed, because the curated
- * list has no guaranteed order.
+ * expense / NAV / rating and gets its own grid. Labels are matched, not
+ * indexed, because the curated list has no guaranteed order.
  */
 const GRID_FACTS: { match: RegExp; label: string }[] = [
   { match: /fund\s*house|amc/i, label: 'Fund house' },
@@ -23,9 +23,17 @@ const GRID_FACTS: { match: RegExp; label: string }[] = [
   { match: /exit\s*load/i, label: 'Exit load' },
 ];
 
-/** Pull the grid's four rows out of the fact sheet, skipping any it omits. */
+/**
+ * Pull the grid's four rows out of the fact sheet, skipping any it omits.
+ *
+ * Rows already carried by `stats` are dropped first: both grids render the same
+ * card, so a label appearing in each reads as the screen repeating itself.
+ */
 function gridFacts(details: FundFact[], stats: FundFact[]): FundFact[] {
-  const pool = details.length ? details : stats;
+  const shown = new Set(stats.map((stat) => stat.label.trim().toLowerCase()));
+  const pool = details.filter(
+    (fact) => !shown.has(fact.label.trim().toLowerCase()),
+  );
   const picked = GRID_FACTS.flatMap(({ match, label }) => {
     const row = pool.find((fact) => match.test(fact.label));
     return row ? [{ label, value: row.value }] : [];
@@ -85,6 +93,19 @@ function StatCard({ label, value }: FundFact) {
   );
 }
 
+/** Two-column card grid. Labels are not unique, so the index joins the key. */
+function FactGrid({ facts }: { facts: FundFact[] }) {
+  return (
+    <View className="w-full flex-row flex-wrap gap-2">
+      {facts.map((fact, index) => (
+        <View key={`${fact.label}-${index}`} className="w-[48%] self-stretch">
+          <StatCard {...fact} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Overview tab body from Figma `4960:22276`. */
 export function FundOverviewContent({
   about,
@@ -103,6 +124,11 @@ export function FundOverviewContent({
           <Numerals>{about}</Numerals>
         </Text>
       </InfoCard>
+
+      {/* Size / expense / rating / NAV — the numbers a buyer compares on, so
+          they sit above the manager and the fact grid rather than being
+          folded into the fact sheet. */}
+      {stats.length > 0 ? <FactGrid facts={stats} /> : null}
 
       {manager ? (
         <InfoCard>
@@ -146,15 +172,7 @@ export function FundOverviewContent({
 
       {riskProfile ? <RiskMeterCard riskProfile={riskProfile} /> : null}
 
-      {facts.length > 0 ? (
-        <View className="w-full flex-row flex-wrap gap-2">
-          {facts.map((fact, index) => (
-            <View key={`${fact.label}-${index}`} className="w-[48%] self-stretch">
-              <StatCard {...fact} />
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {facts.length > 0 ? <FactGrid facts={facts} /> : null}
     </View>
   );
 }

@@ -13,50 +13,95 @@ export interface ScreenBack {
 }
 export interface ScreenBackOptions {
   beforeLeave?: () => void;
+  /** See {@link SCREEN_BACK_PRIORITY}. */
+  priority?: number;
 }
 
 export type ScreenBackIntent = (() => void) | null | undefined;
 
+/**
+ * Who owns Back when one route has more than one claim on it.
+ *
+ * Mount order used to decide it, and mount order is not something a screen
+ * controls: `useFocusEffect` is a plain effect, so a child that mounts in its
+ * parent's first commit claims *before* the parent and loses, while the same
+ * child mounted later claims after it and wins. The same component therefore
+ * owned Back or did not depending on what the screen happened to render on its
+ * first pass. Priority is declared instead, so the answer is the same every
+ * time.
+ */
+export const SCREEN_BACK_PRIORITY = {
+  /** A screen's own Back. */
+  screen: 0,
+  /**
+   * Content laid *over* a screen — an in-app web view, a takeover. Back
+   * dismisses what the user is looking at before it leaves the screen.
+   */
+  overlay: 10,
+} as const;
+
 const USER_DISMISS_ACTIONS = new Set(['POP', 'GO_BACK']);
 
 let nextHandlerId = 0;
+let nextClaimSeq = 0;
 
-const backClaims = new Map<string, string[]>();
+interface BackClaim {
+  id: string;
+  priority: number;
+  seq: number;
+}
 
-function claimBack(routeKey: string, id: string): void {
-  const claims = backClaims.get(routeKey);
+const backClaims = new Map<string, BackClaim[]>();
+
+function claimBack(routeKey: string, id: string, priority: number): void {
+  let claims = backClaims.get(routeKey);
   if (!claims) {
-    backClaims.set(routeKey, [id]);
-    return;
+    claims = [];
+    backClaims.set(routeKey, claims);
   }
-  if (!claims.includes(id)) claims.push(id);
+  if (claims.some((claim) => claim.id === id)) return;
+  claims.push({ id, priority, seq: (nextClaimSeq += 1) });
 }
 
 function releaseBack(routeKey: string, id: string): void {
   const claims = backClaims.get(routeKey);
   if (!claims) return;
-  const at = claims.indexOf(id);
+  const at = claims.findIndex((claim) => claim.id === id);
   if (at >= 0) claims.splice(at, 1);
   if (claims.length === 0) backClaims.delete(routeKey);
 }
 
+/** Highest priority wins; equal priority falls back to the newest claim. */
 function ownsBack(routeKey: string, id: string): boolean {
   const claims = backClaims.get(routeKey);
   if (!claims?.length) return true;
-  return claims[claims.length - 1] === id;
+  let owner = claims[0];
+  for (const claim of claims) {
+    if (
+      claim.priority > owner.priority ||
+      (claim.priority === owner.priority && claim.seq > owner.seq)
+    ) {
+      owner = claim;
+    }
+  }
+  return owner.id === id;
 }
 
-export function useScreenBackHandler(onBack: ScreenBackIntent): void {
+export function useScreenBackHandler(
+  onBack: ScreenBackIntent,
+  options?: { priority?: number },
+): void {
   const onBackRef = useRef<ScreenBackIntent>(onBack);
   onBackRef.current = onBack;
 
+  const priority = options?.priority ?? SCREEN_BACK_PRIORITY.screen;
   const intercept = onBack !== undefined;
   const routeKey = useRoute().key;
   const [id] = useState(() => `screen-back-${(nextHandlerId += 1)}`);
   useFocusEffect(
     useCallback(() => {
       if (!intercept) return;
-      claimBack(routeKey, id);
+      claimBack(routeKey, id, priority);
       if (Platform.OS === 'web') return () => releaseBack(routeKey, id);
 
       const subscription = BackHandler.addEventListener(
@@ -71,7 +116,7 @@ export function useScreenBackHandler(onBack: ScreenBackIntent): void {
         subscription.remove();
         releaseBack(routeKey, id);
       };
-    }, [id, intercept, routeKey]),
+    }, [id, intercept, priority, routeKey]),
   );
 
   useDismissInterception(intercept, onBackRef, routeKey, id);
@@ -99,8 +144,12 @@ function useDismissInterception(
     if (!intercept) return;
     return navigation.addListener('beforeRemove', (event) => {
       if (!USER_DISMISS_ACTIONS.has(event.data.action.type)) return;
-      event.preventDefault();
+      // Ownership first. Cancelling the pop and *then* standing down left the
+      // dismissal blocked with nothing put in its place — Back did nothing at
+      // all. Every listener on the route still runs, so the owner's own
+      // `preventDefault` below is what holds the screen.
       if (!ownsBack(routeKey, id)) return;
+      event.preventDefault();
       onBackRef.current?.();
     });
   }, [id, intercept, navigation, onBackRef, routeKey]);
@@ -127,7 +176,7 @@ export function useScreenBack(
     returnToScreen(target);
   }, [target]);
 
-  useScreenBackHandler(target ? leave : null);
+  useScreenBackHandler(target ? leave : null, { priority: options?.priority });
 
   return { onBack: target ? leave : undefined };
 }

@@ -1,11 +1,5 @@
-import {
-  FeedbackState,
-  HelpDrawer,
-  IconButton,
-} from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -23,13 +17,10 @@ import {
 } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 const MARITAL_OPTIONS = [
@@ -86,14 +77,13 @@ function AdditionalDetailsFlow() {
   const flow = useAdditionalDetails((destination) =>
     router.replace(sipOrder.route(DESTINATION_ROUTES[destination])),
   );
-  const [helpVisible, setHelpVisible] = useState(false);
   // Past the mandate, back must not reach the amount screen: the approved
   // mandate is fixed at the amount it was created for. Without an order ID
   // there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId: sipOrder.investmentOrderId,
     lockWhileLoading: true,
-    fallbackHref: href(AppRoute.Home),
+    step: 'compliance',
   });
 
   useEffect(() => {
@@ -198,17 +188,11 @@ function AdditionalDetailsFlow() {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.COMPLIANCE_DETAILS}
         pageName="Your details"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
-        rightContent={
-          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-        }
       />
 
-      <Stepper
-        currentStep={SIP_SETUP_STEP.complianceDetails}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
-      />
       <View className="gap-2">
         <PageHeading leadingText="A few last" highlightedText="details" />
         <Text className="font-mulish text-mobile-body-text text-text-secondary">
@@ -277,16 +261,6 @@ function AdditionalDetailsFlow() {
           <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
         </View>
       </PageFooter>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{
-          flow: 'wealth_additional_details',
-          screen: 'details_mcq',
-        }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </Page>
   );
 }

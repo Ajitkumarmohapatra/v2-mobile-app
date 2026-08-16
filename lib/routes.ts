@@ -235,9 +235,36 @@ export const fundDetailsRoute = (
     : base;
 };
 
-/** Details for an existing SIP investment order. */
-export const sipDetailsRoute = (sipId: string): Href =>
-  withParam(AppRoute.WealthSipDetails, 'sipId', sipId);
+/**
+ * Details for an existing SIP investment order.
+ *
+ * `returnTo` names the screen that opened it, for the same reason
+ * {@link helpCenterRoute} carries one: the page is opened from the dashboard,
+ * from the full SIP list, and from every setup screen that hands a locked order
+ * back — and Back belongs somewhere different for each. Without it the page
+ * always sent users to the dashboard, so opening a SIP from the list and
+ * pressing Back skipped the list entirely.
+ */
+export const sipDetailsRoute = (
+  sipId: string,
+  params?: { returnTo?: Href | null },
+): Href => {
+  const base = withParam(AppRoute.WealthSipDetails, 'sipId', sipId);
+  return params?.returnTo
+    ? routeWithSearchParams(base, { returnTo: String(params.returnTo) })
+    : base;
+};
+
+/** Read a `returnTo` back off a route. Undefined when the route omits it. */
+export const parseReturnToParam = (
+  value: string | string[] | undefined,
+): Href | undefined => {
+  const raw = (Array.isArray(value) ? value[0] : value)?.trim();
+  // Only in-app paths: a `returnTo` is a navigation target, and anything that
+  // is not a rooted path could point the app out of itself.
+  if (!raw || !raw.startsWith('/')) return undefined;
+  return r(raw);
+};
 
 /** Cancellation screen for an existing SIP investment order. */
 export const sipCancellationRoute = (

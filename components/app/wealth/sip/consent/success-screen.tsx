@@ -1,9 +1,5 @@
 import { WealthOrderStatus } from '@/api/types/wealth';
-import {
-  FeedbackState,
-  HelpDrawer,
-  IconButton,
-} from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipSettlingState } from '@/components/app/wealth/sip/consent/settling-state';
 import { GoodToKnowCard } from '@/components/app/wealth/sip/invest/confirm/good-to-know-card';
@@ -11,7 +7,6 @@ import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm
 import { OrderTimelineCard } from '@/components/app/wealth/sip/invest/confirm/order-timeline-card';
 import { SipDetailsActionCard } from '@/components/app/wealth/sip/invest/confirm/sip-details-action-card';
 import { SipLiveHero } from '@/components/app/wealth/sip/invest/confirm/sip-live-hero';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -20,6 +15,7 @@ import {
   useSipOrderOutcome,
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
 import {
@@ -27,9 +23,7 @@ import {
   buildSipLiveSubtitle,
   buildSipOrderTimeline,
 } from '@/lib/wealth/sip-success-timeline';
-import { useState, type ReactNode } from 'react';
-
-const FLOW = 'wealth_sip_consent';
+import { type ReactNode } from 'react';
 
 /**
  * Post-consent outcome view (`5723:20336`) — shown after the SIP OTP is
@@ -43,26 +37,14 @@ export function InvestmentSuccessScreen({
 }) {
   const outcome = useSipOrderOutcome(investmentOrderId);
   const summary = useSipOrderSummary(investmentOrderId);
-  const [helpVisible, setHelpVisible] = useState(false);
   // Consent is done whatever the order's outcome, so leaving is always safe —
   // but going *back* would return into a flow the user has just completed.
   const { onBack: goHome } = useScreenBack(href(AppRoute.Home));
 
   const header = (
     <PageHeader
+      faqPage={FAQPage.SIP_ORDER_SUCCESS}
       leftContent={<IconButton variant="back" onPress={goHome} />}
-      rightContent={
-        <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-      }
-    />
-  );
-
-  const help = (
-    <HelpDrawer
-      items={SIP_HELP_ITEMS}
-      supportContext={{ flow: FLOW, screen: 'sip_success' }}
-      visible={helpVisible}
-      onClose={() => setHelpVisible(false)}
     />
   );
 
@@ -88,7 +70,6 @@ export function InvestmentSuccessScreen({
         {content}
         {footer(waiting)}
       </Page>
-      {help}
     </>
   );
 

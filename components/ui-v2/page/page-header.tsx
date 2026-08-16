@@ -1,4 +1,7 @@
+import { FaqHelpButton } from '@/components/app/_shared/faq-help';
+import { FlowStepper } from '@/components/app/_shared/flow-stepper';
 import { useWordmarkSource } from '@/lib/assets';
+import type { FAQPage } from '@/lib/faq';
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -9,6 +12,12 @@ export interface PageHeaderProps {
   leftContent?: ReactNode;
   /** Right slot — e.g. a help/close button. Renders an empty spacer when null. */
   rightContent?: ReactNode;
+  /**
+   * The FAQ context this screen belongs to. Given one, the header renders the
+   * Help pill and owns the drawer it opens — the screen holds no help state of
+   * its own. Sits after `rightContent` when a screen has its own action too.
+   */
+  faqPage?: FAQPage;
   /** Show the BlinkMoney wordmark in the centre. Overridden by `centerContent`. */
   logo?: boolean;
   bottomBorder?: boolean;
@@ -21,6 +30,7 @@ export interface PageHeaderProps {
 export function PageHeader({
   leftContent = null,
   rightContent = null,
+  faqPage,
   logo = false,
   bottomBorder = true,
   pageName,
@@ -49,27 +59,47 @@ export function PageHeader({
       </Text>
     ) : null);
 
+  const help = faqPage ? <FaqHelpButton faqPage={faqPage} /> : null;
+  const right =
+    help && rightContent ? (
+      <View className="flex-row items-center gap-2">
+        {rightContent}
+        {help}
+      </View>
+    ) : (
+      (help ?? rightContent)
+    );
+
   return (
     <View
       className={cn(
-        'relative z-[2] flex min-h-16 w-full shrink-0 grow-0 flex-row items-center justify-between bg-bg-page px-page-gutter py-4 compact:px-page-gutter-compact wide:px-page-gutter-wide',
+        'relative z-[2] w-full shrink-0 grow-0 bg-bg-page',
         className,
         bottomBorder && !logo ? 'border-b border-border' : '',
       )}
     >
-      <View className="min-w-fit flex-1 flex-row items-center justify-start">
-        {leftContent}
+      <View className="flex min-h-16 w-full flex-row items-center justify-between px-page-gutter py-4 compact:px-page-gutter-compact wide:px-page-gutter-wide">
+        <View className="min-w-fit flex-1 flex-row items-center justify-start">
+          {leftContent}
+        </View>
+        <View
+          className={cn(
+            'min-w-0 flex-[2] flex-row items-center justify-center px-2',
+          )}
+        >
+          {center}
+        </View>
+        <View className="min-w-fit flex-1 flex-row items-center justify-end">
+          {right}
+        </View>
       </View>
-      <View
-        className={cn(
-          'min-w-0 flex-[2] flex-row items-center justify-center px-2',
-        )}
-      >
-        {center}
-      </View>
-      <View className="min-w-fit flex-1 flex-row items-center justify-end">
-        {rightContent}
-      </View>
+
+      {/* Renders itself or nothing, from the route alone — see `FlowStepper`.
+          Sitting here rather than in each screen is what keeps a step number out
+          of every flow screen, and what makes a screen's internal states (input
+          → OTP, loading, error) agree without coordinating. The row's own `py-4`
+          supplies the gap above it. */}
+      <FlowStepper className="px-page-gutter pb-4 compact:px-page-gutter-compact wide:px-page-gutter-wide" />
     </View>
   );
 }

@@ -8,6 +8,7 @@ import {
   useMandateSession,
 } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute } from '@/lib/routes';
 import {
   MANDATE_COPY,
@@ -187,7 +188,7 @@ function MandateInit() {
             ? MANDATE_ORDER_COPY.unreadable
             : undefined
       }
-      helpScreen="mandate_init"
+      faqPage={FAQPage.MANDATE_INIT}
       onBack={leave}
     />
   );

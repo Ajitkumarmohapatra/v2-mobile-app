@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { FAQPage } from '@/lib/faq';
 import { Text, View } from 'react-native';
 
 export interface EmailOtpErrorScreenProps {
@@ -21,7 +22,7 @@ export function EmailOtpErrorScreen({
 }: EmailOtpErrorScreenProps) {
   return (
     <Page>
-      <PageHeader />
+      <PageHeader faqPage={FAQPage.SIGNUP_EMAIL} />
       <View className="flex-1 items-center justify-center gap-2">
         <Text
           className={

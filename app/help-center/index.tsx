@@ -13,10 +13,10 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute, href, parseReturnToParam } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ChevronRight, Mail } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -150,10 +150,12 @@ function HelpCenterFlow() {
 
   // Named by the caller (see `helpCenterRoute`). Home is the fallback for a
   // cold start or deep link, where there is no caller to return to — it routes
-  // itself by session state, so it is safe for a signup user too.
+  // itself by session state, so it is safe for a signup user too. Parsed rather
+  // than cast: `returnTo` arrives from the route, and `linkTo` opens anything
+  // that is not a rooted path in an external browser.
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { onBack } = useScreenBack(
-    returnTo ? (returnTo as Href) : href(AppRoute.Home),
+    parseReturnToParam(returnTo) ?? href(AppRoute.Home),
   );
 
   return (

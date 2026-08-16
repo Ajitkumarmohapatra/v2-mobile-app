@@ -15,7 +15,6 @@ import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import {
   displayDateToIso,
   getInvestmentAgeError,
@@ -87,7 +86,6 @@ export interface UsePanDetails {
   onDobChange: (date: Date | null, formattedValue: string) => void;
   handleContinue: () => Promise<void>;
   retryLoad: () => Promise<void>;
-  openHelp: () => void;
   dismissPanInUse: () => void;
   dismissPanNotFound: () => void;
 }
@@ -704,11 +702,6 @@ export function usePanDetails(): UsePanDetails {
     }
   }, [guardedRetryLoad]);
 
-  const openHelp = useCallback(() => {
-    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_HELP_OPENED);
-    openSupportEmail({ flow: FLOW, screen: 'pan_details' });
-  }, []);
-
   return {
     step,
     variant: mode,
@@ -759,7 +752,6 @@ export function usePanDetails(): UsePanDetails {
     },
     handleContinue,
     retryLoad,
-    openHelp,
     dismissPanInUse: () => setPanInUseVisible(false),
     dismissPanNotFound: () => setPanNotFoundVisible(false),
   };

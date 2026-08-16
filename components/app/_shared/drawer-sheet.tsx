@@ -1,13 +1,4 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui-v2/accordion';
-import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
-import { Numerals } from '@/components/ui-v2/numerals';
-import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
@@ -100,91 +91,5 @@ export function DrawerSheet({
 
       {footer ? <View>{footer}</View> : null}
     </Drawer>
-  );
-}
-
-export interface HelpDrawerItem {
-  question: string;
-  answer: string;
-}
-
-export interface HelpDrawerProps {
-  visible: boolean;
-  onClose: () => void;
-  title?: string;
-  subtitle?: string;
-  items: HelpDrawerItem[];
-  /** Tags the support escalation in logs. */
-  supportContext?: { flow: string; screen: string };
-}
-
-const DEFAULT_SUPPORT_CONTEXT = { flow: 'app', screen: 'help' };
-
-/** BM Design `Help drawyer` — FAQ cards inside `DrawerSheet`. */
-export function HelpDrawer({
-  visible,
-  onClose,
-  title = 'Quick answers',
-  subtitle = 'Everything about your SIP, in plain words',
-  items,
-  supportContext,
-}: HelpDrawerProps) {
-  const colors = useThemeColors();
-  const context = supportContext ?? DEFAULT_SUPPORT_CONTEXT;
-
-  return (
-    <DrawerSheet
-      subtitle={subtitle}
-      title={title}
-      visible={visible}
-      onClose={onClose}
-    >
-      <View className="gap-6 py-2">
-        <Accordion collapsible variant="default">
-          {items.map((item) => (
-            <AccordionItem key={item.question} value={item.question}>
-              <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent>
-                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                  <Numerals>{item.answer}</Numerals>
-                </Text>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-        <View className="flex-row gap-2">
-          <Button
-            accessibilityLabel="Email support"
-            className="min-w-0 flex-1 border border-border-strong"
-            variant="secondary"
-            size="lg"
-            onPress={() => openSupportEmail(context)}
-          >
-            <Ionicons color={colors.brand.icons} name="mail" size={18} />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
-              Email
-            </Text>
-          </Button>
-          <Button
-            accessibilityLabel="WhatsApp support"
-            className="min-w-0 flex-1"
-            variant="default"
-            size="lg"
-            onPress={() => openSupportWhatsApp(context)}
-          >
-            <Ionicons
-              color={colors.text.onAccent}
-              name="logo-whatsapp"
-              size={18}
-            />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-on-accent">
-              WhatsApp
-            </Text>
-          </Button>
-        </View>
-      </View>
-    </DrawerSheet>
   );
 }

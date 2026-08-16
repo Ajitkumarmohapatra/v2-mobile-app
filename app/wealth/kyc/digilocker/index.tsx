@@ -9,13 +9,18 @@ import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute, href } from '@/lib/routes';
-import { router } from 'expo-router';
+import { AppRoute } from '@/lib/routes';
+import {
+  isSipSetupResumeParam,
+  SIP_SETUP_RESUME_PARAM,
+} from '@/lib/wealth/sip-setup-back';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_kyc';
 
 function DigilockerFlow() {
+  const routeParams = useLocalSearchParams();
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute({
     fallbackToContext: true,
   });
@@ -28,18 +33,30 @@ function DigilockerFlow() {
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
-    fallbackHref: href(AppRoute.Home),
+    step: 'identityKyc',
   });
 
+  /**
+   * Advance on a fresh completion only.
+   *
+   * Consent's Back leads here, and a user arriving that way arrives with KYC
+   * already complete — so without the marker this hand-off fires again the
+   * moment they land and Back does nothing at all. They asked to be on this
+   * screen; the verified card's own CTA is how they go forward again.
+   */
+  const returnedFromConsent = isSipSetupResumeParam(
+    routeParams[SIP_SETUP_RESUME_PARAM] as string | string[] | undefined,
+  );
+
   useEffect(() => {
-    if (!flow.complete || navigated.current) return;
+    if (returnedFromConsent || !flow.complete || navigated.current) return;
     const timer = setTimeout(() => {
       if (navigated.current) return;
       navigated.current = true;
       router.replace(sipRoute(AppRoute.SipConsent));
     }, 1200);
     return () => clearTimeout(timer);
-  }, [flow.complete, sipRoute]);
+  }, [flow.complete, returnedFromConsent, sipRoute]);
 
   if (flow.complete) return <DigilockerVerifiedScreen />;
   if (flow.polling || (flow.loading && authorised)) {
@@ -68,7 +85,6 @@ function DigilockerFlow() {
         });
       }}
       onContinue={() => void flow.start()}
-      onHelp={flow.openHelp}
     />
   );
 }

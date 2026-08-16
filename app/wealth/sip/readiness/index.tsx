@@ -9,6 +9,7 @@ import {
 } from '@/hooks/wealth/sip/readiness';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -60,11 +61,12 @@ function ReadinessGate() {
   });
   const navigated = useRef(false);
   // Entered with `replace`, so a pop would go past the whole SIP flow. Back
-  // belongs on this order's own details page.
+  // belongs on this order's own details page once it is locked, and on the step
+  // behind this one while it is not.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
-    fallbackHref: href(AppRoute.Home),
+    step: 'readiness',
   });
 
   useEffect(() => {
@@ -93,6 +95,7 @@ function ReadinessGate() {
     return (
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.SIP_READINESS}
           pageName="Almost there"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         />

@@ -1,11 +1,8 @@
 import {
   FeedbackState,
-  HelpDrawer,
   IconButton,
   QueryRecoveryState,
 } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -24,14 +21,11 @@ import {
 } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { getPanDobRange } from '@/lib/utils';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 /**
@@ -71,14 +65,11 @@ function PersonalDetailsFlow() {
   const flow = usePersonalDetails((destination) =>
     router.replace(sipRoute(DESTINATION_ROUTES[destination])),
   );
-  const [helpVisible, setHelpVisible] = useState(false);
   const dobRange = getPanDobRange();
-  // Past the mandate, back must not reach the amount screen. Without an order
-  // ID there is no details page to return to, so Home is the honest exit.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
-    fallbackHref: href(AppRoute.Home),
+    step: 'personal',
   });
 
   useEffect(() => {
@@ -124,16 +115,9 @@ function PersonalDetailsFlow() {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.PERSONAL_DETAILS}
         pageName="Your details"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
-        rightContent={
-          <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-        }
-      />
-
-      <Stepper
-        currentStep={SIP_SETUP_STEP.personalDetails}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
 
       <View className="gap-2">
@@ -206,8 +190,6 @@ function PersonalDetailsFlow() {
               disabled={flow.loading}
               error={flow.fieldErrors.address ?? flow.addressError}
               label="Address"
-              // Product limit is stricter than the provider's 110-character
-              // ceiling, so nothing is cut later without the user seeing it.
               maxLength={flow.addressMaxLength}
               placeholder="Flat 402, Palm Residency, MG Road"
               required
@@ -246,13 +228,6 @@ function PersonalDetailsFlow() {
           />
         ) : null}
       </View>
-
-      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-        Fields marked{' '}
-        <Text className="font-mulish-bold text-semantic-error">*</Text> are
-        required.
-      </Text>
-
       <PageFooter>
         <View className="w-full gap-4">
           {flow.error ? (
@@ -271,16 +246,6 @@ function PersonalDetailsFlow() {
           <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
         </View>
       </PageFooter>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{
-          flow: 'wealth_additional_details',
-          screen: 'details_personal',
-        }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </Page>
   );
 }

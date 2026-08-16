@@ -8,11 +8,7 @@ import {
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { getSipLifecyclePhase } from '@/api/services/wealth/sip-status-policy';
-import {
-  HelpDrawer,
-  IconButton,
-  QueryRecoveryState,
-} from '@/components/app/_shared';
+import { IconButton, QueryRecoveryState } from '@/components/app/_shared';
 import { BorrowComparisonTable } from '@/components/app/home/withdraw/borrow-comparison-table';
 import { BorrowPromoBanner } from '@/components/app/home/withdraw/borrow-promo-banner';
 import { InvestedFundsCard } from '@/components/app/home/withdraw/invested-funds-card';
@@ -40,9 +36,9 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { FAQPage, WITHDRAW_FAQ_ITEMS } from '@/lib/faq';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import {
   activityTransactionsRoute,
@@ -63,7 +59,6 @@ const FLOW = 'wealth_withdraw';
 
 function WithdrawFlow() {
   const query = useRedemptionInfoQuery();
-  const [helpVisible, setHelpVisible] = useState(false);
   // Withdraw, not borrow, is the default: this screen is what the user asked
   // for, and a footer that quietly starts a loan flow instead is not a choice
   // they made. Borrow is argued for by the table, then picked.
@@ -268,10 +263,8 @@ function WithdrawFlow() {
       <>
         <Page contentClassName="gap-6">
           <PageHeader
+            faqPage={FAQPage.WITHDRAW}
             leftContent={<IconButton variant="back" onPress={onBack} />}
-            rightContent={
-              <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-            }
           />
 
           <WithdrawEmptyState />
@@ -301,15 +294,6 @@ function WithdrawFlow() {
             </Button>
           </PageFooter>
         </Page>
-
-        <HelpDrawer
-          items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-            question: item.question,
-            answer: item.answer,
-          }))}
-          visible={helpVisible}
-          onClose={() => setHelpVisible(false)}
-        />
       </>
     );
   }
@@ -318,10 +302,8 @@ function WithdrawFlow() {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.WITHDRAW}
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         <PageHeading highlightedText="Withdraw" trailingText="your money" />
@@ -434,15 +416,6 @@ function WithdrawFlow() {
           </Button>
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        }))}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

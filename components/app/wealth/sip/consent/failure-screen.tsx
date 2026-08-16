@@ -1,8 +1,4 @@
-import {
-  FeedbackState,
-  HelpDrawer,
-  IconButton,
-} from '@/components/app/_shared';
+import { FeedbackState, IconButton } from '@/components/app/_shared';
 import {
   FailureReasonsCard,
   ORDER_CANCELLED_REASONS,
@@ -10,18 +6,16 @@ import {
 } from '@/components/app/wealth/sip/invest/confirm/failure-reasons-card';
 import { OrderFailedCard } from '@/components/app/wealth/sip/invest/confirm/order-failed-card';
 import { ProjectionCard } from '@/components/app/wealth/sip/invest/confirm/projection-card';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { useSipOrderSummary } from '@/hooks/wealth/sip/invest/confirm';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { CircleX } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-
-const FLOW = 'wealth_sip_consent';
+import { type ReactNode } from 'react';
 
 export interface InvestmentFailedScreenProps {
   investmentOrderId: string;
@@ -42,24 +36,12 @@ export function InvestmentFailedScreen({
   cancelled = false,
 }: InvestmentFailedScreenProps) {
   const summary = useSipOrderSummary(investmentOrderId);
-  const [helpVisible, setHelpVisible] = useState(false);
   const { onBack: goHome } = useScreenBack(href(AppRoute.Home));
 
   const header = (
     <PageHeader
+      faqPage={FAQPage.SIP_ORDER_FAILED}
       leftContent={<IconButton variant="back" onPress={goHome} />}
-      rightContent={
-        <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-      }
-    />
-  );
-
-  const help = (
-    <HelpDrawer
-      items={SIP_HELP_ITEMS}
-      supportContext={{ flow: FLOW, screen: 'sip_failed' }}
-      visible={helpVisible}
-      onClose={() => setHelpVisible(false)}
     />
   );
 
@@ -85,7 +67,6 @@ export function InvestmentFailedScreen({
         {content}
         {footer}
       </Page>
-      {help}
     </>
   );
 
@@ -121,7 +102,7 @@ export function InvestmentFailedScreen({
       <OrderFailedCard
         amount={summary.amountLabel}
         frequency={summary.frequencyLabel}
-        fundName={summary.fundName ?? 'your fund'}
+        fundName={summary.fundName}
         title={title}
       />
       <FailureReasonsCard reasons={reasons} />

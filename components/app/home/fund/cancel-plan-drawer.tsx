@@ -5,7 +5,7 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { PageHeading } from '@/components/ui-v2/page';
 import { Car, Frown, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 const CANCEL_ALERT = require('@/assets/images/home/fund/cancel-alert.png');
 
@@ -52,7 +52,7 @@ export function CancelPlanDrawer({
       blurIntensity={18}
       className="rounded-t-3xl bg-bg-card"
       closeOnBackdropPress={false}
-      contentClassName="px-4 pb-2 pt-8"
+      contentClassName="px-4 pb-12 pt-8"
       maxHeight="fit"
       open={visible}
       padding="custom"
@@ -63,11 +63,6 @@ export function CancelPlanDrawer({
       variant="custom"
       onClose={onClose}
     >
-      <Image
-        className="absolute self-center rounded-full bg-bg-icon-bg "
-        source={CANCEL_ALERT}
-        style={{ top: -31, height: 62, width: 62 }}
-      />
       <Pressable
         accessibilityLabel="Close"
         accessibilityRole="button"

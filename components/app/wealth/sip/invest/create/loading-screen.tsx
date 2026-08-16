@@ -1,11 +1,7 @@
 import { IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
 import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
+import { FAQPage } from '@/lib/faq';
 
 /**
  * Full initial skeleton while the active-fund list is loading.
@@ -17,12 +13,8 @@ export function CreateSipLoadingScreen({ onBack }: { onBack: () => void }) {
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.SIP_CREATE}
         leftContent={<IconButton variant="back" onPress={onBack} />}
-        rightContent={<IconButton variant="help" onPress={() => {}} />}
-      />
-      <Stepper
-        currentStep={SIP_SETUP_STEP.amount}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
       <CardSkeleton height={7} />
       <CardSkeleton height={10} />

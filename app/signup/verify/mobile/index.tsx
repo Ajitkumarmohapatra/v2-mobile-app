@@ -11,7 +11,6 @@ import {
 import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
@@ -77,8 +76,18 @@ function SignupVerifyMobileFlow() {
     setScreen('mobile');
   }, [clearOtpRequest, otp]);
 
+  /**
+   * Number entry is where the app ends, so Back closes it.
+   *
+   * Every route into this screen is a `replace` — the welcome screen, and the
+   * session-expiry hand-off from Profile and user details — so whatever the
+   * stack still holds underneath needs the session the user no longer has.
+   * Guarding on `canGoBack` meant those entries swallowed the press instead:
+   * the handler claimed Back, did nothing with it, and the button read as dead.
+   * Popping is no better — `/` resolves an unauthenticated user straight back
+   * here, so the screen would just bounce.
+   */
   const leaveNumberEntry = useCallback(() => {
-    if (router.canGoBack()) return;
     BackHandler.exitApp();
   }, []);
 

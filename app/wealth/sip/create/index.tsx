@@ -3,10 +3,8 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   DrawerSheet,
   FeedbackState,
-  HelpDrawer,
   IconButton,
 } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
 import {
   ComparisonChart,
   type ComparisonBar,
@@ -17,7 +15,6 @@ import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-o
 import { GoalsPicker } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -30,7 +27,13 @@ import {
   useCreateSip,
 } from '@/hooks/wealth/sip/invest/create';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute, fundDetailsRoute, href } from '@/lib/routes';
+import { FAQPage } from '@/lib/faq';
+import {
+  AppRoute,
+  fundDetailsRoute,
+  href,
+  sipDetailsRoute,
+} from '@/lib/routes';
 import {
   intentRouteFromAmount,
   parseProductInterestNeededParam,
@@ -41,10 +44,6 @@ import {
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import { SIP_GOALS } from '@/lib/wealth/sip-goals';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import {
   formatCompactSipAmount,
   projectRecurringInvestment,
@@ -80,7 +79,6 @@ export default function CreateSipScreen() {
 }
 
 function CreateSipScreenBody() {
-  const [helpVisible, setHelpVisible] = useState(false);
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const [comparisonYears, setComparisonYears] = useState(COMPARISON_YEARS);
   const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
@@ -99,10 +97,19 @@ function CreateSipScreenBody() {
     parseSignupEntryParam(
       routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
     ) === 'intent';
+  /**
+   * Editing an existing SIP's amount is the third way in, and the only one the
+   * two markers above cannot describe: the order's own details page pushes here
+   * to change the instalment, so Back belongs on that page rather than the
+   * dashboard it was reached from.
+   */
+  const editingBackHref = investmentOrderId.trim()
+    ? sipDetailsRoute(investmentOrderId.trim())
+    : null;
   const { onBack } = useScreenBack(
     fromIntent || productInterestNeeded === true
       ? intentRouteFromAmount(productInterestNeeded)
-      : href(AppRoute.Home),
+      : (editingBackHref ?? href(AppRoute.Home)),
   );
   // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);
@@ -182,24 +189,14 @@ function CreateSipScreenBody() {
     };
   }, [comparisonYears, returnRate, sip.amount, sip.frequency]);
 
-  const openHelp = () => {
-    logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_HELP_OPENED);
-    setHelpVisible(true);
-  };
-
   if (sip.loading) return <CreateSipLoadingScreen onBack={onBack} />;
 
   return (
     <>
       <Page keyboardAware={false} contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.SIP_CREATE}
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={<IconButton variant="help" onPress={openHelp} />}
-        />
-
-        <Stepper
-          currentStep={SIP_SETUP_STEP.amount}
-          totalSteps={SIP_SETUP_TOTAL_STEPS}
         />
 
         {sip.resumeFundUnavailable ? (
@@ -349,12 +346,6 @@ function CreateSipScreenBody() {
           ) : null}
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
 
       <DrawerSheet
         subtitle="Your SIP amount, goal and projections follow whichever fund you pick."

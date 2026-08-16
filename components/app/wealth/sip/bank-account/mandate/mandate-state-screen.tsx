@@ -1,5 +1,4 @@
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
+import { IconButton } from '@/components/app/_shared';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Badge } from '@/components/ui-v2/badge';
 import { Button } from '@/components/ui-v2/button';
@@ -13,23 +12,18 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import type { MandateBankSummary } from '@/hooks/wealth/sip/bank-account/mandate';
+import { FAQPage } from '@/lib/faq';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import {
   MANDATE_ABOUT,
-  MANDATE_HELP_ITEMS,
   type MandateStateCopy,
   type MandateTone,
 } from '@/lib/wealth/mandate-copy';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { CircleCheck, Lock, Sparkle } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-const FLOW = 'wealth_mandate';
 const PAGE_NAME = 'Set autopay';
 
 /** Surface + border of the one toned strip a state is allowed. */
@@ -68,8 +62,8 @@ export interface MandateStateScreenProps {
   errorLine?: string;
   /** Muted — context that is not a failure. */
   noticeLine?: string;
-  /** Tags this screen's support escalation. */
-  helpScreen?: string;
+  /** The FAQ context this state belongs to — tags its support escalation. */
+  faqPage?: FAQPage;
   /** Rendered between the copy and the footer. */
   children?: ReactNode;
   /** Footer buttons, in order. The first is the primary. */
@@ -242,28 +236,19 @@ export function MandateStateScreen({
   loading = false,
   errorLine,
   noticeLine,
-  helpScreen = 'mandate',
+  faqPage = FAQPage.MANDATE,
   children,
   actions = [],
 }: MandateStateScreenProps) {
-  const [helpVisible, setHelpVisible] = useState(false);
-
   return (
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={faqPage}
           pageName={PAGE_NAME}
           leftContent={
             onBack ? <IconButton variant="back" onPress={onBack} /> : null
           }
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
-        />
-
-        <Stepper
-          currentStep={SIP_SETUP_STEP.mandate}
-          totalSteps={SIP_SETUP_TOTAL_STEPS}
         />
 
         <View className="w-full gap-3">
@@ -323,13 +308,6 @@ export function MandateStateScreen({
           </PageFooter>
         ) : null}
       </Page>
-
-      <HelpDrawer
-        items={MANDATE_HELP_ITEMS}
-        supportContext={{ flow: FLOW, screen: helpScreen }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

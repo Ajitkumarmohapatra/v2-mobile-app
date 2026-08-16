@@ -1,4 +1,4 @@
-import type { HelpDrawerItem } from '@/components/app/_shared';
+import type { FaqItem } from '@/lib/faq/faq-page';
 import type { MandatePhase } from '@/lib/wealth/mandate-status';
 import {
   CircleAlert,
@@ -180,7 +180,7 @@ export const MANDATE_ABOUT = {
   ],
 } as const;
 
-export const MANDATE_HELP_ITEMS: HelpDrawerItem[] = [
+export const MANDATE_FAQ_ITEMS: FaqItem[] = [
   {
     question: `Why am I paying ${MANDATE_SETUP_CHARGE}?`,
     answer: `It is a one-time authorisation payment your bank needs to set up auto-debit. It is refunded in full within ${MANDATE_REFUND_WINDOW}.`,

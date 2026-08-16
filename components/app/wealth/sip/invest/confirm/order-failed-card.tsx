@@ -8,7 +8,8 @@ export interface OrderFailedCardProps {
   title: string;
   amount: string;
   frequency: string;
-  fundName: string;
+  /** Null when the order's fund could not be read — no mark is drawn for it. */
+  fundName: string | null;
 }
 
 /**
@@ -24,36 +25,32 @@ export function OrderFailedCard({
 }: OrderFailedCardProps) {
   return (
     <View className="w-full overflow-hidden rounded-[12px] bg-bg-card">
-      <View className="relative gap-4 bg-bg-card px-4 py-6">
-        <View className="w-full min-w-0 gap-2">
-          <Text className="font-mulish-bold text-mobile-heading-1 leading-[120%] text-semantic-error">
+      <View className="gap-4 bg-bg-card px-4 py-6">
+        <View className="w-full flex-row items-center gap-3">
+          <InvestmentFailedBadge height={50} width={50} />
+          <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-2 leading-[120%] text-semantic-error">
             {title}
           </Text>
-
-          <View className="flex-row items-center gap-2">
-            <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
-              {amount}
-            </Text>
-            <View className="size-2.5 rounded-[100%] bg-semantic-error" />
-            <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
-              {frequency}
-            </Text>
-          </View>
-        </View>
-        <View
-          className="absolute right-4"
-          style={{ top: '50%', transform: [{ translateY: -25 }] }}
-        >
-          <InvestmentFailedBadge height={50} width={50} />
         </View>
 
-        <View className="w-full flex-row items-start justify-between gap-4">
+        <View className="flex-row items-center gap-2">
+          <Text className="font-mulish-bold text-mobile-heading-2 leading-[120%] text-text-primary">
+            {amount}
+          </Text>
+          <View className="size-2.5 rounded-[100%] bg-semantic-error" />
+          <Text className="font-mulish-bold text-mobile-heading-2 leading-[120%] text-text-primary">
+            {frequency}
+          </Text>
+        </View>
+
+        <View className="w-full flex-row items-start justify-between gap-12">
           <Text className={bodySecondary}>Invest in</Text>
-          <View className="flex-1 flex-row items-start justify-end">
-            <Text className="text-right font-mulish-bold text-text-secondary">
-              {fundName}
-            </Text>
-          </View>
+          <Text
+            className="min-w-0 shrink text-right font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
+            numberOfLines={2}
+          >
+            {fundName ?? 'your fund'}
+          </Text>
         </View>
       </View>
     </View>

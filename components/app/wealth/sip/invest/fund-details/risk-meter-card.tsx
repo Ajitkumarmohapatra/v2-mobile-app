@@ -158,7 +158,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
         >
           <Text
             adjustsFontSizeToFit
-            className="font-mulish-black text-[3rem] leading-[120%] text-text-tertiary"
+            className="font-mulish-black text-mobile-heading-1 leading-[120%] text-text-tertiary"
             minimumFontScale={0.5}
             numberOfLines={1}
           >

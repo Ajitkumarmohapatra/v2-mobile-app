@@ -27,7 +27,6 @@ import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import { validateEmailAddress } from '@/lib/utils';
 import {
   normalizeInvestmentOrderIdParam,
@@ -81,7 +80,6 @@ export interface UseEmailOtp {
   verifyOtpCode: (code?: string) => Promise<void>;
   verifyWithGoogle: () => Promise<void>;
   retryLoad: () => Promise<void>;
-  openHelp: () => void;
 }
 
 /** Real email OTP flow for the currently authenticated mobile user. */
@@ -735,9 +733,5 @@ export function useEmailOtp(): UseEmailOtp {
     verifyOtpCode,
     verifyWithGoogle,
     retryLoad,
-    openHelp: () => {
-      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_HELP_OPENED);
-      openSupportEmail({ flow: FLOW, screen: 'email_verification' });
-    },
   };
 }

@@ -8,6 +8,24 @@ import { Text, View } from 'react-native';
 export interface FundDetailsContentProps {
   /** Arbitrary label/value rows. Labels are not unique by contract. */
   details?: FundFact[];
+  /** Headline numbers (size / expense / rating / NAV) the fact sheet omits. */
+  stats?: FundFact[];
+}
+
+/**
+ * The full fact sheet: every `details` row, then any `stats` row the sheet
+ * doesn't already carry.
+ *
+ * `stats` and `details` are two curated lists over one fund, and they overlap —
+ * a fund whose sheet already lists NAV must not list it twice. Labels are
+ * matched case-insensitively; that is all the two lists share.
+ */
+function allFacts(details: FundFact[], stats: FundFact[]): FundFact[] {
+  const listed = new Set(details.map((row) => row.label.trim().toLowerCase()));
+  return [
+    ...details,
+    ...stats.filter((row) => !listed.has(row.label.trim().toLowerCase())),
+  ];
 }
 
 const SEBI_DISCLAIMER =
@@ -15,14 +33,14 @@ const SEBI_DISCLAIMER =
 
 function DetailRow({ label, value }: FundFact) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-4">
+    <View className="w-full flex-row items-center justify-between gap-12">
       <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         {label}
       </Text>
       <Text
         className={cn(
           'shrink text-right',
-          'font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary',
+          'font-mulish text-mobile-body-text leading-[150%] text-text-primary',
         )}
       >
         <Numerals>{value}</Numerals>
@@ -61,15 +79,18 @@ function SebiInfoBanner() {
 /** Details tab body from Figma `4960:22338`. */
 export function FundDetailsContent({
   details = [],
+  stats = [],
 }: FundDetailsContentProps = {}) {
+  const facts = allFacts(details, stats);
+
   return (
     <View className="w-full gap-4">
       <View className="w-full gap-4 rounded-small-card bg-bg-card px-4 py-6">
-        {details.length > 0 ? (
-          details.map((item, index) => (
+        {facts.length > 0 ? (
+          facts.map((item, index) => (
             <View key={`${item.label}-${index}`} className="w-full gap-4">
               <DetailRow {...item} />
-              {index < details.length - 1 ? (
+              {index < facts.length - 1 ? (
                 <View className="bg-border-default h-px w-full" />
               ) : null}
             </View>

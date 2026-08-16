@@ -1,9 +1,5 @@
-import { logEvent } from '@/analytics/analytics';
-import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useUploadSignatureMutation } from '@/api/queries/wealth/useWealthQueries';
-import { HelpDrawer, IconButton } from '@/components/app/_shared';
-import { Stepper } from '@/components/app/signup/_shared';
-import { SIP_HELP_ITEMS } from '@/components/app/wealth/sip/invest/create/sip-help-items';
+import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -11,14 +7,11 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute } from '@/lib/routes';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
-import {
-  SIP_SETUP_STEP,
-  SIP_SETUP_TOTAL_STEPS,
-} from '@/lib/wealth/sip-setup-steps';
 import { useWealthKycSessionStore } from '@/store/wealth';
 import {
   CameraView,
@@ -58,7 +51,6 @@ function SignatureFlow() {
   const [captured, setCaptured] = useState<CameraCapturedPicture>();
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string>();
-  const [helpVisible, setHelpVisible] = useState(false);
   const upload = useUploadSignatureMutation();
   const setSession = useWealthKycSessionStore((state) => state.setKycSession);
 
@@ -162,31 +154,21 @@ function SignatureFlow() {
     });
   }, []);
 
-  // Past the mandate, back must not reach the amount screen. Without an order
-  // ID there is no details page to return to, so Home is the honest exit.
+  // Pushed from the DigiLocker step, which is where Back belongs — Home threw
+  // away a signature the user was part-way through capturing. Past the mandate
+  // the order is locked and its details page wins, as everywhere else.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
-    fallbackHref: href(AppRoute.Home),
+    step: 'signature',
   });
-
-  const openHelp = useCallback(() => {
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED, {
-      is_signature: true,
-    });
-    setHelpVisible(true);
-  }, []);
 
   return (
     <Page contentClassName="gap-6">
       <PageHeader
+        faqPage={FAQPage.KYC_SIGNATURE}
         pageName="Signature"
         leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
-        rightContent={<IconButton variant="help" onPress={openHelp} />}
-      />
-      <Stepper
-        currentStep={SIP_SETUP_STEP.identityKyc}
-        totalSteps={SIP_SETUP_TOTAL_STEPS}
       />
 
       <View className="gap-2">
@@ -272,13 +254,6 @@ function SignatureFlow() {
           </Button>
         ) : null}
       </PageFooter>
-
-      <HelpDrawer
-        items={SIP_HELP_ITEMS}
-        supportContext={{ flow: FLOW, screen: 'kyc_signature' }}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </Page>
   );
 }

@@ -12,6 +12,7 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { AppRoute, href } from '@/lib/routes';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
+import { sipSetupStepBackHref } from '@/lib/wealth/sip-setup-back';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -66,8 +67,31 @@ function ConfirmInvestment() {
     () => returnToScreen(sipLockedBackHref(investmentOrderId)),
     [investmentOrderId],
   );
+
+  /**
+   * With the OTP on screen there is a real step behind this one — identity KYC
+   * — and this screen used to name none, so Back fell through to a pop. The
+   * setup chain `replace`s, so the only thing left under it is Home: one press
+   * on the last screen of the flow and the whole run was gone.
+   */
+  const toPreviousStep = useCallback(
+    () =>
+      returnToScreen(
+        sipSetupStepBackHref({
+          step: 'consent',
+          investmentOrderId,
+          status: sipOrder.order?.status,
+        }),
+      ),
+    [investmentOrderId, sipOrder.order?.status],
+  );
+
   useScreenBackHandler(
-    !missingOrder && (sending || readinessFailed) ? toOrder : undefined,
+    missingOrder || flow.success
+      ? undefined
+      : sending || readinessFailed
+        ? toOrder
+        : toPreviousStep,
   );
 
   // A missing session or an unverified PAN is not something this screen can

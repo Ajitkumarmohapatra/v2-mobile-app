@@ -1,7 +1,7 @@
 import { Dialog } from '@/components/ui-v2/dialog';
 import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { useScreenBackHandler } from '@/hooks/shared';
+import { SCREEN_BACK_PRIORITY, useScreenBackHandler } from '@/hooks/shared';
 import { withHideDownloadCta } from '@/lib/navigation/app-web-url';
 import { openExternalTarget } from '@/lib/navigation/external-target';
 import {
@@ -82,7 +82,10 @@ export function InAppWebView({
   const [retryCount, setRetryCount] = useState(0);
   const [noExternalAppVisible, setNoExternalAppVisible] = useState(false);
 
-  useScreenBackHandler(onDismiss);
+  // Laid over the screen that opened it, so Back closes this view first — and
+  // says so, rather than depending on whether the host rendered it on its first
+  // pass or only later.
+  useScreenBackHandler(onDismiss, { priority: SCREEN_BACK_PRIORITY.overlay });
 
   useEffect(() => {
     setDisplayUrl(withHideDownloadCta(url));

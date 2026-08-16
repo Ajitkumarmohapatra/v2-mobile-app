@@ -13,7 +13,6 @@ import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
@@ -325,9 +324,5 @@ export function useDigilockerFlow(investmentOrderId: string) {
       (evaluation.isError
         ? "We couldn't check your KYC requirements. Please retry."
         : undefined),
-    openHelp: () => {
-      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_HELP_OPENED);
-      openSupportEmail({ flow: FLOW, screen: 'kyc_authorize' });
-    },
   };
 }

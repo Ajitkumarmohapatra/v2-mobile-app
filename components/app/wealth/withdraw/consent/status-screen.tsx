@@ -1,23 +1,17 @@
 import { useRedemptionInfoQuery } from '@/api/queries/wealth/useWealthQueries';
-import {
-  HelpDrawer,
-  IconButton,
-  IconButtonSpacer,
-} from '@/components/app/_shared';
+import { IconButtonSpacer } from '@/components/app/_shared';
 import { FundsRemainingCard } from '@/components/app/home/withdraw/funds-remaining-card';
 import { Button } from '@/components/ui-v2/button';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
+import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { formatRupees } from '@/lib/utils';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 /** Track withdrawal status view (`4960:26806`). */
 export function WithdrawStatusScreen() {
-  const [helpVisible, setHelpVisible] = useState(false);
   const amount = useWealthRedemptionFlowStore((state) => state.draft.amount);
   const reset = useWealthRedemptionFlowStore(
     (state) => state.resetRedemptionFlow,
@@ -45,11 +39,9 @@ export function WithdrawStatusScreen() {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.WITHDRAW_STATUS}
           pageName="Withdraw funds"
           leftContent={<IconButtonSpacer />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         {/* Only once the real figure has arrived; nothing stands in for it. */}
@@ -86,15 +78,6 @@ export function WithdrawStatusScreen() {
           </Button>
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        }))}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }

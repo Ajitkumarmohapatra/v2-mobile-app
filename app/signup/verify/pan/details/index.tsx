@@ -1,5 +1,5 @@
-import { IconButton, IconButtonSpacer } from '@/components/app/_shared';
-import { Stepper, Toast } from '@/components/app/signup/_shared';
+import { IconButtonSpacer } from '@/components/app/_shared';
+import { Toast } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import {
   PanDetailsHeading,
@@ -20,6 +20,7 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
+import { FAQPage } from '@/lib/faq';
 import { getPanDobRange } from '@/lib/utils';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
@@ -72,12 +73,10 @@ function PanDetailsScreenBody() {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.SIGNUP_PAN}
           pageName={'Verify Identity'}
           leftContent={<IconButtonSpacer />}
-          rightContent={<IconButton variant="help" onPress={pan.openHelp} />}
         />
-
-        <Stepper currentStep={1} totalSteps={7} />
 
         <View className="gap-2">
           <PanDetailsHeading variant={pan.variant} />

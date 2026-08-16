@@ -7,7 +7,6 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
-  HelpDrawer,
   IconButton,
   QueryRecoveryState,
 } from '@/components/app/_shared';
@@ -17,9 +16,9 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
+import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
-import { WITHDRAW_FAQ_ITEMS } from '@/lib/mock/withdraw-data';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { formatRupees } from '@/lib/utils';
@@ -65,7 +64,6 @@ function WithdrawConfirmFlow() {
   const query = useRedemptionInfoQuery();
   const fundsQuery = useFundsQuery();
   const trigger = useTriggerRedemptionMutation();
-  const [helpVisible, setHelpVisible] = useState(false);
   const [error, setError] = useState<string>();
   const [blocked, setBlocked] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -274,11 +272,9 @@ function WithdrawConfirmFlow() {
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          faqPage={FAQPage.WITHDRAW_CONFIRM}
           pageName="Confirm withdrawal"
           leftContent={<IconButton variant="back" onPress={onBack} />}
-          rightContent={
-            <IconButton variant="help" onPress={() => setHelpVisible(true)} />
-          }
         />
 
         <View className="w-full items-center gap-2">
@@ -336,15 +332,6 @@ function WithdrawConfirmFlow() {
           )}
         </PageFooter>
       </Page>
-
-      <HelpDrawer
-        items={WITHDRAW_FAQ_ITEMS.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        }))}
-        visible={helpVisible}
-        onClose={() => setHelpVisible(false)}
-      />
     </>
   );
 }
