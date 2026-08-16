@@ -14,23 +14,34 @@ import {
   verifyPanApi,
 } from '@/api/services/users.service';
 import type {
+  BankAccountResponseDto,
   BankVerificationStatus,
   BankVerificationStatusResponseDto,
   BasicDetailsDto,
   CreateBankAccountDto,
   UpdateBankAccountDto,
   UpdateUserDto,
+  User,
 } from '@/api/types/user.types';
+import {
+  commitGuardedBankRowResponse,
+  commitGuardedFullUserResponse,
+  resolveUserProfileQueryEnabled,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import {
   isTerminalBankVerification,
   shouldPollBankVerification,
 } from '@/lib/wealth/bank-verification-status';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import {
   useMutation,
   useQueries,
   useQuery,
   useQueryClient,
+  type QueryClient,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -64,12 +75,110 @@ export interface BankVerificationStatusQueryOptions {
 
 // --- QUERIES ---
 
-export function useGetUserQuery(id: string | undefined) {
+export interface UserProfileQueryOptions {
+  enabled?: boolean;
+  retry?: boolean | number;
+}
+
+export interface UserBankAccountsQueryOptions {
+  refetchInterval?: number | false;
+  retry?: boolean | number;
+}
+
+const currentOwnerMatches = (guard: OnboardingOwnerGuard): boolean => {
+  const current = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+  return Boolean(
+    current &&
+    current.ownerUserId === guard.ownerUserId &&
+    current.ownerGeneration === guard.ownerGeneration,
+  );
+};
+
+const supersededResponse = (): Error => {
+  const error = new Error('Onboarding response owner was superseded');
+  error.name = 'OnboardingResponseSupersededError';
+  return error;
+};
+
+async function getAndApplyUserProfile(
+  id: string,
+  signal: AbortSignal,
+  expectedGuard?: OnboardingOwnerGuard,
+): Promise<User> {
+  const store = useOnboardingBootstrapStore.getState();
+  const ownerGuard = store.captureOwnerGuard();
+  const ownerGeneration = store.ownerGeneration;
+  const fetchGuard = store.captureFetchGuard('profile');
+  if (
+    (ownerGuard && ownerGuard.ownerUserId !== id) ||
+    (expectedGuard &&
+      (!ownerGuard ||
+        ownerGuard.ownerUserId !== expectedGuard.ownerUserId ||
+        ownerGuard.ownerGeneration !== expectedGuard.ownerGeneration))
+  ) {
+    throw supersededResponse();
+  }
+  const user = await getUserApi(id, { signal });
+  if (ownerGuard) {
+    if (
+      !currentOwnerMatches(ownerGuard) ||
+      !useOnboardingBootstrapStore
+        .getState()
+        .applyProfileFetch(fetchGuard, user)
+    ) {
+      throw supersededResponse();
+    }
+  } else {
+    const currentStore = useOnboardingBootstrapStore.getState();
+    const currentGuard = currentStore.captureOwnerGuard();
+    if (
+      useUserStore.getState().user?.id !== id ||
+      (currentStore.ownerGeneration !== ownerGeneration &&
+        currentGuard?.ownerUserId !== id)
+    ) {
+      throw supersededResponse();
+    }
+    if (
+      currentGuard?.ownerUserId === id &&
+      !currentStore.applyProfileMutation(currentGuard, user)
+    ) {
+      throw supersededResponse();
+    }
+  }
+  useUserStore.getState().setUser(user);
+  return user;
+}
+
+export function useGetUserQuery(
+  id: string | undefined,
+  options?: UserProfileQueryOptions,
+) {
   return useQuery({
     queryKey: USERS_QUERY_KEYS.detail(id!),
-    queryFn: ({ signal }) => getUserApi(id!, { signal }),
-    enabled: !!id, // Only fetch if ID is provided
+    queryFn: ({ signal }) => getAndApplyUserProfile(id!, signal),
+    enabled: resolveUserProfileQueryEnabled(id, options?.enabled ?? true),
+    retry: options?.retry,
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+}
+
+export async function reconcileUserProfile(
+  queryClient: QueryClient,
+  userId: string,
+  ownerGuard: OnboardingOwnerGuard,
+): Promise<User> {
+  if (!currentOwnerMatches(ownerGuard) || ownerGuard.ownerUserId !== userId) {
+    throw supersededResponse();
+  }
+  await queryClient.cancelQueries({
+    queryKey: USERS_QUERY_KEYS.detail(userId),
+    exact: true,
+  });
+  return queryClient.fetchQuery({
+    queryKey: USERS_QUERY_KEYS.detail(userId),
+    queryFn: ({ signal }) => getAndApplyUserProfile(userId, signal, ownerGuard),
+    retry: false,
+    staleTime: 0,
   });
 }
 
@@ -83,16 +192,87 @@ export function useGetUserQuery(id: string | undefined) {
  */
 export function useGetUserBankAccountsQuery(
   userId: string | undefined,
-  options?: { refetchInterval?: number | false },
+  options?: UserBankAccountsQueryOptions,
 ) {
   return useQuery({
     queryKey: userId
       ? USERS_QUERY_KEYS.bankAccounts(userId)
       : (['users', 'bank-accounts', 'none'] as const),
-    queryFn: ({ signal }) => getUserBankAccountsApi(userId!, { signal }),
+    queryFn: async ({ signal }) => {
+      const store = useOnboardingBootstrapStore.getState();
+      const ownerGuard = store.captureOwnerGuard();
+      const fetchGuard = store.captureFetchGuard('banks');
+      const ownerGeneration = store.ownerGeneration;
+      if (ownerGuard && ownerGuard.ownerUserId !== userId) {
+        throw supersededResponse();
+      }
+      const banks = await getUserBankAccountsApi(userId!, { signal });
+      if (ownerGuard) {
+        if (
+          !currentOwnerMatches(ownerGuard) ||
+          !useOnboardingBootstrapStore
+            .getState()
+            .applyBanksFetch(fetchGuard, banks)
+        ) {
+          throw supersededResponse();
+        }
+      } else {
+        const currentStore = useOnboardingBootstrapStore.getState();
+        const currentGuard = currentStore.captureOwnerGuard();
+        if (
+          useUserStore.getState().user?.id !== userId ||
+          (currentStore.ownerGeneration !== ownerGeneration &&
+            currentGuard?.ownerUserId !== userId)
+        ) {
+          throw supersededResponse();
+        }
+        if (
+          currentGuard?.ownerUserId === userId &&
+          !currentStore.applyBanksMutation(currentGuard, banks)
+        ) {
+          throw supersededResponse();
+        }
+      }
+      return banks;
+    },
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
     refetchInterval: options?.refetchInterval ?? false,
+    retry: options?.retry,
+  });
+}
+
+export async function reconcileUserBankAccounts(
+  queryClient: QueryClient,
+  userId: string,
+  ownerGuard: OnboardingOwnerGuard,
+): Promise<BankAccountResponseDto[]> {
+  if (!currentOwnerMatches(ownerGuard) || ownerGuard.ownerUserId !== userId) {
+    throw supersededResponse();
+  }
+  await queryClient.cancelQueries({
+    queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
+    exact: true,
+  });
+  return queryClient.fetchQuery({
+    queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
+    queryFn: async ({ signal }) => {
+      const store = useOnboardingBootstrapStore.getState();
+      const fetchGuard = store.captureFetchGuard('banks');
+      if (!currentOwnerMatches(ownerGuard)) throw supersededResponse();
+      const banks = await getUserBankAccountsApi(userId, { signal });
+      if (
+        !currentOwnerMatches(ownerGuard) ||
+        !useOnboardingBootstrapStore
+          .getState()
+          .applyBanksFetch(fetchGuard, banks)
+      ) {
+        throw supersededResponse();
+      }
+      return banks;
+    },
+    retry: false,
+    staleTime: 0,
   });
 }
 
@@ -215,13 +395,28 @@ export function useBankVerificationStatuses(
 
 // --- MUTATIONS ---
 
+const captureMutationOwner = (userId: string): OnboardingOwnerGuard => {
+  const guard = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+  if (!guard || guard.ownerUserId !== userId) throw supersededResponse();
+  return guard;
+};
+
 export function useUpdateUserMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateUserDto }) =>
       updateUserApi(id, data),
-    onSuccess: (updatedUser, { id, data }) => {
+    onMutate: async ({ id }) => {
+      const guard = captureMutationOwner(id);
+      await queryClient.cancelQueries({
+        queryKey: USERS_QUERY_KEYS.detail(id),
+        exact: true,
+      });
+      if (!currentOwnerMatches(guard)) throw supersededResponse();
+      return { guard };
+    },
+    onSuccess: (updatedUser, { id, data }, context) => {
       logAnalyticsEvent('USER_PROFILE_UPDATED', {
         user_id_present: Boolean(id),
         fields_count: Object.keys(data).length,
@@ -237,15 +432,39 @@ export function useUpdateUserMutation() {
           user_id_present: Boolean(id),
         });
       }
-      if (updatedUser) {
-        queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), updatedUser);
+      if (updatedUser && context?.guard) {
+        const accepted = commitGuardedFullUserResponse(
+          { guard: context.guard, user: updatedUser },
+          {
+            isOwnerCurrent: currentOwnerMatches,
+            applyCheckpoint: (guard, user) =>
+              useOnboardingBootstrapStore
+                .getState()
+                .applyProfileMutation(guard, user),
+            setExactQuery: (userId, user) =>
+              queryClient.setQueryData(USERS_QUERY_KEYS.detail(userId), user),
+            setUser: (user) => useUserStore.getState().setUser(user),
+          },
+        );
+        if (!accepted) throw supersededResponse();
       }
     },
   });
 }
 
-export function useInitiateBankFetchMutation() {
-  return useMutation({ mutationFn: initiateBankFetchApi });
+export function useInitiateBankFetchMutation(userId?: string) {
+  return useMutation({
+    mutationFn: initiateBankFetchApi,
+    onMutate: () => {
+      if (!userId) throw supersededResponse();
+      return { guard: captureMutationOwner(userId) };
+    },
+    onSuccess: (_result, _variables, context) => {
+      if (!context?.guard || !currentOwnerMatches(context.guard)) {
+        throw supersededResponse();
+      }
+    },
+  });
 }
 
 export function useSubmitBasicDetailsMutation(userId?: string) {
@@ -277,16 +496,19 @@ export function usePopulateUserDetailsMutation(userId?: string) {
 
   return useMutation({
     mutationFn: populateUserDetailsApi,
-    onSuccess: () => {
-      if (userId) {
-        // Marked stale, not refetched: the PAN flow — the only caller — reads
-        // the refreshed profile itself right after this resolves, and an
-        // automatic refetch here just spends a second `/users/:id` call against
-        // the same rate-limit bucket.
-        queryClient.invalidateQueries({
-          queryKey: USERS_QUERY_KEYS.detail(userId),
-          refetchType: 'none',
-        });
+    onMutate: async () => {
+      if (!userId) throw supersededResponse();
+      const guard = captureMutationOwner(userId);
+      await queryClient.cancelQueries({
+        queryKey: USERS_QUERY_KEYS.detail(userId),
+        exact: true,
+      });
+      if (!currentOwnerMatches(guard)) throw supersededResponse();
+      return { guard };
+    },
+    onSuccess: (_result, _variables, context) => {
+      if (!context?.guard || !currentOwnerMatches(context.guard)) {
+        throw supersededResponse();
       }
     },
   });
@@ -297,16 +519,21 @@ export function useVerifyPanMutation(userId?: string) {
 
   return useMutation({
     mutationFn: verifyPanApi,
-    onSuccess: () => {
-      logAnalyticsEvent('USER_PAN_VERIFIED');
-      if (userId) {
-        // Same as populate-details: the caller refetches the profile to read
-        // `isPanVerified`, so refetching here too would only duplicate it.
-        queryClient.invalidateQueries({
-          queryKey: USERS_QUERY_KEYS.detail(userId),
-          refetchType: 'none',
-        });
+    onMutate: async () => {
+      if (!userId) throw supersededResponse();
+      const guard = captureMutationOwner(userId);
+      await queryClient.cancelQueries({
+        queryKey: USERS_QUERY_KEYS.detail(userId),
+        exact: true,
+      });
+      if (!currentOwnerMatches(guard)) throw supersededResponse();
+      return { guard };
+    },
+    onSuccess: (_result, _variables, context) => {
+      if (!context?.guard || !currentOwnerMatches(context.guard)) {
+        throw supersededResponse();
       }
+      logAnalyticsEvent('USER_PAN_VERIFIED');
     },
   });
 }
@@ -322,19 +549,55 @@ export function useUpdateBankAccountMutation(userId?: string) {
       bankAccountId: string;
       data: UpdateBankAccountDto;
     }) => updateBankAccountApi(bankAccountId, data),
-    onSuccess: (_data, { bankAccountId }) => {
+    onMutate: async () => {
+      if (!userId) throw supersededResponse();
+      const guard = captureMutationOwner(userId);
+      await queryClient.cancelQueries({
+        queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
+        exact: true,
+      });
+      if (!currentOwnerMatches(guard)) throw supersededResponse();
+      return {
+        guard,
+        existingList: queryClient.getQueryData<BankAccountResponseDto[]>(
+          USERS_QUERY_KEYS.bankAccounts(userId),
+        ),
+      };
+    },
+    onSuccess: (row, { bankAccountId }, context) => {
       logAnalyticsEvent('USER_BANK_ACCOUNT_UPDATED', {
         bank_account_id_present: Boolean(bankAccountId),
       });
-      // An edit resets `isVerified` server-side and re-runs verification, so
-      // both the list and this account's status are stale the moment it lands.
       queryClient.invalidateQueries({
         queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
+        exact: true,
       });
-      if (userId) {
-        queryClient.invalidateQueries({
-          queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
-        });
+      if (context?.guard) {
+        const accepted = commitGuardedBankRowResponse(
+          {
+            guard: context.guard,
+            row,
+            existingList: context.existingList,
+            mode: 'update',
+          },
+          {
+            isOwnerCurrent: currentOwnerMatches,
+            applyExactBanks: (guard, banks) =>
+              useOnboardingBootstrapStore
+                .getState()
+                .applyBanksMutation(guard, banks),
+            markKnownPositive: (guard) =>
+              useOnboardingBootstrapStore
+                .getState()
+                .markBankAccountKnownPositive(guard),
+            setExactQuery: (id, banks) =>
+              queryClient.setQueryData(
+                USERS_QUERY_KEYS.bankAccounts(id),
+                banks,
+              ),
+          },
+        );
+        if (!accepted) throw supersededResponse();
       }
     },
   });
@@ -346,17 +609,50 @@ export function useCreateBankAccountMutation(userId?: string) {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: CreateBankAccountDto }) =>
       createBankAccountApi(id, data),
-    onSuccess: (_data, { id }) => {
+    onMutate: async ({ id }) => {
+      const guard = captureMutationOwner(id);
+      await queryClient.cancelQueries({
+        queryKey: USERS_QUERY_KEYS.bankAccounts(id),
+        exact: true,
+      });
+      if (!currentOwnerMatches(guard)) throw supersededResponse();
+      return {
+        guard,
+        existingList: queryClient.getQueryData<BankAccountResponseDto[]>(
+          USERS_QUERY_KEYS.bankAccounts(id),
+        ),
+      };
+    },
+    onSuccess: (row, { id }, context) => {
       logAnalyticsEvent('USER_BANK_ACCOUNT_CREATED', {
         user_id_present: Boolean(id),
       });
-      queryClient.invalidateQueries({
-        queryKey: USERS_QUERY_KEYS.bankAccounts(id),
-      });
-      if (userId) {
-        queryClient.invalidateQueries({
-          queryKey: USERS_QUERY_KEYS.detail(userId),
-        });
+      if (context?.guard) {
+        const accepted = commitGuardedBankRowResponse(
+          {
+            guard: context.guard,
+            row,
+            existingList: context.existingList,
+            mode: 'create',
+          },
+          {
+            isOwnerCurrent: currentOwnerMatches,
+            applyExactBanks: (guard, banks) =>
+              useOnboardingBootstrapStore
+                .getState()
+                .applyBanksMutation(guard, banks),
+            markKnownPositive: (guard) =>
+              useOnboardingBootstrapStore
+                .getState()
+                .markBankAccountKnownPositive(guard),
+            setExactQuery: (ownerUserId, banks) =>
+              queryClient.setQueryData(
+                USERS_QUERY_KEYS.bankAccounts(ownerUserId),
+                banks,
+              ),
+          },
+        );
+        if (!accepted) throw supersededResponse();
       }
     },
   });

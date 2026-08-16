@@ -27,9 +27,9 @@ export enum StepperFlow {
  * the onboarding bar jump backwards the moment the amount screen handed over, so
  * the gap stays and step 3 simply reads as completed from PAN onwards.
  *
- * Mobile verification sits before all of this and shows no bar at all: it runs
- * before a user record exists, which is why `resolveOnboardingStep` cannot see
- * it either and names `name` as the first step a user can owe.
+ * Mobile verification sits before all of this and shows no bar at all. The
+ * resolver still names it as an authenticated safety step when a profile says
+ * the mobile is unverified; it simply has no progress-bar rung.
  */
 export const ONBOARDING_STEP = {
   /** First-name capture. */

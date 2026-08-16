@@ -1,51 +1,179 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { LEAD_QUERY_KEYS } from '@/api/queries/lead/useGetLead';
+import { USERS_QUERY_KEYS } from '@/api/queries/user/useUsersQueries';
 import { verifyOtpApi } from '@/api/services/auth';
+import type { OtpVerifyPayload } from '@/api/types/auth.types';
+import type { LeadResponse } from '@/api/types/lead.types';
+import {
+  commitAuthenticatedMobileOtpSession,
+  commitGuardedVerifiedEmail,
+  isAuthenticatedMobileOtpResponseValid,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import { useAuthStore } from '@/store/auth';
+import { useLeadStore, useOnboardingBootstrapStore } from '@/store/onboarding';
+import { clearAllStores } from '@/store/reset-stores';
 import { useUserStore } from '@/store/user';
-import { useMutation } from '@tanstack/react-query';
-import type { LoginUserDto } from '../../types/auth.types';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { User } from '../../types/user.types';
 
+const normalizedIdentifier = (
+  channel: 'email' | 'mobile' | null,
+  value: string | null,
+): string =>
+  channel === 'mobile'
+    ? (value?.replace(/\D/g, '') ?? '')
+    : (value?.trim().toLowerCase() ?? '');
+
+const isOwnerCurrent = (guard: OnboardingOwnerGuard): boolean => {
+  const current = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+  return Boolean(
+    current &&
+    current.ownerUserId === guard.ownerUserId &&
+    current.ownerGeneration === guard.ownerGeneration,
+  );
+};
+
 export const useVerifyOtp = () => {
+  const queryClient = useQueryClient();
   const setSession = useAuthStore((s) => s.setSession);
+  const setAuthUser = useAuthStore((s) => s.setUser);
   const clearOtpRequest = useAuthStore((s) => s.clearOtpRequest);
   const setUser = useUserStore((s) => s.setUser);
   const mergeUser = useUserStore((s) => s.mergeUser);
 
   return useMutation({
-    mutationFn: verifyOtpApi,
-    onSuccess: (data, variables) => {
-      const otpSnapshot = useAuthStore.getState().otpRequest;
-      if (variables.generateAuth && data.token && data.refreshToken) {
-        setSession(data.token, data.refreshToken);
-      }
+    mutationFn: async (variables: OtpVerifyPayload) => {
+      const response = await verifyOtpApi(variables);
       if (
         variables.generateAuth &&
-        data.user &&
-        typeof data.user === 'object'
+        variables.channel === 'mobile' &&
+        !isAuthenticatedMobileOtpResponseValid(variables, response)
       ) {
-        const dto = data.user as LoginUserDto;
-        // Strip masked email/mobile from the DTO; verified identifier is the source of truth.
-        const {
-          email: _maskedEmail,
-          mobile: _maskedMobile,
-          ...safeFields
-        } = dto;
-        const user: Partial<User> = { ...safeFields };
-        if (otpSnapshot.channel === 'mobile' && otpSnapshot.identifier) {
-          user.mobile = otpSnapshot.identifier.trim();
-          user.isMobileVerified = true;
-        }
-        if (otpSnapshot.channel === 'email' && otpSnapshot.identifier) {
-          user.email = otpSnapshot.identifier.trim();
-          user.isEmailVerified = true;
-        }
-        setUser(user as User);
-      } else if (variables.channel === 'email' && otpSnapshot.identifier) {
-        mergeUser({
-          email: otpSnapshot.identifier.trim(),
-          isEmailVerified: true,
+        throw new Error('Authenticated OTP response was incomplete');
+      }
+      return response;
+    },
+    onMutate: async (variables) => {
+      const otpRequest = { ...useAuthStore.getState().otpRequest };
+      const lead = useLeadStore.getState().currentLead;
+      const queryState = lead
+        ? queryClient.getQueryState<LeadResponse>(
+            LEAD_QUERY_KEYS.detail(lead.id),
+          )
+        : undefined;
+      const cachedLead = lead
+        ? queryClient.getQueryData<LeadResponse>(
+            LEAD_QUERY_KEYS.detail(lead.id),
+          )
+        : undefined;
+      const ownerGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (variables.channel === 'email' && ownerGuard) {
+        await queryClient.cancelQueries({
+          queryKey: USERS_QUERY_KEYS.detail(ownerGuard.ownerUserId),
+          exact: true,
         });
+        if (!isOwnerCurrent(ownerGuard)) {
+          throw new Error('Onboarding owner was superseded');
+        }
+      }
+      return {
+        otpRequest,
+        ownerGuard,
+        preOtpLeadEvidence:
+          lead && cachedLead?.id === lead.id && queryState
+            ? {
+                lead: cachedLead,
+                dataUpdatedAt: queryState.dataUpdatedAt,
+                queryOwned: true,
+              }
+            : undefined,
+        requestedIdentifier: variables.identifier.trim(),
+      };
+    },
+    onSuccess: async (data, variables, context) => {
+      const isOtpRequestCurrent = () => {
+        const current = useAuthStore.getState().otpRequest;
+        return Boolean(
+          context &&
+          current.requestId === context.otpRequest.requestId &&
+          current.requestId === variables.requestId &&
+          current.channel === context.otpRequest.channel &&
+          current.channel === variables.channel &&
+          normalizedIdentifier(current.channel, current.identifier) ===
+            normalizedIdentifier(variables.channel, variables.identifier),
+        );
+      };
+      if (variables.generateAuth && variables.channel === 'mobile') {
+        const accepted = commitAuthenticatedMobileOtpSession(
+          {
+            variables,
+            otpRequest: context?.otpRequest ?? {
+              requestId: null,
+              identifier: null,
+              channel: null,
+            },
+            response: data,
+            preOtpLeadEvidence: context?.preOtpLeadEvidence,
+            currentCheckpointOwnerUserId:
+              useOnboardingBootstrapStore.getState().ownerUserId ?? undefined,
+            currentStoredUserId: useUserStore.getState().user?.id ?? undefined,
+          },
+          {
+            isOtpRequestCurrent,
+            cleanupPreviousOwner: clearAllStores,
+            claimOwner: (userId) => {
+              useOnboardingBootstrapStore.getState().claimOwner(userId);
+              return useOnboardingBootstrapStore.getState().captureOwnerGuard();
+            },
+            setAuthUser,
+            setUser: (user, options) => {
+              if (options.preserveExisting) mergeUser(user);
+              else setUser(user as User);
+            },
+            seedOtpFacts: (guard, facts) =>
+              useOnboardingBootstrapStore.getState().seedOtpFacts(guard, facts),
+            bindLead: (guard, lead) => {
+              const accepted = useOnboardingBootstrapStore
+                .getState()
+                .applyLeadMutation(guard, lead);
+              if (!accepted || !isOwnerCurrent(guard)) return false;
+              queryClient.setQueryData(LEAD_QUERY_KEYS.detail(lead.id), lead);
+              useLeadStore.getState().setLead(lead);
+              return true;
+            },
+            setSession,
+            clearOtpRequest,
+          },
+        );
+        if (!accepted) throw new Error('OTP request was superseded');
+      } else if (variables.channel === 'email') {
+        const guard = context?.ownerGuard;
+        const userId = guard?.ownerUserId ?? '';
+        if (!isOtpRequestCurrent() || !guard) {
+          throw new Error('OTP request was superseded');
+        }
+        const accepted = commitGuardedVerifiedEmail(
+          {
+            guard,
+            userId,
+            email: context.requestedIdentifier,
+          },
+          {
+            isOwnerCurrent,
+            markCheckpointVerified: (owner) =>
+              useOnboardingBootstrapStore.getState().markEmailVerified(owner),
+            getExactQuery: (id) =>
+              queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
+            setExactQuery: (id, user) =>
+              queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), user),
+            mergeUser,
+          },
+        );
+        if (!accepted) throw new Error('Email verification was superseded');
+        clearOtpRequest();
       }
       const params = {
         is_email: variables.channel === 'email',
@@ -58,7 +186,6 @@ export const useVerifyOtp = () => {
           is_email: variables.channel === 'email',
         });
       }
-      clearOtpRequest();
     },
     onError: (_error, variables) => {
       // Structured `api_error` logging lives in the flow hooks (useOtpVerify)

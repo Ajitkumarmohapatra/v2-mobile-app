@@ -4,6 +4,7 @@ import { posthog } from '@/analytics/posthog';
 import '@/app/global.css';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useNativeBackFloor } from '@/hooks/shared';
+import { OnboardingBootstrapOwner } from '@/hooks/signup/useOnboardingBootstrapOwner';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -114,6 +115,7 @@ export default function RootLayout() {
             needs its own nested provider. */}
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
+            <OnboardingBootstrapOwner />
             <PostHogProvider client={posthog}>
               <HapticsProvider>
                 <ErrorBoundary flow="app">

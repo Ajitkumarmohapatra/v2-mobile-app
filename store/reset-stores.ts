@@ -2,7 +2,7 @@ import { queryClient } from '@/lib/http';
 import {
   useConsentsStore,
   useLeadStore,
-  useOnboardingStore,
+  useOnboardingBootstrapStore,
   useSignupDraftStore,
 } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
@@ -50,6 +50,7 @@ export const clearAllStores = (): void => {
     () => useUserStore.persist.clearStorage(),
     () => useConsentsStore.persist.clearStorage(),
     () => useLeadStore.persist.clearStorage(),
+    () => useOnboardingBootstrapStore.persist.clearStorage(),
     () => useSignupDraftStore.persist.clearStorage(),
     () => useInvestmentOrderFlowStore.persist.clearStorage(),
     () => useWealthPreVerificationStore.persist.clearStorage(),
@@ -74,8 +75,8 @@ export const clearAllStores = (): void => {
     () => useUserStore.getState().resetUsersState(),
     () => useConsentsStore.getState().resetConsentsState(),
     () => useLeadStore.getState().clearLead(),
-    () => useOnboardingStore.getState().clearProductInterest(),
-    () => useSignupDraftStore.getState().clearPanDetailsDraft(),
+    () => useOnboardingBootstrapStore.getState().resetOnboardingBootstrap(),
+    () => useSignupDraftStore.getState().resetSignupDraft(),
     () => useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow(),
     () => useWealthPreVerificationStore.getState().clearPreVerification(),
     () => useWealthKycSessionStore.getState().resetKycSession(),

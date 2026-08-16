@@ -23,7 +23,10 @@ import { haptics } from '@/lib/feedback';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, routeWithSearchParams } from '@/lib/routes';
-import { getPostBankAction } from '@/lib/signup/intent';
+import {
+  canResolvePostBankAction,
+  getPostBankAction,
+} from '@/lib/signup/intent';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import {
   canChangeBankForMandate,
@@ -47,7 +50,11 @@ import {
   resolveSipSetupBackHref,
   sipSetupBackLabel,
 } from '@/lib/wealth/sip-setup-back';
-import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
+import {
+  selectOnboardingProductInterest,
+  useOnboardingBootstrapStore,
+} from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import { router, useIsFocused } from 'expo-router';
 import {
   Hourglass,
@@ -272,6 +279,21 @@ function SelectLinkedBankAccounts() {
     !flow.verificationStalled &&
     !flow.verificationUnreadable &&
     !flow.verificationUnavailable;
+  const ownerUserId = useUserStore((state) => state.user?.id);
+  const productInterest = useOnboardingBootstrapStore((state) =>
+    selectOnboardingProductInterest(state, ownerUserId),
+  );
+  /*
+    No order and no known interest: the mandate and the borrow hand-off are the
+    only two destinations, and nothing on hand chooses between them. It reaches
+    the CTA so the button reads as disabled — letting it accept a tap and return
+    silently is indistinguishable from a broken app.
+  */
+  const destinationUnresolvable = !canResolvePostBankAction(
+    productInterest,
+    sipOrder.investmentOrderId,
+  );
+
   const ctaState = resolveSipBankSelectionCtaState({
     selectedId: flow.selectedId,
     selectedVerified: flow.isVerified,
@@ -282,25 +304,19 @@ function SelectLinkedBankAccounts() {
     upsertPending: flow.selectionSubmitting,
     verificationPending,
     screenLoading,
+    destinationUnresolvable,
   });
-
-  const leadProductInterest = useLeadStore(
-    (s) => s.currentLead?.productInterest,
-  );
-  const localProductInterest = useOnboardingStore((s) => s.productInterest);
-  const productInterest =
-    leadProductInterest === 'lamf' || localProductInterest === 'lamf'
-      ? 'lamf'
-      : 'invest';
 
   const proceed = useSubmitGuard(
     useCallback(async () => {
-      if (!flow.isVerified || selectionBlocked) return;
+      if (!flow.isVerified || selectionBlocked || destinationUnresolvable)
+        return;
       // The borrow hand-off belongs to bank setup entered *without* an order.
       // Carrying an investment order here means the user is mid-SIP, and a
       // stale `lamf` lead must not abandon it one step before the mandate.
       if (
         !sipOrder.investmentOrderId &&
+        productInterest &&
         getPostBankAction(productInterest) === 'unlock-credit'
       ) {
         // Pops to the Home already below when there is one and replaces this
@@ -311,7 +327,13 @@ function SelectLinkedBankAccounts() {
       }
       if (!(await flow.selectForOrder())) return;
       router.replace(sipOrder.route(AppRoute.SipBankAccountMandate));
-    }, [flow, productInterest, selectionBlocked, sipOrder]),
+    }, [
+      destinationUnresolvable,
+      flow,
+      productInterest,
+      selectionBlocked,
+      sipOrder,
+    ]),
   );
 
   const editSelectedAccount = useCallback(() => {
@@ -386,9 +408,19 @@ function SelectLinkedBankAccounts() {
   const mandateUnreadableNotice = mandateUnreadable
     ? "We couldn't confirm this SIP's AutoPay status. You can still pick an account — we'll check again when you continue."
     : undefined;
+  /*
+    Says why Continue is disabled. Without it the button is simply dead: the
+    label still reads "Continue" because the account really is verified — what
+    is missing is the step after this one, which only the order or the user's
+    product interest can name.
+  */
+  const destinationUnresolvableNotice = destinationUnresolvable
+    ? "We couldn't work out the next step for this account. Please reopen this screen from your SIP or from Home."
+    : undefined;
   const footerMessage =
     flow.verificationMessage ??
     flow.actionError ??
+    destinationUnresolvableNotice ??
     mandateDeclinedNotice ??
     mandateUnreadableNotice;
   const noAccounts = flow.accounts.length === 0;

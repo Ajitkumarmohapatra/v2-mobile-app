@@ -1,14 +1,14 @@
+import { QueryRecoveryState } from '@/components/app/_shared';
 import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
 import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { VerifiedPage } from '@/components/ui-v2/page';
+import { Page, VerifiedPage } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMobileInput,
   useMobileVerifiedRoute,
   useOtpVerify,
 } from '@/hooks/signup/verify/mobile';
-import { AppRoute, href } from '@/lib/routes';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,8 +18,6 @@ type ScreenType = 'mobile' | 'otp' | 'success';
 
 const FLOW = 'signup_mobile_verify';
 const SUCCESS_DELAY_MS = 2000;
-/** Effectively "don't navigate yet" while the destination is still resolving. */
-const ROUTE_PENDING_DELAY_MS = 60_000;
 
 interface PersistedOtpRequest {
   requestId: string | null;
@@ -68,7 +66,7 @@ function SignupVerifyMobileFlow() {
 
   // Resolve the next step from a freshly fetched user while the success splash
   // is on screen, so we never route off a stale profile.
-  const { route } = useMobileVerifiedRoute(screen === 'success');
+  const verifiedRoute = useMobileVerifiedRoute(screen === 'success');
 
   const handleChangeNumber = useCallback(() => {
     otp.reset();
@@ -104,13 +102,25 @@ function SignupVerifyMobileFlow() {
   }
 
   if (screen === 'success') {
+    if (verifiedRoute.errorCause !== undefined) {
+      return (
+        <Page contentClassName="justify-center">
+          <QueryRecoveryState
+            error={verifiedRoute.errorCause}
+            retrying={verifiedRoute.retrying}
+            title="Couldn't check your account"
+            onRetry={verifiedRoute.retry}
+          />
+        </Page>
+      );
+    }
     return (
       <VerifiedPage
         accent="verified"
         description="Just few more taps & you're all set"
         heading="Mobile number"
-        route={route ?? href(AppRoute.SignupName)}
-        routeSeconds={route ? SUCCESS_DELAY_MS : ROUTE_PENDING_DELAY_MS}
+        route={verifiedRoute.route}
+        routeSeconds={SUCCESS_DELAY_MS}
       />
     );
   }

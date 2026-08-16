@@ -18,6 +18,8 @@ import {
   routeKeyFor,
   scheduleRequest,
   type RateLimitReplayPolicy,
+  type RequestRateLimitGroup,
+  type ScheduledRequestClass,
 } from '@/api/request-scheduler';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
@@ -311,13 +313,55 @@ apiClient.interceptors.response.use(
  */
 const ALLOWED_METHODS = new Set(['GET', 'POST']);
 
+const USERS_CONTROLLER_RATE_LIMIT_GROUP = {
+  key: 'users-controller',
+  maxStarts: 5,
+  windowMs: 60_000,
+  maxBackgroundStarts: 4,
+  maxQueued: 5,
+} as const satisfies RequestRateLimitGroup;
+
+export function usersControllerSchedulePolicy(
+  endpoint: string,
+  method: string,
+  coreBaseUrl: string,
+):
+  | {
+      rateLimitGroup: RequestRateLimitGroup;
+      rateLimitReplay: 'never';
+      requestClass: ScheduledRequestClass;
+    }
+  | undefined {
+  let requestUrl: URL;
+  try {
+    const coreUrl = new URL(coreBaseUrl);
+    requestUrl = new URL(endpoint, `${coreUrl.origin}/`);
+    if (requestUrl.origin !== coreUrl.origin) return undefined;
+  } catch {
+    return undefined;
+  }
+
+  const { pathname } = requestUrl;
+  if (pathname !== '/api/v1/users' && !pathname.startsWith('/api/v1/users/')) {
+    return undefined;
+  }
+
+  return {
+    rateLimitGroup: USERS_CONTROLLER_RATE_LIMIT_GROUP,
+    rateLimitReplay: 'never',
+    requestClass:
+      method.toUpperCase() === 'GET' ? 'background-read' : 'mutation',
+  };
+}
+
 export function apiRequest<TResponse, TPayload = undefined>(
   endpoint: string,
   method: Method,
   payload?: TPayload,
   config?: CustomAxiosRequestConfig,
 ): Promise<TResponse> {
-  if (!ALLOWED_METHODS.has(String(method).toUpperCase())) {
+  const normalizedMethod = String(method).toUpperCase();
+  if (!ALLOWED_METHODS.has(normalizedMethod)) {
     return Promise.reject(
       new ApiError(
         `Unsupported HTTP method "${method}". This API is GET/POST only.`,
@@ -330,17 +374,26 @@ export function apiRequest<TResponse, TPayload = undefined>(
   // Every call in the app funnels through here, which makes this the one place
   // that can keep a launch burst from tripping the rate limiter — see
   // `scheduleRequest`.
+  const usersControllerPolicy = usersControllerSchedulePolicy(
+    endpoint,
+    normalizedMethod,
+    ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '') ||
+      apiClient.defaults.baseURL,
+  );
   return scheduleRequest(
     () =>
       apiClient
         .request<TResponse>({ ...config, url: endpoint, method, data: payload })
         .then((res) => res.data),
     {
-      method: String(method),
+      method: normalizedMethod,
       routeKey:
-        config?.schedulerRouteKey ?? routeKeyFor(String(method), endpoint),
+        config?.schedulerRouteKey ?? routeKeyFor(normalizedMethod, endpoint),
       signal: config?.signal,
-      rateLimitReplay: config?.rateLimitReplay,
+      rateLimitReplay:
+        usersControllerPolicy?.rateLimitReplay ?? config?.rateLimitReplay,
+      rateLimitGroup: usersControllerPolicy?.rateLimitGroup,
+      requestClass: usersControllerPolicy?.requestClass,
     },
   );
 }

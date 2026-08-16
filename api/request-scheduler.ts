@@ -1,4 +1,9 @@
-import { RateLimitError, type RateLimitSource } from '@/api/errors';
+import {
+  AdmissionQueueFullError,
+  InvalidRequestRateLimitGroupError,
+  RateLimitError,
+  type RateLimitSource,
+} from '@/api/errors';
 import { logDebug } from '@/lib/observability/logging';
 
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 4;
@@ -13,6 +18,22 @@ const DEFAULT_JITTER_MS = 250;
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 export type RateLimitReplayPolicy = 'safe' | 'never';
+export type ScheduledRequestClass = 'background-read' | 'mutation';
+
+export interface RequestRateLimitGroup {
+  key: string;
+  maxStarts: number;
+  windowMs: number;
+  maxBackgroundStarts?: number;
+  maxQueued?: number;
+}
+
+export interface RequestSchedulerRuntime {
+  now: () => number;
+  setTimeout: (callback: () => void, delayMs: number) => unknown;
+  clearTimeout: (timerId: unknown) => void;
+  random: () => number;
+}
 
 /** Structural subset shared by DOM AbortSignal and Axios's native signal. */
 export interface RequestAbortSignal {
@@ -27,12 +48,14 @@ export interface ScheduleRequestOptions {
   signal?: RequestAbortSignal;
   /** Replay an idempotent GET only when the caller explicitly opts in. */
   rateLimitReplay?: RateLimitReplayPolicy;
+  rateLimitGroup?: RequestRateLimitGroup;
+  requestClass?: ScheduledRequestClass;
 }
 
 export type RequestSchedulerState = 'normal' | 'open' | 'half-open';
 
 export interface RequestSchedulerTransition {
-  scope: 'global' | 'route';
+  scope: 'global' | 'route' | 'group';
   state: RequestSchedulerState;
   retryAt?: number;
   reason: 'rate-limit' | 'probe' | 'settled';
@@ -47,6 +70,8 @@ export interface RequestSchedulerConfig {
   jitterMs?: number;
   /** PII-safe state transitions containing no route detail. */
   onTransition?: (transition: RequestSchedulerTransition) => void;
+  /** Injectable time primitives for deterministic admission tests. */
+  runtime?: Partial<RequestSchedulerRuntime>;
 }
 
 export interface RequestScheduler {
@@ -68,6 +93,8 @@ interface PendingRequest {
   routeKey?: string;
   signal?: RequestAbortSignal;
   rateLimitReplay: RateLimitReplayPolicy;
+  rateLimitGroup?: RequestRateLimitGroup;
+  requestClass: ScheduledRequestClass;
   attempt: number;
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
@@ -77,6 +104,12 @@ interface PendingRequest {
 interface Admission {
   globalProbe: boolean;
   routeProbe: boolean;
+  groupProbe: Circuit | null;
+}
+
+interface GroupStartRecord {
+  startedAt: number;
+  requestClass: ScheduledRequestClass;
 }
 
 function positiveInteger(value: number | undefined, fallback: number): number {
@@ -88,6 +121,20 @@ function nonNegativeNumber(
   fallback: number,
 ): number {
   return Number.isFinite(value) && (value ?? -1) >= 0 ? value! : fallback;
+}
+
+function validRateLimitGroup(group: RequestRateLimitGroup): boolean {
+  return (
+    Number.isInteger(group.maxStarts) &&
+    group.maxStarts > 0 &&
+    Number.isInteger(group.windowMs) &&
+    group.windowMs > 0 &&
+    (group.maxBackgroundStarts === undefined ||
+      (Number.isInteger(group.maxBackgroundStarts) &&
+        group.maxBackgroundStarts > 0)) &&
+    (group.maxQueued === undefined ||
+      (Number.isInteger(group.maxQueued) && group.maxQueued > 0))
+  );
 }
 
 function abortError(): Error {
@@ -149,20 +196,28 @@ export function routeKeyFor(method: string, endpoint: string): string {
 function normalizeOptions(
   options: ScheduleRequestOptions | string | undefined,
 ): Required<Pick<ScheduleRequestOptions, 'method' | 'rateLimitReplay'>> &
-  Pick<ScheduleRequestOptions, 'routeKey' | 'signal'> {
+  Pick<ScheduleRequestOptions, 'routeKey' | 'signal' | 'rateLimitGroup'> & {
+    requestClass: ScheduledRequestClass;
+  } {
   if (typeof options === 'string') {
     return {
       method: options.split(' ', 1)[0]?.toUpperCase() || 'GET',
       routeKey: options,
       rateLimitReplay: 'never',
+      requestClass: 'background-read',
     };
   }
 
+  const method = (options?.method ?? 'GET').toUpperCase();
   return {
-    method: (options?.method ?? 'GET').toUpperCase(),
+    method,
     routeKey: options?.routeKey,
     signal: options?.signal,
     rateLimitReplay: options?.rateLimitReplay ?? 'never',
+    rateLimitGroup: options?.rateLimitGroup,
+    requestClass:
+      options?.requestClass ??
+      (method === 'GET' ? 'background-read' : 'mutation'),
   };
 }
 
@@ -173,6 +228,16 @@ function normalizeOptions(
 export function createRequestScheduler(
   config: RequestSchedulerConfig = {},
 ): RequestScheduler {
+  const runtime: RequestSchedulerRuntime = {
+    now: config.runtime?.now ?? Date.now,
+    setTimeout:
+      config.runtime?.setTimeout ??
+      ((callback, delayMs) => setTimeout(callback, delayMs)),
+    clearTimeout:
+      config.runtime?.clearTimeout ??
+      ((timerId) => clearTimeout(timerId as ReturnType<typeof setTimeout>)),
+    random: config.runtime?.random ?? Math.random,
+  };
   const maxConcurrent = positiveInteger(
     config.maxConcurrent,
     DEFAULT_MAX_CONCURRENT_REQUESTS,
@@ -198,9 +263,11 @@ export function createRequestScheduler(
   let inFlight = 0;
   const routeInFlight = new Map<string, number>();
   const queued: PendingRequest[] = [];
+  const groupStarts = new Map<string, GroupStartRecord[]>();
+  const groupCircuits = new Map<string, Circuit>();
   const routeCircuits = new Map<string, Circuit>();
   let globalCircuit: Circuit | undefined;
-  let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+  let wakeTimer: unknown;
   let wakeAt = Number.POSITIVE_INFINITY;
 
   function emit(transition: RequestSchedulerTransition): void {
@@ -212,11 +279,11 @@ export function createRequestScheduler(
   }
 
   function randomJitter(): number {
-    return jitterMs > 0 ? Math.floor(Math.random() * jitterMs) : 0;
+    return jitterMs > 0 ? Math.floor(runtime.random() * jitterMs) : 0;
   }
 
   function clearWakeTimer(): void {
-    if (wakeTimer !== undefined) clearTimeout(wakeTimer);
+    if (wakeTimer !== undefined) runtime.clearTimeout(wakeTimer);
     wakeTimer = undefined;
     wakeAt = Number.POSITIVE_INFINITY;
   }
@@ -225,14 +292,71 @@ export function createRequestScheduler(
     if (retryAt >= wakeAt) return;
     clearWakeTimer();
     wakeAt = retryAt;
-    wakeTimer = setTimeout(
+    wakeTimer = runtime.setTimeout(
       () => {
         wakeTimer = undefined;
         wakeAt = Number.POSITIVE_INFINITY;
         pump();
       },
-      Math.min(Math.max(0, retryAt - Date.now()), MAX_TIMER_DELAY_MS),
+      Math.min(Math.max(0, retryAt - runtime.now()), MAX_TIMER_DELAY_MS),
     );
+  }
+
+  function activeGroupStarts(
+    group: RequestRateLimitGroup,
+    now: number,
+  ): GroupStartRecord[] {
+    const starts = groupStarts.get(group.key);
+    if (!starts) return [];
+
+    const firstActive = starts.findIndex(
+      ({ startedAt }) => now - startedAt < group.windowMs,
+    );
+    if (firstActive < 0) {
+      groupStarts.delete(group.key);
+      return [];
+    }
+    if (firstActive > 0) starts.splice(0, firstActive);
+    return starts;
+  }
+
+  function groupHasCapacity(request: PendingRequest, now: number): boolean {
+    const group = request.rateLimitGroup;
+    if (!group) return true;
+
+    const starts = activeGroupStarts(group, now);
+    if (starts.length >= group.maxStarts) {
+      scheduleWake(starts[0].startedAt + group.windowMs);
+      return false;
+    }
+
+    if (
+      request.requestClass === 'background-read' &&
+      group.maxBackgroundStarts !== undefined
+    ) {
+      const backgroundStarts = starts.filter(
+        ({ requestClass }) => requestClass === 'background-read',
+      );
+      if (backgroundStarts.length >= group.maxBackgroundStarts) {
+        scheduleWake(backgroundStarts[0].startedAt + group.windowMs);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function recordGroupStart(request: PendingRequest): void {
+    const group = request.rateLimitGroup;
+    if (!group) return;
+
+    const starts = activeGroupStarts(group, runtime.now());
+    const record = {
+      startedAt: runtime.now(),
+      requestClass: request.requestClass,
+    };
+    if (starts.length > 0) starts.push(record);
+    else groupStarts.set(group.key, [record]);
   }
 
   function openGlobal(retryAt: number, source: RateLimitSource): void {
@@ -271,6 +395,26 @@ export function createRequestScheduler(
     });
   }
 
+  function openGroup(
+    groupKey: string,
+    retryAt: number,
+    source: RateLimitSource,
+  ): void {
+    const current = groupCircuits.get(groupKey);
+    const preservedDeadline = Math.max(current?.retryAt ?? 0, retryAt);
+    groupCircuits.set(groupKey, {
+      state: 'open',
+      retryAt: preservedDeadline,
+      source: current && current.retryAt > retryAt ? current.source : source,
+    });
+    emit({
+      scope: 'group',
+      state: 'open',
+      retryAt: preservedDeadline,
+      reason: 'rate-limit',
+    });
+  }
+
   function closeGlobal(): void {
     if (!globalCircuit) return;
     globalCircuit = undefined;
@@ -282,6 +426,17 @@ export function createRequestScheduler(
     routeCircuits.delete(routeKey);
     emit({
       scope: 'route',
+      state: 'normal',
+      reason: 'settled',
+    });
+  }
+
+  function closeGroup(groupKey: string, probe: Circuit): void {
+    const current = groupCircuits.get(groupKey);
+    if (current !== probe || probe.state !== 'half-open') return;
+    groupCircuits.delete(groupKey);
+    emit({
+      scope: 'group',
       state: 'normal',
       reason: 'settled',
     });
@@ -317,6 +472,7 @@ export function createRequestScheduler(
     request: PendingRequest,
     now: number,
   ): RateLimitError | null {
+    if (request.rateLimitGroup) return null;
     if (!request.routeKey) return null;
     const circuit = routeCircuits.get(request.routeKey);
     if (!circuit || circuit.state !== 'open') return null;
@@ -341,6 +497,7 @@ export function createRequestScheduler(
     retryAt: number,
     now: number,
   ): boolean {
+    if (request.rateLimitGroup) return false;
     if (request.method !== 'GET') return false;
     if (request.rateLimitReplay === 'never') return false;
     if (request.attempt >= maxRateLimitRetries) return false;
@@ -391,6 +548,9 @@ export function createRequestScheduler(
     if (admission.routeProbe && request.routeKey) {
       closeRoute(request.routeKey);
     }
+    if (admission.groupProbe && request.rateLimitGroup) {
+      closeGroup(request.rateLimitGroup.key, admission.groupProbe);
+    }
   }
 
   function completeSuccess(
@@ -418,13 +578,20 @@ export function createRequestScheduler(
       return;
     }
 
-    const now = Date.now();
-    const { retryAt, serverStated } = cooldownDeadline(
-      error,
-      request.attempt,
-      now,
-    );
+    const now = runtime.now();
+    const cooldown = cooldownDeadline(error, request.attempt, now);
+    const explicitGroupDeadline = request.rateLimitGroup
+      ? error.retryAt
+      : undefined;
+    const retryAt =
+      typeof explicitGroupDeadline === 'number' &&
+      Number.isFinite(explicitGroupDeadline) &&
+      explicitGroupDeadline > now
+        ? explicitGroupDeadline
+        : cooldown.retryAt;
+    const { serverStated } = cooldown;
     const routeKey = request.routeKey ?? error.routeKey;
+    const groupKey = request.rateLimitGroup?.key;
     const circuitSource: RateLimitSource = serverStated
       ? error.source
       : 'fallback';
@@ -436,7 +603,13 @@ export function createRequestScheduler(
     if (admission.routeProbe && routeKey) {
       openRoute(routeKey, retryAt, circuitSource);
     }
-    if (!admission.globalProbe && !admission.routeProbe) {
+    if (groupKey) openGroup(groupKey, retryAt, circuitSource);
+    if (
+      !groupKey &&
+      !admission.globalProbe &&
+      !admission.routeProbe &&
+      !admission.groupProbe
+    ) {
       if (routeKey) openRoute(routeKey, retryAt, circuitSource);
       else openGlobal(retryAt, circuitSource);
     }
@@ -459,6 +632,7 @@ export function createRequestScheduler(
       return;
     }
 
+    recordGroupStart(request);
     inFlight += 1;
     if (request.routeKey) {
       routeInFlight.set(
@@ -483,6 +657,18 @@ export function createRequestScheduler(
           scope: 'route',
           state: 'half-open',
           retryAt: circuit.retryAt,
+          reason: 'probe',
+        });
+      }
+    }
+    if (admission.groupProbe && request.rateLimitGroup) {
+      const current = groupCircuits.get(request.rateLimitGroup.key);
+      if (current === admission.groupProbe) {
+        admission.groupProbe.state = 'half-open';
+        emit({
+          scope: 'group',
+          state: 'half-open',
+          retryAt: admission.groupProbe.retryAt,
           reason: 'probe',
         });
       }
@@ -514,6 +700,8 @@ export function createRequestScheduler(
       return null;
     }
 
+    if (!groupHasCapacity(request, now)) return null;
+
     let globalProbe = false;
     if (globalCircuit) {
       if (globalCircuit.state === 'half-open') return null;
@@ -522,6 +710,19 @@ export function createRequestScheduler(
         return null;
       }
       globalProbe = true;
+    }
+
+    let groupProbe: Circuit | null = null;
+    if (request.rateLimitGroup) {
+      const circuit = groupCircuits.get(request.rateLimitGroup.key);
+      if (circuit) {
+        if (circuit.state === 'half-open') return null;
+        if (circuit.retryAt > now) {
+          scheduleWake(circuit.retryAt);
+          return null;
+        }
+        groupProbe = circuit;
+      }
     }
 
     let routeProbe = false;
@@ -537,7 +738,7 @@ export function createRequestScheduler(
       }
     }
 
-    return { globalProbe, routeProbe };
+    return { globalProbe, routeProbe, groupProbe };
   }
 
   function pump(): void {
@@ -550,7 +751,7 @@ export function createRequestScheduler(
     // the current circuits instead of trusting the previous timer.
     clearWakeTimer();
     while (inFlight < maxConcurrent) {
-      const now = Date.now();
+      const now = runtime.now();
       let selectedIndex = -1;
       let selectedAdmission: Admission | null = null;
 
@@ -592,6 +793,28 @@ export function createRequestScheduler(
       options?: ScheduleRequestOptions | string,
     ): Promise<T> {
       const normalized = normalizeOptions(options);
+      if (normalized.signal?.aborted) {
+        return Promise.reject(abortError());
+      }
+
+      if (
+        normalized.rateLimitGroup &&
+        !validRateLimitGroup(normalized.rateLimitGroup)
+      ) {
+        return Promise.reject(new InvalidRequestRateLimitGroupError());
+      }
+
+      const maxQueued = normalized.rateLimitGroup?.maxQueued;
+      if (
+        maxQueued !== undefined &&
+        queued.filter(
+          ({ rateLimitGroup }) =>
+            rateLimitGroup?.key === normalized.rateLimitGroup?.key,
+        ).length >= maxQueued
+      ) {
+        return Promise.reject(new AdmissionQueueFullError());
+      }
+
       return new Promise<T>((resolve, reject) => {
         const request: PendingRequest = {
           send,
@@ -599,6 +822,8 @@ export function createRequestScheduler(
           routeKey: normalized.routeKey,
           signal: normalized.signal,
           rateLimitReplay: normalized.rateLimitReplay,
+          rateLimitGroup: normalized.rateLimitGroup,
+          requestClass: normalized.requestClass,
           attempt: 0,
           resolve: (value) => resolve(value as T),
           reject,

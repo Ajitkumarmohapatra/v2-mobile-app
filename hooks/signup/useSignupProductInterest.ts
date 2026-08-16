@@ -1,23 +1,18 @@
 import type { SignupProductInterest } from '@/lib/signup/intent';
-import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
+import {
+  selectOnboardingProductInterest,
+  useOnboardingBootstrapStore,
+} from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 
 /**
- * Which product this user is here for, from the two places that can say.
- *
- * The lead is the server's answer and the onboarding store is the one the user
- * just gave; either naming `lamf` is enough, because nothing else writes it and
- * a user who picked borrow has no SIP to be routed into. Anything else — no
- * answer yet, an unreadable lead — reads as `invest`, which is the flow that
- * carries its own order id and therefore needs no assumption made for it.
+ * The matching authenticated owner's normalized checkpoint answer. Missing or
+ * owner-mismatched truth stays undefined; this helper never adopts the raw lead
+ * store or fabricates an `invest` default.
  */
-export function useSignupProductInterest(): SignupProductInterest {
-  const leadProductInterest = useLeadStore(
-    (state) => state.currentLead?.productInterest,
+export function useSignupProductInterest(): SignupProductInterest | undefined {
+  const ownerUserId = useUserStore((state) => state.user?.id);
+  return useOnboardingBootstrapStore((state) =>
+    selectOnboardingProductInterest(state, ownerUserId),
   );
-  const localProductInterest = useOnboardingStore(
-    (state) => state.productInterest,
-  );
-  return leadProductInterest === 'lamf' || localProductInterest === 'lamf'
-    ? 'lamf'
-    : 'invest';
 }

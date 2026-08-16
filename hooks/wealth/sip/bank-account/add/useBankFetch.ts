@@ -3,14 +3,22 @@ import type { BankFetchStatus } from '@/api/types/user.types';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import {
+  completeProviderBankOutcome,
+  isOnboardingOwnerGuardCurrentForUser,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import { noteBankFetchOpened } from '@/lib/wealth/bank-fetch-status';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import {
   canReopenBankFetchLink,
+  hasPendingBankFetchReconciliation,
   useWealthBankFetchStore,
 } from '@/store/wealth';
 import { useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type BankFetchOutcome,
   useBankFetchStatusOwner,
@@ -64,9 +72,13 @@ export interface UseBankFetch {
   rechecking: boolean;
   /** A live attempt the user stepped away from; tapping fetch resumes it. */
   resumable: boolean;
-  start: () => Promise<void>;
+  /** SUCCESS is known, but its authoritative bank-list reconciliation failed. */
+  reconciliationRequired: boolean;
+  start: (baselineBankAccountIds: readonly string[]) => Promise<void>;
   /** Re-read the status on the user's word that they already approved it. */
   recheck: () => Promise<void>;
+  /** Retry only the completed attempt's list reconciliation; never initiate ₹1 again. */
+  retryReconciliation: () => Promise<void>;
   /** Leave the waiting UI, keeping the attempt alive in the background. */
   reset: () => void;
   /** Drop the attempt for good. Only for a caller that knows it is finished. */
@@ -74,8 +86,11 @@ export interface UseBankFetch {
 }
 
 export interface UseBankFetchParams {
+  userId: string | undefined;
   /** Called once the ₹1 pull succeeds. The account row is created server-side. */
   onSuccess: () => void;
+  /** Reconcile the full row list once before success is allowed to navigate. */
+  reconcileSuccess: () => Promise<boolean>;
 }
 
 /**
@@ -86,29 +101,115 @@ export interface UseBankFetchParams {
  * is. The attempt is persisted so polling survives the hand-off to a UPI app,
  * and so we never poll before an attempt exists (that endpoint 404s otherwise).
  */
-export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
+export function useBankFetch({
+  userId,
+  onSuccess,
+  reconcileSuccess,
+}: UseBankFetchParams): UseBankFetch {
   const setSession = useWealthBankFetchStore((s) => s.setBankFetchSession);
   const resetSession = useWealthBankFetchStore((s) => s.resetBankFetchSession);
   const markReturned = useWealthBankFetchStore((s) => s.markBankFetchReturned);
   const clearReturn = useWealthBankFetchStore((s) => s.clearBankFetchReturn);
+  const lastCompletion = useWealthBankFetchStore((s) => s.lastCompletion);
 
-  const initiate = useInitiateBankFetchMutation();
+  const initiate = useInitiateBankFetchMutation(userId);
   const isFocused = useIsFocused();
   const [error, setError] = useState<string | undefined>();
   const [recheckMessage, setRecheckMessage] = useState<string | undefined>();
+  const [reconciliationRequired, setReconciliationRequired] = useState(() =>
+    hasPendingBankFetchReconciliation(
+      useWealthBankFetchStore.getState().lastCompletion,
+    ),
+  );
+  const [reconciling, setReconciling] = useState(false);
+  const reconciliationInFlight = useRef(false);
   // The user closed the waiting UI while the attempt is still live.
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    if (hasPendingBankFetchReconciliation(lastCompletion)) {
+      setReconciliationRequired(true);
+    }
+  }, [lastCompletion]);
+
+  const bankFetchAttemptIsCurrent = useCallback(
+    (
+      guard: OnboardingOwnerGuard | null,
+      expectedUserId: string,
+      transactionId?: string | null,
+    ) => {
+      const checkpoint = useOnboardingBootstrapStore.getState();
+      if (
+        !isOnboardingOwnerGuardCurrentForUser(
+          checkpoint,
+          checkpoint.ownerGeneration,
+          guard,
+          useUserStore.getState().user?.id,
+          expectedUserId,
+        )
+      ) {
+        return false;
+      }
+      if (transactionId === undefined) return true;
+      return (
+        useWealthBankFetchStore.getState().session.transactionId ===
+        transactionId
+      );
+    },
+    [],
+  );
+
+  const runSuccessReconciliation = useCallback(async () => {
+    if (!userId) return;
+    const attemptGuard = useOnboardingBootstrapStore
+      .getState()
+      .captureOwnerGuard();
+    if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
+    if (reconciliationInFlight.current) return;
+    reconciliationInFlight.current = true;
+    setReconciling(true);
+    setError(undefined);
+    try {
+      const accepted = await completeProviderBankOutcome(
+        'SUCCESS',
+        reconcileSuccess,
+        onSuccess,
+      );
+      if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
+      if (!accepted) throw new Error('Bank reconciliation was superseded');
+      setReconciliationRequired(false);
+    } catch (cause) {
+      if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
+      logApiError(cause, {
+        api: 'users/:id/bank-accounts',
+        flow: FLOW,
+        screen: 'bank_add',
+        action: 'reconcile_bank_fetch_success',
+        safePayload: {},
+      });
+      setReconciliationRequired(true);
+      setError(
+        "We couldn't confirm the fetched bank account. Please check again.",
+      );
+      haptics.error();
+    } finally {
+      if (bankFetchAttemptIsCurrent(attemptGuard, userId)) {
+        reconciliationInFlight.current = false;
+        setReconciling(false);
+      }
+    }
+  }, [bankFetchAttemptIsCurrent, onSuccess, reconcileSuccess, userId]);
 
   const handleOutcome = useCallback(
     (outcome: BankFetchOutcome) => {
       if (outcome.kind === 'success') {
-        onSuccess();
+        void runSuccessReconciliation();
         return;
       }
       setError(FAILURE_COPY[outcome.status]);
       haptics.error();
     },
-    [onSuccess],
+    [runSuccessReconciliation],
   );
 
   const {
@@ -131,87 +232,150 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
    * UPI app there, so only the AppState listener may speak for that platform.
    */
   const noteBrowserClosed = useCallback(
-    (result: WebBrowser.WebBrowserResult) => {
+    (
+      result: WebBrowser.WebBrowserResult,
+      attemptGuard: OnboardingOwnerGuard,
+      expectedUserId: string,
+      transactionId: string | null,
+    ) => {
       if (result.type === 'opened') return;
+      if (
+        !bankFetchAttemptIsCurrent(attemptGuard, expectedUserId, transactionId)
+      )
+        return;
       markReturned();
     },
-    [markReturned],
+    [bankFetchAttemptIsCurrent, markReturned],
   );
 
-  const start = useCallback(async () => {
-    setError(undefined);
-    setRecheckMessage(undefined);
-    setDismissed(false);
+  const start = useCallback(
+    async (baselineBankAccountIds: readonly string[]) => {
+      if (!userId) return;
+      const attemptGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!attemptGuard || !bankFetchAttemptIsCurrent(attemptGuard, userId)) {
+        return;
+      }
+      if (reconciliationRequired) {
+        await runSuccessReconciliation();
+        return;
+      }
+      setError(undefined);
+      setRecheckMessage(undefined);
+      setDismissed(false);
 
-    /**
-     * Re-open the same link only while the user has never left with it.
-     *
-     * `initiate` fetches *and* verifies, so re-calling it under a genuinely
-     * untouched attempt would raise a second ₹1 request — that guard stays.
-     * Once the user has been handed off and come back without a verdict, the
-     * opposite is true: that transaction is spent (its payment page shows its
-     * own failure) and the server only ever refreshes the *latest* attempt, so
-     * re-opening the link parks the user on a dead page against a row that can
-     * no longer move. A new attempt is the only thing that can still resolve.
-     *
-     * Read before anything is cleared: the return mark is what decides this,
-     * so clearing it first would make every attempt look untouched and hand
-     * the spent link straight back.
-     */
-    const live = useWealthBankFetchStore.getState().session;
-    if (canReopenBankFetchLink(live) && live.verificationLink) {
-      // Reopening the link is a fresh wait, not a continuation of the abandoned
-      // one — otherwise the recovery state would still be showing on return.
-      clearReturn();
-      noteBankFetchOpened(live.transactionId);
-      noteBrowserClosed(
-        await WebBrowser.openBrowserAsync(live.verificationLink),
-      );
-      return;
-    }
-
-    resetSession();
-    try {
-      const result = await initiate.mutateAsync();
-      if (!result.verificationLink) {
-        throw new Error('Bank verification link was not returned');
+      /**
+       * Re-open the same link only while the user has never left with it.
+       *
+       * `initiate` fetches *and* verifies, so re-calling it under a genuinely
+       * untouched attempt would raise a second ₹1 request — that guard stays.
+       * Once the user has been handed off and come back without a verdict, the
+       * opposite is true: that transaction is spent (its payment page shows its
+       * own failure) and the server only ever refreshes the *latest* attempt, so
+       * re-opening the link parks the user on a dead page against a row that can
+       * no longer move. A new attempt is the only thing that can still resolve.
+       *
+       * Read before anything is cleared: the return mark is what decides this,
+       * so clearing it first would make every attempt look untouched and hand
+       * the spent link straight back.
+       */
+      const live = useWealthBankFetchStore.getState().session;
+      if (
+        live.ownerUserId === userId &&
+        live.ownerGeneration === attemptGuard.ownerGeneration &&
+        canReopenBankFetchLink(live) &&
+        live.verificationLink
+      ) {
+        // Reopening the link is a fresh wait, not a continuation of the abandoned
+        // one — otherwise the recovery state would still be showing on return.
+        clearReturn();
+        noteBankFetchOpened(live.transactionId);
+        const browserResult = await WebBrowser.openBrowserAsync(
+          live.verificationLink,
+        );
+        if (
+          !bankFetchAttemptIsCurrent(attemptGuard, userId, live.transactionId)
+        )
+          return;
+        noteBrowserClosed(
+          browserResult,
+          attemptGuard,
+          userId,
+          live.transactionId,
+        );
+        return;
       }
 
-      // Recorded before the session lands, so the status owner can never see a
-      // live attempt this run opened and mistake it for one it inherited.
-      noteBankFetchOpened(result.transactionId);
-      setSession({
-        transactionId: result.transactionId,
-        expiresAt: result.expiresAt,
-        startedAt: Date.now(),
-        verificationLink: result.verificationLink,
-      });
-
-      // Dismissing the browser proves nothing — the poll above decides. It is
-      // still the moment the user is back, which is what bounds the wait.
-      noteBrowserClosed(
-        await WebBrowser.openBrowserAsync(result.verificationLink),
-      );
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'bank/verification/initiate',
-        flow: FLOW,
-        screen: 'bank_add',
-        action: 'initiate_bank_fetch',
-        safePayload: {},
-      });
       resetSession();
-      // Offline and timeout get their own copy; anything else stays generic so
-      // a provider message never reaches the user.
-      setError(
-        errorCopy(cause, {
+      try {
+        const result = await initiate.mutateAsync();
+        if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
+        if (!result.verificationLink) {
+          throw new Error('Bank verification link was not returned');
+        }
+
+        // Recorded before the session lands, so the status owner can never see a
+        // live attempt this run opened and mistake it for one it inherited.
+        noteBankFetchOpened(result.transactionId);
+        setSession({
+          ownerUserId: userId,
+          ownerGeneration: attemptGuard.ownerGeneration,
+          baselineBankAccountIds: [...baselineBankAccountIds],
+          transactionId: result.transactionId,
+          expiresAt: result.expiresAt,
+          startedAt: Date.now(),
+          verificationLink: result.verificationLink,
+        });
+
+        // Dismissing the browser proves nothing — the poll above decides. It is
+        // still the moment the user is back, which is what bounds the wait.
+        const browserResult = await WebBrowser.openBrowserAsync(
+          result.verificationLink,
+        );
+        if (
+          !bankFetchAttemptIsCurrent(attemptGuard, userId, result.transactionId)
+        )
+          return;
+        noteBrowserClosed(
+          browserResult,
+          attemptGuard,
+          userId,
+          result.transactionId,
+        );
+      } catch (cause) {
+        if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
+        logApiError(cause, {
           api: 'bank/verification/initiate',
-          fallback: START_ERROR,
-        }),
-      );
-      haptics.error();
-    }
-  }, [clearReturn, initiate, noteBrowserClosed, resetSession, setSession]);
+          flow: FLOW,
+          screen: 'bank_add',
+          action: 'initiate_bank_fetch',
+          safePayload: {},
+        });
+        resetSession();
+        // Offline and timeout get their own copy; anything else stays generic so
+        // a provider message never reaches the user.
+        setError(
+          errorCopy(cause, {
+            api: 'bank/verification/initiate',
+            fallback: START_ERROR,
+          }),
+        );
+        haptics.error();
+      }
+    },
+    [
+      clearReturn,
+      bankFetchAttemptIsCurrent,
+      initiate,
+      noteBrowserClosed,
+      reconciliationRequired,
+      resetSession,
+      runSuccessReconciliation,
+      setSession,
+      userId,
+    ],
+  );
 
   /**
    * "I've completed it" — read the status once, now.
@@ -264,6 +428,7 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
   return {
     pending:
       initiate.isPending ||
+      reconciling ||
       (active &&
         !dismissed &&
         !unconfirmed &&
@@ -274,11 +439,13 @@ export function useBankFetch({ onSuccess }: UseBankFetchParams): UseBankFetch {
     degradedMessage: UNREADABLE_COPY,
     /** A live attempt the user stepped away from; tapping fetch resumes it. */
     resumable: active && dismissed,
+    reconciliationRequired,
     error,
     recheckMessage,
     rechecking: statusFetching,
     start,
     recheck,
+    retryReconciliation: runSuccessReconciliation,
     reset,
     abandon,
   };

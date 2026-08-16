@@ -1,6 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
+  reconcileUserProfile,
   useGetUserQuery,
   usePopulateUserDetailsMutation,
   useUpdateUserMutation,
@@ -12,9 +13,14 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
-import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
+import { isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
+import {
+  isOnboardingOwnerGuardCurrentForUser,
+  reconcileNullableFullUserResponse,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import {
   displayDateToIso,
   getInvestmentAgeError,
@@ -30,8 +36,12 @@ import {
   normalizeInvestmentOrderIdParam,
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-order-route';
-import { useSignupDraftStore } from '@/store/onboarding';
+import {
+  useOnboardingBootstrapStore,
+  useSignupDraftStore,
+} from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -96,6 +106,7 @@ export interface UsePanDetails {
  * Consecutive calls share one loading state and the screen stays presentational.
  */
 export function usePanDetails(): UsePanDetails {
+  const queryClient = useQueryClient();
   const params = useLocalSearchParams<{
     investmentOrderId?: string | string[];
   }>();
@@ -109,8 +120,12 @@ export function usePanDetails(): UsePanDetails {
     (state) => state.setPanDetailsDraft,
   );
 
-  const profileQuery = useGetUserQuery(userId);
-  const profileUnavailable = isQueryUnavailable(profileQuery);
+  const profileQuery = useGetUserQuery(userId, {
+    enabled: false,
+    retry: false,
+  });
+  const profile = profileQuery.data ?? storedUser ?? undefined;
+  const profileUnavailable = !profile && isQueryUnavailable(profileQuery);
   const updateUser = useUpdateUserMutation();
   const populateDetails = usePopulateUserDetailsMutation(userId);
   const verifyPan = useVerifyPanMutation(userId);
@@ -159,6 +174,20 @@ export function usePanDetails(): UsePanDetails {
   const [panShakeSignal, setPanShakeSignal] = useState(0);
   const [nameShakeSignal, setNameShakeSignal] = useState(0);
   const [dobShakeSignal, setDobShakeSignal] = useState(0);
+
+  const panAttemptIsCurrent = useCallback(
+    (guard: OnboardingOwnerGuard | null, expectedUserId: string) => {
+      const checkpoint = useOnboardingBootstrapStore.getState();
+      return isOnboardingOwnerGuardCurrentForUser(
+        checkpoint,
+        checkpoint.ownerGeneration,
+        guard,
+        useUserStore.getState().user?.id,
+        expectedUserId,
+      );
+    },
+    [],
+  );
 
   const verifiedRoute =
     gate.route && gate.step && !['pan', 'email'].includes(gate.step)
@@ -259,6 +288,11 @@ export function usePanDetails(): UsePanDetails {
 
   const runAutoPopulation = useCallback(
     async (profile: User) => {
+      const flowGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
+
       if (profile.isPanVerified) {
         hydrateFromProfile(profile, { verified: true });
         setStep('verified');
@@ -274,11 +308,24 @@ export function usePanDetails(): UsePanDetails {
 
       if (!profileName) {
         try {
-          await updateUser.mutateAsync({
+          const updated = await updateUser.mutateAsync({
             id: profile.id,
             data: splitFullName(nameForLookup),
           });
+          if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
+          if (!updated) {
+            const reconciled = await reconcileNullableFullUserResponse(
+              updated,
+              () => reconcileUserProfile(queryClient, profile.id, flowGuard),
+            );
+            if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
+            if (!formatProfileName(reconciled)) {
+              openForm(profile);
+              return;
+            }
+          }
         } catch (error) {
+          if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
           logApiError(error, {
             api: 'users/:id',
             flow: FLOW,
@@ -293,6 +340,7 @@ export function usePanDetails(): UsePanDetails {
 
       try {
         const result = await populateDetails.mutateAsync();
+        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
         if (!result.success) {
           logApiError('pan_auto_population_unsuccessful', {
             api: 'users/populate-details',
@@ -304,20 +352,15 @@ export function usePanDetails(): UsePanDetails {
               has_reason: Boolean(result.reason),
             },
           });
+          openForm(profile);
+          return;
         }
-      } catch (error) {
-        logApiError(error, {
-          api: 'users/populate-details',
-          flow: FLOW,
-          screen: 'pan_fetching',
-          action: 'auto_populate',
-          safePayload: { has_saved_name: true },
-        });
-      }
-
-      try {
-        const refreshed = await profileQuery.refetch({ throwOnError: true });
-        const nextProfile = refreshed.data ?? profile;
+        const nextProfile = await reconcileUserProfile(
+          queryClient,
+          profile.id,
+          flowGuard,
+        );
+        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
         if (nextProfile.isPanVerified) {
           hydrateFromProfile(nextProfile, { verified: true });
           setStep('verified');
@@ -325,12 +368,13 @@ export function usePanDetails(): UsePanDetails {
         }
         openForm(nextProfile);
       } catch (error) {
+        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
         logApiError(error, {
-          api: 'users/:id',
+          api: 'users/populate-details',
           flow: FLOW,
           screen: 'pan_fetching',
-          action: 'refresh_after_auto_populate',
-          safePayload: { user_id_present: true },
+          action: 'auto_populate',
+          safePayload: { has_saved_name: true },
         });
         openForm(profile);
       }
@@ -339,8 +383,9 @@ export function usePanDetails(): UsePanDetails {
       aadhaarName,
       hydrateFromProfile,
       openForm,
+      panAttemptIsCurrent,
       populateDetails,
-      profileQuery,
+      queryClient,
       updateUser,
     ],
   );
@@ -381,10 +426,15 @@ export function usePanDetails(): UsePanDetails {
       setStep('error');
       return;
     }
-    if (!profileQuery.data || initialRunStarted.current) return;
+    if (!profile) {
+      setLoadError("We couldn't load your PAN details. Please try again.");
+      setStep('error');
+      return;
+    }
+    if (initialRunStarted.current) return;
 
     initialRunStarted.current = true;
-    void runAutoPopulation(profileQuery.data);
+    void runAutoPopulation(profile);
   }, [
     profileQuery.data,
     profileQuery.error,
@@ -392,6 +442,7 @@ export function usePanDetails(): UsePanDetails {
     profileQuery.isFetching,
     profileQuery.isLoading,
     profileUnavailable,
+    profile,
     gate.error,
     gate.loading,
     runAutoPopulation,
@@ -504,6 +555,10 @@ export function usePanDetails(): UsePanDetails {
       return;
     }
     if (!canSubmit || !userId) return;
+    const flowGuard = useOnboardingBootstrapStore
+      .getState()
+      .captureOwnerGuard();
+    if (!flowGuard || !panAttemptIsCurrent(flowGuard, userId)) return;
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {
       is_confirm: mode === 'confirm',
@@ -521,14 +576,29 @@ export function usePanDetails(): UsePanDetails {
       'update_identity';
     try {
       const identity = buildPanProfilePayload(fullName, dobIso, pan);
-      if (!isIdentityAlreadySaved(profileQuery.data, identity)) {
-        await updateUser.mutateAsync({ id: userId, data: identity });
+      if (!isIdentityAlreadySaved(profile, identity)) {
+        const identityResponse = await updateUser.mutateAsync({
+          id: userId,
+          data: identity,
+        });
+        if (!panAttemptIsCurrent(flowGuard, userId)) return;
+        if (!identityResponse) {
+          const reconciledIdentity = await reconcileNullableFullUserResponse(
+            identityResponse,
+            () => reconcileUserProfile(queryClient, userId, flowGuard),
+          );
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          if (!isIdentityAlreadySaved(reconciledIdentity, identity)) {
+            throw new Error('Updated PAN identity could not be confirmed');
+          }
+        }
       }
 
       stage = 'verify_pan';
       const verification = await verifyPan.mutateAsync({
         panNumber: pan.toUpperCase(),
       });
+      if (!panAttemptIsCurrent(flowGuard, userId)) return;
       if (!verification.success) {
         throw new Error(
           verification.error?.trim() || 'PAN verification was unsuccessful',
@@ -536,15 +606,21 @@ export function usePanDetails(): UsePanDetails {
       }
 
       stage = 'refresh_profile';
-      const refreshed = await profileQuery.refetch({ throwOnError: true });
-      if (!refreshed.data?.isPanVerified) {
+      const refreshed = await reconcileUserProfile(
+        queryClient,
+        userId,
+        flowGuard,
+      );
+      if (!panAttemptIsCurrent(flowGuard, userId)) return;
+      if (!refreshed.isPanVerified) {
         throw new Error('PAN verification did not complete');
       }
 
-      hydrateFromProfile(refreshed.data, { verified: true });
+      hydrateFromProfile(refreshed, { verified: true });
       haptics.success();
       setStep('verified');
     } catch (error) {
+      if (!panAttemptIsCurrent(flowGuard, userId)) return;
       const apiByStage = {
         update_identity: 'users/:id',
         verify_pan: 'users/pan/verify',
@@ -597,9 +673,14 @@ export function usePanDetails(): UsePanDetails {
       } else if (mapped.kind === 'already_verified') {
         // The account is already verified server-side — the block was stale
         // state, not a bad PAN. Re-read the profile and move on if it confirms.
-        const refreshed = await profileQuery.refetch();
-        if (refreshed.data?.isPanVerified) {
-          hydrateFromProfile(refreshed.data, { verified: true });
+        const refreshed = await reconcileUserProfile(
+          queryClient,
+          userId,
+          flowGuard,
+        );
+        if (!panAttemptIsCurrent(flowGuard, userId)) return;
+        if (refreshed?.isPanVerified) {
+          hydrateFromProfile(refreshed, { verified: true });
           haptics.success();
           setStep('verified');
           return;
@@ -610,7 +691,7 @@ export function usePanDetails(): UsePanDetails {
       }
       haptics.error();
     } finally {
-      setSubmitting(false);
+      if (panAttemptIsCurrent(flowGuard, userId)) setSubmitting(false);
     }
   }, [
     canSubmit,
@@ -621,7 +702,9 @@ export function usePanDetails(): UsePanDetails {
     mode,
     pan,
     panDraft?.gender,
-    profileQuery,
+    panAttemptIsCurrent,
+    profile,
+    queryClient,
     setPanDetailsDraft,
     updateUser,
     userId,
@@ -662,7 +745,7 @@ export function usePanDetails(): UsePanDetails {
     initialRunStarted.current = false;
     try {
       if (gate.error) await gate.retry();
-      else await refetchUnavailableQueries([profileQuery]);
+      else await profileQuery.refetch({ throwOnError: true });
       setStep('fetching');
     } catch (error) {
       logApiError(error, {

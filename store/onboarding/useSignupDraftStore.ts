@@ -21,6 +21,7 @@ interface SignupDraftState {
   setAadhaarName: (name: string) => void;
   setPanDetailsDraft: (draft: SignupPanDraft) => void;
   clearPanDetailsDraft: () => void;
+  resetSignupDraft: () => void;
 }
 
 export const useSignupDraftStore = create<SignupDraftState>()(
@@ -36,6 +37,12 @@ export const useSignupDraftStore = create<SignupDraftState>()(
         set({ panDetails: draft, panDetailsCreatedAt: Date.now() }),
       clearPanDetailsDraft: () =>
         set({ panDetails: null, panDetailsCreatedAt: null }),
+      resetSignupDraft: () =>
+        set({
+          aadhaarName: null,
+          panDetails: null,
+          panDetailsCreatedAt: null,
+        }),
     }),
     {
       name: 'signup-draft',

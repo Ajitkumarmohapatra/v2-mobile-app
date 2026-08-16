@@ -1,14 +1,26 @@
-import { useUpdateUserMutation } from '@/api/queries/user/useUsersQueries';
+import {
+  reconcileUserProfile,
+  useUpdateUserMutation,
+} from '@/api/queries/user/useUsersQueries';
 import type { User } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { resolveOnboardingRoute } from '@/lib/signup/onboarding-flow';
+import {
+  commitGuardedSignupDraftName,
+  normalizeOnboardingProfile,
+  reconcileNullableFullUserResponse,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import { hasFirstName, normalizeFullName, splitFullName } from '@/lib/utils';
-import { useSignupDraftStore } from '@/store/onboarding';
+import {
+  useOnboardingBootstrapStore,
+  useSignupDraftStore,
+} from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -17,6 +29,16 @@ const FLOW = 'signup_name';
 const INVALID_NAME_COPY = 'Enter your name as it appears on your Aadhaar';
 const SESSION_EXPIRED_COPY = 'Session expired. Please sign in again.';
 const SAVE_FAILED_COPY = "We couldn't save your name. Please try again.";
+
+const isCurrentSignupOwner = (guard: OnboardingOwnerGuard): boolean => {
+  const current = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+  return Boolean(
+    current &&
+    current.ownerUserId === guard.ownerUserId &&
+    current.ownerGeneration === guard.ownerGeneration &&
+    useUserStore.getState().user?.id === guard.ownerUserId,
+  );
+};
 
 /** Name already on the profile, used to prefill and to skip a done step. */
 function profileName(user: User | null): string {
@@ -52,11 +74,11 @@ export interface UseSignupName {
  * navigates twice.
  */
 export function useSignupName(): UseSignupName {
+  const queryClient = useQueryClient();
   const updateUser = useUpdateUserMutation();
 
   const userHydrated = useUserStore((s) => s._hasHydrated);
   const user = useUserStore((s) => s.user);
-  const setUser = useUserStore((s) => s.setUser);
 
   const draftHydrated = useSignupDraftStore((s) => s._hasHydrated);
   const savedName = useSignupDraftStore((s) => s.aadhaarName);
@@ -65,6 +87,7 @@ export function useSignupName(): UseSignupName {
   // The shared gate answers "which step does this user owe us" from server
   // truth. Nothing is decided until both the stores and the gate have settled.
   const gate = useOnboardingGate();
+  const resolveGateRouteWith = gate.resolveRouteWith;
 
   const hydrating = !userHydrated || !draftHydrated || gate.loading;
 
@@ -89,23 +112,18 @@ export function useSignupName(): UseSignupName {
   const goNext = useCallback(
     (freshUser?: User | null) => {
       if (navigated.current) return;
+      const currentUser =
+        freshUser === undefined ? useUserStore.getState().user : freshUser;
+      const route = currentUser
+        ? resolveGateRouteWith({
+            profile: normalizeOnboardingProfile(currentUser),
+          })
+        : null;
+      if (!route) return;
       navigated.current = true;
-      router.replace(
-        resolveOnboardingRoute({
-          user: freshUser ?? useUserStore.getState().user,
-          bankAccountCount: gate.bankAccountCount,
-          investmentOrderId: gate.investmentOrderId,
-          productInterestNeeded: gate.productInterestNeeded,
-          productInterest: gate.productInterest,
-        }),
-      );
+      router.replace(route);
     },
-    [
-      gate.bankAccountCount,
-      gate.investmentOrderId,
-      gate.productInterest,
-      gate.productInterestNeeded,
-    ],
+    [resolveGateRouteWith],
   );
 
   // Prefill once hydrated: the profile wins over the local draft, since it is
@@ -131,7 +149,19 @@ export function useSignupName(): UseSignupName {
     if (hydrating || !user?.id || navigated.current) return;
     if (!gate.step || gate.step === 'name') return;
     const existing = profileName(user);
-    if (hasFirstName(existing)) setAadhaarName(existing);
+    if (
+      hasFirstName(existing) &&
+      !commitGuardedSignupDraftName(
+        {
+          guard: useOnboardingBootstrapStore.getState().captureOwnerGuard(),
+          userId: user.id,
+          name: existing,
+        },
+        { isOwnerCurrent: isCurrentSignupOwner, setAadhaarName },
+      )
+    ) {
+      return;
+    }
     goNext();
   }, [gate.step, goNext, hydrating, setAadhaarName, user]);
 
@@ -164,19 +194,34 @@ export function useSignupName(): UseSignupName {
     }
 
     const normalized = normalizeFullName(name);
+    const ownerGuard = useOnboardingBootstrapStore
+      .getState()
+      .captureOwnerGuard();
+    if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+      setError(SESSION_EXPIRED_COPY);
+      return;
+    }
 
     try {
-      const updated = await updateUser.mutateAsync({
+      const response = await updateUser.mutateAsync({
         id: userId,
         data: splitFullName(normalized),
       });
-      // The store drops a masked mobile from any API payload, so writing the
-      // response back never overwrites the verified number.
-      if (updated) setUser(updated);
-      setAadhaarName(normalized);
+      const updated = await reconcileNullableFullUserResponse(response, () =>
+        reconcileUserProfile(queryClient, userId, ownerGuard),
+      );
+      if (
+        !commitGuardedSignupDraftName(
+          { guard: ownerGuard, userId, name: normalized },
+          { isOwnerCurrent: isCurrentSignupOwner, setAadhaarName },
+        )
+      ) {
+        setError(SESSION_EXPIRED_COPY);
+        return;
+      }
       // Resolve against the profile we just saved — the gate's own query is
       // still holding the pre-save user, which would send us back here.
-      goNext(updated ?? null);
+      goNext(updated);
     } catch (err) {
       logApiError(err, {
         api: 'users/update',
@@ -189,7 +234,15 @@ export function useSignupName(): UseSignupName {
         errorCopy(err, { api: 'users/update', fallback: SAVE_FAILED_COPY }),
       );
     }
-  }, [gate.error, goNext, name, setAadhaarName, setUser, updateUser, valid]);
+  }, [
+    gate.error,
+    goNext,
+    name,
+    queryClient,
+    setAadhaarName,
+    updateUser,
+    valid,
+  ]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
 

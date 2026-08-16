@@ -20,7 +20,7 @@ export interface VerifiedPageProps {
   /** Sub-copy below the heading. */
   description: string;
   /** Destination to navigate to after {@link routeSeconds}. */
-  route: Href;
+  route: Href | null;
   /** Delay before routing, in milliseconds. */
   routeSeconds: number;
   /** Optional content rendered below the description, 4rem down. */
@@ -37,6 +37,7 @@ export function VerifiedPage({
   container,
 }: VerifiedPageProps) {
   useEffect(() => {
+    if (!route) return;
     const timer = setTimeout(() => {
       router.replace(route);
     }, routeSeconds);

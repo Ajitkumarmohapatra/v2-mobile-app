@@ -5,7 +5,10 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { launchEntryHref } from '@/lib/navigation/app-entry-routes';
 import { AppRoute, href } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
-import { useOnboardingStore } from '@/store/onboarding';
+import {
+  useOnboardingBootstrapStore,
+  useOnboardingStore,
+} from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { Redirect } from 'expo-router';
 
@@ -17,13 +20,26 @@ export default function Index() {
     (state) => state.hasCompletedWelcome,
   );
   const userHydrated = useUserStore((state) => state._hasHydrated);
+  const checkpointHydrated = useOnboardingBootstrapStore(
+    (state) => state._hasHydrated,
+  );
   const userId = useUserStore((state) => state.user?.id);
   const hasSession = Boolean(token && userId);
   const gate = useOnboardingGate(
-    authHydrated && onboardingHydrated && userHydrated && hasSession,
+    authHydrated &&
+      onboardingHydrated &&
+      userHydrated &&
+      checkpointHydrated &&
+      hasSession,
   );
 
-  if (!authHydrated || !onboardingHydrated || !userHydrated) return null;
+  if (
+    !authHydrated ||
+    !onboardingHydrated ||
+    !userHydrated ||
+    !checkpointHydrated
+  )
+    return null;
 
   if (!hasSession) {
     return (

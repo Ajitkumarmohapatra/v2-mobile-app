@@ -58,3 +58,18 @@ export function getPostBankAction(
 ): PostBankAction {
   return productInterest === 'lamf' ? 'unlock-credit' : 'mandate';
 }
+
+/**
+ * Whether the screen after bank selection can be decided at all.
+ *
+ * An investment order names the destination on its own. Without one, the
+ * product interest is the only thing that separates the mandate from the borrow
+ * hand-off, so an unknown interest leaves nowhere truthful to send the user —
+ * which the CTA must say, rather than accepting a tap and doing nothing.
+ */
+export function canResolvePostBankAction(
+  productInterest: SignupProductInterest | undefined,
+  investmentOrderId: string,
+): boolean {
+  return Boolean(investmentOrderId.trim()) || productInterest !== undefined;
+}

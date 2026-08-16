@@ -17,6 +17,32 @@ export class AuthError extends ApiError {
   }
 }
 
+/** Local admission failed before any network request was sent. */
+export class AdmissionQueueFullError extends ApiError {
+  constructor() {
+    super(
+      'Too many requests are waiting. Please try again shortly.',
+      undefined,
+      undefined,
+      'ADMISSION_QUEUE_FULL',
+    );
+    this.name = 'AdmissionQueueFullError';
+  }
+}
+
+/** A grouped request supplied limits that cannot form a finite rolling budget. */
+export class InvalidRequestRateLimitGroupError extends ApiError {
+  constructor() {
+    super(
+      'Invalid request rate-limit group configuration.',
+      undefined,
+      undefined,
+      'INVALID_REQUEST_RATE_LIMIT_GROUP',
+    );
+    this.name = 'InvalidRequestRateLimitGroupError';
+  }
+}
+
 /** True for Axios cancellation without importing Axios into shared errors. */
 export function isRequestCanceled(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;

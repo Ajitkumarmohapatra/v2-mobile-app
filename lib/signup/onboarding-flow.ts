@@ -1,4 +1,3 @@
-import type { User } from '@/api/types/user.types';
 import {
   AppRoute,
   href,
@@ -6,6 +5,7 @@ import {
   verifyEmailRoute,
 } from '@/lib/routes';
 import type { SignupProductInterest } from '@/lib/signup/intent';
+import type { OnboardingRoutingProfileFacts } from '@/lib/signup/onboarding-bootstrap';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
 import type { Href } from 'expo-router';
 
@@ -13,12 +13,10 @@ const hasText = (value: string | null | undefined): boolean =>
   Boolean(value?.trim());
 
 export interface OnboardingContext {
-  user: Pick<
-    User,
-    'firstName' | 'panNumber' | 'isPanVerified' | 'email' | 'isEmailVerified'
-  > | null;
-  /** How many bank accounts the user has on file. */
-  bankAccountCount: number;
+  /** Normalized server profile facts. Undefined means the profile is unknown. */
+  profile: OnboardingRoutingProfileFacts | undefined;
+  /** How many bank accounts the user has on file. Undefined is unknown. */
+  bankAccountCount?: number;
   /**
    * The exact order the remaining invest steps belong to, resolved from the
    * server. Null when the user has none.
@@ -45,22 +43,30 @@ export interface OnboardingContext {
 }
 
 export type OnboardingStep =
-  'name' | 'intent' | 'amount' | 'pan' | 'email' | 'bank' | 'done';
+  'mobile' | 'name' | 'intent' | 'amount' | 'pan' | 'email' | 'bank' | 'done';
 
 /** Which step the user still owes us, by the rule above. */
-export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
+export function resolveOnboardingStep(
+  ctx: OnboardingContext,
+): OnboardingStep | null {
   const {
-    user,
+    profile,
     bankAccountCount,
     productInterestNeeded,
     productInterest,
     investmentOrderId,
     investmentOrdersUnknown,
   } = ctx;
-  const panVerified = hasText(user?.panNumber) && Boolean(user?.isPanVerified);
-  const emailVerified = hasText(user?.email) && Boolean(user?.isEmailVerified);
 
-  if (!hasText(user?.firstName)) return 'name';
+  if (!profile) return null;
+  if (!profile.mobileVerified) return 'mobile';
+  if (!profile.hasFirstName) return 'name';
+  if (
+    typeof profile.panVerified !== 'boolean' ||
+    typeof profile.emailVerified !== 'boolean'
+  ) {
+    return null;
+  }
 
   /**
    * Onboarding, once finished, stays finished.
@@ -74,9 +80,13 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
    * orders and be sent to the amount screen on every single app open. Order
    * state must never be able to reopen an onboarding a user has already closed.
    */
-  const onboardingComplete =
-    panVerified && emailVerified && bankAccountCount > 0;
-  if (onboardingComplete) return 'done';
+  const identityVerified = profile.panVerified && profile.emailVerified;
+  if (identityVerified) {
+    // Bank existence is the authoritative completion fact. Until it is known,
+    // neither a missing lead answer nor missing order may reopen earlier steps.
+    if (bankAccountCount === undefined) return null;
+    if (bankAccountCount > 0) return 'done';
+  }
 
   // Both screens are mandatory for a user who has never declared an interest,
   // and only for them. Borrow users skip the amount screen: their flow goes
@@ -99,13 +109,15 @@ export function resolveOnboardingStep(ctx: OnboardingContext): OnboardingStep {
   // PAN verification always precedes email verification for both onboarding
   // branches. The verified PAN screen then resolves the next missing step and
   // hands off to the email OTP without losing the investment-order identity.
-  if (!panVerified) return 'pan';
-  if (!emailVerified) return 'email';
+  if (!profile.panVerified) return 'pan';
+  if (!profile.emailVerified) return 'email';
+  if (bankAccountCount === undefined) return null;
   if (bankAccountCount <= 0) return 'bank';
   return 'done';
 }
 
 const STEP_ROUTES: Record<OnboardingStep, Href> = {
+  mobile: href(AppRoute.SignupVerifyMobile),
   name: href(AppRoute.SignupName),
   intent: href(AppRoute.SignupIntent),
   amount: href(AppRoute.SipCreate),
@@ -203,9 +215,10 @@ export interface StepRouteOptions {
 }
 
 export function stepToRoute(
-  step: OnboardingStep,
+  step: OnboardingStep | null,
   options?: StepRouteOptions,
-): Href {
+): Href | null {
+  if (!step) return null;
   const { investmentOrderId, productInterestNeeded } = options ?? {};
   const base = STEP_ROUTES[step];
   const route =
@@ -236,7 +249,7 @@ export function stepToRoute(
 }
 
 /** Convenience: resolve straight to the route the user belongs on. */
-export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
+export function resolveOnboardingRoute(ctx: OnboardingContext): Href | null {
   return stepToRoute(resolveOnboardingStep(ctx), {
     investmentOrderId: ctx.investmentOrderId,
     productInterestNeeded: ctx.productInterestNeeded,
@@ -255,6 +268,6 @@ export function resolveOnboardingRoute(ctx: OnboardingContext): Href {
 export function resolveOnboardingRouteWith(
   ctx: OnboardingContext,
   overrides: Partial<OnboardingContext>,
-): Href {
+): Href | null {
   return resolveOnboardingRoute({ ...ctx, ...overrides });
 }

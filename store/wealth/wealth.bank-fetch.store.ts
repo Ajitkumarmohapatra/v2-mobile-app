@@ -12,6 +12,10 @@ import { createJSONStorage, persist } from 'zustand/middleware';
  *    attempt has to be resumable.
  */
 export interface WealthBankFetchSession {
+  ownerUserId: string | null;
+  ownerGeneration: number | null;
+  /** Exact row ids observed before this transaction was initiated. */
+  baselineBankAccountIds: string[] | null;
   transactionId: string | null;
   /** ISO date from initiate; polling stops past it. Null when not provided. */
   expiresAt: string | null;
@@ -45,6 +49,9 @@ export interface WealthBankFetchSession {
 }
 
 const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
+  ownerUserId: null,
+  ownerGeneration: null,
+  baselineBankAccountIds: null,
   transactionId: null,
   expiresAt: null,
   startedAt: null,
@@ -62,6 +69,9 @@ const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
  * linked bank account" seconds after a successful verification.
  */
 export interface WealthBankFetchCompletion {
+  ownerUserId: string | null;
+  ownerGeneration: number | null;
+  baselineBankAccountIds: string[] | null;
   transactionId: string | null;
   /** Epoch ms when the attempt finished. */
   completedAt: number | null;
@@ -79,6 +89,9 @@ export const BANK_FETCH_COMPLETION_TTL_MS = 2 * 60 * 1000;
 export const BANK_FETCH_MAX_SESSION_MS = 15 * 60 * 1000;
 
 const createEmptyCompletion = (): WealthBankFetchCompletion => ({
+  ownerUserId: null,
+  ownerGeneration: null,
+  baselineBankAccountIds: null,
   transactionId: null,
   completedAt: null,
 });
@@ -143,7 +156,16 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
       clearBankFetchReturn: () =>
         set((state) => ({ session: { ...state.session, returnedAt: null } })),
       markBankFetchCompleted: (transactionId) =>
-        set({ lastCompletion: { transactionId, completedAt: Date.now() } }),
+        set((state) => ({
+          lastCompletion: {
+            ownerUserId: state.session.ownerUserId ?? null,
+            ownerGeneration: state.session.ownerGeneration ?? null,
+            baselineBankAccountIds:
+              state.session.baselineBankAccountIds ?? null,
+            transactionId,
+            completedAt: Date.now(),
+          },
+        })),
       clearBankFetchCompletion: () =>
         set({ lastCompletion: createEmptyCompletion() }),
     }),
@@ -168,6 +190,34 @@ export function isBankFetchCompletionFresh(
 ): boolean {
   if (!completion.completedAt) return false;
   return now - completion.completedAt < BANK_FETCH_COMPLETION_TTL_MS;
+}
+
+/** A completed ₹1 attempt remains reconciliation-only until its new row lands. */
+export function hasPendingBankFetchReconciliation(
+  completion: WealthBankFetchCompletion,
+): boolean {
+  return completion.completedAt !== null;
+}
+
+/**
+ * The exact rows that existed before the completed attempt started, read at the
+ * moment reconciliation runs.
+ *
+ * Deliberately imperative. `markBankFetchCompleted` writes this and the success
+ * handler is invoked in the same synchronous turn, so a subscribing screen is
+ * still holding the pre-completion value when its handler runs — reading that
+ * snapshot meant the new row could never be recognised and every successful ₹1
+ * fetch reported a failure the user had to retry past.
+ *
+ * Null for another owner's completion, so one user's baseline can never accept
+ * another's list.
+ */
+export function readBankFetchReconciliationBaseline(
+  ownerUserId: string,
+): string[] | null {
+  const { lastCompletion } = useWealthBankFetchStore.getState();
+  if (!ownerUserId || lastCompletion.ownerUserId !== ownerUserId) return null;
+  return lastCompletion.baselineBankAccountIds;
 }
 
 /**

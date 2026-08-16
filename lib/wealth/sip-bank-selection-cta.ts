@@ -13,6 +13,12 @@ export interface SipBankSelectionCtaInput {
   verificationPending: boolean;
   /** The screen is still reading the order, mandate or account list. */
   screenLoading: boolean;
+  /**
+   * Neither an order nor a known product interest, so there is no destination
+   * to continue to. Disabled rather than silently inert: a CTA that accepts a
+   * tap and does nothing reads as a broken app.
+   */
+  destinationUnresolvable: boolean;
 }
 
 export interface SipBankSelectionCtaState {
@@ -101,6 +107,7 @@ export function resolveSipBankSelectionCtaState(
       !input.selectedVerified ||
       requiredOrderUnavailable ||
       input.selectionBlocked ||
+      input.destinationUnresolvable ||
       submitting,
     submitting,
     busy:

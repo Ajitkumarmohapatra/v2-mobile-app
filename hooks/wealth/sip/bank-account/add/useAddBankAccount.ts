@@ -1,6 +1,6 @@
-import { BANK_ROW_WATCH_MS } from '@/api/poll-intervals';
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import {
+  reconcileUserBankAccounts,
   useCreateBankAccountMutation,
   useGetUserBankAccountsQuery,
   useUpdateBankAccountMutation,
@@ -9,6 +9,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import { hasProviderBankListProgress } from '@/lib/signup/onboarding-bootstrap';
 import {
   bankInputCopy,
   IFSC_REGEX,
@@ -20,7 +21,13 @@ import {
   validateReAccountNumber,
 } from '@/lib/wealth/bank-account-input';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import {
+  readBankFetchReconciliationBaseline,
+  useWealthBankFetchStore,
+} from '@/store/wealth';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBankFetch } from './useBankFetch';
 
@@ -49,7 +56,11 @@ export function useAddBankAccount(
   onCreated: () => void,
   options: UseAddBankAccountOptions = {},
 ) {
+  const queryClient = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
+  const clearBankFetchCompletion = useWealthBankFetchStore(
+    (state) => state.clearBankFetchCompletion,
+  );
   const bankAccountId = options.bankAccountId?.trim() ?? '';
   const isEditing = Boolean(bankAccountId);
   const [holderName, setHolderName] = useState('');
@@ -90,10 +101,7 @@ export function useAddBankAccount(
    * Cached for five minutes and shared with the select screen, so this costs
    * nothing on the way in.
    */
-  const [watchingBankRow, setWatchingBankRow] = useState(false);
-  const accountsQuery = useGetUserBankAccountsQuery(userId, {
-    refetchInterval: watchingBankRow ? BANK_ROW_WATCH_MS : false,
-  });
+  const accountsQuery = useGetUserBankAccountsQuery(userId);
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
@@ -102,20 +110,32 @@ export function useAddBankAccount(
   // endpoint masks it, so the stored value cannot be edited — it has to be
   // retyped, which is also the confirmation that the correction is deliberate.
   const bankFetch = useBankFetch({
+    userId,
     onSuccess: useCallback(() => onCreated(), [onCreated]),
+    reconcileSuccess: useCallback(async () => {
+      if (!userId) return false;
+      const guard = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+      if (!guard || guard.ownerUserId !== userId) return false;
+      const banks = await reconcileUserBankAccounts(queryClient, userId, guard);
+      const current = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      const accepted = Boolean(
+        current &&
+        current.ownerUserId === guard.ownerUserId &&
+        current.ownerGeneration === guard.ownerGeneration &&
+        hasProviderBankListProgress(
+          banks,
+          // Read now, not from this render: the completion carrying the
+          // baseline is written in the same synchronous turn that calls this,
+          // so a subscribed snapshot is still the empty pre-completion value.
+          readBankFetchReconciliationBaseline(userId),
+        ),
+      );
+      if (accepted) clearBankFetchCompletion();
+      return accepted;
+    }, [clearBankFetchCompletion, queryClient, userId]),
   });
-
-  /**
-   * Account count when the current ₹1 attempt was started.
-   *
-   * `null` means "not known", which is emphatically not the same as zero: with
-   * the two conflated, a user who already had accounts and whose list had not
-   * loaded got a baseline of 0, and the very next read — their existing
-   * accounts, unchanged — counted as the new row arriving. The screen then
-   * announced a bank it had not added. Nothing may be concluded from a baseline
-   * we never established.
-   */
-  const accountsBeforeFetch = useRef<number | null>(null);
   const prefilled = useRef(false);
   useEffect(() => {
     if (!isEditing || prefilled.current || !editedAccount) return;
@@ -189,6 +209,13 @@ export function useAddBankAccount(
       ? 'users/bank-accounts/:id'
       : 'users/:id/bank-accounts';
     try {
+      const ownerGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+        fail(SESSION_EXPIRED_COPY);
+        return;
+      }
       if (isEditing) {
         await updateMutation.mutateAsync({
           bankAccountId,
@@ -213,6 +240,15 @@ export function useAddBankAccount(
             branchName: ifscQuery.data.branchName,
           },
         });
+      }
+      const currentOwner = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (
+        currentOwner?.ownerUserId !== ownerGuard.ownerUserId ||
+        currentOwner.ownerGeneration !== ownerGuard.ownerGeneration
+      ) {
+        return;
       }
       onCreated();
     } catch (cause) {
@@ -275,6 +311,10 @@ export function useAddBankAccount(
       return;
     }
     setError(undefined);
+    if (bankFetch.reconciliationRequired) {
+      await bankFetch.retryReconciliation();
+      return;
+    }
     /*
       What "no account yet" looked like before this attempt, so a row that
       appears while the user is away can be recognised as its result.
@@ -285,70 +325,16 @@ export function useAddBankAccount(
       stays off and the status endpoint remains the sole authority — degraded,
       but never wrong.
     */
-    let baseline = accountsQuery.data?.length ?? null;
-    if (baseline == null) {
-      const settled = await accountsQuery.refetch();
-      baseline = settled.data?.length ?? null;
+    const settled = await accountsQuery.refetch();
+    const baselineIds = settled.data?.map((account) => account.id);
+    if (!baselineIds) {
+      fail("We couldn't confirm your existing bank accounts. Please retry.");
+      return;
     }
-    accountsBeforeFetch.current = baseline;
-    await bankFetch.start();
+    await bankFetch.start(baselineIds);
     // `refetch` is stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountsQuery.data?.length, bankFetch, fail, userId]);
-
-  /**
-   * Watch for the row itself, for as long as an attempt is unresolved.
-   *
-   * The ₹1 verification has two independent completions and only one of them is
-   * observable through `bank/verification/status`: core-server's RPD listener
-   * writes the bank row on its own, and that endpoint reports on the newest
-   * attempt alone — so a status read can lag, fail, or answer about a different
-   * transaction entirely while the account the user was promised already
-   * exists. Polling the list is the second signal, and the more truthful one:
-   * an account cannot appear unless the check went through.
-   *
-   * Paced at the `UsersController` budget, and only while there is something to
-   * wait for. TanStack pauses interval polling when the app is not focused, so
-   * this costs nothing during the UPI hand-off itself and resumes exactly when
-   * the user comes back — which is when the row usually lands.
-   */
-  const attemptUnresolved =
-    bankFetch.pending || bankFetch.unconfirmed || bankFetch.degraded;
-  const canWatchBankRow =
-    attemptUnresolved && accountsBeforeFetch.current != null;
-  useEffect(() => {
-    setWatchingBankRow(canWatchBankRow);
-  }, [canWatchBankRow]);
-
-  /**
-   * The row landed, so the ₹1 check succeeded whatever the status says.
-   *
-   * Latched: this ends the screen, and it must do so once even though the count
-   * it reads stays elevated for every render afterwards.
-   */
-  const rowHandled = useRef(false);
-  const accountCount = accountsQuery.data?.length ?? null;
-  // The callbacks, not the hook's return object — that is a fresh literal on
-  // every render and would re-run this on each one.
-  const abandonFetch = bankFetch.abandon;
-  useEffect(() => {
-    if (!attemptUnresolved) {
-      rowHandled.current = false;
-      return;
-    }
-    if (rowHandled.current) return;
-    const before = accountsBeforeFetch.current;
-    if (before == null || accountCount == null || accountCount <= before)
-      return;
-
-    rowHandled.current = true;
-    accountsBeforeFetch.current = null;
-    setWatchingBankRow(false);
-    // Finished, not merely stepped away from: leaving it live would keep a poll
-    // running against a transaction whose outcome is already on file.
-    abandonFetch();
-    onCreated();
-  }, [abandonFetch, accountCount, attemptUnresolved, onCreated]);
 
   // Ref latches, not `isPending`: React Query flips that on a re-render, so a
   // fast double tap would otherwise create two bank accounts, or start two ₹1

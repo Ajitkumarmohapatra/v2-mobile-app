@@ -8,31 +8,40 @@ import { useScreenBackHandler } from '@/hooks/shared';
 import { useIntentSelection } from '@/hooks/signup/intent';
 import { FAQPage } from '@/lib/faq';
 import { INTENT_CTA_LABEL } from '@/lib/signup/intent';
-import { useOnboardingStore } from '@/store/onboarding';
+import {
+  selectOnboardingProductInterest,
+  useOnboardingBootstrapStore,
+} from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 export default function IntentScreen() {
-  const hydrated = useOnboardingStore((s) => s._hasHydrated);
+  const hydrated = useOnboardingBootstrapStore((s) => s._hasHydrated);
+  const userHydrated = useUserStore((s) => s._hasHydrated);
+  const ownerUserId = useUserStore((s) => s.user?.id);
   // Signup has already been completed up to this point, so there is nowhere to
   // go back to — but back must not close the app either.
   useScreenBackHandler(null);
 
-  if (!hydrated) {
+  if (!hydrated || !userHydrated) {
     return <View accessibilityLabel="Loading" className="flex-1 bg-bg-card" />;
   }
   return (
     <ErrorBoundary flow="signup_intent" screen="intent">
-      <IntentScreenBody />
+      <IntentScreenBody ownerUserId={ownerUserId} />
     </ErrorBoundary>
   );
 }
 
 /** Mounted only after hydration, so the store reads below are the real values. */
-function IntentScreenBody() {
+function IntentScreenBody({ ownerUserId }: { ownerUserId?: string }) {
   // Snapshot once: the user's own selection below must not trigger the skip.
-  const [alreadySelected] = useState(
-    () => useOnboardingStore.getState().productInterest,
+  const [alreadySelected] = useState(() =>
+    selectOnboardingProductInterest(
+      useOnboardingBootstrapStore.getState(),
+      ownerUserId,
+    ),
   );
 
   const {

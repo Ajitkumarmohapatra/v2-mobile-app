@@ -372,10 +372,16 @@ function invalidateRedemptionState(queryClient: QueryClient) {
   ]);
 }
 
+export function fetchWealthOrders(
+  signal?: AbortSignal,
+): Promise<InvestmentOrderListResponse> {
+  return getAllSipsApi({ signal });
+}
+
 export function useWealthOrdersQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.orders,
-    queryFn: ({ signal }) => getAllSipsApi({ signal }),
+    queryFn: ({ signal }) => fetchWealthOrders(signal),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });

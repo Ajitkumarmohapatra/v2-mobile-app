@@ -18,7 +18,7 @@ import {
   parseSignupEntryParam,
   SIGNUP_ENTRY_PARAM,
 } from '@/lib/signup/onboarding-flow';
-import { useLeadStore, useOnboardingStore } from '@/store/onboarding';
+import { useLeadStore, useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ export interface UseIntentSelection {
  * analytics, and routing to the first step of the selected flow.
  */
 export function useIntentSelection(
-  savedProductInterest: SignupProductInterest | null = null,
+  savedProductInterest: SignupProductInterest | null | undefined = null,
 ): UseIntentSelection {
   const [intent, setIntentState] = useState<IntentFlow>(() =>
     savedProductInterest
@@ -54,10 +54,7 @@ export function useIntentSelection(
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [retrying, setRetrying] = useState(false);
 
-  const persistProductInterest = useOnboardingStore(
-    (s) => s.setProductInterest,
-  );
-  const onboardingHydrated = useOnboardingStore((s) => s._hasHydrated);
+  const onboardingHydrated = useOnboardingBootstrapStore((s) => s._hasHydrated);
   const userHydrated = useUserStore((s) => s._hasHydrated);
   const userId = useUserStore((s) => s.user?.id ?? null);
   const updateProductInterest = useUpdateLeadProductInterest();
@@ -110,6 +107,13 @@ export function useIntentSelection(
       setSubmitError(SESSION_EXPIRED_COPY);
       return;
     }
+    const expectedOwnerGuard = useOnboardingBootstrapStore
+      .getState()
+      .captureOwnerGuard();
+    if (!expectedOwnerGuard || expectedOwnerGuard.ownerUserId !== userId) {
+      setSubmitError(SESSION_EXPIRED_COPY);
+      return;
+    }
 
     const productInterest = intentToProductInterest(intent);
     const lead = useLeadStore.getState().currentLead;
@@ -148,8 +152,20 @@ export function useIntentSelection(
       return;
     }
 
+    // The request may have completed after logout or another user signed in.
+    // The generation also catches the same user clearing and reclaiming the
+    // snapshot while the request is in flight. A rejected write never navigates.
+    const currentOwnerGuard = useOnboardingBootstrapStore
+      .getState()
+      .captureOwnerGuard();
+    if (
+      useUserStore.getState().user?.id !== expectedOwnerGuard.ownerUserId ||
+      currentOwnerGuard?.ownerUserId !== expectedOwnerGuard.ownerUserId ||
+      currentOwnerGuard.ownerGeneration !== expectedOwnerGuard.ownerGeneration
+    ) {
+      return;
+    }
     navigated.current = true;
-    persistProductInterest(productInterest);
     const next = getIntentNextRoute(productInterest);
     router.replace(
       // Invest continues to the amount screen, which is still part of the
@@ -157,14 +173,7 @@ export function useIntentSelection(
       // and the entry marker so that screen's Back returns here.
       productInterest === 'invest' ? amountRouteFromIntent() : next,
     );
-  }, [
-    gate.error,
-    hydrating,
-    intent,
-    persistProductInterest,
-    updateProductInterest,
-    userId,
-  ]);
+  }, [gate.error, hydrating, intent, updateProductInterest, userId]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
   const guardedGateRetry = useSubmitGuard(gate.retry);

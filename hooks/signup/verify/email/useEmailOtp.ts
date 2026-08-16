@@ -4,10 +4,13 @@ import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyEmailWithGoogle } from '@/api/queries/auth/useVerifyEmailWithGoogle';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import {
+  reconcileUserProfile,
   useGetUserQuery,
+  USERS_QUERY_KEYS,
   useUpdateUserMutation,
 } from '@/api/queries/user/useUsersQueries';
 import { ChannelEnum } from '@/api/types/auth.types';
+import type { User } from '@/api/types/user.types';
 // Pure helper module, not the barrel: importing the barrel would drag the OTP
 // component (and Reanimated) into a logic-only hook.
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input/otp-input-utils';
@@ -24,16 +27,24 @@ import {
 import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
-import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
+import { isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
+import {
+  commitGuardedUnverifiedEmail,
+  commitGuardedVerifiedEmail,
+  reconcileNullableFullUserResponse,
+  type OnboardingOwnerGuard,
+} from '@/lib/signup/onboarding-bootstrap';
 import { validateEmailAddress } from '@/lib/utils';
 import {
   normalizeInvestmentOrderIdParam,
   sipInvestmentOrderRoute,
 } from '@/lib/wealth/sip-order-route';
 import { useAuthStore } from '@/store/auth';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -84,6 +95,7 @@ export interface UseEmailOtp {
 
 /** Real email OTP flow for the currently authenticated mobile user. */
 export function useEmailOtp(): UseEmailOtp {
+  const queryClient = useQueryClient();
   const { redirect, investmentOrderId: routeOrderId } = useLocalSearchParams<{
     redirect?: string;
     investmentOrderId?: string | string[];
@@ -107,13 +119,17 @@ export function useEmailOtp(): UseEmailOtp {
       ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
       : fallbackSuccessRoute;
 
-  const profileQuery = useGetUserQuery(userId);
+  const profileQuery = useGetUserQuery(userId, {
+    enabled: false,
+    retry: false,
+  });
   const updateUserMutation = useUpdateUserMutation();
   const requestOtpMutation = useRequestOtp();
   const verifyOtpMutation = useVerifyOtp();
   const verifyGoogleMutation = useVerifyEmailWithGoogle();
   const attempts = useOtpAttemptLimit();
-  const profileUnavailable = isQueryUnavailable(profileQuery);
+  const profile = profileQuery.data ?? storedUser ?? undefined;
+  const profileUnavailable = !profile && isQueryUnavailable(profileQuery);
   const profileErrorLogged = useRef(false);
   const navigated = useRef(false);
 
@@ -173,9 +189,16 @@ export function useEmailOtp(): UseEmailOtp {
     if (
       !userHydrated ||
       step !== 'loading' ||
-      (profileQuery.data === undefined &&
-        (profileQuery.isLoading || profileQuery.isFetching))
+      (!profile && (profileQuery.isLoading || profileQuery.isFetching))
     ) {
+      return;
+    }
+    if (gate.loading) return;
+    if (gate.error) {
+      setLoadError(
+        "We couldn't confirm your onboarding details. Please try again.",
+      );
+      setStep('error');
       return;
     }
     if (!userId) {
@@ -202,24 +225,15 @@ export function useEmailOtp(): UseEmailOtp {
     }
     // Settled with no profile: without this the step stays on `loading`
     // forever and the user stares at a spinner that will never resolve.
-    if (!profileQuery.data) {
-      if (profileQuery.isSuccess) {
-        logApiError('empty_user_profile', {
-          api: 'users/:id',
-          flow: FLOW,
-          screen: 'email_loading',
-          action: 'fetch_profile',
-          safePayload: { user_id_present: true },
-        });
-        setLoadError("We couldn't load your email details. Please try again.");
-        setStep('error');
-      }
+    if (!profile) {
+      setLoadError("We couldn't load your email details. Please try again.");
+      setStep('error');
       return;
     }
 
-    setUser(profileQuery.data);
-    if (profileQuery.data.email) setEmail(profileQuery.data.email.trim());
-    setStep(profileQuery.data.isEmailVerified ? 'success' : 'form');
+    setUser(profile);
+    if (profile.email) setEmail(profile.email.trim());
+    setStep(profile.isEmailVerified ? 'success' : 'form');
   }, [
     profileQuery.data,
     profileQuery.error,
@@ -228,6 +242,9 @@ export function useEmailOtp(): UseEmailOtp {
     profileQuery.isLoading,
     profileQuery.isSuccess,
     profileUnavailable,
+    profile,
+    gate.error,
+    gate.loading,
     setUser,
     step,
     userHydrated,
@@ -272,12 +289,27 @@ export function useEmailOtp(): UseEmailOtp {
   }, []);
 
   const requestCode = useCallback(
-    async (action: 'request_otp' | 'resend_otp'): Promise<boolean> => {
+    async (
+      action: 'request_otp' | 'resend_otp',
+      ownerGuard: OnboardingOwnerGuard,
+    ): Promise<boolean> => {
       try {
         const result = await requestOtpMutation.mutateAsync({
           channel: ChannelEnum.EMAIL,
           identifier: normalizedEmail,
+          ownerGuard,
+          ownerUserId: userId,
         });
+        const currentOwner = useOnboardingBootstrapStore
+          .getState()
+          .captureOwnerGuard();
+        if (
+          useUserStore.getState().user?.id !== userId ||
+          currentOwner?.ownerUserId !== ownerGuard.ownerUserId ||
+          currentOwner.ownerGeneration !== ownerGuard.ownerGeneration
+        ) {
+          throw new Error('Onboarding owner was superseded');
+        }
         const request = useAuthStore.getState().otpRequest;
         if (
           result.success &&
@@ -314,7 +346,7 @@ export function useEmailOtp(): UseEmailOtp {
         return false;
       }
     },
-    [applyRetryAfter, normalizedEmail, otpSent, requestOtpMutation],
+    [applyRetryAfter, normalizedEmail, otpSent, requestOtpMutation, userId],
   );
 
   const runSendOtp = useCallback(async () => {
@@ -332,14 +364,52 @@ export function useEmailOtp(): UseEmailOtp {
     });
     setActionLoading(true);
     try {
-      const updated = await updateUserMutation.mutateAsync({
+      const ownerGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+        throw new Error('Onboarding owner is unavailable');
+      }
+      const response = await updateUserMutation.mutateAsync({
         id: userId,
         data: { email: normalizedEmail },
       });
-      if (updated) setUser(updated);
-      else mergeUser({ email: normalizedEmail, isEmailVerified: false });
+      if (!response) {
+        const accepted = commitGuardedUnverifiedEmail(
+          { guard: ownerGuard, userId, email: normalizedEmail },
+          {
+            isOwnerCurrent: (guard) => {
+              const current = useOnboardingBootstrapStore
+                .getState()
+                .captureOwnerGuard();
+              return Boolean(
+                useUserStore.getState().user?.id === userId &&
+                current?.ownerUserId === guard.ownerUserId &&
+                current.ownerGeneration === guard.ownerGeneration,
+              );
+            },
+            markCheckpointUnverified: (guard) =>
+              useOnboardingBootstrapStore.getState().markEmailUnverified(guard),
+            getExactQuery: (id) =>
+              queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
+            setExactQuery: (id, updated) =>
+              queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), updated),
+            mergeUser,
+          },
+        );
+        if (!accepted) throw new Error('Onboarding owner was superseded');
+      }
+      const updated = await reconcileNullableFullUserResponse(response, () =>
+        reconcileUserProfile(queryClient, userId, ownerGuard),
+      );
+      if (
+        normalizeEmail(updated.email ?? '') !== normalizedEmail ||
+        updated.isEmailVerified
+      ) {
+        throw new Error('Updated email could not be confirmed');
+      }
 
-      const sent = await requestCode('request_otp');
+      const sent = await requestCode('request_otp', ownerGuard);
       if (!sent) return;
 
       setEmail(normalizedEmail);
@@ -369,9 +439,9 @@ export function useEmailOtp(): UseEmailOtp {
     actionLoading,
     mergeUser,
     normalizedEmail,
+    queryClient,
     requestCode,
     resetOtpState,
-    setUser,
     updateUserMutation,
     userId,
     validEmail,
@@ -386,49 +456,52 @@ export function useEmailOtp(): UseEmailOtp {
     setOtpError(undefined);
     setActionError(undefined);
     try {
-      const sent = await requestCode('resend_otp');
+      const ownerGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+        throw new Error('Onboarding owner is unavailable');
+      }
+      const sent = await requestCode('resend_otp', ownerGuard);
       if (sent) resetOtpState();
     } finally {
       setActionLoading(false);
     }
-  }, [actionLoading, requestCode, resetOtpState, secondsRemaining, validEmail]);
+  }, [
+    actionLoading,
+    requestCode,
+    resetOtpState,
+    secondsRemaining,
+    userId,
+    validEmail,
+  ]);
 
   /**
    * The single post-verification continuation, shared by OTP and Google.
    *
-   * Both paths land here so onboarding continues down exactly one code path:
-   * refresh the profile the backend just changed, then hand off to the
-   * success screen, which routes via `successRoute`.
+   * Both paths land here after their exact response owner has patched the
+   * verified email, so completion never spends a redundant profile read.
    */
   const completeVerification = useCallback(
-    async (verifiedEmail: string, screen: string) => {
-      try {
-        const refreshed = await profileQuery.refetch({ throwOnError: true });
-        if (refreshed.data) {
-          setUser(refreshed.data);
-          if (refreshed.data.email) setEmail(refreshed.data.email.trim());
-        } else {
-          mergeUser({ email: verifiedEmail, isEmailVerified: true });
-          setEmail(verifiedEmail);
-        }
-      } catch (refreshError) {
-        logApiError(refreshError, {
-          api: 'users/:id',
-          flow: FLOW,
-          screen,
-          action: 'refresh_verified_profile',
-          safePayload: { user_id_present: true },
-        });
-        // The backend has already recorded the verification; a failed refresh
-        // must not strand the user on the form.
-        mergeUser({ email: verifiedEmail, isEmailVerified: true });
-        setEmail(verifiedEmail);
+    async (
+      verifiedEmail: string,
+      _screen: string,
+      ownerGuard: OnboardingOwnerGuard,
+    ) => {
+      const current = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (
+        current?.ownerUserId !== ownerGuard.ownerUserId ||
+        current.ownerGeneration !== ownerGuard.ownerGeneration
+      ) {
+        throw new Error('Email verification owner was superseded');
       }
-
+      setEmail(verifiedEmail.trim());
       haptics.success();
       setStep('success');
     },
-    [mergeUser, profileQuery, setUser],
+    [],
   );
 
   const runVerifyOtpCode = useCallback(
@@ -453,6 +526,12 @@ export function useEmailOtp(): UseEmailOtp {
         otp_length: digits.length,
       });
       try {
+        const ownerGuard = useOnboardingBootstrapStore
+          .getState()
+          .captureOwnerGuard();
+        if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+          throw new Error('Onboarding owner is unavailable');
+        }
         await verifyOtpMutation.mutateAsync({
           requestId: request.requestId,
           otpCode: digits,
@@ -461,7 +540,7 @@ export function useEmailOtp(): UseEmailOtp {
           generateAuth: false,
         });
 
-        await completeVerification(normalizedEmail, 'email_otp');
+        await completeVerification(normalizedEmail, 'email_otp', ownerGuard);
       } catch (error) {
         logApiError(error, {
           api: 'auth/otp/verify',
@@ -516,6 +595,7 @@ export function useEmailOtp(): UseEmailOtp {
       completeVerification,
       normalizedEmail,
       otp,
+      userId,
       verifyOtpMutation,
     ],
   );
@@ -536,6 +616,12 @@ export function useEmailOtp(): UseEmailOtp {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_EMAIL_VERIFY_GOOGLE);
 
     try {
+      const ownerGuard = useOnboardingBootstrapStore
+        .getState()
+        .captureOwnerGuard();
+      if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
+        throw new Error('Onboarding owner is unavailable');
+      }
       const google = await requestGoogleIdToken();
       if (google.status === 'failed') {
         // Dismissing the picker is an ordinary action, not a failure to report.
@@ -559,11 +645,38 @@ export function useEmailOtp(): UseEmailOtp {
       }
 
       const result = await verifyGoogleMutation.mutateAsync({
-        idToken: google.idToken,
+        payload: { idToken: google.idToken },
+        guard: ownerGuard,
+        userId,
       });
-
+      if (!result.success || !result.email.trim()) {
+        throw new Error('Google email verification was unsuccessful');
+      }
+      const accepted = commitGuardedVerifiedEmail(
+        { guard: ownerGuard, userId, email: result.email },
+        {
+          isOwnerCurrent: (guard) => {
+            const current = useOnboardingBootstrapStore
+              .getState()
+              .captureOwnerGuard();
+            return Boolean(
+              current &&
+              current.ownerUserId === guard.ownerUserId &&
+              current.ownerGeneration === guard.ownerGeneration,
+            );
+          },
+          markCheckpointVerified: (guard) =>
+            useOnboardingBootstrapStore.getState().markEmailVerified(guard),
+          getExactQuery: (id) =>
+            queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
+          setExactQuery: (id, updated) =>
+            queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), updated),
+          mergeUser,
+        },
+      );
+      if (!accepted) throw new Error('Email verification was superseded');
       clearOtpRequest();
-      await completeVerification(result.email, 'email_google');
+      await completeVerification(result.email, 'email_google', ownerGuard);
     } catch (error) {
       logApiError(error, {
         api: 'auth/email/google/verify',
@@ -585,6 +698,8 @@ export function useEmailOtp(): UseEmailOtp {
     clearOtpRequest,
     completeVerification,
     googleLoading,
+    mergeUser,
+    queryClient,
     userId,
     verifyGoogleMutation,
   ]);
@@ -610,7 +725,7 @@ export function useEmailOtp(): UseEmailOtp {
       setStep('loading');
       try {
         if (gate.error) await gate.retry();
-        else await refetchUnavailableQueries([profileQuery]);
+        else await profileQuery.refetch({ throwOnError: true });
       } catch (error) {
         logApiError(error, {
           api: gate.error ? 'onboarding_gate' : 'users/:id',
@@ -683,9 +798,16 @@ export function useEmailOtp(): UseEmailOtp {
   }, [guardedRetryLoad]);
 
   const canSubmit = useMemo(() => {
-    if (actionLoading) return false;
+    if (actionLoading || gate.loading || gate.error) return false;
     return otpSent ? otp.length === OTP_LENGTH : validEmail;
-  }, [actionLoading, otp.length, otpSent, validEmail]);
+  }, [
+    actionLoading,
+    gate.error,
+    gate.loading,
+    otp.length,
+    otpSent,
+    validEmail,
+  ]);
 
   return {
     step,

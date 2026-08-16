@@ -45,7 +45,7 @@ function AddBankForm() {
    */
   const productInterest = useSignupProductInterest();
   const sipOrder = useSipInvestmentOrderRoute({
-    fallbackToContext: productInterest !== 'lamf',
+    fallbackToContext: productInterest === 'invest',
   });
   const { bankAccountId, from } = useLocalSearchParams<{
     bankAccountId?: string;
