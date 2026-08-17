@@ -23,15 +23,14 @@ export const useCreateLead = () => {
         throw new Error('Lead response mobile did not match the request');
       }
 
+      // Presence flags only. This is a Google Ads conversion event, and the
+      // campaign detail it would otherwise carry — a click id, a Meta
+      // ciphertext — belongs in the attribution call, not in an ad platform's
+      // event parameters.
       logAnalyticsEvent('LEAD_CREATED', {
-        has_referral: Boolean(data.referralCode),
+        lead_id: data.id,
+        has_referral_code: Boolean(data.referralCode),
         has_utm: Boolean(data.utm && Object.keys(data.utm).length > 0),
-        utm_medium: data.utm?.utmMedium,
-        utm_id: data.utm?.utmId,
-        utm_content: data.utm?.utmContent,
-        utm_source: data.utm?.gclid ? 'google ads' : data.utm?.utmSource,
-        utm_campaign: data.utm?.gclid ?? data.utm?.utmCampaign,
-        source: data.utm?.gclid ? 'google ads' : data.source,
         product_interest: data.productInterest,
       });
       const guard = context?.ownerGuard;

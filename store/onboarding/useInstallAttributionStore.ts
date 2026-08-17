@@ -12,6 +12,10 @@ type InstallAttributionCapture = {
   utm: UTMParams | null;
   referrerClickTimestampSeconds: number | null;
   installBeginTimestampSeconds: number | null;
+  referrerClickTimestampServerSeconds: number | null;
+  installBeginTimestampServerSeconds: number | null;
+  installVersion: string | null;
+  googlePlayInstant: boolean | null;
   capturedAt: string;
   errorMessage: string | null;
 };
@@ -25,11 +29,23 @@ interface InstallAttributionState {
   utm: UTMParams | null;
   referrerClickTimestampSeconds: number | null;
   installBeginTimestampSeconds: number | null;
+  /** Google-signed copies of the two timestamps above. */
+  referrerClickTimestampServerSeconds: number | null;
+  installBeginTimestampServerSeconds: number | null;
+  installVersion: string | null;
+  googlePlayInstant: boolean | null;
   capturedAt: string | null;
   errorMessage: string | null;
+  /**
+   * iOS Apple Search Ads token. Captured on a different path from the Android
+   * Play referrer — and cached only for reference, since it is refetched at
+   * send time — so the referrer read must never clear it.
+   */
+  adServicesToken: string | null;
   setHasHydrated: (hydrated: boolean) => void;
   setInstallAttribution: (capture: InstallAttributionCapture) => void;
   recordInstallReferrerFailure: (errorMessage: string | null) => void;
+  setAdServicesToken: (token: string | null) => void;
   /** Fill UTM from a deep link, only when the install carried none. */
   backfillUtm: (utm: UTMParams) => void;
   clearInstallAttribution: () => void;
@@ -43,8 +59,13 @@ const initialState = {
   utm: null,
   referrerClickTimestampSeconds: null,
   installBeginTimestampSeconds: null,
+  referrerClickTimestampServerSeconds: null,
+  installBeginTimestampServerSeconds: null,
+  installVersion: null,
+  googlePlayInstant: null,
   capturedAt: null,
   errorMessage: null,
+  adServicesToken: null,
 };
 
 export const useInstallAttributionStore = create<InstallAttributionState>()(
@@ -61,6 +82,12 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
           utm: capture.utm,
           referrerClickTimestampSeconds: capture.referrerClickTimestampSeconds,
           installBeginTimestampSeconds: capture.installBeginTimestampSeconds,
+          referrerClickTimestampServerSeconds:
+            capture.referrerClickTimestampServerSeconds,
+          installBeginTimestampServerSeconds:
+            capture.installBeginTimestampServerSeconds,
+          installVersion: capture.installVersion,
+          googlePlayInstant: capture.googlePlayInstant,
           capturedAt: capture.capturedAt,
           errorMessage: capture.errorMessage,
         }),
@@ -70,6 +97,7 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
           status: 'failed',
           errorMessage,
         }),
+      setAdServicesToken: (token) => set({ adServicesToken: token }),
       backfillUtm: (utm) => {
         if (get().utm) return;
         set({ utm });
@@ -87,8 +115,15 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         utm: state.utm,
         referrerClickTimestampSeconds: state.referrerClickTimestampSeconds,
         installBeginTimestampSeconds: state.installBeginTimestampSeconds,
+        referrerClickTimestampServerSeconds:
+          state.referrerClickTimestampServerSeconds,
+        installBeginTimestampServerSeconds:
+          state.installBeginTimestampServerSeconds,
+        installVersion: state.installVersion,
+        googlePlayInstant: state.googlePlayInstant,
         capturedAt: state.capturedAt,
         errorMessage: state.errorMessage,
+        adServicesToken: state.adServicesToken,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },

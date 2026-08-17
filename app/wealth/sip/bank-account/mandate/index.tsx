@@ -1,7 +1,6 @@
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -20,7 +19,6 @@ import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -84,30 +82,11 @@ function MandateInit() {
     router.replace(orderRoute(destination));
   }, [focused, orderRoute, phase]);
 
-  /**
-   * Start (or re-open) the bank authorisation.
-   *
-   * Does no work of its own and awaits nothing — it changes the screen, and the
-   * authorisation screen owns the request, its spinner and its failure. A CTA
-   * that fetches in its own handler spins for one round trip and then returns to
-   * rest on the same screen, which reads as a button that does nothing.
-   *
-   * `navigate` rather than `push` so a double tap cannot stack two of them; each
-   * would request its own link, and every link is a mandate.
-   */
   const authorize = useCallback(() => {
     session.beginAttempt();
     router.navigate(orderRoute(AppRoute.SipBankAccountMandateAuthorize));
   }, [orderRoute, session]);
 
-  /**
-   * Re-read the status on demand, from the one state where waiting was given up.
-   *
-   * Unlike the CTA above this genuinely is a fetch, so it owns a spinner for as
-   * long as it runs and leaves a line behind when it changes nothing — a check
-   * that silently returns the same answer is indistinguishable from a dead
-   * button, which is the failure this whole screen exists to avoid.
-   */
   const [checking, setChecking] = useState(false);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const checkAgain = useCallback(async () => {
@@ -124,19 +103,22 @@ function MandateInit() {
   // an order it cannot name.
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
-  // Every terminal phase belongs to another screen and is one frame from being
-  // replaced by it. Hold the spinner rather than flashing a state this screen
-  // does not own.
-  if (phase !== 'idle' && phase !== 'pending' && phase !== 'stalled') {
-    return (
-      <Page contentClassName="items-center justify-center">
-        <ActivityIndicator size="large" />
-      </Page>
-    );
-  }
+  /*
+    The three states this screen owns, or nothing.
+
+    Every other phase belongs to another screen and is one frame from being
+    replaced by it, so this screen holds its skeleton rather than naming a state
+    it does not own. Rendered through the same `MandateStateScreen` either way —
+    returning a page of its own for the wait is what remounted the whole frame
+    the instant a read settled.
+  */
+  const ownedPhase =
+    phase === 'idle' || phase === 'pending' || phase === 'stalled'
+      ? phase
+      : null;
 
   const actions =
-    phase === 'stalled'
+    ownedPhase === 'stalled'
       ? [
           {
             label: 'Check again',
@@ -149,38 +131,29 @@ function MandateInit() {
             onPress: authorize,
           },
         ]
-      : [
-          {
-            label:
-              phase === 'pending'
-                ? 'Open bank page again'
-                : `Pay ${MANDATE_SETUP_CHARGE} with UPI app`,
-            onPress: authorize,
-          },
-        ];
+      : ownedPhase
+        ? [
+            {
+              label:
+                ownedPhase === 'pending'
+                  ? 'Open bank page again'
+                  : `Pay ${MANDATE_SETUP_CHARGE} with UPI app`,
+              onPress: authorize,
+            },
+          ]
+        : [];
 
   return (
     <MandateStateScreen
       actions={actions}
       bank={bank}
-      copy={MANDATE_COPY[phase]}
+      copy={ownedPhase ? MANDATE_COPY[ownedPhase] : undefined}
+      loading={!ownedPhase}
       errorLine={
         session.mandate.unreadable
           ? MANDATE_LINK_COPY.statusUnreadable
           : undefined
       }
-      /**
-       * Two things worth saying, neither worth blocking on.
-       *
-       * A check that came back with nothing new gets said out loud — otherwise
-       * the only evidence it ran was a spinner that has already gone, and the
-       * user is left deciding whether the button works.
-       *
-       * The order read failing does not block this step either: a mandate is
-       * created from the order's *id*, and the route already carries that.
-       * Taking the whole screen over for that read is what stranded users whose
-       * bank had just declined a mandate.
-       */
       noticeLine={
         checkedAt && phase === 'stalled'
           ? "Checked just now — your bank still hasn't confirmed AutoPay. You can start the authorisation again."

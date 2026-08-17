@@ -96,6 +96,16 @@ class InstallReferrerModule : Module() {
       "installReferrer" to referrer,
       "referrerClickTimestampSeconds" to details.referrerClickTimestampSeconds,
       "installBeginTimestampSeconds" to details.installBeginTimestampSeconds,
+      // Google-signed timestamps. The client-side pair above comes off the
+      // device clock and is trivially spoofed; these are what the backend can
+      // cross-check an install window against.
+      "referrerClickTimestampServerSeconds" to
+        details.referrerClickTimestampServerSeconds,
+      "installBeginTimestampServerSeconds" to
+        details.installBeginTimestampServerSeconds,
+      // App version present on the device when Play first stored the referrer —
+      // distinguishes a genuine fresh install from a reinstall over an update.
+      "installVersion" to details.installVersion,
       "googlePlayInstantParam" to details.googlePlayInstantParam,
       "errorMessage" to null,
     )
@@ -106,6 +116,9 @@ class InstallReferrerModule : Module() {
     "installReferrer" to null,
     "referrerClickTimestampSeconds" to null,
     "installBeginTimestampSeconds" to null,
+    "referrerClickTimestampServerSeconds" to null,
+    "installBeginTimestampServerSeconds" to null,
+    "installVersion" to null,
     "googlePlayInstantParam" to false,
     "errorMessage" to null,
   )

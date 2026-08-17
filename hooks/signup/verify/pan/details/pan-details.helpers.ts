@@ -123,10 +123,17 @@ type PanErrorCopy = Omit<PanVerificationError, 'kind' | 'linkedPhone'>;
  * thing that is actually wrong instead of falling into one shared line.
  */
 const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
+  /**
+   * Marks the PAN even though the number itself is fine: the popup is dismissed
+   * by "Change PAN", and the field it sends the user to has to still be the one
+   * carrying the error once the popup is gone.
+   */
   duplicate: {
-    field: null,
+    field: 'pan',
     title: 'This PAN is already in use',
-    message: 'This PAN is already linked to another BlinkMoney account.',
+    message:
+      'This PAN is already linked to another BlinkMoney account. Log in with that number, or use a different PAN.',
+    fieldMessage: 'Already linked to another BlinkMoney account',
   },
   session: {
     field: null,
@@ -336,7 +343,15 @@ export function getPanVerificationError(error: unknown): PanVerificationError {
     normalized.includes('already linked') ||
     normalized.includes('already in use')
   ) {
-    return resolve('duplicate', { linkedPhone: readLinkedPhone(error) });
+    const linkedPhone = readLinkedPhone(error);
+    return resolve('duplicate', {
+      linkedPhone,
+      // The owning number is the whole answer when the backend supplies it —
+      // "another account" leaves the user guessing which one.
+      message: linkedPhone
+        ? `This PAN is already linked to the BlinkMoney account on ${linkedPhone}. Log in with that number, or use a different PAN.`
+        : ERROR_COPY.duplicate.message,
+    });
   }
 
   if (normalized.includes('already verified for this user')) {

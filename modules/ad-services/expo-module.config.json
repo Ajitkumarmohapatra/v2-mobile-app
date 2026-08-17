@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AdServicesModule"]
+  },
+  "android": {
+    "modules": ["app.blinkmoney.adservices.AdServicesModule"]
+  }
+}

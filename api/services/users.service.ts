@@ -6,6 +6,8 @@ import type {
   BasicDetailsDto,
   BasicDetailsResponseDto,
   CreateBankAccountDto,
+  DeviceAttributionPayload,
+  DeviceAttributionResponse,
   InitiateBankFetchResponseDto,
   UpdateBankAccountDto,
   UpdateUserDto,
@@ -13,6 +15,24 @@ import type {
 } from '@/api/types/user.types';
 
 const USERS_BASE = '/api/v1/users';
+
+/**
+ * Register this device's ad identifiers against the signed-in user.
+ *
+ * `passthrough` on 401: this is a fire-and-forget reporter that runs off an
+ * auth-state change, so a token that expired in the gap is its own problem to
+ * drop, not a reason to push the app through the global logout path.
+ */
+export function registerDeviceApi(
+  body: DeviceAttributionPayload,
+): Promise<DeviceAttributionResponse> {
+  return apiRequest<DeviceAttributionResponse, DeviceAttributionPayload>(
+    `${USERS_BASE}/device`,
+    'POST',
+    body,
+    { unauthorizedHandling: 'passthrough' },
+  );
+}
 
 export function getUserApi(
   id: string,

@@ -12,6 +12,7 @@ import {
   resolveMandatePhase,
   sanitizeMandateFailureReason,
   shouldPollMandateStatus,
+  type MandateLookupState,
   type MandatePhase,
 } from '@/lib/wealth/mandate-status';
 import { isTerminalSipStatus } from '@/lib/wealth/sip-order-status';
@@ -135,7 +136,7 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
    * which is what turns a genuinely unreadable status into a recovery state
    * with a CTA rather than one bad tick flipping the screen.
    */
-  const lookup = classifyMandateLookup({
+  const observedLookup = classifyMandateLookup({
     enabled: Boolean(investmentOrderId),
     loading: statusQuery.isPending && !statusQuery.isError,
     errorStatus:
@@ -144,6 +145,32 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
         : undefined,
     status: statusQuery.data?.status,
   });
+
+  /**
+   * An answer we already have must survive the next request for it.
+   *
+   * React Query resets a query that holds *no data* back to `pending` — error
+   * cleared, status `pending` — the moment it refetches, and this endpoint's
+   * ordinary answer for "no mandate yet" is a 404: an error, and no data. So
+   * every mount, every focus and every invalidation re-entered `loading` for
+   * one render, and the screen flashed a skeleton over a state it had already
+   * settled on. Only the first read of an order may be `loading`; after that
+   * the last settled answer stands until a new one replaces it.
+   *
+   * Latched per order id, so a different SIP never inherits this one's answer.
+   */
+  const settledLookup = useRef<{
+    investmentOrderId: string;
+    value: MandateLookupState;
+  } | null>(null);
+  if (observedLookup !== 'loading') {
+    settledLookup.current = { investmentOrderId, value: observedLookup };
+  }
+  const lookup =
+    observedLookup === 'loading' &&
+    settledLookup.current?.investmentOrderId === investmentOrderId
+      ? settledLookup.current.value
+      : observedLookup;
 
   const phase = resolveMandatePhase({
     orderClosed,

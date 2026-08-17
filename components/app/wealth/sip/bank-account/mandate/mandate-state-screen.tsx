@@ -1,8 +1,8 @@
 import { IconButton } from '@/components/app/_shared';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Badge } from '@/components/ui-v2/badge';
-import { Button } from '@/components/ui-v2/button';
-import { Card } from '@/components/ui-v2/card';
+import { Button, ButtonSkeleton } from '@/components/ui-v2/button';
+import { Card, CardSkeleton } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import {
@@ -21,6 +21,8 @@ import {
   type MandateTone,
 } from '@/lib/wealth/mandate-copy';
 import { CircleCheck, Lock, Sparkle } from 'lucide-react-native';
+import { Skeleton } from 'moti/skeleton';
+import { useColorScheme } from 'nativewind';
 import { type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -49,14 +51,18 @@ export interface MandateStateAction {
 }
 
 export interface MandateStateScreenProps {
-  copy: MandateStateCopy;
+  /**
+   * The state's copy. Absent only while `loading`, which is the one case where
+   * this screen has no state to name yet.
+   */
+  copy?: MandateStateCopy;
   /** Back control. Omit for a state the user must not step out of. */
   onBack?: () => void;
   /** The account AutoPay debits. Omitted when it cannot be named — never gated on. */
   bank?: MandateBankSummary;
   /** Replaces the state strip's icon with a spinner. */
   busy?: boolean;
-  /** Holds the body as a spinner — for a state whose content has not arrived. */
+  /** Holds the body as a skeleton — for a state whose reads have not landed. */
   loading?: boolean;
   /** In the error colour — the bank's reason, or ours. */
   errorLine?: string;
@@ -186,6 +192,43 @@ function StateNotice({
   );
 }
 
+/**
+ * This screen's own shape while its reads land — deliberately not a spinner.
+ *
+ * It renders *inside* the same `Page` the settled screen uses, so arriving at
+ * an answer swaps this body out instead of remounting the page around it. A
+ * centred spinner used to be returned from a `Page` of its own, which made
+ * every transition into a state a full remount of the frame, the scroller and
+ * the footer — the whole screen visibly blinking on arrival.
+ *
+ * Each block stands where the real one does, at roughly its height, so nothing
+ * jumps when the copy replaces it.
+ */
+function MandateStateSkeleton() {
+  const { colorScheme } = useColorScheme();
+  const colorMode = colorScheme === 'dark' ? 'dark' : 'light';
+
+  return (
+    <>
+      <View className="w-full gap-3">
+        <Skeleton colorMode={colorMode} height={28} radius={8} width="70%" />
+        <Skeleton colorMode={colorMode} height={28} radius={8} width="45%" />
+        <View className="w-full gap-2 pt-1">
+          <Skeleton colorMode={colorMode} height={14} radius={6} width="90%" />
+          <Skeleton colorMode={colorMode} height={14} radius={6} width="55%" />
+        </View>
+      </View>
+      {/* `Debited from`, its card, the toned state line, then `About your payments`. */}
+      <View className="w-full gap-2">
+        <Skeleton colorMode={colorMode} height={18} radius={6} width="40%" />
+        <CardSkeleton height={4.5} radius={1.5} />
+      </View>
+      <CardSkeleton height={3.5} radius={0.75} />
+      <CardSkeleton height={9} radius={1.5} />
+    </>
+  );
+}
+
 /** `About your payments` — true of every state, so shared by all of them. */
 function AboutPayments() {
   const colors = useThemeColors();
@@ -240,57 +283,72 @@ export function MandateStateScreen({
   children,
   actions = [],
 }: MandateStateScreenProps) {
+  /*
+    One tree for every state, settled or not.
+
+    The header, the frame, the scroller and the footer are rendered by the same
+    elements whether the reads have landed or not — only the body between them
+    changes. Returning a different root for "still loading" is what made a
+    single frame of an unsettled read remount the entire page.
+  */
+  const pending = loading || !copy;
+
   return (
-    <>
-      <Page contentClassName="gap-6">
-        <PageHeader
-          faqPage={faqPage}
-          pageName={PAGE_NAME}
-          leftContent={
-            onBack ? <IconButton variant="back" onPress={onBack} /> : null
-          }
-        />
+    <Page contentClassName="gap-6">
+      <PageHeader
+        faqPage={faqPage}
+        pageName={PAGE_NAME}
+        leftContent={
+          onBack ? <IconButton variant="back" onPress={onBack} /> : null
+        }
+      />
 
-        <View className="w-full gap-3">
-          <PageHeading
-            highlightedText={copy.headingAccent}
-            leadingText={copy.headingLead}
-          />
-          <Highlights items={copy.highlights} />
-        </View>
-
-        {loading ? (
-          <View className="w-full flex-1 items-center justify-center">
-            <ActivityIndicator size="large" />
+      {pending ? (
+        <MandateStateSkeleton />
+      ) : (
+        <>
+          <View className="w-full gap-3">
+            <PageHeading
+              highlightedText={copy.headingAccent}
+              leadingText={copy.headingLead}
+            />
+            <Highlights items={copy.highlights} />
           </View>
-        ) : (
-          <>
-            {bank ? <DebitedFrom bank={bank} /> : null}
 
-            <StateNotice busy={busy} copy={copy} />
+          {bank ? <DebitedFrom bank={bank} /> : null}
 
-            {errorLine ? (
-              <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-                {errorLine}
-              </Text>
-            ) : null}
+          <StateNotice busy={busy} copy={copy} />
 
-            {noticeLine ? (
-              <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-text-tertiary">
-                {noticeLine}
-              </Text>
-            ) : null}
+          {errorLine ? (
+            <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+              {errorLine}
+            </Text>
+          ) : null}
 
-            <AboutPayments />
+          {noticeLine ? (
+            <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-text-tertiary">
+              {noticeLine}
+            </Text>
+          ) : null}
 
-            {children}
-          </>
-        )}
+          <AboutPayments />
 
-        {actions.length ? (
-          <PageFooter>
-            <View className="w-full gap-2">
-              {actions.map((action) => (
+          {children}
+        </>
+      )}
+
+      {/*
+        The footer keeps its place through the wait: a CTA that appears only
+        once the reads land moves everything above it on arrival, which is the
+        same jump the skeleton exists to prevent.
+      */}
+      {pending || actions.length ? (
+        <PageFooter>
+          <View className="w-full gap-2">
+            {pending ? (
+              <ButtonSkeleton height={3.5} />
+            ) : (
+              actions.map((action) => (
                 <Button
                   key={action.label}
                   size="lg"
@@ -303,11 +361,11 @@ export function MandateStateScreen({
                 >
                   {action.label}
                 </Button>
-              ))}
-            </View>
-          </PageFooter>
-        ) : null}
-      </Page>
-    </>
+              ))
+            )}
+          </View>
+        </PageFooter>
+      ) : null}
+    </Page>
   );
 }

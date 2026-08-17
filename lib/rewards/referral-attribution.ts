@@ -96,6 +96,9 @@ export function captureInstallReferralOnce(): Promise<void> {
         installReferrer: null,
         referrerClickTimestampSeconds: null,
         installBeginTimestampSeconds: null,
+        referrerClickTimestampServerSeconds: null,
+        installBeginTimestampServerSeconds: null,
+        installVersion: null,
         googlePlayInstantParam: false,
         errorMessage: 'install_referrer_timeout',
       },
@@ -121,6 +124,12 @@ export function captureInstallReferralOnce(): Promise<void> {
       utm: parsed?.utm ?? null,
       referrerClickTimestampSeconds: result.referrerClickTimestampSeconds,
       installBeginTimestampSeconds: result.installBeginTimestampSeconds,
+      referrerClickTimestampServerSeconds:
+        result.referrerClickTimestampServerSeconds,
+      installBeginTimestampServerSeconds:
+        result.installBeginTimestampServerSeconds,
+      installVersion: result.installVersion,
+      googlePlayInstant: result.googlePlayInstantParam,
       capturedAt: new Date().toISOString(),
       errorMessage: null,
     });
@@ -137,6 +146,20 @@ export function captureInstallReferralOnce(): Promise<void> {
       has_referral: Boolean(code),
       has_utm: Boolean(parsed?.utm),
     });
+
+    // Campaign shape only — never the raw referrer, which can carry an
+    // encrypted ad payload and a click id.
+    if (parsed?.utm || result.installReferrer) {
+      logEvent(ANALYTICS_EVENT_NAMES.INSTALL_ATTRIBUTED, {
+        utm_source: parsed?.utm?.utmSource,
+        utm_medium: parsed?.utm?.utmMedium,
+        utm_campaign: parsed?.utm?.utmCampaign,
+        has_click_id: Boolean(
+          parsed?.utm?.gclid ?? parsed?.utm?.gbraid ?? parsed?.utm?.wbraid,
+        ),
+        has_referrer: Boolean(result.installReferrer),
+      });
+    }
   })()
     .catch((error) => {
       // Nothing above is allowed to reject into app bootstrap.

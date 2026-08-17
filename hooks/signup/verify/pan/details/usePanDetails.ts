@@ -670,12 +670,7 @@ export function usePanDetails(): UsePanDetails {
         setDobShakeSignal((signal) => signal + 1);
       }
 
-      if (mapped.kind === 'duplicate') {
-        setLinkedPhone(mapped.linkedPhone ?? null);
-        setPanInUseVisible(true);
-      } else if (mapped.kind === 'pan_not_found') {
-        setPanNotFoundVisible(true);
-      } else if (mapped.kind === 'already_verified') {
+      if (mapped.kind === 'already_verified') {
         // The account is already verified server-side — the block was stale
         // state, not a bad PAN. Re-read the profile and move on if it confirms.
         const refreshed = await reconcileUserProfile(
@@ -690,9 +685,18 @@ export function usePanDetails(): UsePanDetails {
           setStep('verified');
           return;
         }
-        setSubmitError({ title: mapped.title, message: mapped.message });
-      } else {
-        setSubmitError({ title: mapped.title, message: mapped.message });
+      }
+
+      // Set before the popups, and for the popup cases too: a popup is
+      // dismissed by its own button, and without the callout behind it the
+      // screen would go back to looking like nothing had failed.
+      setSubmitError({ title: mapped.title, message: mapped.message });
+
+      if (mapped.kind === 'duplicate') {
+        setLinkedPhone(mapped.linkedPhone ?? null);
+        setPanInUseVisible(true);
+      } else if (mapped.kind === 'pan_not_found') {
+        setPanNotFoundVisible(true);
       }
       haptics.error();
     } finally {

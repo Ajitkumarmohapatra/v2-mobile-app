@@ -11,6 +11,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
 import { useReferralAttribution } from '@/hooks/useReferralAttribution';
+import { reportDeviceAttributionForSession } from '@/lib/attribution';
 import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
@@ -43,6 +44,7 @@ export default function RootLayout() {
   const pathname = usePathname();
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const userPhone = useAuthStore((s) => s.user?.phone ?? null);
+  const authToken = useAuthStore((s) => s.token);
   const prevPath = useRef<string | null>(null);
 
   // Owns the color scheme for the whole tree — see `useAppTheme`.
@@ -56,6 +58,12 @@ export default function RootLayout() {
     if (userId)
       void identifyCleverTapUser({ identity: userId, mobile: userPhone });
   }, [userId, userPhone]);
+
+  useEffect(() => {
+    // Joins the ad click to the account: the reporter itself is idempotent per
+    // token, so re-running on an unrelated auth-state change costs nothing.
+    void reportDeviceAttributionForSession(authToken);
+  }, [authToken]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {

@@ -1,7 +1,6 @@
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -16,7 +15,6 @@ import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -72,30 +70,38 @@ function MandateFailed() {
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
-  if (phase === 'loading' || phase === 'order_closed' || phase === 'approved') {
-    return (
-      <Page contentClassName="items-center justify-center">
-        <ActivityIndicator size="large" />
-      </Page>
-    );
-  }
+  /*
+    Every phase but this screen's own belongs elsewhere and is one frame from
+    replacing this route, so it waits under its skeleton rather than naming a
+    state it does not own — in the same page, never a page of its own.
+  */
+  const settled = !(
+    phase === 'loading' ||
+    phase === 'order_closed' ||
+    phase === 'approved'
+  );
 
   return (
     <MandateStateScreen
-      actions={[
-        {
-          label: 'Retry AutoPay',
-          onPress: retryAutoPay,
-        },
-        {
-          label: 'Use another bank account',
-          variant: 'secondary',
-          onPress: chooseAnotherBank,
-        },
-      ]}
+      actions={
+        settled
+          ? [
+              {
+                label: 'Retry AutoPay',
+                onPress: retryAutoPay,
+              },
+              {
+                label: 'Use another bank account',
+                variant: 'secondary',
+                onPress: chooseAnotherBank,
+              },
+            ]
+          : []
+      }
       bank={bank}
-      copy={MANDATE_COPY.failed}
-      errorLine={declineReason ?? link.message}
+      copy={settled ? MANDATE_COPY.failed : undefined}
+      loading={!settled}
+      errorLine={settled ? (declineReason ?? link.message) : undefined}
       faqPage={FAQPage.MANDATE_FAILED}
       onBack={leave}
     />

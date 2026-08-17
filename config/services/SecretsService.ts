@@ -19,6 +19,14 @@ export interface AppSecrets {
   clevertapRegion: string;
   googleWebClientId: string;
   googleIosClientId: string;
+  /**
+   * Meta (Facebook) native SDK credentials, used for ad attribution and app
+   * events. Both are publishable client identifiers — they ship inside the
+   * binary's `strings.xml` / `Info.plist` regardless — and are kept here so the
+   * runtime and `app.config.ts` read the same values.
+   */
+  metaAppId: string;
+  metaClientToken: string;
 }
 
 const RSA_SPKI_BASE64 =
@@ -54,6 +62,13 @@ const GOOGLE_WEB_CLIENT_ID_PROD =
 const GOOGLE_IOS_CLIENT_ID =
   '671790023144-hbresjhkp37ha1h2jvgl3apb5a7do845.apps.googleusercontent.com';
 
+/**
+ * Meta app credentials for the production app. Prod-only on purpose: the Meta
+ * SDK is not initialised in dev/uat, so a non-prod build has nothing to key.
+ */
+const META_APP_ID_PROD = '974431495457252';
+const META_CLIENT_TOKEN_PROD = '1b208fab5a68ed00bee96fdf6b7a6c99';
+
 const POSTHOG_KEY = 'phc_xNGJr4PiciFo58gSzqUcx8ToGrNZprdidPgyUW4VK6Mp';
 const POSTHOG_URL = 'https://us.i.posthog.com';
 
@@ -82,6 +97,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapRegion: '',
     googleWebClientId: GOOGLE_WEB_CLIENT_ID_UAT,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
+    metaAppId: '',
+    metaClientToken: '',
   },
   uat: {
     apiUrl: 'https://prod.blinkmoney.in',
@@ -95,6 +112,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapRegion: '',
     googleWebClientId: GOOGLE_WEB_CLIENT_ID_PROD,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
+    metaAppId: '',
+    metaClientToken: '',
   },
   prod: {
     apiUrl: 'https://prod.blinkmoney.in',
@@ -113,6 +132,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapRegion: '',
     googleWebClientId: GOOGLE_WEB_CLIENT_ID_PROD,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
+    metaAppId: META_APP_ID_PROD,
+    metaClientToken: META_CLIENT_TOKEN_PROD,
   },
 };
 

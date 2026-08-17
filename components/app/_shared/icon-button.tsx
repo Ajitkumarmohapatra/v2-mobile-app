@@ -7,8 +7,8 @@ import { Pressable, Text, type PressableProps } from 'react-native';
 export type IconButtonVariant = 'back' | 'help';
 
 const containerClasses: Record<IconButtonVariant, string> = {
-  back: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border border-border bg-buttons-secondary px-3',
-  help: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border border-border bg-buttons-secondary px-3',
+  back: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border-2 border-border-subtle bg-buttons-secondary px-3',
+  help: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border-2 border-border-subtle bg-buttons-secondary px-3',
 };
 
 /** Lucide glyphs, for the variants that use one. */
@@ -19,6 +19,7 @@ const iconGlyphs: Partial<
   >
 > = {
   back: { icon: ChevronLeft, size: 18, className: 'text-text-primary' },
+  help: { icon: Headset, size: 18, className: 'text-text-primary' },
 };
 
 const labels: Record<IconButtonVariant, string> = {
@@ -51,13 +52,7 @@ export function IconButton({
       icon={glyph.icon}
       size={glyph.size}
     />
-  ) : (
-    <NativeWindLucideIcon
-      className="text-text-primary"
-      icon={Headset}
-      size={18}
-    />
-  );
+  ) : null;
 
   return (
     <Pressable

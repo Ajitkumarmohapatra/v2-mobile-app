@@ -11,7 +11,7 @@ function BankIllustration() {
   return (
     <IllustrationImage
       aspectRatio={1}
-      containerClassName="w-[4.875rem] max-w-none"
+      containerClassName="w-[12rem] max-w-none"
       source={BANK_GREEN}
     />
   );
@@ -52,7 +52,7 @@ export function AddBankChoiceDrawer({
         className="items-center gap-6 px-4 pt-4"
         style={{ paddingBottom: Math.max(insets.bottom, 32) }}
       >
-        <View className="items-center gap-2">
+        <View className="items-center gap-0">
           <BankIllustration />
           <PageHeading
             className="text-center"

@@ -68,6 +68,8 @@ function buildSecretsExtra(): Record<string, string> {
     clevertapRegion: process.env.CLEVERTAP_REGION,
     googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
     googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
+    metaAppId: process.env.META_APP_ID,
+    metaClientToken: process.env.META_CLIENT_TOKEN,
   };
   return Object.fromEntries(
     Object.entries(pick).filter(([, v]) => v && v.trim() !== ''),
@@ -119,6 +121,67 @@ function cleverTapPlugin(
   ];
 }
 
+/**
+ * Meta (Facebook) native SDK — ad attribution and app events, prod only.
+ *
+ * Both values are publishable client identifiers that end up in `strings.xml`
+ * and `Info.plist` of any shipped build; they are env-overridable so EAS can
+ * point a build at a different Meta app without a code change. Keep them in
+ * sync with `SecretsService`, which the runtime reads.
+ */
+const FACEBOOK_SDK_PLUGIN = 'react-native-fbsdk-next';
+const META_APP_ID = process.env.META_APP_ID || '974431495457252';
+const META_CLIENT_TOKEN =
+  process.env.META_CLIENT_TOKEN || '1b208fab5a68ed00bee96fdf6b7a6c99';
+
+/**
+ * iOS App Tracking Transparency.
+ *
+ * The prompt is ours to trigger, not the SDK's — `iosUserTrackingPermission:
+ * false` below stops fbsdk asking on its own, so the app can ask once, at a
+ * point where the reason is on screen. See `lib/attribution/device-attribution`.
+ */
+const TRACKING_TRANSPARENCY_PLUGIN = 'expo-tracking-transparency';
+const IOS_TRACKING_USAGE_DESCRIPTION =
+  "Allow BlinkMoney to use your device's advertising identifier to measure ad " +
+  'conversions and improve advertising relevance.';
+
+function facebookSdkPlugin(
+  appEnv: AppEnv,
+): [string, Record<string, unknown>] | null {
+  if (appEnv !== 'prod') return null;
+  if (!META_APP_ID || !META_CLIENT_TOKEN) {
+    console.warn(
+      '[app.config] Meta app ID or client token missing — Meta install ' +
+        'attribution and app events will be unavailable in this build.',
+    );
+    return null;
+  }
+
+  return [
+    FACEBOOK_SDK_PLUGIN,
+    {
+      appID: META_APP_ID,
+      clientToken: META_CLIENT_TOKEN,
+      displayName: 'BlinkMoney',
+      scheme: `fb${META_APP_ID}`,
+      // The advertiser ID is collected through our own consented path
+      // (`modules/ad-services` + ATT), not by the SDK reading it at launch.
+      advertiserIDCollectionEnabled: false,
+      autoLogAppEventsEnabled: true,
+      isAutoInitEnabled: true,
+      iosUserTrackingPermission: false,
+    },
+  ];
+}
+
+function trackingTransparencyPlugin(): [string, Record<string, unknown>] {
+  return [
+    TRACKING_TRANSPARENCY_PLUGIN,
+    { userTrackingPermission: IOS_TRACKING_USAGE_DESCRIPTION },
+  ];
+}
+
 const GOOGLE_SIGNIN_PLUGIN = '@react-native-google-signin/google-signin';
 
 const GOOGLE_IOS_CLIENT_ID =
@@ -161,7 +224,12 @@ function warnIfMissing(relPath: string): string {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
 
-  const extraPlugins = [cleverTapPlugin(APP_ENV), googleSignInPlugin()].filter(
+  const extraPlugins = [
+    cleverTapPlugin(APP_ENV),
+    googleSignInPlugin(),
+    facebookSdkPlugin(APP_ENV),
+    trackingTransparencyPlugin(),
+  ].filter(
     (plugin): plugin is [string, Record<string, unknown>] => plugin !== null,
   );
   const plugins = extraPlugins.length

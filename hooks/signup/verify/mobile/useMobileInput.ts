@@ -3,11 +3,18 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useCreateLead } from '@/api/queries/lead/useCreateLead';
 import { resolveOtpRequestId } from '@/api/services/auth';
-import { buildSignupLeadPayload } from '@/api/services/lead';
+import {
+  buildSignupLeadPayload,
+  captureInstallReferrerApi,
+} from '@/api/services/lead';
 import { canonicalReferralCode } from '@/api/services/rewards';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
+import {
+  buildInstallReferrerUtmRecord,
+  getInstallAttributionForLead,
+} from '@/lib/attribution';
 import { OTP_ERROR_COPY, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
@@ -161,15 +168,27 @@ export function useMobileInput({
 
   // Best-effort lead capture with UTM attribution. Never blocks OTP: on failure
   // we log and continue — `/otp/request` also ensures a lead server-side.
+  //
+  // Two calls, deliberately. `POST /leads` carries the parsed UTM as ordinary
+  // lead fields; `POST /leads/install-referrer` carries the raw, unparsed
+  // attribution the backend classifier needs — the Meta ciphertext it decrypts,
+  // the Google click id it enriches from, the Apple token it exchanges. Sending
+  // only the parsed copy loses every one of those.
   const captureLead = useCallback(
     async (mobileDigits: string, referralForLead?: string) => {
+      const attribution = await getInstallAttributionForLead().catch(
+        () => null,
+      );
+
       try {
-        const utm = useInstallAttributionStore.getState().utm ?? undefined;
         await createLead.mutateAsync(
           buildSignupLeadPayload({
             mobile: mobileDigits,
             referralCode: referralForLead ?? '',
-            utm,
+            utm:
+              attribution?.utm ??
+              useInstallAttributionStore.getState().utm ??
+              undefined,
           }),
         );
       } catch (err) {
@@ -181,6 +200,27 @@ export function useMobileInput({
           safePayload: { has_referral: !!referralForLead },
         });
       }
+
+      if (!attribution) return;
+
+      // Fire-and-forget: the lead already exists, and attribution must never be
+      // able to fail or delay an OTP.
+      void captureInstallReferrerApi({
+        mobile: mobileDigits,
+        installReferrer: attribution.installReferrer,
+        utm: buildInstallReferrerUtmRecord(attribution),
+      }).catch((err) => {
+        logApiError(err, {
+          api: 'leads/install-referrer',
+          flow: FLOW,
+          screen: 'mobile',
+          action: 'capture_install_referrer',
+          safePayload: {
+            has_referrer: Boolean(attribution.installReferrer),
+            has_ad_services_token: Boolean(attribution.adServicesToken),
+          },
+        });
+      });
     },
     [createLead],
   );

@@ -1,5 +1,6 @@
 import { canonicalReferralCode } from '@/api/services/rewards';
 import type { UTMParams } from '@/api/types/lead.types';
+import { parseUtmParams } from '@/lib/attribution/utm';
 import { REFERRAL_CODE_PARAM_KEYS } from './referral';
 
 /**
@@ -75,28 +76,41 @@ export function parseQueryParams(query: string): Record<string, string> {
   return params;
 }
 
+/**
+ * True when a raw parameter value is already shaped like a referral code.
+ *
+ * `canonicalReferralCode` strips every non-alphanumeric and truncates, so it
+ * turns *any* text into a plausible code — Meta's encrypted `utm_content`
+ * (`{"app":"974431495457252",...}`) canonicalises to `APP974`, and accepting
+ * that would claim a bogus referral on every Meta-attributed install. Requiring
+ * the value to be alphanumeric before canonicalising is what separates a code
+ * somebody put in the link from a token that merely contains letters.
+ */
+function isCodeShaped(rawValue: string | undefined): boolean {
+  const trimmed = rawValue?.trim() ?? '';
+  return trimmed.length > 0 && /^[a-zA-Z0-9]+$/.test(trimmed);
+}
+
 /** First recognised referral key carrying a usable code. */
 export function referralCodeFromParams(params: Record<string, string>): string {
   for (const key of REFERRAL_CODE_PARAM_KEYS) {
+    if (!isCodeShaped(params[key])) continue;
     const canonical = canonicalReferralCode(params[key]);
     if (canonical) return canonical;
   }
   return '';
 }
 
-/** UTM fields, in the shape `POST /leads` already expects. */
-export function utmFromParams(
-  params: Record<string, string>,
-): UTMParams | null {
-  const utm: UTMParams = {};
-  if (params.utm_source) utm.utmSource = params.utm_source;
-  if (params.utm_medium) utm.utmMedium = params.utm_medium;
-  if (params.utm_campaign) utm.utmCampaign = params.utm_campaign;
-  if (params.utm_id) utm.utmId = params.utm_id;
-  if (params.utm_term) utm.utmTerm = params.utm_term;
-  if (params.utm_content) utm.utmContent = params.utm_content;
-  if (params.gclid) utm.gclid = params.gclid;
-  return Object.keys(utm).length > 0 ? utm : null;
+/**
+ * UTM fields, in the shape `POST /leads` already expects.
+ *
+ * Parsed from the raw query rather than from the `parseQueryParams` output
+ * above: that one decodes `+` as a space, which is right for a referral code
+ * and destructive for the base64 inside Meta's `utm_content`. Campaign
+ * parameters therefore get their own pass — see `lib/attribution/utm`.
+ */
+function utmFromQuery(query: string): UTMParams | null {
+  return parseUtmParams(query);
 }
 
 /**
@@ -135,11 +149,12 @@ export function parseReferralLink(
   const trimmed = url.trim();
   if (!isTrustedReferralLink(trimmed)) return null;
 
-  const params = parseQueryParams(queryStringOf(trimmed));
+  const query = queryStringOf(trimmed);
+  const params = parseQueryParams(query);
   const code = referralCodeFromParams(params);
   if (!code) return null;
 
-  return { code, utm: utmFromParams(params) };
+  return { code, utm: utmFromQuery(query) };
 }
 
 /**
@@ -159,7 +174,7 @@ export function parseInstallReferrer(
   // Some Play surfaces hand back a full URL rather than a bare query string.
   const query = raw.includes('?') ? queryStringOf(raw) : raw;
   const params = parseQueryParams(query);
-  const utm = utmFromParams(params);
+  const utm = utmFromQuery(query);
   const code = referralCodeFromParams(params);
   if (!code) return utm ? { code: '', utm } : null;
 

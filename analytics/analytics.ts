@@ -1,5 +1,7 @@
 import { shouldDedupe } from '@/analytics/dedupe';
+import { FIREBASE_ONLY_EVENT_NAMES } from '@/analytics/events';
 import { firebaseProvider } from '@/analytics/tools/firebase/firebase.analytics';
+import { metaProvider } from '@/analytics/tools/meta/meta.analytics';
 import { posthogProvider } from '@/analytics/tools/posthog/posthog.analytics';
 import type { AnalyticsParams, CleanParams } from '@/analytics/types';
 import { getAppVersion } from '@/config/env';
@@ -12,7 +14,21 @@ import { Platform } from 'react-native';
  * `tools/<vendor>/` and registering it below.
  */
 
-const providers = [firebaseProvider, posthogProvider];
+const providers = [firebaseProvider, posthogProvider, metaProvider];
+
+/**
+ * Marketing conversion events go to Firebase Analytics only — that is what
+ * feeds Google Ads through the Firebase ↔ Google Ads link, and the backend
+ * emits its own server-side copies to every other destination. Sending them to
+ * Meta / PostHog as well would double-count. See `CONVERSION_EVENT_NAMES`.
+ */
+const firebaseOnlyProviders = [firebaseProvider];
+
+function providersForEvent(event: string) {
+  return FIREBASE_ONLY_EVENT_NAMES.has(event)
+    ? firebaseOnlyProviders
+    : providers;
+}
 
 let initialized = false;
 
@@ -41,7 +57,7 @@ export async function initAnalytics(): Promise<void> {
 export function logEvent(event: string, params?: AnalyticsParams): void {
   const clean = withBaseParams(cleanParams(params));
   if (shouldDedupe(event, clean, Date.now())) return;
-  providers.forEach((p) => p.track(event, clean));
+  providersForEvent(event).forEach((p) => p.track(event, clean));
 }
 
 export function logScreenView(name: string, params?: AnalyticsParams): void {

@@ -28,34 +28,39 @@ export function normalizeSignupLeadMobile(mobile: string): string {
   return normalized;
 }
 
+/**
+ * The `POST /api/v1/leads` body.
+ *
+ * The UTM object is forwarded verbatim, under the key names the backend
+ * classifier reads. Two rules this has been got wrong before and must keep:
+ *
+ * - `gclid` / `gbraid` / `wbraid` keep their own names. Renaming `gclid` to
+ *   `utmCampaign` hides it from the classifier and breaks Google attribution.
+ * - `source` is not sent. The backend derives it from the attribution it
+ *   resolves; a client-side "google ads" guess overwrites the real answer.
+ *
+ * The raw install referrer travels separately via `captureInstallReferrerApi` —
+ * this payload is the parsed fallback, not the source of truth.
+ */
 export function buildSignupLeadPayload({
   mobile,
   referralCode,
   utm,
-  source,
   productInterest,
 }: {
   mobile: string;
   referralCode: string;
   utm: UTMParams | null | undefined;
-  source?: string | null;
   productInterest?: string | null;
 }): CreateLeadApiRequest {
   const trimmedRef = referralCode.trim();
   const payload: CreateLeadApiRequest = {
     mobile: normalizeSignupLeadMobile(mobile),
   };
-  const utmSource = utm?.gclid ? 'google ads' : utm?.utmSource;
-  const utmCampaign = utm?.gclid ?? utm?.utmCampaign;
-  const resolvedSource = utm?.gclid ? 'google ads' : source;
+  const resolvedUtm: UTMParams = { ...(utm ?? {}) };
 
   if (trimmedRef) payload.referralCode = trimmedRef;
-  if (utm?.utmMedium !== undefined) payload.utm_medium = utm.utmMedium;
-  if (utm?.utmId !== undefined) payload.utm_id = utm.utmId;
-  if (utm?.utmContent !== undefined) payload.utm_content = utm.utmContent;
-  if (utmSource !== undefined) payload.utm_source = utmSource;
-  if (utmCampaign !== undefined) payload.utm_campaign = utmCampaign;
-  if (resolvedSource !== undefined) payload.source = resolvedSource;
+  if (Object.keys(resolvedUtm).length > 0) payload.utm = resolvedUtm;
   if (productInterest !== undefined) {
     payload.productInterest = productInterest;
   }

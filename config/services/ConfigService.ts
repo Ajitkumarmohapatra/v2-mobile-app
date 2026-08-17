@@ -34,6 +34,7 @@ export const CONFIG_KEYS = {
   enforceJailbreakBlock: 'enforce_jailbreak_block',
   posthogEnabled: 'posthog_enabled',
   clevertapEnabled: 'clevertap_enabled',
+  metaAppEventsEnabled: 'meta_app_events_enabled',
   apiUrlOverride: 'api_url_override',
   minVersionRequired: 'min_version_required',
   forceUpdate: 'force_update',
@@ -50,6 +51,7 @@ const KIND: Record<ConfigKey, ConfigKind> = {
   [CONFIG_KEYS.enforceJailbreakBlock]: 'bool',
   [CONFIG_KEYS.posthogEnabled]: 'bool',
   [CONFIG_KEYS.clevertapEnabled]: 'bool',
+  [CONFIG_KEYS.metaAppEventsEnabled]: 'bool',
   [CONFIG_KEYS.apiUrlOverride]: 'string',
   [CONFIG_KEYS.minVersionRequired]: 'string',
   [CONFIG_KEYS.forceUpdate]: 'bool',
@@ -69,6 +71,10 @@ function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
     // default is what actually ships to dev/uat, not whatever RC says later.
     [CONFIG_KEYS.posthogEnabled]: isProd,
     [CONFIG_KEYS.clevertapEnabled]: isProd,
+    // Kill switch for the Meta SDK. Same posture as the others: prod-only, and
+    // defaulted from the env rather than `true` so a cache miss in uat cannot
+    // start attributing installs against the production Meta app.
+    [CONFIG_KEYS.metaAppEventsEnabled]: isProd,
     [CONFIG_KEYS.apiUrlOverride]: '',
     [CONFIG_KEYS.minVersionRequired]: '1.7.0',
     [CONFIG_KEYS.forceUpdate]: false,

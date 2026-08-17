@@ -2,7 +2,6 @@ import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWea
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -18,7 +17,6 @@ import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { resolvePostMandateRoute } from '@/lib/wealth/sip-stage';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -158,18 +156,16 @@ function MandateSuccess() {
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
-  if (!approved) {
-    return (
-      <Page contentClassName="items-center justify-center">
-        <ActivityIndicator size="large" />
-      </Page>
-    );
-  }
+  /*
+    Until the approval is read back this screen has nothing to confirm, so it
+    waits under its skeleton — inside the same page it will settle into, never a
+    separate one, which is what used to remount the whole frame on arrival.
+  */
 
   return (
     <MandateStateScreen
       actions={
-        nextStepFailed
+        approved && nextStepFailed
           ? [
               {
                 label: 'Retry',
@@ -185,16 +181,17 @@ function MandateSuccess() {
           : []
       }
       bank={bank}
-      busy={!nextStepFailed && !nextRoute}
-      copy={MANDATE_COPY.approved}
+      busy={approved && !nextStepFailed && !nextRoute}
+      copy={approved ? MANDATE_COPY.approved : undefined}
+      loading={!approved}
       errorLine={
-        nextStepFailed
+        approved && nextStepFailed
           ? "AutoPay succeeded, but we couldn't resolve the next step."
           : undefined
       }
       faqPage={FAQPage.MANDATE_SUCCESS}
       noticeLine={
-        nextStepFailed && retriedAt
+        approved && nextStepFailed && retriedAt
           ? 'Checked again just now — still no answer. Your AutoPay is set up either way; you can pick this SIP up from its own page.'
           : undefined
       }

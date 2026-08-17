@@ -19,6 +19,14 @@ export interface InstallReferrerResult {
   installReferrer: string | null;
   referrerClickTimestampSeconds: number | null;
   installBeginTimestampSeconds: number | null;
+  /**
+   * Google-signed timestamps. Harder to spoof than the device-clock pair above,
+   * so the backend cross-checks the install window against these.
+   */
+  referrerClickTimestampServerSeconds: number | null;
+  installBeginTimestampServerSeconds: number | null;
+  /** App version on the device when Play first stored this referrer. */
+  installVersion: string | null;
   googlePlayInstantParam: boolean;
   errorMessage: string | null;
 }
@@ -38,6 +46,9 @@ const unsupported = (
   installReferrer: null,
   referrerClickTimestampSeconds: null,
   installBeginTimestampSeconds: null,
+  referrerClickTimestampServerSeconds: null,
+  installBeginTimestampServerSeconds: null,
+  installVersion: null,
   googlePlayInstantParam: false,
   errorMessage,
 });
