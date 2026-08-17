@@ -148,7 +148,7 @@ function CancelPlanFlow() {
           This action is permanant
         </Text>
 
-        <View className="gap-2rounded-xl w-full border border-border bg-bg-card p-4">
+        <View className="w-full gap-2  rounded-xl border border-border bg-bg-card p-4">
           <ConsequenceItem
             subtitle="Cannot be undone - new investments needed to restart"
             title={`Daily ${dailyAmount} payment stops forever`}

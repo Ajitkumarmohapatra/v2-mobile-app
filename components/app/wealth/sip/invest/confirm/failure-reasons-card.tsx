@@ -47,7 +47,7 @@ export function FailureReasonsCard({
   reasons,
 }: FailureReasonsCardProps) {
   return (
-    <View className="gap-4rounded-xl w-full border-[0.5px] border-border-subtle bg-bg-card p-4">
+    <View className="w-full gap-4  rounded-xl border-[0.5px] border-border-subtle bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-3">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon

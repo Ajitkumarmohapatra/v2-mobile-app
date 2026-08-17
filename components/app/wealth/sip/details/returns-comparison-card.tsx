@@ -97,7 +97,7 @@ export function ReturnsComparisonCard({
   return (
     <View
       className={cn(
-        'gap-4rounded-xl w-full border-[0.5px] border-border-subtle bg-bg-card p-6',
+        'w-full gap-4  rounded-xl border-[0.5px] border-border-subtle bg-bg-card p-6',
         className,
       )}
     >

@@ -22,11 +22,12 @@ function RecentSipOrderCard({ order }: { order: RecentSipOrder }) {
       align="center"
       bg="card"
       border
+      className=" rounded-xl "
       contentClassName="gap-3 px-4 py-3"
       orientation="horizontal"
       onPress={() => openOrder(order)}
     >
-      <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
+      <View className="size-10 items-center justify-center rounded-lg bg-bg-icon-bg">
         <NativeWindLucideIcon
           className="text-semantic-success"
           icon={Check}

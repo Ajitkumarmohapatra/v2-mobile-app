@@ -89,7 +89,7 @@ function SupportCard({
   return (
     <Pressable
       accessibilityRole="button"
-      className="w-full flex-row items-center rounded-xl border border-border-strong bg-bg-card p-4"
+      className="w-full flex-row items-center  rounded-xl  border border-border-strong bg-bg-card p-4"
       onPress={onPress}
     >
       <View className="mr-3 size-12 items-center justify-center rounded-full border border-border-strong bg-bg-page">

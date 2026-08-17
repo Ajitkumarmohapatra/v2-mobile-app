@@ -26,7 +26,7 @@ export function FolioSelectRow({
       <Pressable
         accessibilityRole="button"
         className={cn(
-          'flex-1rounded-xl min-w-0 border bg-bg-card p-4',
+          'min-w-0 flex-1  rounded-xl border bg-bg-card p-4',
           selected ? 'border-brand-accent' : 'border-brand-accent',
         )}
         onPress={onToggle}

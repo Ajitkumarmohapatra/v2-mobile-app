@@ -88,7 +88,7 @@ export function BorrowBanner({ invested, threshold }: BorrowBannerProps) {
 
         {/* Middle: two stat cards */}
         <View className="flex-row gap-2">
-          <View className="flex-1rounded-xl bg-neutrals-black/40 p-3">
+          <View className="flex-1 rounded-xl  bg-neutrals-black/40 p-3">
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-neutrals-white/80">
               No EMIs. Interest @
             </Text>
@@ -100,7 +100,7 @@ export function BorrowBanner({ invested, threshold }: BorrowBannerProps) {
             </Text>
           </View>
 
-          <View className="flex-1rounded-xl bg-neutrals-black/40 p-3">
+          <View className="flex-1 rounded-xl  bg-neutrals-black/40 p-3">
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-neutrals-white/80">
               Borrow upto
             </Text>

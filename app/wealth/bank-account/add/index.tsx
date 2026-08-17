@@ -276,7 +276,7 @@ function AddBankForm() {
             </Numerals>
           </Text>
         </View>
-        <View className="gap-6 rounded-xl bg-bg-card p-4">
+        <View className="gap-6  rounded-xl  bg-bg-card p-4">
           <TextInput
             error={flow.fieldErrors.holderName}
             label="Account holder name"

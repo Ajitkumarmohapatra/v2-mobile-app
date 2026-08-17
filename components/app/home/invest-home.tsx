@@ -104,7 +104,7 @@ export function InvestHome() {
       <HomeActionButtons />
 
       {dashboard.hasError ? (
-        <View className="gap-2rounded-xl bg-semantic-error-bg p-3">
+        <View className="gap-2 rounded-xl  bg-semantic-error-bg p-3">
           <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
             Some dashboard data couldn&apos;t be refreshed.
           </Text>
@@ -131,7 +131,7 @@ export function InvestHome() {
             <SipBasketCard
               key={item.id}
               item={item}
-              className="rounded-xl border-[0.5px] border-border"
+              className=" rounded-xl  border-[0.5px] border-border"
               onPress={() => pressSip(item, true)}
             />
           ))}
@@ -146,13 +146,13 @@ export function InvestHome() {
           {dashboard.active.map((sip) => (
             <SipBasketCard
               key={sip.id}
-              className="rounded-xl border-[0.5px] border-border"
+              className=" rounded-xl  border-[0.5px] border-border"
               item={sip}
               onPress={() => pressSip(sip, false)}
             />
           ))}
           {!dashboard.active.length && !dashboard.ordersUnavailable ? (
-            <View className="gap-4rounded-xl bg-bg-card p-4">
+            <View className="gap-4 rounded-xl  bg-bg-card p-4">
               <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
                 No active SIPs yet.
               </Text>

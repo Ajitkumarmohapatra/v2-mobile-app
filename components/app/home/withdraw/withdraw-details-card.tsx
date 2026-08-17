@@ -42,7 +42,7 @@ export function WithdrawDetailsCard() {
         Details
       </Text>
 
-      <View className="gap-4rounded-xl w-full bg-bg-card p-4">
+      <View className="w-full gap-4  rounded-xl bg-bg-card p-4">
         <DetailRow label="Fund" value={details.fund} />
 
         <View className="w-full flex-row items-center justify-between">

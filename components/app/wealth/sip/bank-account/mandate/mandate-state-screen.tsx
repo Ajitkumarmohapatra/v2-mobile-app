@@ -159,7 +159,7 @@ function StateNotice({
   return (
     <View
       className={cn(
-        'gap-3rounded-xl w-full flex-row items-center border p-3',
+        'w-full flex-row  items-center gap-3 rounded-xl border p-3',
         TONE_BOX[copy.tone],
       )}
     >

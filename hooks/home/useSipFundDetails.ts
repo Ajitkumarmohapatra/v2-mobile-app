@@ -115,8 +115,27 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     return normalizeIsin(row?.isin);
   }, [orderQuery.data?.isin, ordersQuery.data?.data, orderId]);
 
-  const fundsQuery = useFundsQuery({ enabled: enabled && Boolean(isin) });
-  const holdingsQuery = useHoldingsQuery({ enabled: enabled && Boolean(isin) });
+  /**
+   * The order's fund by product id — the identity the *detail* response does
+   * carry, and the one the funds list keys its rows on as well.
+   *
+   * The ISIN is only ever published by the orders list, so resolving the fund
+   * through it alone made this screen depend on a row it does not control: an
+   * order the list endpoint omits (it filters cancelled orders, and has been
+   * seen not to return every order transactions refer to) had no ISIN to find,
+   * and the fund came back "unavailable" for a SIP whose own record names its
+   * fund outright.
+   */
+  const fundId = useMemo(() => {
+    const fromDetails = orderQuery.data?.fundId?.trim();
+    if (fromDetails) return fromDetails;
+    const row = ordersQuery.data?.data.find((order) => order.id === orderId);
+    return row?.fundId?.trim() ?? '';
+  }, [orderQuery.data?.fundId, ordersQuery.data?.data, orderId]);
+
+  const canResolveFund = Boolean(isin) || Boolean(fundId);
+  const fundsQuery = useFundsQuery({ enabled: enabled && canResolveFund });
+  const holdingsQuery = useHoldingsQuery({ enabled: enabled && canResolveFund });
   // Per-order money. Not gated on the ISIN: an order's own debits are readable
   // before its fund has been resolved.
   const transactionsQuery = useTransactionsQuery({ enabled });
@@ -140,17 +159,32 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     orderId,
   ]);
 
-  const fund = useMemo(
-    () => fundsQuery.data?.find((row) => normalizeIsin(row.isin) === isin),
-    [fundsQuery.data, isin],
-  );
+  /** ISIN first — it is the exact key — then the order's own product id. */
+  const fund = useMemo(() => {
+    const rows = fundsQuery.data;
+    if (!rows) return undefined;
+    const byIsin = isin
+      ? rows.find((row) => normalizeIsin(row.isin) === isin)
+      : undefined;
+    if (byIsin) return byIsin;
+    return fundId
+      ? rows.find((row) => row.fundId.trim() === fundId)
+      : undefined;
+  }, [fundsQuery.data, isin, fundId]);
+
+  /**
+   * The ISIN this screen renders with: the order's own when it has one, and
+   * otherwise the one belonging to the fund resolved above. Holdings are keyed
+   * by ISIN, and so is every screen this one links to.
+   */
+  const resolvedIsin = isin || normalizeIsin(fund?.isin);
 
   const holding = useMemo(
     () =>
       holdingsQuery.data?.holdings.find(
-        (row) => normalizeIsin(row.isin) === isin,
+        (row) => normalizeIsin(row.isin) === resolvedIsin,
       ) ?? null,
-    [holdingsQuery.data?.holdings, isin],
+    [holdingsQuery.data?.holdings, resolvedIsin],
   );
 
   /**
@@ -163,9 +197,11 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
    */
   const soleOrderOnFund = useMemo(() => {
     const rows = ordersQuery.data?.data;
-    if (!rows || !isin) return false;
-    return rows.filter((row) => normalizeIsin(row.isin) === isin).length === 1;
-  }, [ordersQuery.data?.data, isin]);
+    if (!rows || !resolvedIsin) return false;
+    return (
+      rows.filter((row) => normalizeIsin(row.isin) === resolvedIsin).length === 1
+    );
+  }, [ordersQuery.data?.data, resolvedIsin]);
 
   const state = useMemo<SipFundDetailsState>(() => {
     if (!orderId) return { kind: 'invalid' };
@@ -174,14 +210,14 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
       return orderQuery.isError ? { kind: 'order-error' } : { kind: 'loading' };
     }
 
-    // The ISIN can still arrive from the orders list; keep waiting for it.
-    if (!isin) {
+    // Either identity can still arrive from the orders list; keep waiting.
+    if (!canResolveFund) {
       if (ordersQuery.isLoading || ordersQuery.isFetching) {
         return { kind: 'loading' };
       }
-      // The list is the only response pairing an order with its ISIN, and
-      // core-server sets it at creation — so a missing ISIN here means that
-      // read failed, not that the order is unmapped.
+      // The list is the only response pairing an order with its ISIN — so with
+      // no `fundId` on the detail either, a read failed rather than the order
+      // being unmapped.
       if (ordersQuery.data === undefined) return { kind: 'lookup-error' };
       return { kind: 'fund-unavailable' };
     }
@@ -224,7 +260,7 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
       kind: 'ready',
       data: {
         order: orderQuery.data,
-        isin,
+        isin: resolvedIsin,
         fund,
         fundName:
           fund.schemeName?.trim() ||
@@ -244,7 +280,8 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     ordersQuery.data,
     ordersQuery.isLoading,
     ordersQuery.isFetching,
-    isin,
+    canResolveFund,
+    resolvedIsin,
     fundsQuery.data,
     fundsQuery.isError,
     fund,
@@ -266,7 +303,7 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     await orderQuery.refetch();
     await ordersQuery.refetch();
     await transactionsQuery.refetch();
-    if (isin) {
+    if (canResolveFund) {
       await fundsQuery.refetch();
       await holdingsQuery.refetch();
     }

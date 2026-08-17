@@ -223,9 +223,14 @@ function FundDetailFlow() {
       flow: FLOW,
       screen: 'details',
       action: 'load',
-      safePayload: { state: state.kind },
+      // `detail`, not `safePayload`: the payload sanitiser keeps only booleans
+      // and counts, so the state kind — the single fact that separates a failed
+      // read from an unresolvable fund — was dropped before it ever left the
+      // device, and every one of these arrived in PostHog indistinguishable.
+      detail: state.kind,
+      safePayload: { has_order: Boolean(order) },
     });
-  }, [state.kind]);
+  }, [state.kind, order]);
 
   const runRetry = useCallback(async () => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_RETRY);
@@ -477,7 +482,7 @@ function FundDetailFlow() {
           onOpenFund={data.isin ? openFundDetails : undefined}
         />
         {setupResolutionError ? (
-          <View className="gap-2rounded-xl w-full bg-semantic-error-bg p-4">
+          <View className="w-full gap-2  rounded-xl bg-semantic-error-bg p-4">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               We couldn&apos;t resolve the current setup step. Your SIP is
               unaffected; check your connection and retry.
@@ -541,7 +546,7 @@ function FundDetailFlow() {
                 <Pressable
                   key={action.label}
                   accessibilityRole="button"
-                  className="justify-centerrounded-xl h-20 flex-1 border-[0.5px] border-border bg-bg-card p-4"
+                  className="h-20 flex-1  justify-center rounded-xl border-[0.5px] border-border bg-bg-card p-4"
                   onPress={action.onPress}
                 >
                   <View className="flex-row items-center gap-2">
@@ -563,7 +568,7 @@ function FundDetailFlow() {
         ) : null}
 
         {isActive ? (
-          <View className="w-fullrounded-xl border-[0.5px] border-border-subtle bg-bg-card px-4">
+          <View className="w-full rounded-xl  border-[0.5px] border-border-subtle bg-bg-card px-4">
             <ActionRow
               Icon={List}
               label="View all transactions"

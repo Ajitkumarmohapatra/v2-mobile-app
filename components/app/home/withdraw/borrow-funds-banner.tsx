@@ -8,7 +8,7 @@ export function BorrowFundsBanner() {
   return (
     <Pressable
       accessibilityRole="button"
-      className="gap-2rounded-xl w-full flex-row items-center bg-brand-secondary p-2"
+      className="w-full flex-row  items-center gap-2 rounded-xl bg-brand-secondary p-2"
       onPress={() => openHomeScreen('borrow')}
     >
       <NativeWindLucideIcon

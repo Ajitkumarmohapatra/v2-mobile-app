@@ -151,7 +151,7 @@ export function BankAccountCard({
       accessibilityRole="radio"
       accessibilityState={{ disabled, selected }}
       className={cn(
-        'items-startrounded-xl w-full bg-bg-card p-4',
+        'w-full items-start  rounded-xl bg-bg-card p-4',
         selected && 'border border-border-accent',
         disabled && 'opacity-60',
       )}

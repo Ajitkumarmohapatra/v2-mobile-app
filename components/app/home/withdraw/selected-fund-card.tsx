@@ -11,7 +11,7 @@ export function SelectedFundCard({
   deduction: number;
 }) {
   return (
-    <View className="w-fullrounded-xl border border-brand-accent bg-bg-card p-4">
+    <View className="w-full rounded-xl  border border-brand-accent bg-bg-card p-4">
       <View className="w-full gap-0.5">
         <View className="w-full flex-row items-center justify-between gap-2">
           <Text

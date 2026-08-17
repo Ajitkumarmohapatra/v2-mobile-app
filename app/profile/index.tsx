@@ -394,7 +394,7 @@ function ProfileFlow() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   className={cn(
-                    'w-full flex-row items-center gap-3 rounded-xl border p-4',
+                    'w-full flex-row items-center gap-3  rounded-xl  border p-4',
                     selected
                       ? 'border-brand-accent bg-bg-icon-bg'
                       : 'border-border bg-bg-card',

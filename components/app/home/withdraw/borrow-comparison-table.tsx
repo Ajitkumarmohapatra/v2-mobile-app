@@ -92,7 +92,7 @@ export function BorrowComparisonTable({
       </Text>
 
       <View
-        className="overflow-hiddenrounded-xl w-full border border-brand-secondary bg-bg-card"
+        className="w-full overflow-hidden  rounded-xl border border-brand-secondary bg-bg-card"
         style={{
           shadowColor: shadowColour,
           shadowOffset: { width: 0, height: 4 },

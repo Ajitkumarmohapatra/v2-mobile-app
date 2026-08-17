@@ -267,7 +267,7 @@ function WithdrawAmountFlow() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: isSelected }}
                   className={cn(
-                    'gap-3rounded-xl w-full flex-row items-center justify-between border bg-bg-card p-4',
+                    'w-full flex-row  items-center justify-between gap-3 rounded-xl border bg-bg-card p-4',
                     isSelected
                       ? 'border-brand-secondary'
                       : 'border-transparent',

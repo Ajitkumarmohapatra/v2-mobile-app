@@ -174,7 +174,7 @@ function PromoBanner({ slide }: { slide: PromoSlide }) {
     // `flex-1` fills the height the carousel derives from its tallest slide, so
     // the banner still sizes to content — just to the content of whichever
     // slide needs the most room, rather than jumping as the user swipes.
-    <View className="overflow-hiddenrounded-xl w-full flex-1">
+    <View className="w-full flex-1  overflow-hidden rounded-xl">
       <LinearGradient
         colors={[...BANNER_GRADIENT]}
         end={{ x: 1, y: 1 }}

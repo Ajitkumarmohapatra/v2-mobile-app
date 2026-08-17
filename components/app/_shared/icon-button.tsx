@@ -1,16 +1,14 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { Ionicons } from '@expo/vector-icons';
-import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, Headset, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, type PressableProps } from 'react-native';
 
 export type IconButtonVariant = 'back' | 'help';
 
 const containerClasses: Record<IconButtonVariant, string> = {
-  back: 'h-10 w-[4.5rem] flex-row items-center justify-center gap-1 rounded-pill bg-none px-3',
-  help: 'h-10 flex-row items-center justify-center gap-2 rounded-pill border border-brand-tint-border bg-buttons-secondary px-3',
+  back: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border border-border bg-buttons-secondary px-3',
+  help: 'h-10 flex-row items-center justify-center gap-1 rounded-pill border border-border bg-buttons-secondary px-3',
 };
 
 /** Lucide glyphs, for the variants that use one. */
@@ -44,12 +42,9 @@ export function IconButton({
   accessibilityRole = 'button',
   ...pressableProps
 }: IconButtonProps) {
-  const colors = useThemeColors();
   const text = label ?? labels[variant];
   const glyph = iconGlyphs[variant];
 
-  // Help escalates to WhatsApp support, so it carries the channel's own mark
-  // rather than a generic question glyph.
   const defaultIcon = glyph ? (
     <NativeWindLucideIcon
       className={glyph.className}
@@ -57,7 +52,11 @@ export function IconButton({
       size={glyph.size}
     />
   ) : (
-    <Ionicons color={colors.semantic.success} name="logo-whatsapp" size={20} />
+    <NativeWindLucideIcon
+      className="text-text-primary"
+      icon={Headset}
+      size={18}
+    />
   );
 
   return (

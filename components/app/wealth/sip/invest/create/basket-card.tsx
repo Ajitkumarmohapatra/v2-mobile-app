@@ -161,7 +161,7 @@ export function BasketCard({
       <Pressable
         accessibilityRole="button"
         className={cn(
-          'overflow-hiddenrounded-xl w-full gap-4 border border-brand-secondary bg-bg-card px-2 py-4',
+          'w-full gap-4  overflow-hidden rounded-xl border border-brand-secondary bg-bg-card px-2 py-4',
           className,
         )}
         onPress={onPress}
@@ -258,7 +258,7 @@ export function BasketCard({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'border-border-default overflow-visiblerounded-xl relative w-full border bg-bg-card',
+        'border-border-default relative w-full  overflow-visible rounded-xl border bg-bg-card',
         isCompact ? 'p-3' : 'gap-4 p-4',
         showPopularTag && 'pt-5',
         className,
@@ -320,7 +320,7 @@ export function BasketCard({
               <View
                 key={item.label}
                 className={cn(
-                  'items-centerrounded-xl min-w-0 flex-1 bg-bg-input-field p-2 opacity-80',
+                  'min-w-0 flex-1  items-center rounded-xl bg-bg-input-field p-2 opacity-80',
                   item.tintClassName,
                 )}
               >
@@ -342,7 +342,7 @@ export function BasketCard({
       {!isCompact && onExplorePress ? (
         <Pressable
           accessibilityRole="button"
-          className="self-centerrounded-xl border border-text-tertiary bg-buttons-secondary px-2 py-1"
+          className="self-center rounded-xl  border border-text-tertiary bg-buttons-secondary px-2 py-1"
           onPress={onExplorePress}
         >
           <View className="flex-row items-center gap-1">

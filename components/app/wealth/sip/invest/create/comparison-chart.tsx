@@ -341,7 +341,7 @@ export function ComparisonChart({
   return (
     <View
       className={cn(
-        'gap-3rounded-xl w-full border border-border-input bg-bg-card p-4',
+        'w-full gap-3  rounded-xl border border-border-input bg-bg-card p-4',
         className,
       )}
     >

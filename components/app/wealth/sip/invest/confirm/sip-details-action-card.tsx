@@ -19,7 +19,7 @@ export function SipDetailsActionCard({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      className="gap-3rounded-xl w-full flex-row items-center bg-bg-card p-4"
+      className="w-full flex-row  items-center gap-3 rounded-xl bg-bg-card p-4"
       onPress={onPress}
     >
       <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">

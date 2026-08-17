@@ -20,7 +20,7 @@ export function ReferralCodeCard({
       accessibilityHint="Copies your referral code to the clipboard"
       accessibilityLabel={`Your referral code ${code}`}
       accessibilityRole="button"
-      className="gap-3rounded-xl w-full flex-row items-center justify-between border border-brand-accent bg-brand-secondary p-4 active:opacity-90"
+      className="w-full flex-row  items-center justify-between gap-3 rounded-xl border border-brand-accent bg-brand-secondary p-4 active:opacity-90"
       onPress={onCopy}
     >
       <View className="min-w-0 flex-1 gap-1">

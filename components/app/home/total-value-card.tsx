@@ -161,7 +161,7 @@ function AllocationSection() {
       <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 tracking-wide text-text-secondary">
         Allocation
       </Text>
-      <View className="gap-y-1rounded-xl w-full flex-row flex-wrap border border-border px-3 py-3">
+      <View className="w-full flex-row  flex-wrap gap-y-1 rounded-xl border border-border px-3 py-3">
         {MOCK_ALLOCATION.map((item, index) => (
           <View
             key={item.label}
@@ -281,7 +281,11 @@ export function TotalValueCard({ model }: { model: TotalValueModel }) {
   const themeColors = useThemeColors();
 
   return (
-    <Card bg="card" contentClassName="gap-4 px-4 py-4 rounded-xl">
+    <Card
+      bg="card"
+      className=" rounded-xl "
+      contentClassName="gap-4 px-4 py-4  rounded-xl "
+    >
       <View className="w-full gap-2">
         <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 text-text-secondary">
           Total value
@@ -300,13 +304,16 @@ export function TotalValueCard({ model }: { model: TotalValueModel }) {
         </View>
       </View>
 
-      <View className="overflow-hiddenrounded-xl w-full flex-row items-center justify-center -space-x-[10px] border border-border">
+      <View className="w-full flex-row  items-center justify-center -space-x-[10px] overflow-hidden rounded-xl border border-border">
         <InvestedCell invested={model.invested} />
         <XirrCell xirr={model.xirr} />
       </View>
       <AllocationSection />
       {model.projection ? (
-        <CardExtension bgColor={themeColors.bg.elevated}>
+        <CardExtension
+          className=" rounded-xl  rounded-b-xl"
+          bgColor={themeColors.bg.elevated}
+        >
           <ProjectionCard projection={model.projection} />
         </CardExtension>
       ) : null}

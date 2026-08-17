@@ -139,7 +139,7 @@ export function TransactionRow({
     <Card
       bg="card"
       border
-      className="rounded-xl"
+      className=" rounded-xl "
       contentClassName="gap-2 px-3 py-2"
     >
       <View className="w-full flex-row items-center gap-1">

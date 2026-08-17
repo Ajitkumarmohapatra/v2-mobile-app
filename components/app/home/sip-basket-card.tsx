@@ -70,7 +70,7 @@ export function SipBasketCard({
       disabled={!onPress}
       onPress={onPress}
       className={cn(
-        'w-full flex-row items-center gap-4 bg-bg-card p-4',
+        'w-full flex-row items-center gap-4  rounded-xl  bg-bg-card p-4',
         className,
       )}
     >

@@ -241,7 +241,7 @@ export function InAppWebView({
             <View className="w-full gap-3">
               <Pressable
                 accessibilityRole="button"
-                className="w-full items-center rounded-xl bg-brand-accent px-6 py-3"
+                className="w-full items-center  rounded-xl  bg-brand-accent px-6 py-3"
                 onPress={handleRetry}
               >
                 <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-on-accent">
@@ -251,7 +251,7 @@ export function InAppWebView({
               {onContinueInBrowser ? (
                 <Pressable
                   accessibilityRole="button"
-                  className="w-full items-center rounded-xl border border-border-subtle bg-bg-card px-6 py-3"
+                  className="w-full items-center  rounded-xl  border border-border-subtle bg-bg-card px-6 py-3"
                   onPress={() => void onContinueInBrowser()}
                 >
                   <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
@@ -329,7 +329,7 @@ export function InAppWebView({
           <View className="flex-row gap-2">
             <Pressable
               accessibilityRole="button"
-              className="flex-1 items-center justify-center rounded-xl border border-border-subtle bg-bg-card px-4 py-4"
+              className="flex-1 items-center justify-center  rounded-xl  border border-border-subtle bg-bg-card px-4 py-4"
               onPress={() => setNoExternalAppVisible(false)}
             >
               <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
@@ -339,7 +339,7 @@ export function InAppWebView({
             {onContinueInBrowser ? (
               <Pressable
                 accessibilityRole="button"
-                className="flex-1 items-center justify-center rounded-xl bg-brand-accent px-4 py-4"
+                className="flex-1 items-center justify-center  rounded-xl  bg-brand-accent px-4 py-4"
                 onPress={() => {
                   setNoExternalAppVisible(false);
                   void onContinueInBrowser();

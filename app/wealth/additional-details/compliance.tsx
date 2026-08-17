@@ -199,7 +199,7 @@ function AdditionalDetailsFlow() {
           Required by SEBI to create your account
         </Text>
       </View>
-      <View className="w-full rounded-xl border border-border bg-bg-card px-4 py-6">
+      <View className="w-full  rounded-xl  border border-border bg-bg-card px-4 py-6">
         {groups.map((group, index) => (
           <View key={index} className="w-full">
             {index > 0 ? (

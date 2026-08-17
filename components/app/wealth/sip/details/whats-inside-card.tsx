@@ -37,7 +37,7 @@ export function WhatsInsideCard({
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         {title}
       </Text>
-      <View className="gap-4rounded-xl w-full border-[0.5px] border-border-subtle bg-bg-card p-4">
+      <View className="w-full gap-4  rounded-xl border-[0.5px] border-border-subtle bg-bg-card p-4">
         <View className="w-full flex-row flex-wrap items-start justify-between gap-y-4">
           {slices.map((slice) => (
             <HoldingTile key={slice.key} slice={slice} />

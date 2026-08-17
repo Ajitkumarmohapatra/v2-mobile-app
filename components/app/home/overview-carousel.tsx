@@ -47,7 +47,7 @@ function CreditLineCard() {
     <Pressable
       accessibilityLabel="Get a credit line"
       accessibilityRole="button"
-      className="gap-4rounded-xl w-full grow justify-between bg-bg-card p-4"
+      className="w-full grow  justify-between gap-4 rounded-xl bg-bg-card p-4"
       onPress={openBorrow}
     >
       <View className="w-full flex-row items-center gap-4">
@@ -190,7 +190,7 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
     <Pressable
       accessibilityLabel="Daily auto investing"
       accessibilityRole="button"
-      className="justify-betweenrounded-xl w-full grow bg-bg-card p-4"
+      className="w-full grow  justify-between rounded-xl bg-bg-card p-4"
       disabled={!openActivity}
       onPress={openActivity}
     >
@@ -207,7 +207,7 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
-          <View className="items-centerrounded-xl bg-text-on-accent p-2">
+          <View className="items-center rounded-xl  bg-text-on-accent p-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-brand-accent">
               {activeCount}
             </Text>

@@ -85,7 +85,7 @@ export function InvestDayRow({
     <>
       <Pressable
         accessibilityRole="button"
-        className="justify-betweenrounded-xl w-full flex-row items-center bg-bg-card p-4"
+        className="w-full flex-row  items-center justify-between rounded-xl bg-bg-card p-4"
         onPress={() => setOpen(true)}
       >
         <View className="mr-3 size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">

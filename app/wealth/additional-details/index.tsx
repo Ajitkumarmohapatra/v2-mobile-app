@@ -127,7 +127,7 @@ function PersonalDetailsFlow() {
         </Text>
       </View>
 
-      <View className="gap-6rounded-xl w-full border border-border bg-bg-card px-4 py-6">
+      <View className="w-full gap-6  rounded-xl border border-border bg-bg-card px-4 py-6">
         {flow.shows.dateOfBirth ? (
           <View className="w-full gap-1">
             <Text className={fieldLabelClass}>

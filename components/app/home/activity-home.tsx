@@ -40,7 +40,7 @@ function EmptyTransactionsState({
         align="center"
         bg="card"
         border
-        className="rounded-xl"
+        className=" rounded-xl "
         contentClassName="gap-3 p-6"
       >
         <View className="size-12 items-center justify-center rounded-full bg-brand-tint-light">
@@ -79,7 +79,7 @@ function TransactionsHeader({
   onOpenFilters: () => void;
 }) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-3">
+    <View className="w-full flex-row items-center justify-between gap-4 py-2">
       <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
         Transactions
       </Text>
@@ -174,7 +174,7 @@ export function ActivityHome() {
             {Array.from({ length: 6 }).map((_, index) => (
               <View
                 key={index}
-                className="w-fullrounded-xl h-20 bg-bg-elevated"
+                className="h-20 w-full  rounded-xl bg-bg-elevated"
               />
             ))}
           </View>

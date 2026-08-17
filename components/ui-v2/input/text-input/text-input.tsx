@@ -387,7 +387,7 @@ const TextInputBase = forwardRef<TextInputHandle, TextInputProps>(
 
           <View
             className={cn(
-              'min-h-control min-w-0 flex-1 flex-row items-center gap-2 rounded-xl border bg-bg-input-field px-3 py-4',
+              'min-h-control min-w-0 flex-1 flex-row items-center gap-2  rounded-xl  border bg-bg-input-field px-3 py-4',
               fieldToneClass[resolvedTone],
               field.isFocused &&
                 resolvedTone === 'default' &&
@@ -415,7 +415,7 @@ const TextInputBase = forwardRef<TextInputHandle, TextInputProps>(
               autoComplete={autoComplete ?? preset.keyboard.autoComplete}
               autoCorrect={autoCorrect ?? preset.keyboard.autoCorrect}
               className={cn(
-                'min-w-0 flex-1 rounded-xl p-0 outline-none',
+                'min-w-0 flex-1  rounded-xl  p-0 outline-none',
                 VALUE_FONT_CLASS,
                 textClass.input,
                 inputClassName,

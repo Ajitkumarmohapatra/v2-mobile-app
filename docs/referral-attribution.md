@@ -27,18 +27,18 @@ Referrer  →  https://blinkmoney.in/invite?ref=CODE
 
 ## The pieces
 
-| Concern                    | Lives in                                          |
-| -------------------------- | ------------------------------------------------- |
-| Link + store URLs          | `lib/rewards/referral.ts`                         |
-| Parsing (one parser)       | `lib/rewards/referral-source.ts`                  |
-| Capture pipeline           | `lib/rewards/referral-attribution.ts`             |
-| Persisted referral state   | `store/onboarding/useReferralAttributionStore.ts` |
-| UTM for `POST /leads`      | `store/onboarding/useInstallAttributionStore.ts`  |
-| Play Install Referrer      | `modules/install-referrer/` (local Expo module)   |
-| Cold/warm link capture     | `hooks/useReferralAttribution.ts`                 |
-| Automatic validation       | `hooks/signup/verify/mobile/useAutoReferral.ts`   |
-| Native link declarations   | `app.json` (`intentFilters`, `associatedDomains`) |
-| Web landing + `.well-known`| `public/`                                         |
+| Concern                     | Lives in                                          |
+| --------------------------- | ------------------------------------------------- |
+| Link + store URLs           | `lib/rewards/referral.ts`                         |
+| Parsing (one parser)        | `lib/rewards/referral-source.ts`                  |
+| Capture pipeline            | `lib/rewards/referral-attribution.ts`             |
+| Persisted referral state    | `store/onboarding/useReferralAttributionStore.ts` |
+| UTM for `POST /leads`       | `store/onboarding/useInstallAttributionStore.ts`  |
+| Play Install Referrer       | `modules/install-referrer/` (local Expo module)   |
+| Cold/warm link capture      | `hooks/useReferralAttribution.ts`                 |
+| Automatic validation        | `hooks/signup/verify/mobile/useAutoReferral.ts`   |
+| Native link declarations    | `app.json` (`intentFilters`, `associatedDomains`) |
+| Web landing + `.well-known` | `public/`                                         |
 
 Both automatic routes — install referrer and deep link — funnel through
 `captureReferralFromLink` / `captureInstallReferralOnce` into one store. There
@@ -54,13 +54,13 @@ https://play.google.com/store/apps/details?id=app.blinkmoney.in&referrer=<encode
 ```
 
 where `<encoded>` is a percent-encoded query string containing `referralCode`.
-Play returns it *decoded* on first launch through
+Play returns it _decoded_ on first launch through
 `InstallReferrerClient.getInstallReferrer()`.
 
 The read happens once per install, guarded by a persisted flag, a per-session
 promise and a platform check. Google's guidance is explicitly to call the API
 once on the first execution after install. An inconclusive read (`SERVICE_
-UNAVAILABLE`, a disconnect, our own 8s timeout) is *not* recorded as an answer:
+UNAVAILABLE`, a disconnect, our own 8s timeout) is _not_ recorded as an answer:
 the flag stays down and a later cold start retries, up to three attempts.
 
 Play keeps the referrer for 90 days, so a user who taps the link, installs a
@@ -76,13 +76,13 @@ a platform limitation, not an omission in this implementation.
 
 What Apple does offer, and why none of it solves this:
 
-| API                                    | Why it does not work here                                                              |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| [AdServices][adservices] `attributionToken` | Apple Search Ads campaigns only. Carries no developer-supplied payload.             |
-| [SKAdNetwork][skan] / AdAttributionKit  | Registered ad networks, privacy-preserving postbacks. No per-user referral code.        |
-| App Store campaign tokens (`pt`, `ct`)  | Visible in App Store Connect reports only. Never readable by the app.                   |
-| Universal Links                         | Work perfectly — but only when the app is **already installed**.                        |
-| Firebase Dynamic Links                  | Shut down August 2025.                                                                  |
+| API                                         | Why it does not work here                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| [AdServices][adservices] `attributionToken` | Apple Search Ads campaigns only. Carries no developer-supplied payload.          |
+| [SKAdNetwork][skan] / AdAttributionKit      | Registered ad networks, privacy-preserving postbacks. No per-user referral code. |
+| App Store campaign tokens (`pt`, `ct`)      | Visible in App Store Connect reports only. Never readable by the app.            |
+| Universal Links                             | Work perfectly — but only when the app is **already installed**.                 |
+| Firebase Dynamic Links                      | Shut down August 2025.                                                           |
 
 So on iOS this implementation covers everything except the deferred case:
 
@@ -128,11 +128,11 @@ first-party backend behind it).
 declarations in `app.json` all name `blinkmoney.in`. Three files have to be
 served from that origin:
 
-| Path                                          | Source                                     |
-| --------------------------------------------- | ------------------------------------------ |
-| `/invite` (and `/invite/`)                    | `public/invite/index.html`                 |
-| `/.well-known/assetlinks.json`                | `public/.well-known/assetlinks.json`       |
-| `/.well-known/apple-app-site-association`     | `public/.well-known/apple-app-site-association` |
+| Path                                      | Source                                          |
+| ----------------------------------------- | ----------------------------------------------- |
+| `/invite` (and `/invite/`)                | `public/invite/index.html`                      |
+| `/.well-known/assetlinks.json`            | `public/.well-known/assetlinks.json`            |
+| `/.well-known/apple-app-site-association` | `public/.well-known/apple-app-site-association` |
 
 `expo export --platform web` copies `public/` into `dist/` verbatim, so all
 three ship with this repo's web build (Firebase Hosting and Amplify configs are

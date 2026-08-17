@@ -5,7 +5,6 @@ import {
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { FAQPage } from '@/lib/faq';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
@@ -57,7 +56,7 @@ export function MobileOtpScreen({
 
   return (
     <Page>
-      <PageHeader faqPage={FAQPage.SIGNUP_MOBILE} logo={true} />
+      <PageHeader logo={true} />
       <View className="w-full gap-6">
         <View className="w-full gap-2">
           <VerifyMobileHeading />

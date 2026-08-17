@@ -79,20 +79,30 @@ const orderIsFresher = orderByStatusRank<InvestmentOrderDetailsResponse>(
   (order) => sipOrderStatusRank(order.status),
 );
 
-/** Project a detail response onto the columns the list endpoint returns. */
+/**
+ * Project a detail response onto the columns the list endpoint returns.
+ *
+ * A projection may only overwrite a column its source actually carries.
+ * `GET /wealth/investment-order/:id` publishes no `isin` at all — the list is
+ * the only response that pairs an order with one — so assigning it straight
+ * across erased the ISIN from the row every time a SIP was opened, and the
+ * detail screen, which resolves the fund through exactly that row, then called
+ * a perfectly live fund "no longer offered". The same holds for every field the
+ * detail can omit: keep what the list already knew.
+ */
 function orderListRow(
   existing: InvestmentOrderListItem,
   order: InvestmentOrderDetailsResponse,
 ): InvestmentOrderListItem {
   return {
     ...existing,
-    status: order.status,
-    fundId: order.fundId,
-    isin: order.isin,
-    fundName: order.fundName,
+    status: order.status || existing.status,
+    fundId: order.fundId ?? existing.fundId,
+    isin: order.isin ?? existing.isin,
+    fundName: order.fundName || existing.fundName,
     sipAmount: order.amount,
-    frequency: order.frequency,
-    goal: order.goal,
+    frequency: order.frequency || existing.frequency,
+    goal: order.goal ?? existing.goal,
   };
 }
 

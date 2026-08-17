@@ -118,7 +118,7 @@ export function RiskMeterCard({ riskProfile }: RiskMeterCardProps) {
   }
 
   return (
-    <View className="gap-3rounded-xl w-full border border-border bg-bg-card p-4">
+    <View className="w-full gap-3  rounded-xl border border-border bg-bg-card p-4">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Risk meter
       </Text>

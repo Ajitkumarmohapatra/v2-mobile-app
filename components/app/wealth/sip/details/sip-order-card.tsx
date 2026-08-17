@@ -231,21 +231,22 @@ export function SipOrderCard({
         </View>
       )}
 
-      <View className="h-px w-full bg-border-subtle" />
-      {setupStage ? (
-        <View className="w-full flex-row items-center justify-between px-4">
-          <StatColumn
-            label="Invested value"
-            value={formatSipAmount(investedValue)}
-          />
-          <StatColumn
-            align="center"
-            label={`${frequency} amount`}
-            value={formatSipAmount(amount)}
-          />
-          <StatColumn align="end" label="Next payment" value={nextPayment} />
+      {setupStage ? null : (
+        <View className="w-full gap-2 border-t border-border-subtle pt-2">
+          <View className="w-full flex-row items-center justify-between px-4">
+            <StatColumn
+              label="Invested value"
+              value={formatSipAmount(investedValue)}
+            />
+            <StatColumn
+              align="center"
+              label={`${frequency} amount`}
+              value={formatSipAmount(amount)}
+            />
+            <StatColumn align="end" label="Next payment" value={nextPayment} />
+          </View>
         </View>
-      ) : null}
+      )}
       <CardExtension bgColor={themeColors.bg.elevated}>
         <Text className="w-full py-2 text-center font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>

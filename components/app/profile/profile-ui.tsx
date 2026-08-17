@@ -69,7 +69,7 @@ export function ProfileRow({
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={{ busy: loading, disabled: loading }}
       className={cn(
-        'w-full flex-row items-center rounded-large-card border border-border bg-bg-card px-3 py-2',
+        'w-full flex-row items-center  rounded-xl  border border-border bg-bg-card px-3 py-2',
         loading && 'opacity-60',
       )}
       disabled={!onPress || loading}
