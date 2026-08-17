@@ -4,6 +4,7 @@ import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyEmailWithGoogle } from '@/api/queries/auth/useVerifyEmailWithGoogle';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import {
+  applyUserPatch,
   reconcileUserProfile,
   useGetUserQuery,
   USERS_QUERY_KEYS,
@@ -366,7 +367,7 @@ export function useEmailOtp(): UseEmailOtp {
     try {
       const ownerGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
+        .ensureOwnerGuard(userId);
       if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
         throw new Error('Onboarding owner is unavailable');
       }
@@ -392,8 +393,11 @@ export function useEmailOtp(): UseEmailOtp {
               useOnboardingBootstrapStore.getState().markEmailUnverified(guard),
             getExactQuery: (id) =>
               queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
-            setExactQuery: (id, updated) =>
-              queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), updated),
+            // One writer for the profile: the patch seam updates the query
+            // cache and the persisted store together.
+            setExactQuery: (id, updated) => {
+              applyUserPatch(queryClient, id, updated);
+            },
             mergeUser,
           },
         );
@@ -458,7 +462,7 @@ export function useEmailOtp(): UseEmailOtp {
     try {
       const ownerGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
+        .ensureOwnerGuard(userId);
       if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
         throw new Error('Onboarding owner is unavailable');
       }
@@ -528,7 +532,7 @@ export function useEmailOtp(): UseEmailOtp {
       try {
         const ownerGuard = useOnboardingBootstrapStore
           .getState()
-          .captureOwnerGuard();
+          .ensureOwnerGuard(userId);
         if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
           throw new Error('Onboarding owner is unavailable');
         }
@@ -618,7 +622,7 @@ export function useEmailOtp(): UseEmailOtp {
     try {
       const ownerGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
+        .ensureOwnerGuard(userId);
       if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
         throw new Error('Onboarding owner is unavailable');
       }
@@ -669,8 +673,9 @@ export function useEmailOtp(): UseEmailOtp {
             useOnboardingBootstrapStore.getState().markEmailVerified(guard),
           getExactQuery: (id) =>
             queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
-          setExactQuery: (id, updated) =>
-            queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), updated),
+          setExactQuery: (id, updated) => {
+            applyUserPatch(queryClient, id, updated);
+          },
           mergeUser,
         },
       );

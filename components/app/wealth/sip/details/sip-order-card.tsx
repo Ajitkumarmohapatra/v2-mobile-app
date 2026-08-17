@@ -14,11 +14,6 @@ import { Pressable, Text, View } from 'react-native';
 export interface SipOrderCardProps {
   /** The fund this order buys — the card's own title. */
   fundName: string;
-  /**
-   * Asset-class labels of the fund's split, already ordered. Drawn as the line
-   * under the name; omitted entirely when the backend publishes no allocation,
-   * never padded with assumed buckets.
-   */
   assetClasses?: string[];
   /** Free-text goal this SIP is made towards. Chip is dropped when absent. */
   goal?: string | null;
@@ -28,10 +23,6 @@ export interface SipOrderCardProps {
   frequency: string;
   /** Null until the first instalment has actually been debited. */
   currentValue: number | null;
-  /**
-   * Everything this order has put in. Null when no source can attribute a
-   * figure to this order, which is drawn as ₹0 rather than as a dash.
-   */
   investedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
@@ -75,14 +66,6 @@ function StatColumn({
   );
 }
 
-/**
- * One investment order — this SIP, not the fund it buys.
- *
- * The two were previously a single card, which read as though the fund's asset
- * split and the user's own instalments were one and the same thing. A SIP has
- * its own money, its own cadence and, until it is live, its own next step; the
- * fund's facts belong to the card above it.
- */
 export function SipOrderCard({
   fundName,
   assetClasses,
@@ -249,25 +232,20 @@ export function SipOrderCard({
       )}
 
       <View className="h-px w-full bg-border-subtle" />
-
-      <View className="w-full flex-row items-center justify-between px-4">
-        {/* `formatSipAmount` floors a missing figure at ₹0 — an amount column
-            never shows a dash. */}
-        <StatColumn
-          label="Invested value"
-          value={formatSipAmount(investedValue)}
-        />
-        <StatColumn
-          align="center"
-          label={`${frequency} amount`}
-          value={formatSipAmount(amount)}
-        />
-        <StatColumn
-          align="end"
-          label={setupStage ? 'First payment' : 'Next payment'}
-          value={nextPayment}
-        />
-      </View>
+      {setupStage ? (
+        <View className="w-full flex-row items-center justify-between px-4">
+          <StatColumn
+            label="Invested value"
+            value={formatSipAmount(investedValue)}
+          />
+          <StatColumn
+            align="center"
+            label={`${frequency} amount`}
+            value={formatSipAmount(amount)}
+          />
+          <StatColumn align="end" label="Next payment" value={nextPayment} />
+        </View>
+      ) : null}
       <CardExtension bgColor={themeColors.bg.elevated}>
         <Text className="w-full py-2 text-center font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>

@@ -37,7 +37,7 @@ export function WithdrawModeSelector({
   return (
     <RadioGroup
       accessibilityLabel="Choose withdraw or borrow"
-      itemClassName="flex-1 rounded-small-card bg-bg-card"
+      itemClassName="flex-1rounded-xl bg-bg-card"
       orientation="horizontal"
       radioPosition="right-top"
       size="sm"

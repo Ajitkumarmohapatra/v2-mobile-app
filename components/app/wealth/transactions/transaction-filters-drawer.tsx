@@ -54,7 +54,7 @@ function FilterSection({
   children: ReactNode;
 }) {
   return (
-    <View className="gap-1 rounded-small-card border border-border-subtle bg-bg-page p-3">
+    <View className="gap-1rounded-xl border border-border-subtle bg-bg-page p-3">
       <Text className="font-mulish-bold text-mobile-secondary-text uppercase leading-[150%] text-text-secondary">
         {title}
       </Text>

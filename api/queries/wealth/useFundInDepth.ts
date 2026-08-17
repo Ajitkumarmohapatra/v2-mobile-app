@@ -1,14 +1,41 @@
+import { applyFundInDepth } from '@/api/queries/wealth/wealth-cache';
+import { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/wealth-query-keys';
 import {
   canonicalIsin,
   isValidIsin,
 } from '@/api/services/wealth/fund-details.normalizer';
 import { getFundInDepthApi } from '@/api/services/wealth/fund-details.service';
 import type { FundInDepthDetails } from '@/api/types/wealth';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import {
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { WEALTH_QUERY_KEYS } from './useWealthQueries';
 
 const FUND_DETAILS_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * The one definition of `WEALTH_QUERY_KEYS.fundDetails(isin)`.
+ *
+ * The single-fund hook and the list hook below key the same cache entry, and
+ * React Query keeps whichever `queryFn` started the fetch — so two definitions
+ * meant the fact sheet reached the seam only when the details screen, rather
+ * than the amount screen, happened to trigger the read.
+ */
+function fundInDepthQueryOptions(queryClient: QueryClient, code: string) {
+  return {
+    queryKey: WEALTH_QUERY_KEYS.fundDetails(code),
+    queryFn: async ({ signal }: { signal: AbortSignal }) =>
+      applyFundInDepth(
+        queryClient,
+        code,
+        await getFundInDepthApi(code, { signal }),
+      ),
+    staleTime: FUND_DETAILS_STALE_MS,
+  };
+}
 
 /**
  * In-depth details for one fund, keyed by canonical ISIN.
@@ -18,12 +45,11 @@ const FUND_DETAILS_STALE_MS = 5 * 60 * 1000;
  * is passed through so a fund switched mid-flight stops its own request.
  */
 export const useFundInDepth = (isin: string | null | undefined) => {
+  const queryClient = useQueryClient();
   const code = canonicalIsin(isin);
   return useQuery({
-    queryKey: WEALTH_QUERY_KEYS.fundDetails(code),
-    queryFn: ({ signal }) => getFundInDepthApi(code, { signal }),
+    ...fundInDepthQueryOptions(queryClient, code),
     enabled: isValidIsin(code),
-    staleTime: FUND_DETAILS_STALE_MS,
   });
 };
 
@@ -41,6 +67,7 @@ export const useFundInDepth = (isin: string | null | undefined) => {
 export function useFundInDepthList(
   isins: readonly (string | null | undefined)[],
 ): Record<string, FundInDepthDetails> {
+  const queryClient = useQueryClient();
   const codes = useMemo(
     () =>
       Array.from(
@@ -50,12 +77,7 @@ export function useFundInDepthList(
   );
 
   const results = useQueries({
-    queries: codes.map((code) => ({
-      queryKey: WEALTH_QUERY_KEYS.fundDetails(code),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getFundInDepthApi(code, { signal }),
-      staleTime: FUND_DETAILS_STALE_MS,
-    })),
+    queries: codes.map((code) => fundInDepthQueryOptions(queryClient, code)),
   });
 
   // Identity of `results` changes every render; key the memo on what actually

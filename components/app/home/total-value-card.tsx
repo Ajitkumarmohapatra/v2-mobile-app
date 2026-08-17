@@ -158,10 +158,10 @@ function XirrCell({ xirr }: { xirr: number | null }) {
 function AllocationSection() {
   return (
     <View className="w-full gap-2">
-      <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 tracking-[0.2em] text-text-secondary">
+      <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-150 tracking-wide text-text-secondary">
         Allocation
       </Text>
-      <View className="w-full flex-row flex-wrap gap-y-1 rounded-small-card border border-border px-3 py-3">
+      <View className="gap-y-1rounded-xl w-full flex-row flex-wrap border border-border px-3 py-3">
         {MOCK_ALLOCATION.map((item, index) => (
           <View
             key={item.label}
@@ -300,7 +300,7 @@ export function TotalValueCard({ model }: { model: TotalValueModel }) {
         </View>
       </View>
 
-      <View className="w-full flex-row items-center justify-center -space-x-[10px] overflow-hidden rounded-small-card border border-border">
+      <View className="overflow-hiddenrounded-xl w-full flex-row items-center justify-center -space-x-[10px] border border-border">
         <InvestedCell invested={model.invested} />
         <XirrCell xirr={model.xirr} />
       </View>

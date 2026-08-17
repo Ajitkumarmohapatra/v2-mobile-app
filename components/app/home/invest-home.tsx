@@ -104,7 +104,7 @@ export function InvestHome() {
       <HomeActionButtons />
 
       {dashboard.hasError ? (
-        <View className="gap-2 rounded-small-card bg-semantic-error-bg p-3">
+        <View className="gap-2rounded-xl bg-semantic-error-bg p-3">
           <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
             Some dashboard data couldn&apos;t be refreshed.
           </Text>
@@ -152,7 +152,7 @@ export function InvestHome() {
             />
           ))}
           {!dashboard.active.length && !dashboard.ordersUnavailable ? (
-            <View className="gap-4 rounded-small-card bg-bg-card p-4">
+            <View className="gap-4rounded-xl bg-bg-card p-4">
               <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
                 No active SIPs yet.
               </Text>

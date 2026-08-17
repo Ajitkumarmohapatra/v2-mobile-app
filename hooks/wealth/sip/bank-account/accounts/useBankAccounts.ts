@@ -147,6 +147,9 @@ export function useBankAccounts({
     pollingBankAccountId: selectedId,
     screenFocused,
     stalled: verificationStalled,
+    // A verdict is also the authority for `isVerified` on this account's row in
+    // the bank list — a different key, rendered by screens that never poll.
+    ownerUserId: userId,
   });
 
   const stateByAccountId = useMemo(() => {

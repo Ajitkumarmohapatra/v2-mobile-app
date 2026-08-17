@@ -22,6 +22,7 @@ export type PanVerificationErrorKind =
   | 'pan_not_found'
   | 'pan_missing'
   | 'pan_unverified'
+  | 'pan_unconfirmed'
   | 'name_mismatch'
   | 'name_invalid'
   | 'name_not_found'
@@ -170,15 +171,29 @@ const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
     message: 'We need your PAN number to run the KYC check.',
     fieldMessage: 'Enter your PAN',
   },
-  // The backend's per-field fallback (`We couldn't verify your <field>.`).
-  // Only the PAN one leaves the field unmarked: the users-service catch-all for
-  // an empty pre-verification error reads the same way, and that failure is not
-  // the user's PAN to fix.
+  /**
+   * The users-service catch-all: pre-verification came back with nothing to
+   * say. No single field is at fault, so no input is marked — pointing at the
+   * PAN here would blame the user for our own failed lookup.
+   * Backend: `We couldn't verify your PAN right now. Please try again.`
+   */
   pan_unverified: {
     field: null,
     title: "We couldn't verify your PAN",
     message:
       'The PAN records did not confirm this PAN. Check the number against your PAN card and try again.',
+  },
+  /**
+   * The backend's *per-field* PAN fallback — pre-verification named the PAN as
+   * the field that failed, it just had no code for why.
+   * Backend: `We couldn't verify your pan. Please check the details and try again.`
+   */
+  pan_unconfirmed: {
+    field: 'pan',
+    title: "We couldn't verify this PAN",
+    message:
+      'The PAN records did not confirm this PAN number. Check every character against your PAN card and try again.',
+    fieldMessage: 'Check this against your PAN card',
   },
   name_mismatch: {
     field: 'name',
@@ -333,6 +348,19 @@ export function getPanVerificationError(error: unknown): PanVerificationError {
 
   if (reason === 'pending') return resolve('pending');
   if (field) {
+    // `We couldn't verify your <field>. Please check the details and try again.`
+    // is the backend naming a field with no code for why. Its PAN variant reads
+    // almost exactly like the users-service catch-all
+    // (`…your PAN right now. Please try again.`), and the two must not be
+    // collapsed: one is a field the user can fix and belongs under the input,
+    // the other is our lookup failing and belongs on the screen.
+    if (field === 'pan' && reason === null) {
+      return resolve(
+        normalized.includes('please check the details')
+          ? 'pan_unconfirmed'
+          : 'pan_unverified',
+      );
+    }
     return resolve(
       `${field}_${reason ?? 'unverified'}` as PanVerificationErrorKind,
     );

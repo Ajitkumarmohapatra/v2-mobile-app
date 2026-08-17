@@ -87,7 +87,7 @@ export function OrderTimelineCard({
   title = 'Order timeline',
 }: OrderTimelineCardProps) {
   return (
-    <View className="w-full gap-4 rounded-small-card border border-brand-decorative bg-bg-card p-4">
+    <View className="gap-4rounded-xl w-full border border-brand-decorative bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-3">
         <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon
@@ -113,7 +113,7 @@ export function OrderTimelineCard({
         ))}
       </View>
 
-      <View className="w-full flex-row items-start gap-2 rounded-small-card border border-semantic-warning bg-semantic-warn-bg p-3">
+      <View className="gap-2rounded-xl w-full flex-row items-start border border-semantic-warning bg-semantic-warn-bg p-3">
         <NativeWindLucideIcon
           className="text-semantic-warning"
           icon={ShieldCheck}

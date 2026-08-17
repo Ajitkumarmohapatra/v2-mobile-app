@@ -55,6 +55,14 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
     resource: K,
   ) => SnapshotResourceGuard<K> | null;
   captureOwnerGuard: () => OnboardingOwnerGuard | null;
+  /**
+   * The guard for an authenticated user, claiming the checkpoint if nobody owns
+   * it yet. Null only for a genuinely different owner. Use this for any user
+   * action; {@link captureOwnerGuard} is for comparing an owner across an await.
+   */
+  ensureOwnerGuard: (
+    userId: string | null | undefined,
+  ) => OnboardingOwnerGuard | null;
   seedOtpFacts: (
     guard: OnboardingOwnerGuard | null,
     facts: OnboardingOtpFacts,
@@ -203,6 +211,23 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           ? { ownerUserId, ownerGeneration: state.ownerGeneration }
           : null;
       },
+      ensureOwnerGuard: (userId) => {
+        const expected = userId?.trim();
+        if (!expected) return null;
+        const current = get().ownerUserId?.trim();
+        // Nobody has claimed the checkpoint yet — before hydration finishes, or
+        // before the session bootstrap has run. There is no other user's data to
+        // protect here, so claim it for the authenticated user rather than
+        // refusing the work: treating "unknown owner" as "wrong owner" is what
+        // silently killed PAN auto-population, Google email verification and the
+        // bank fetch, each of which aborted on a null guard.
+        if (!current) get().claimOwner(expected);
+        // A genuinely different owner still blocks. That is the case the guard
+        // exists for.
+        return get().ownerUserId?.trim() === expected
+          ? get().captureOwnerGuard()
+          : null;
+      },
       seedOtpFacts: (guard, facts) => {
         const state = get();
         if (
@@ -334,7 +359,11 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
       },
       markEmailVerified: (guard) => {
         const state = get();
-        if (!state.profile.data) return false;
+        // No profile row cached yet. Nothing to patch, but the backend has
+        // already recorded the verification — reporting that as a failure is
+        // what made a successful Google sign-in look broken. The next profile
+        // read fills this in.
+        if (!state.profile.data) return true;
         const updated = applyGuardedAuthoritativeSnapshotResource(
           state,
           state.ownerGeneration,
@@ -348,7 +377,11 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
       },
       markEmailUnverified: (guard) => {
         const state = get();
-        if (!state.profile.data) return false;
+        // No profile row cached yet. Nothing to patch, but the backend has
+        // already recorded the verification — reporting that as a failure is
+        // what made a successful Google sign-in look broken. The next profile
+        // read fills this in.
+        if (!state.profile.data) return true;
         const updated = applyGuardedAuthoritativeSnapshotResource(
           state,
           state.ownerGeneration,

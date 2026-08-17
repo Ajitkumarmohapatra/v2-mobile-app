@@ -229,7 +229,7 @@ export function ListInvestments() {
           savings={activity.savings}
         />
         {activity.hasError ? (
-          <View className="gap-2 rounded-small-card bg-semantic-error-bg p-3">
+          <View className="gap-2rounded-xl bg-semantic-error-bg p-3">
             <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
               Some of your investments couldn&apos;t be refreshed.
             </Text>
@@ -256,7 +256,7 @@ export function ListInvestments() {
             {activity.needsAttention.map((item) => (
               <SipBasketCard
                 key={item.id}
-                className="rounded-small-card"
+                className="rounded-xl"
                 item={item}
                 onPress={() => resumeSetup(item)}
               />

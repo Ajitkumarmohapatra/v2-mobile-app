@@ -5,20 +5,13 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { launchEntryHref } from '@/lib/navigation/app-entry-routes';
 import { AppRoute, href } from '@/lib/routes';
 import { useAuthStore } from '@/store/auth';
-import {
-  useOnboardingBootstrapStore,
-  useOnboardingStore,
-} from '@/store/onboarding';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { Redirect } from 'expo-router';
 
 export default function Index() {
   const authHydrated = useAuthStore((state) => state._hasHydrated);
   const token = useAuthStore((state) => state.token);
-  const onboardingHydrated = useOnboardingStore((state) => state._hasHydrated);
-  const hasCompletedWelcome = useOnboardingStore(
-    (state) => state.hasCompletedWelcome,
-  );
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const checkpointHydrated = useOnboardingBootstrapStore(
     (state) => state._hasHydrated,
@@ -26,29 +19,13 @@ export default function Index() {
   const userId = useUserStore((state) => state.user?.id);
   const hasSession = Boolean(token && userId);
   const gate = useOnboardingGate(
-    authHydrated &&
-      onboardingHydrated &&
-      userHydrated &&
-      checkpointHydrated &&
-      hasSession,
+    authHydrated && userHydrated && checkpointHydrated && hasSession,
   );
 
-  if (
-    !authHydrated ||
-    !onboardingHydrated ||
-    !userHydrated ||
-    !checkpointHydrated
-  )
-    return null;
+  if (!authHydrated || !userHydrated || !checkpointHydrated) return null;
 
   if (!hasSession) {
-    return (
-      <Redirect
-        href={href(
-          hasCompletedWelcome ? AppRoute.SignupVerifyMobile : AppRoute.Signup,
-        )}
-      />
-    );
+    return <Redirect href={href(AppRoute.SignupVerifyMobile)} />;
   }
 
   if (gate.loading) return null;

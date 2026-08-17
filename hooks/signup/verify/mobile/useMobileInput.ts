@@ -13,6 +13,7 @@ import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
+import { requestSignupDevicePermissions } from '@/lib/signup/signup-permissions';
 import { isValidIndianMobile } from '@/lib/utils';
 import { otpLockoutKey, useAuthStore, useOtpLockoutStore } from '@/store/auth';
 import {
@@ -88,6 +89,10 @@ export function useMobileInput({
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [mobileShakeSignal, setMobileShakeSignal] = useState(0);
   const [resolvingReferral, setResolvingReferral] = useState(false);
+  // The native permission dialogs are a gap the CTA has to account for: no
+  // request is in flight behind them, so without this the button sits idle and
+  // live while the OS owns the screen.
+  const [requestingPermissions, setRequestingPermissions] = useState(false);
   // A submit-time lookup can fail for a code the debounced query never ran
   // (CTA tapped mid-debounce), so that failure is tracked separately.
   const [submitReferralFailed, setSubmitReferralFailed] = useState(false);
@@ -143,7 +148,10 @@ export function useMobileInput({
   // would let a slow referral check block a signup that does not depend on it.
   // Submit does its own bounded wait through `resolveReferralForSubmit`.
   const loading =
-    resolvingReferral || createLead.isPending || requestOtp.isPending;
+    resolvingReferral ||
+    requestingPermissions ||
+    createLead.isPending ||
+    requestOtp.isPending;
   const canSubmit = isValid && consent && !loading;
 
   const setMobile = useCallback((value: string) => {
@@ -240,6 +248,17 @@ export function useMobileInput({
       setSubmitError(OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED);
       haptics.error();
       return;
+    }
+
+    // Notifications and location are asked for here rather than at launch: the
+    // number is committed, the OTP screen is the next thing to appear, and a
+    // dialog at this point reads as part of signing up. Nothing about the OTP
+    // depends on the answer — the call cannot throw and its result is unused.
+    setRequestingPermissions(true);
+    try {
+      await requestSignupDevicePermissions();
+    } finally {
+      setRequestingPermissions(false);
     }
 
     const identifier = `+91${digits}`;

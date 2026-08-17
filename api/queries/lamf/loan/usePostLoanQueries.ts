@@ -1,3 +1,4 @@
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
 import {
   getHoldingStatementApi,
   getPostLoanDetailsApi,
@@ -5,15 +6,16 @@ import {
 } from '@/api/services/lamf/post-loan.service';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead — one key module per domain. */
 export const POST_LOAN_QUERY_KEYS = {
-  details: ['post-loan-details'] as const,
+  details: LAMF_QUERY_KEYS.postLoanDetails,
 };
 
 // --- QUERIES ---
 
 export function useGetPostLoanDetailsQuery() {
   return useQuery({
-    queryKey: POST_LOAN_QUERY_KEYS.details,
+    queryKey: LAMF_QUERY_KEYS.postLoanDetails,
     queryFn: ({ signal }) => getPostLoanDetailsApi({ signal }),
     staleTime: 1000 * 60 * 5,
   });

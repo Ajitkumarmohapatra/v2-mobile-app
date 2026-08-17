@@ -1,6 +1,6 @@
-import { LEAD_QUERY_KEYS } from '@/api/queries/lead/useGetLead';
+import { applyLead } from '@/api/queries/lead/lead-cache';
+import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 import { createLeadApi, normalizeSignupLeadMobile } from '@/api/services/lead';
-import type { LeadResponse } from '@/api/types/lead.types';
 import type { SignupProductInterest } from '@/lib/signup/intent';
 import {
   commitGuardedFullLeadResponse,
@@ -20,7 +20,6 @@ const isOwnerCurrent = (guard: OnboardingOwnerGuard): boolean => {
 
 export const useUpdateLeadProductInterest = () => {
   const queryClient = useQueryClient();
-  const setLead = useLeadStore((state) => state.setLead);
 
   return useMutation({
     mutationFn: ({
@@ -63,12 +62,13 @@ export const useUpdateLeadProductInterest = () => {
             useOnboardingBootstrapStore
               .getState()
               .applyLeadMutation(guard, response),
-          setExactQuery: (id, response) =>
-            queryClient.setQueryData<LeadResponse>(
-              LEAD_QUERY_KEYS.detail(id),
-              response,
-            ),
-          setLead,
+          // Both copies, one writer, ordered by the server's `updatedAt`.
+          // `setExactQuery` and `setLead` are the checkpoint's two hooks for
+          // the two copies; the seam writes them together.
+          setExactQuery: () => {},
+          setLead: (response) => {
+            applyLead(queryClient, response);
+          },
         },
       );
       if (!accepted) throw new Error('Lead response was superseded');

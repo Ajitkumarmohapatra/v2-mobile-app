@@ -29,7 +29,7 @@ function InfoCard({
   return (
     <View
       className={cn(
-        'w-full gap-4 rounded-small-card border border-border bg-bg-card p-4',
+        'gap-4rounded-xl w-full border border-border bg-bg-card p-4',
         className,
       )}
     >

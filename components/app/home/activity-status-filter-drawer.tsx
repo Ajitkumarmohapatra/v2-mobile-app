@@ -53,7 +53,7 @@ export function ActivityStatusFilterDrawer({
 
         <RadioGroup
           accessibilityLabel="Filter by SIP status"
-          itemClassName="w-full rounded-small-card bg-bg-card"
+          itemClassName="w-fullrounded-xl bg-bg-card"
           radioPosition="right-center"
           value={draft ?? ''}
           variant="outline"

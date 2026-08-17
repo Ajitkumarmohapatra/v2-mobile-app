@@ -14,7 +14,6 @@ import {
 } from '@/components/ui-v2/input/text-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { FAQPage } from '@/lib/faq';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { ArrowRight, CircleCheck } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
@@ -125,7 +124,7 @@ export function MobileInputScreen({
 
   return (
     <Page>
-      <PageHeader faqPage={FAQPage.SIGNUP_MOBILE} logo={true} />
+      <PageHeader logo={true} />
       <View className="w-full gap-6">
         <EnterMobileHeading />
         <View className="w-full gap-2">

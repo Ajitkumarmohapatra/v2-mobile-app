@@ -85,7 +85,7 @@ export function FundDetailsContent({
 
   return (
     <View className="w-full gap-4">
-      <View className="w-full gap-4 rounded-small-card bg-bg-card px-4 py-6">
+      <View className="gap-4rounded-xl w-full bg-bg-card px-4 py-6">
         {facts.length > 0 ? (
           facts.map((item, index) => (
             <View key={`${item.label}-${index}`} className="w-full gap-4">

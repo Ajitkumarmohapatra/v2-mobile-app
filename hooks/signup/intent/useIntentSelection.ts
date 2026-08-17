@@ -109,7 +109,7 @@ export function useIntentSelection(
     }
     const expectedOwnerGuard = useOnboardingBootstrapStore
       .getState()
-      .captureOwnerGuard();
+      .ensureOwnerGuard(userId);
     if (!expectedOwnerGuard || expectedOwnerGuard.ownerUserId !== userId) {
       setSubmitError(SESSION_EXPIRED_COPY);
       return;

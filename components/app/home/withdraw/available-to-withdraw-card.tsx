@@ -12,7 +12,7 @@ export function AvailableToWithdrawCard({
   infoMessage?: string;
 }) {
   return (
-    <View className="relative w-full gap-2 overflow-hidden rounded-small-card bg-semantic-warning px-3 py-4">
+    <View className="overflow-hiddenrounded-xl relative w-full gap-2 bg-semantic-warning px-3 py-4">
       <View
         className="absolute bottom-0 top-0 justify-center opacity-15"
         pointerEvents="none"

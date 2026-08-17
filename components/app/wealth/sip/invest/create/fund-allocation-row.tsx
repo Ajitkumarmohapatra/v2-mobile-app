@@ -25,7 +25,7 @@ export function FundAllocationRow({
   const values = apportionAmount(slices, amount);
 
   return (
-    <View className="w-full gap-3 rounded-small-card bg-bg-card p-4">
+    <View className="gap-3rounded-xl w-full bg-bg-card p-4">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         Where each instalment goes
       </Text>

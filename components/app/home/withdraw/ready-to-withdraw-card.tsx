@@ -29,7 +29,7 @@ export function ReadyToWithdrawCard({
   return (
     <View
       className={cn(
-        'w-full gap-2 overflow-hidden rounded-small-card bg-bg-card px-6 py-4',
+        'overflow-hiddenrounded-xl w-full gap-2 bg-bg-card px-6 py-4',
         className,
       )}
     >

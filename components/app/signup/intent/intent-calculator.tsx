@@ -18,6 +18,8 @@ import {
   INTENT_CALCULATOR_LABEL,
 } from '@/lib/signup/intent-calculator';
 import { cn } from '@/lib/utils';
+import { formatRupees } from '@/lib/utils/currency';
+import { formatCompactSipAmount } from '@/lib/wealth/sip-summary';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -37,6 +39,8 @@ const GROW_RANGE = {
   step: GROW_DAILY_STEP,
   minLabel: `₹${GROW_MIN_DAILY}/day`,
   maxLabel: `₹${GROW_MAX_DAILY}/day`,
+  // Exact rupees while dragging: the estimate above is built on this number.
+  formatValue: formatRupees,
 };
 
 const BORROW_RANGE = {
@@ -45,6 +49,8 @@ const BORROW_RANGE = {
   step: BORROW_PORTFOLIO_STEP,
   minLabel: '₹10K',
   maxLabel: '₹50L',
+  // Lakhs and crores, matching the end labels rather than 7 digits of rupees.
+  formatValue: formatCompactSipAmount,
 };
 
 /**
@@ -138,10 +144,12 @@ export function IntentCalculator({
             accessibilityLabel={
               isGrow ? 'Daily investment amount' : 'Mutual fund portfolio value'
             }
+            formatValue={range.formatValue}
             max={range.max}
             maxLabel={range.maxLabel}
             min={range.min}
             minLabel={range.minLabel}
+            showThumbBubble
             showValue={false}
             step={range.step}
             value={sliderValue}

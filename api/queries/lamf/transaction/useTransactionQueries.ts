@@ -1,4 +1,9 @@
 import {
+  applyLamfTransaction,
+  invalidateLamfTransactions,
+} from '@/api/queries/lamf/lamf-cache';
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
+import {
   getTransactionByIdApi,
   getTransactionsApi,
   initDisbursementApi,
@@ -12,13 +17,13 @@ import type {
 } from '@/api/types/lamf/transaction.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead — one key module per domain. */
 export const TRANSACTION_QUERY_KEYS = {
-  all: ['transactions'] as const,
-  lists: () => [...TRANSACTION_QUERY_KEYS.all, 'list'] as const,
-  list: (filters: TransactionFilterDto) =>
-    [...TRANSACTION_QUERY_KEYS.lists(), filters] as const,
-  details: () => [...TRANSACTION_QUERY_KEYS.all, 'detail'] as const,
-  detail: (id: string) => [...TRANSACTION_QUERY_KEYS.details(), id] as const,
+  all: LAMF_QUERY_KEYS.transactions,
+  lists: LAMF_QUERY_KEYS.transactionLists,
+  list: LAMF_QUERY_KEYS.transactionList,
+  details: LAMF_QUERY_KEYS.transactionDetails,
+  detail: LAMF_QUERY_KEYS.transactionDetail,
 };
 
 // --- QUERIES ---
@@ -32,9 +37,16 @@ export function useGetTransactionsQuery(filters: TransactionFilterDto = {}) {
 }
 
 export function useGetTransactionByIdQuery(id: string) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: TRANSACTION_QUERY_KEYS.detail(id),
-    queryFn: ({ signal }) => getTransactionByIdApi(id, { signal }),
+    queryKey: LAMF_QUERY_KEYS.transactionDetail(id),
+    // A detail read is also a write: the row it returns is the one every
+    // filtered list is rendering under a different key.
+    queryFn: async ({ signal }) =>
+      applyLamfTransaction(
+        queryClient,
+        await getTransactionByIdApi(id, { signal }),
+      ),
     enabled: !!id,
   });
 }
@@ -46,10 +58,11 @@ export function useInitDisbursementMutation() {
 
   return useMutation({
     mutationFn: (data: InitDisbursementDto) => initDisbursementApi(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: TRANSACTION_QUERY_KEYS.lists(),
-      });
+    onSuccess: (transaction) => {
+      // The response is the new transaction; its detail key can be seeded, but
+      // no cached list can be patched to include a row it has never seen.
+      applyLamfTransaction(queryClient, transaction);
+      invalidateLamfTransactions(queryClient);
     },
   });
 }
@@ -60,9 +73,7 @@ export function useInitRepaymentMutation() {
   return useMutation({
     mutationFn: (data: InitRepaymentDto) => initiateRepaymentApi(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: TRANSACTION_QUERY_KEYS.lists(),
-      });
+      invalidateLamfTransactions(queryClient);
     },
   });
 }
@@ -72,13 +83,11 @@ export function useSyncTransactionStatusMutation() {
 
   return useMutation({
     mutationFn: (id: string) => syncTransactionStatusApi(id),
-    onSuccess: (data, id) => {
-      queryClient.invalidateQueries({
-        queryKey: TRANSACTION_QUERY_KEYS.detail(id),
-      });
-      queryClient.invalidateQueries({
-        queryKey: TRANSACTION_QUERY_KEYS.lists(),
-      });
+    // The sync *returns* the synced transaction. Invalidating both keys and
+    // asking again threw that away and made the row's new status depend on a
+    // second round trip.
+    onSuccess: (transaction) => {
+      applyLamfTransaction(queryClient, transaction);
     },
   });
 }

@@ -31,7 +31,7 @@ export function PanVerifiedScreen({ route }: { route: Href }) {
       routeSeconds={3000}
       route={route}
       container={
-        <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
+        <View className="gap-4rounded-xl w-full bg-bg-card p-4">
           <DetailRow label="Name" value={preview.name} />
           <View className="h-px w-full bg-border-subtle" />
           <DetailRow label="PAN" value={preview.pan} />

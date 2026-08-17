@@ -1,4 +1,12 @@
 import {
+  applyMfFetchStep,
+  applyMfHoldings,
+  applyPledges,
+  applyPledgeStatus,
+  invalidateMfEligibility,
+} from '@/api/queries/mf-portfolio/mf-portfolio-cache';
+import { MF_PORTFOLIO_QUERY_KEYS } from '@/api/queries/mf-portfolio/mf-portfolio-query-keys';
+import {
   getEligibilityDetailApi,
   getEligibilitySummaryApi,
   getServiceabilityApi,
@@ -17,69 +25,39 @@ import {
   verifyPledgeOtpApi,
 } from '@/api/services/mf-portfolio/pledge.service';
 import {
-  FetchStatus,
   type LenderEnum,
   type SelectPledgesRequestDto,
   type SubmitOtpRequestDto,
   type VerifyPledgeOtpRequestDto,
 } from '@/api/types/mf-portfolio';
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { markStaleThenRecoverActive } from '@/lib/query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const MF_PORTFOLIO_QUERY_KEYS = {
-  root: ['mf-portfolio'] as const,
-  holdings: ['mf-portfolio', 'holdings'] as const,
-  pledges: ['mf-portfolio', 'pledges'] as const,
-  pledgeStatus: ['mf-portfolio', 'pledge-status'] as const,
-  eligibilitySummary: ['mf-portfolio', 'eligibility', 'summary'] as const,
-  eligibilityDetail: (lender?: LenderEnum) =>
-    ['mf-portfolio', 'eligibility', 'detail', lender ?? 'all'] as const,
-  serviceability: ['mf-portfolio', 'serviceability'] as const,
-};
-
-function invalidatePortfolioRead(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: MF_PORTFOLIO_QUERY_KEYS.holdings });
-  queryClient.invalidateQueries({
-    queryKey: MF_PORTFOLIO_QUERY_KEYS.eligibilitySummary,
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['mf-portfolio', 'eligibility', 'detail'],
-  });
-  queryClient.invalidateQueries({
-    queryKey: MF_PORTFOLIO_QUERY_KEYS.serviceability,
-  });
-}
-
-function invalidatePledgeRead(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: MF_PORTFOLIO_QUERY_KEYS.pledges });
-  queryClient.invalidateQueries({
-    queryKey: MF_PORTFOLIO_QUERY_KEYS.pledgeStatus,
-  });
-}
+export { MF_PORTFOLIO_QUERY_KEYS } from '@/api/queries/mf-portfolio/mf-portfolio-query-keys';
 
 // ── Holdings + Fetch ─────────────────────────────────────────────────────────
 
 export function useHoldingsQuery(options?: { enabled?: boolean }) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.holdings,
-    queryFn: ({ signal }) => getHoldingsApi({ signal }),
+    queryFn: async ({ signal }) =>
+      applyMfHoldings(queryClient, await getHoldingsApi({ signal })),
     enabled: options?.enabled ?? true,
   });
 }
 
+/**
+ * Both fetch mutations return the same `FetchStepResponseDto`, and a terminal
+ * one is the only signal that new holdings exist. Publishing it through the
+ * seam is what tells the holdings and eligibility reads — neither of which is
+ * mounted during the OTP journey.
+ */
 export function useInitFetchMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: initFetchApi,
-    onSuccess: (data) => {
-      if (isTerminalFetchStatus(data.status)) {
-        invalidatePortfolioRead(queryClient);
-      }
-    },
+    onSuccess: (data) => applyMfFetchStep(queryClient, data),
   });
 }
 
@@ -87,28 +65,18 @@ export function useSubmitFetchOtpMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: SubmitOtpRequestDto) => submitFetchOtpApi(body),
-    onSuccess: (data) => {
-      if (isTerminalFetchStatus(data.status)) {
-        invalidatePortfolioRead(queryClient);
-      }
-    },
+    onSuccess: (data) => applyMfFetchStep(queryClient, data),
   });
-}
-
-function isTerminalFetchStatus(status: FetchStatus): boolean {
-  return (
-    status === FetchStatus.COMPLETED ||
-    status === FetchStatus.PARTIAL ||
-    status === FetchStatus.FAILED
-  );
 }
 
 // ── Pledge ───────────────────────────────────────────────────────────────────
 
 export function usePledgesQuery(options?: { enabled?: boolean }) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.pledges,
-    queryFn: ({ signal }) => listPledgesApi({ signal }),
+    queryFn: async ({ signal }) =>
+      applyPledges(queryClient, await listPledgesApi({ signal })),
     enabled: options?.enabled ?? true,
   });
 }
@@ -117,9 +85,11 @@ export function usePledgeStatusQuery(options?: {
   enabled?: boolean;
   refetchInterval?: number | false;
 }) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: MF_PORTFOLIO_QUERY_KEYS.pledgeStatus,
-    queryFn: ({ signal }) => getPledgeStatusApi({ signal }),
+    queryFn: async ({ signal }) =>
+      applyPledgeStatus(queryClient, await getPledgeStatusApi({ signal })),
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
   });
@@ -130,7 +100,19 @@ export function useSelectPledgesMutation() {
   return useMutation({
     mutationFn: (body: SelectPledgesRequestDto) => selectPledgesApi(body),
     onSuccess: () => {
-      invalidatePledgeRead(queryClient);
+      // A selection is a request, not a verdict: nothing to publish, only the
+      // pledge reads to re-ask.
+      markStaleThenRecoverActive(
+        queryClient,
+        [MF_PORTFOLIO_QUERY_KEYS.pledges, MF_PORTFOLIO_QUERY_KEYS.pledgeStatus],
+        {
+          context: {
+            api: 'portfolio/pledges/select',
+            flow: 'mf_portfolio',
+            action: 'refresh_pledges',
+          },
+        },
+      );
     },
   });
 }
@@ -145,10 +127,9 @@ export function useVerifyPledgeOtpMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: VerifyPledgeOtpRequestDto) => verifyPledgeOtpApi(body),
-    onSuccess: () => {
-      invalidatePortfolioRead(queryClient);
-      invalidatePledgeRead(queryClient);
-    },
+    // The response *is* the pledge status the poll would have fetched, so it is
+    // published rather than thrown away in favour of re-reading the same rows.
+    onSuccess: (data) => applyPledgeStatus(queryClient, data),
   });
 }
 
@@ -178,7 +159,7 @@ export function useRecomputeEligibilityMutation() {
   return useMutation({
     mutationFn: (lender: LenderEnum) => recomputeEligibilityApi(lender),
     onSuccess: () => {
-      invalidatePortfolioRead(queryClient);
+      invalidateMfEligibility(queryClient);
     },
   });
 }

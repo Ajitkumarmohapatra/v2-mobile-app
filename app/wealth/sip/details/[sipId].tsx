@@ -477,7 +477,7 @@ function FundDetailFlow() {
           onOpenFund={data.isin ? openFundDetails : undefined}
         />
         {setupResolutionError ? (
-          <View className="w-full gap-2 rounded-small-card bg-semantic-error-bg p-4">
+          <View className="gap-2rounded-xl w-full bg-semantic-error-bg p-4">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               We couldn&apos;t resolve the current setup step. Your SIP is
               unaffected; check your connection and retry.
@@ -541,7 +541,7 @@ function FundDetailFlow() {
                 <Pressable
                   key={action.label}
                   accessibilityRole="button"
-                  className="h-20 flex-1 justify-center rounded-small-card border-[0.5px] border-border bg-bg-card p-4"
+                  className="justify-centerrounded-xl h-20 flex-1 border-[0.5px] border-border bg-bg-card p-4"
                   onPress={action.onPress}
                 >
                   <View className="flex-row items-center gap-2">
@@ -563,7 +563,7 @@ function FundDetailFlow() {
         ) : null}
 
         {isActive ? (
-          <View className="w-full rounded-small-card border-[0.5px] border-border-subtle bg-bg-card px-4">
+          <View className="w-fullrounded-xl border-[0.5px] border-border-subtle bg-bg-card px-4">
             <ActionRow
               Icon={List}
               label="View all transactions"

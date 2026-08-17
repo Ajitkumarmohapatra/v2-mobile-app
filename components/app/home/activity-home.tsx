@@ -40,7 +40,7 @@ function EmptyTransactionsState({
         align="center"
         bg="card"
         border
-        className="rounded-small-card"
+        className="rounded-xl"
         contentClassName="gap-3 p-6"
       >
         <View className="size-12 items-center justify-center rounded-full bg-brand-tint-light">
@@ -174,7 +174,7 @@ export function ActivityHome() {
             {Array.from({ length: 6 }).map((_, index) => (
               <View
                 key={index}
-                className="h-20 w-full rounded-small-card bg-bg-elevated"
+                className="w-fullrounded-xl h-20 bg-bg-elevated"
               />
             ))}
           </View>

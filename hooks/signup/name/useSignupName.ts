@@ -196,7 +196,7 @@ export function useSignupName(): UseSignupName {
     const normalized = normalizeFullName(name);
     const ownerGuard = useOnboardingBootstrapStore
       .getState()
-      .captureOwnerGuard();
+      .ensureOwnerGuard(userId);
     if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
       setError(SESSION_EXPIRED_COPY);
       return;

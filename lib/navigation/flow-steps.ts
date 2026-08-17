@@ -207,7 +207,6 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
  */
 const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /* Pre-account: there is no journey to report progress against yet. */
-  AppRoute.Signup,
   AppRoute.SignupVerifyMobile,
   /* Redirect endpoints and chrome-free takeovers, not screens. */
   AppRoute.SipBankAccountMandateVerify,

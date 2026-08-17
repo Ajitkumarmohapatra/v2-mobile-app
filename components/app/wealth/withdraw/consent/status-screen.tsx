@@ -53,7 +53,7 @@ export function WithdrawStatusScreen() {
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             Withdrawal requested
           </Text>
-          <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
+          <View className="gap-4rounded-xl w-full bg-bg-card p-4">
             {amount != null && amount > 0 ? (
               <View className="w-full flex-row items-center justify-between">
                 <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">

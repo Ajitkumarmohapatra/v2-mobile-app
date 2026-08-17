@@ -63,7 +63,7 @@ function InfoCard({
   return (
     <View
       className={cn(
-        'w-full gap-2 rounded-small-card border border-border bg-bg-card p-4',
+        'gap-2rounded-xl w-full border border-border bg-bg-card p-4',
         className,
       )}
     >
@@ -82,7 +82,7 @@ function CardHeading({ children }: { children: ReactNode }) {
 
 function StatCard({ label, value }: FundFact) {
   return (
-    <View className="w-full flex-1 gap-1 rounded-small-card border border-border bg-bg-card p-4">
+    <View className="gap-1rounded-xl w-full flex-1 border border-border bg-bg-card p-4">
       <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
         {label}
       </Text>

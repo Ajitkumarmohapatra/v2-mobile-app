@@ -1,12 +1,13 @@
 import { logAnalyticsEventOnce } from '@/analytics/once';
+import { applyLead } from '@/api/queries/lead/lead-cache';
+import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 import { getLeadApi } from '@/api/services/lead';
-import { useLeadStore, useOnboardingBootstrapStore } from '@/store/onboarding';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const LEAD_QUERY_KEYS = {
-  detail: (leadId: string | null | undefined) => ['lead', leadId] as const,
-};
+export { applyLead } from '@/api/queries/lead/lead-cache';
+export { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 
 function logLeadStatus(leadId: string, status?: string | null): void {
   const normalized = status?.trim().toUpperCase();
@@ -27,6 +28,7 @@ function logLeadStatus(leadId: string, status?: string | null): void {
 }
 
 export const useGetLead = (leadId: string | null | undefined) => {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: LEAD_QUERY_KEYS.detail(leadId),
     queryFn: async ({ signal }) => {
@@ -58,9 +60,10 @@ export const useGetLead = (leadId: string | null | undefined) => {
         error.name = 'OnboardingResponseSupersededError';
         throw error;
       }
-      if (ownerGuard) useLeadStore.getState().setLead(data);
       logLeadStatus(data.id, data.status);
-      return data;
+      // One writer for the lead. The guard above decides whether this response
+      // is still the current owner's; the seam decides where it lands.
+      return applyLead(queryClient, data, { persist: Boolean(ownerGuard) });
     },
     enabled: Boolean(leadId),
     retry: false,

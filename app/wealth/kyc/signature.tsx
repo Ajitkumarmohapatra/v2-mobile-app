@@ -31,7 +31,7 @@ function SignatureFrame() {
       pointerEvents="none"
       style={StyleSheet.absoluteFillObject}
     >
-      <View className="gap-6 rounded-small-card border border-white/60 bg-black/10 px-4 py-6">
+      <View className="gap-6rounded-xl border border-white/60 bg-black/10 px-4 py-6">
         <View className="h-px w-full bg-white/60" />
         <Text className="text-center font-mulish-bold text-mobile-tertiary-text leading-[150%] text-neutrals-white">
           Sign on a clean white sheet
@@ -183,12 +183,12 @@ function SignatureFlow() {
       {permission?.granted ? (
         captured ? (
           <Image
-            className="aspect-[4/3] w-full rounded-small-card bg-bg-card"
+            className="w-fullrounded-xl aspect-[4/3] bg-bg-card"
             resizeMode="contain"
             source={{ uri: captured.uri }}
           />
         ) : (
-          <View className="aspect-[4/3] w-full overflow-hidden rounded-small-card bg-black">
+          <View className="overflow-hiddenrounded-xl aspect-[4/3] w-full bg-black">
             <CameraView
               ref={cameraRef}
               facing="back"
@@ -198,7 +198,7 @@ function SignatureFlow() {
           </View>
         )
       ) : (
-        <View className="items-center gap-4 rounded-small-card bg-bg-card p-6">
+        <View className="gap-4rounded-xl items-center bg-bg-card p-6">
           <Text className="text-center text-mobile-body-text leading-[150%] text-text-secondary">
             {permissionBlocked
               ? 'Camera access is turned off for BlinkMoney. Enable it in Settings to capture your signature.'

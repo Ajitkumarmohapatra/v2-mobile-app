@@ -290,8 +290,13 @@ export function usePanDetails(): UsePanDetails {
     async (profile: User) => {
       const flowGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
-      if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
+        .ensureOwnerGuard(profile.id);
+      // A guard we cannot establish must not silently abandon the screen on
+      // 'fetching' — open the form so the user can type their PAN by hand.
+      if (!panAttemptIsCurrent(flowGuard, profile.id)) {
+        openForm(profile);
+        return;
+      }
 
       if (profile.isPanVerified) {
         hydrateFromProfile(profile, { verified: true });
@@ -557,7 +562,7 @@ export function usePanDetails(): UsePanDetails {
     if (!canSubmit || !userId) return;
     const flowGuard = useOnboardingBootstrapStore
       .getState()
-      .captureOwnerGuard();
+      .ensureOwnerGuard(userId);
     if (!flowGuard || !panAttemptIsCurrent(flowGuard, userId)) return;
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {

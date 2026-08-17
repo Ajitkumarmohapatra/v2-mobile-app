@@ -114,7 +114,9 @@ export function useAddBankAccount(
     onSuccess: useCallback(() => onCreated(), [onCreated]),
     reconcileSuccess: useCallback(async () => {
       if (!userId) return false;
-      const guard = useOnboardingBootstrapStore.getState().captureOwnerGuard();
+      const guard = useOnboardingBootstrapStore
+        .getState()
+        .ensureOwnerGuard(userId);
       if (!guard || guard.ownerUserId !== userId) return false;
       const banks = await reconcileUserBankAccounts(queryClient, userId, guard);
       const current = useOnboardingBootstrapStore
@@ -211,7 +213,7 @@ export function useAddBankAccount(
     try {
       const ownerGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
+        .ensureOwnerGuard(userId);
       if (!ownerGuard || ownerGuard.ownerUserId !== userId) {
         fail(SESSION_EXPIRED_COPY);
         return;

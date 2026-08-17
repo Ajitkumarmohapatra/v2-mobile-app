@@ -1,3 +1,4 @@
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
 import { USERS_QUERY_KEYS } from '@/api/queries/user/useUsersQueries';
 import {
   assignLenderToUserApi,
@@ -6,14 +7,14 @@ import {
 } from '@/api/services/lamf/lender.service';
 import type { AssignLenderDto } from '@/api/types/lamf/lender.types';
 import { LenderEnum } from '@/api/types/lamf/lender.types';
+import { markStaleThenRecoverActive } from '@/lib/query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead — one key module per domain. */
 export const LENDER_QUERY_KEYS = {
-  all: ['lender'] as const,
-  serviceability: (userId: string) =>
-    [...LENDER_QUERY_KEYS.all, 'serviceability', userId] as const,
-  redirection: (userId: string, lender: LenderEnum) =>
-    [...LENDER_QUERY_KEYS.all, 'redirection', userId, lender] as const,
+  all: LAMF_QUERY_KEYS.lender,
+  serviceability: LAMF_QUERY_KEYS.lenderServiceability,
+  redirection: LAMF_QUERY_KEYS.lenderRedirection,
 };
 
 export function useAssignLenderMutation() {
@@ -21,13 +22,24 @@ export function useAssignLenderMutation() {
   return useMutation({
     mutationFn: ({ userId, ...body }: { userId: string } & AssignLenderDto) =>
       assignLenderToUserApi(userId, body),
+    // Assigning a lender writes the user's own record server-side, so the
+    // profile and the serviceability verdict are both now stale — and neither
+    // is read by the screen that made this call.
     onSuccess: (_data, { userId }) => {
-      queryClient.invalidateQueries({
-        queryKey: USERS_QUERY_KEYS.detail(userId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: LENDER_QUERY_KEYS.serviceability(userId),
-      });
+      markStaleThenRecoverActive(
+        queryClient,
+        [
+          USERS_QUERY_KEYS.detail(userId),
+          LAMF_QUERY_KEYS.lenderServiceability(userId),
+        ],
+        {
+          context: {
+            api: 'lender/assign',
+            flow: 'lamf',
+            action: 'refresh_after_lender_assign',
+          },
+        },
+      );
     },
   });
 }
@@ -35,7 +47,7 @@ export function useAssignLenderMutation() {
 export function useLenderServiceabilityQuery(userId: string | undefined) {
   return useQuery({
     queryKey: userId
-      ? LENDER_QUERY_KEYS.serviceability(userId)
+      ? LAMF_QUERY_KEYS.lenderServiceability(userId)
       : (['lender', 'serviceability', 'none'] as const),
     queryFn: ({ signal }) => getLenderServiceabilityApi(userId!, { signal }),
     enabled: !!userId,
@@ -50,7 +62,7 @@ export function useLenderRedirectionUrlQuery(
   return useQuery({
     queryKey:
       userId && lender
-        ? LENDER_QUERY_KEYS.redirection(userId, lender)
+        ? LAMF_QUERY_KEYS.lenderRedirection(userId, lender)
         : (['lender', 'redirection', 'none'] as const),
     queryFn: ({ signal }) =>
       getLenderRedirectionUrlApi(userId!, lender!, { signal }),

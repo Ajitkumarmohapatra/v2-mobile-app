@@ -356,8 +356,19 @@ export function applyOwnerBoundLeadProductInterest(
 }
 
 /**
- * Once intent has opened the required run, a same-answer refresh must not erase
- * that requirement before the amount step has produced its order evidence.
+ * A lead answer cannot retire the requirement it satisfies.
+ *
+ * The lead starts saying `answered` the instant intent is saved, which is one
+ * step too early: the run intent opens is intent *and* amount. Letting the
+ * response retire the requirement means a user who picks "invest" and reopens
+ * the app before creating their order is sent straight to PAN, having never
+ * seen the amount screen — the route parameter that carries the requirement
+ * does not survive a cold start.
+ *
+ * So `needed` is retired only by evidence from outside the lead: the investment
+ * order the amount step produces, or a verified identity — `resolveOnboardingStep`
+ * asks the requirement only of a user whose PAN and email are not yet verified,
+ * so a stale `needed` can never reopen a finished signup.
  */
 export function mergeOnboardingLeadFacts(
   current: OnboardingLeadFacts | undefined,
@@ -365,9 +376,7 @@ export function mergeOnboardingLeadFacts(
 ): OnboardingLeadFacts {
   if (
     current?.interestRequirement === 'needed' &&
-    current.productInterest !== null &&
-    incoming.interestRequirement === 'answered' &&
-    incoming.productInterest === current.productInterest
+    incoming.interestRequirement === 'answered'
   ) {
     return { ...incoming, interestRequirement: 'needed' };
   }
@@ -1011,24 +1020,6 @@ export function canonicalizeOnboardingBootstrapSnapshot(
     profile: canonicalizeResource(persisted.profile, canonicalizeProfileFacts),
     lead: canonicalizeResource(persisted.lead, canonicalizeLeadFacts),
     banks: canonicalizeResource(persisted.banks, canonicalizeBankFacts),
-  };
-}
-
-export interface WelcomePersistedState {
-  hasCompletedWelcome: boolean;
-}
-
-/** v0/v1 user-specific choices are intentionally discarded during migration. */
-export function migrateWelcomePersistedState(
-  persisted: unknown,
-  version: number,
-): WelcomePersistedState {
-  void version;
-  return {
-    hasCompletedWelcome:
-      isRecord(persisted) && typeof persisted.hasCompletedWelcome === 'boolean'
-        ? persisted.hasCompletedWelcome
-        : false,
   };
 }
 

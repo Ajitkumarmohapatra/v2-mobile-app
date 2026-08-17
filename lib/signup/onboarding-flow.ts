@@ -33,9 +33,12 @@ export interface OnboardingContext {
   investmentOrdersUnknown?: boolean;
   /**
    * Whether this user still owes us the intent → amount portion of onboarding.
-   * True for a lead whose `productInterest` is null; false once the lead has
-   * one. Undefined means "not known", which is treated as not needed so an
-   * unreadable lead can never re-ask a user who has already answered.
+   *
+   * Undefined means "not known", which counts as **needed**: the lead is not
+   * bound at the moment the name step finishes, and reading undefined as
+   * answered is what skipped intent and amount entirely. Only a user whose PAN
+   * and email are already verified is exempt, and that is enforced by
+   * {@link resolveOnboardingStep}, not by this flag.
    */
   productInterestNeeded?: boolean;
   /** The interest the user has picked, from the lead or the local store. */
@@ -86,18 +89,33 @@ export function resolveOnboardingStep(
     // neither a missing lead answer nor missing order may reopen earlier steps.
     if (bankAccountCount === undefined) return null;
     if (bankAccountCount > 0) return 'done';
-  }
-
-  // Both screens are mandatory for a user who has never declared an interest,
-  // and only for them. Borrow users skip the amount screen: their flow goes
-  // straight from intent to PAN.
-  if (productInterestNeeded) {
+  } else if (productInterestNeeded ?? true) {
+    /**
+     * Intent and amount are mandatory, and they come before PAN.
+     *
+     * Two rules make that hold, and both exist because of the same bug. The
+     * requirement is only asked here, of a user whose identity is *not* yet
+     * verified — so a user who already has PAN and email can never be sent back
+     * to intent, whatever the lead says or fails to say. And an unknown
+     * requirement counts as needed rather than as answered.
+     *
+     * Defaulting unknown to "not needed" is what sent a brand-new user from the
+     * name screen straight to PAN: the lead is not bound at that moment, so the
+     * requirement reads undefined. The lead then loaded a few screens later,
+     * reported no product interest, flipped the requirement to true, and the
+     * gate asked for intent *after* PAN and email were already done — then
+     * walked the user back through both. Unknown now means the step is still
+     * owed, which is the safe direction: the completion check above is what
+     * stops an onboarded user ever seeing it again.
+     */
     if (!productInterest) return 'intent';
     // The order's own id is the evidence the amount step is behind them: it is
     // the thing that step produces, the thing every step after it is scoped to,
     // and the thing a caller can hand back the moment the server returns it.
     // An unreadable list is not that evidence *and not its absence* — it says
     // nothing, so the question goes unanswered rather than answered wrongly.
+    //
+    // Borrow users skip this screen: their flow goes intent → PAN.
     if (
       productInterest === 'invest' &&
       !hasText(investmentOrderId) &&

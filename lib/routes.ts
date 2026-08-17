@@ -36,7 +36,8 @@ export enum AppRoute {
   Invite = '/invite',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
-  Signup = '/signup',
+  /** Number entry is where an unauthenticated launch lands; there is no
+   *  welcome screen in front of it. */
   SignupVerifyMobile = '/signup/verify/mobile',
   SignupName = '/signup/name',
   SignupIntent = '/signup/intent',

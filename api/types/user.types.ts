@@ -243,16 +243,6 @@ export interface BasicDetailsResponseDto {
   user?: User;
 }
 
-export interface PanFromMobileResponseDto {
-  status: string;
-  message: string;
-  data?: {
-    mobile: string;
-    pan: string;
-    fullName: string;
-  };
-}
-
 /**
  * POST /users/:userId/bank-accounts — mirrors Nest CreateBankAccountDto.
  * Backend validation expects: 9-18 digit account number, 11-char IFSC

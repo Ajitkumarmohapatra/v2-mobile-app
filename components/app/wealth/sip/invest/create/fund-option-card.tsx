@@ -36,7 +36,7 @@ export function FundOptionCard({
   return (
     <View
       className={cn(
-        'w-full gap-2 rounded-small-card border bg-bg-card p-3',
+        'gap-2rounded-xl w-full border bg-bg-card p-3',
         selected ? 'border-brand-secondary' : 'border-border-default',
         !supported && 'opacity-60',
       )}

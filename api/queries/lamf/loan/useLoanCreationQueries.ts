@@ -1,4 +1,9 @@
 import {
+  invalidateLoanState,
+  invalidateLoanStep,
+} from '@/api/queries/lamf/lamf-cache';
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
+import {
   createLoanApi,
   getAgreementDetailApi,
   getLoanDetailsApi,
@@ -18,11 +23,12 @@ import type {
 } from '@/api/types/lamf/loan-creation.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead — one key module per domain. */
 export const LOAN_QUERY_KEYS = {
-  details: ['loan-details'] as const,
-  additionalData: ['loan-additional-data'] as const,
-  agreement: ['loan-agreement'] as const,
-  mandate: ['loan-mandate'] as const,
+  details: LAMF_QUERY_KEYS.loanDetails,
+  additionalData: LAMF_QUERY_KEYS.loanAdditionalData,
+  agreement: LAMF_QUERY_KEYS.loanAgreement,
+  mandate: LAMF_QUERY_KEYS.loanMandate,
 };
 
 // --- QUERIES ---
@@ -61,8 +67,9 @@ export function useSelectAmountMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: SelectAmountDto) => selectAmountApi(data),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.details }),
+    onSuccess: () => {
+      invalidateLoanState(queryClient);
+    },
   });
 }
 
@@ -71,8 +78,9 @@ export function useVerifyBankAccountMutation() {
   return useMutation({
     mutationFn: (data: VerifyBankAccountRequestDto) =>
       verifyBankAccountApi(data),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.details }),
+    onSuccess: () => {
+      invalidateLoanState(queryClient);
+    },
   });
 }
 
@@ -82,10 +90,7 @@ export function useSaveAdditionalDataMutation() {
     mutationFn: (data: SaveAdditionalDataRequestDto) =>
       saveAdditionalDataApi(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.details });
-      queryClient.invalidateQueries({
-        queryKey: LOAN_QUERY_KEYS.additionalData,
-      });
+      invalidateLoanState(queryClient, { includeAdditionalData: true });
     },
   });
 }
@@ -94,8 +99,9 @@ export function useCreateLoanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => createLoanApi(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.details }),
+    onSuccess: () => {
+      invalidateLoanState(queryClient);
+    },
   });
 }
 
@@ -103,8 +109,9 @@ export function useSubmitLoanMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => submitLoanApi(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.details }),
+    onSuccess: () => {
+      invalidateLoanState(queryClient);
+    },
   });
 }
 
@@ -112,8 +119,9 @@ export function useInitAgreementMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => initAgreementApi(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.agreement }),
+    onSuccess: () => {
+      invalidateLoanStep(queryClient, 'agreement');
+    },
   });
 }
 
@@ -121,7 +129,8 @@ export function useInitMandateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => initMandateApi(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: LOAN_QUERY_KEYS.mandate }),
+    onSuccess: () => {
+      invalidateLoanStep(queryClient, 'mandate');
+    },
   });
 }

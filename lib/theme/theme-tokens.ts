@@ -434,7 +434,7 @@ export const textStyles = withLineHeight({
     fontFamily: fontFamilies.mulish.extrabold,
     fontSize: 10,
     lineHeightPercent: 150,
-    letterSpacing: 2.5,
+    letterSpacing: 2,
     textTransform: 'uppercase',
     fontClassName: 'font-mulish-extrabold',
     sizeClassName: 'text-mobile-eyebrow-text',

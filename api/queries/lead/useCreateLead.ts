@@ -1,15 +1,15 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { applyLead } from '@/api/queries/lead/lead-cache';
 import { createLeadApi, normalizeSignupLeadMobile } from '@/api/services/lead';
 import {
   commitGuardedFullLeadResponse,
   type OnboardingOwnerGuard,
 } from '@/lib/signup/onboarding-bootstrap';
-import { useLeadStore, useOnboardingBootstrapStore } from '@/store/onboarding';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LEAD_QUERY_KEYS } from './useGetLead';
 
 export const useCreateLead = () => {
-  const setLead = useLeadStore((state) => state.setLead);
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -40,8 +40,7 @@ export const useCreateLead = () => {
         exact: true,
       });
       if (!guard) {
-        setLead(data);
-        queryClient.setQueryData(LEAD_QUERY_KEYS.detail(data.id), data);
+        applyLead(queryClient, data);
         return;
       }
       const isOwnerCurrent = (expected: OnboardingOwnerGuard) => {
@@ -62,9 +61,13 @@ export const useCreateLead = () => {
             useOnboardingBootstrapStore
               .getState()
               .applyLeadMutation(owner, response),
-          setExactQuery: (id, response) =>
-            queryClient.setQueryData(LEAD_QUERY_KEYS.detail(id), response),
-          setLead,
+          // Both copies, one writer, ordered by the server's `updatedAt`.
+          // `setExactQuery` and `setLead` are the checkpoint's two hooks for
+          // the two copies; the seam writes them together.
+          setExactQuery: () => {},
+          setLead: (response) => {
+            applyLead(queryClient, response);
+          },
         },
       );
       if (!accepted) throw new Error('Lead response was superseded');

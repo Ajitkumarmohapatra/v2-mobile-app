@@ -43,6 +43,8 @@ export interface SliderInputProps extends Omit<
   disabled?: boolean;
   label?: ReactNode;
   showValue?: boolean;
+  /** Callout riding above the thumb, showing the value being dragged. */
+  showThumbBubble?: boolean;
   minLabel?: ReactNode;
   maxLabel?: ReactNode;
   formatValue?: (value: number) => ReactNode;
@@ -52,12 +54,21 @@ export interface SliderInputProps extends Omit<
   trackClassName?: string;
   fillClassName?: string;
   thumbClassName?: string;
+  bubbleClassName?: string;
+  bubbleTextClassName?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
 }
 
 const THUMB_SIZE = 24;
+/** Reserved row above the track so the bubble never has to overflow it. */
+const BUBBLE_ROW_HEIGHT = 28;
+const CARET_SIZE = 8;
+/** Keeps the tail off the bubble's rounded corners. */
+const CARET_INSET = 6;
+/** Overlap that hides the bubble's bottom border behind the tail. */
+const CARET_LIFT = 5;
 
 const fixedWidthClass: Record<SliderInputFixedWidth, string> = {
   'space-64': 'w-16',
@@ -83,6 +94,9 @@ const helperTextClass = cn(
   'font-mulish text-mobile-tertiary-text leading-[150%]',
   'text-text-secondary',
 );
+
+const bubbleTextClass =
+  'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -119,6 +133,25 @@ function nearestSnap(
   return best;
 }
 
+/** Thumb centre in track coordinates, for whatever rides along with it. */
+function thumbCentreAt(ratio: number, trackWidth: number) {
+  'worklet';
+  return ratio * Math.max(0, trackWidth - THUMB_SIZE) + THUMB_SIZE / 2;
+}
+
+/** Bubble's left edge: centred on the thumb, clamped inside the track. */
+function bubbleOffsetAt(
+  centre: number,
+  trackWidth: number,
+  bubbleWidth: number,
+) {
+  'worklet';
+  return Math.min(
+    Math.max(0, trackWidth - bubbleWidth),
+    Math.max(0, centre - bubbleWidth / 2),
+  );
+}
+
 function renderText(
   node: ReactNode,
   className: string,
@@ -144,6 +177,7 @@ export function SliderInput({
   disabled = false,
   label,
   showValue = true,
+  showThumbBubble = false,
   minLabel,
   maxLabel,
   formatValue,
@@ -153,6 +187,8 @@ export function SliderInput({
   trackClassName,
   fillClassName,
   thumbClassName,
+  bubbleClassName,
+  bubbleTextClassName,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -171,6 +207,7 @@ export function SliderInput({
       ? nearestSnap(rawSelected, snapPoints, resolvedMin, resolvedMax)
       : snapToStep(rawSelected, resolvedMin, resolvedMax, step);
   const [trackWidth, setTrackWidth] = useState(0);
+  const [bubbleWidth, setBubbleWidth] = useState(0);
   const trackWidthRef = useRef(0);
   const progress = useSharedValue(
     valueToRatio(selectedValue, resolvedMin, resolvedMax),
@@ -237,6 +274,10 @@ export function SliderInput({
     setTrackWidth(width);
   }, []);
 
+  const onBubbleLayout = useCallback((event: LayoutChangeEvent) => {
+    setBubbleWidth(event.nativeEvent.layout.width);
+  }, []);
+
   const fillStyle = useAnimatedStyle(() => ({
     width: progress.value * trackWidth,
   }));
@@ -248,6 +289,46 @@ export function SliderInput({
       },
     ],
   }));
+
+  // Centred on the thumb, then held inside the track so the ends stay readable.
+  // Hidden until measured, otherwise it flashes at the left edge on first paint.
+  const bubbleStyle = useAnimatedStyle(() => ({
+    opacity: bubbleWidth > 0 && trackWidth > 0 ? 1 : 0,
+    transform: [
+      {
+        translateX: bubbleOffsetAt(
+          thumbCentreAt(progress.value, trackWidth),
+          trackWidth,
+          bubbleWidth,
+        ),
+      },
+    ],
+  }));
+
+  // Once the bubble is pinned to an end it stops tracking the thumb, so the
+  // tail slides within it to keep pointing at the value it belongs to.
+  const caretStyle = useAnimatedStyle(() => {
+    const centre = thumbCentreAt(progress.value, trackWidth);
+    const offset = bubbleOffsetAt(centre, trackWidth, bubbleWidth);
+    const maxCaret = Math.max(
+      CARET_INSET,
+      bubbleWidth - CARET_SIZE - CARET_INSET,
+    );
+
+    return {
+      transform: [
+        {
+          translateX: Math.min(
+            maxCaret,
+            Math.max(CARET_INSET, centre - offset - CARET_SIZE / 2),
+          ),
+        },
+        // Rotation lives here, not in a class: a style transform replaces the
+        // className one outright rather than merging with it.
+        { rotate: '45deg' },
+      ],
+    };
+  });
 
   const renderedValue = formatValue
     ? formatValue(selectedValue)
@@ -279,6 +360,54 @@ export function SliderInput({
           {showValue
             ? renderText(renderedValue, helperTextClass, valueClassName)
             : null}
+        </View>
+      ) : null}
+
+      {showThumbBubble ? (
+        <View
+          accessibilityElementsHidden
+          className={cn('relative -mb-1', trackWidthClass[widthStyle])}
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={{ height: BUBBLE_ROW_HEIGHT }}
+        >
+          {/* Layout lives in inline styles, not classes: utility classes do not
+              reach an `Animated.View` on web. */}
+          <Animated.View
+            style={[
+              // `alignSelf` matters: an absolute child otherwise stretches to
+              // the parent's width and the bubble stops hugging its label.
+              {
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                alignSelf: 'flex-start',
+              },
+              bubbleStyle,
+            ]}
+            onLayout={onBubbleLayout}
+          >
+            <View
+              className={cn(
+                'rounded-input border border-border-subtle bg-bg-card px-2 py-0.5',
+                bubbleClassName,
+              )}
+            >
+              {renderText(renderedValue, bubbleTextClass, bubbleTextClassName)}
+            </View>
+            <Animated.View
+              style={[
+                {
+                  height: CARET_SIZE,
+                  width: CARET_SIZE,
+                  marginTop: -CARET_LIFT,
+                },
+                caretStyle,
+              ]}
+            >
+              <View className="h-full w-full border-b border-r border-border-subtle bg-bg-card" />
+            </Animated.View>
+          </Animated.View>
         </View>
       ) : null}
 

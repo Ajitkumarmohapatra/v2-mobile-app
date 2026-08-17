@@ -1,10 +1,9 @@
 import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import {
-  WEALTH_QUERY_KEYS,
-  fetchKycEvaluation,
+  additionalDetailsEvaluationQueryOptions,
+  kycEvaluationQueryOptions,
   useTriggerWealthPreVerificationMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import { evaluateAdditionalDetailsApi } from '@/api/services/wealth/kyc.service';
 import type {
   AdditionalDetailsEvaluationResponse,
   WealthPreVerificationResponse,
@@ -273,19 +272,18 @@ export function useWealthReadinessGate(
         // Each canonical gate is fetched exactly once after readiness. A prior
         // invalidate used to refetch active observers and then fetch the same
         // keys again here, doubling the request count for one decision.
-        const evaluation =
+        // Both reads use the hooks' own options, so this gate caches under the
+        // same keys and publishes through the same seams. A private `queryFn`
+        // here would make the write depend on which caller won the fetch.
+        const evaluation: AdditionalDetailsEvaluationResponse =
           evaluationCheckpointRef.current ??
-          (await queryClient.fetchQuery<AdditionalDetailsEvaluationResponse>({
-            queryKey: WEALTH_QUERY_KEYS.additionalDetailsEvaluation,
-            queryFn: ({ signal }) => evaluateAdditionalDetailsApi({ signal }),
-            staleTime: 0,
-          }));
+          (await queryClient.fetchQuery(
+            additionalDetailsEvaluationQueryOptions(queryClient),
+          ));
         evaluationCheckpointRef.current = evaluation;
-        const kyc = await queryClient.fetchQuery({
-          queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
-          queryFn: ({ signal }) => fetchKycEvaluation(signal),
-          staleTime: 0,
-        });
+        const kyc = await queryClient.fetchQuery(
+          kycEvaluationQueryOptions(queryClient),
+        );
 
         setNext(resolveNextScreen(evaluation, kyc.kycNeeded));
         setStatus('ready');

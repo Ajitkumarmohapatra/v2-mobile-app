@@ -58,7 +58,7 @@ export function ActivityTotalValueCard({
   const hasMonthly = savings.monthlyPerMonth > 0;
 
   return (
-    <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
+    <View className="gap-4rounded-xl w-full bg-bg-card p-4">
       <View className="w-full gap-1">
         <SectionLabel>TOTAL VALUE</SectionLabel>
         <Text
@@ -72,7 +72,7 @@ export function ActivityTotalValueCard({
       {hasDaily || hasMonthly ? (
         <View className="w-full gap-2">
           <SectionLabel>ACTIVE SIP</SectionLabel>
-          <View className="w-full flex-row items-stretch rounded-small-card border-[0.5px] border-border-subtle">
+          <View className="items-stretchrounded-xl w-full flex-row border-[0.5px] border-border-subtle">
             <CadenceCell
               amount={hasDaily ? savings.dailyPerDay : 0}
               label="Daily"

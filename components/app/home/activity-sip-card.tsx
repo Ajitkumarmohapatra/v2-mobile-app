@@ -142,7 +142,7 @@ export function ActivitySipCard({
   return (
     <Pressable
       accessibilityRole="button"
-      className="w-full gap-3 rounded-small-card border-[0.5px] border-border-subtle bg-bg-card p-3"
+      className="gap-3rounded-xl w-full border-[0.5px] border-border-subtle bg-bg-card p-3"
       disabled={!onPress}
       onPress={onPress}
     >

@@ -1,6 +1,10 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
-import { LEAD_QUERY_KEYS } from '@/api/queries/lead/useGetLead';
-import { USERS_QUERY_KEYS } from '@/api/queries/user/useUsersQueries';
+import { applyLead } from '@/api/queries/lead/lead-cache';
+import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
+import {
+  applyUserPatch,
+  USERS_QUERY_KEYS,
+} from '@/api/queries/user/useUsersQueries';
 import { verifyOtpApi } from '@/api/services/auth';
 import type { OtpVerifyPayload } from '@/api/types/auth.types';
 import type { LeadResponse } from '@/api/types/lead.types';
@@ -140,8 +144,7 @@ export const useVerifyOtp = () => {
                 .getState()
                 .applyLeadMutation(guard, lead);
               if (!accepted || !isOwnerCurrent(guard)) return false;
-              queryClient.setQueryData(LEAD_QUERY_KEYS.detail(lead.id), lead);
-              useLeadStore.getState().setLead(lead);
+              applyLead(queryClient, lead);
               return true;
             },
             setSession,
@@ -167,8 +170,12 @@ export const useVerifyOtp = () => {
               useOnboardingBootstrapStore.getState().markEmailVerified(owner),
             getExactQuery: (id) =>
               queryClient.getQueryData<User>(USERS_QUERY_KEYS.detail(id)),
-            setExactQuery: (id, user) =>
-              queryClient.setQueryData(USERS_QUERY_KEYS.detail(id), user),
+            // A verified email is a patch to the profile, not a new one, so it
+            // goes through the patch seam — which writes the query cache and
+            // the persisted store together.
+            setExactQuery: (id, user) => {
+              applyUserPatch(queryClient, id, user);
+            },
             mergeUser,
           },
         );

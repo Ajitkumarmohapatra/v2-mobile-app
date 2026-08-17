@@ -1,3 +1,8 @@
+import {
+  applyLamfPortfolio,
+  invalidateLamfPortfolio,
+} from '@/api/queries/lamf/lamf-cache';
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getPortfolioApi,
@@ -15,6 +20,7 @@ import type {
   UnpledgeRequestDto,
 } from '../../../types/lamf/portfolio.types';
 
+/** @deprecated Read `LAMF_QUERY_KEYS.portfolio` instead. */
 export const PORTFOLIO_QUERY_KEY = 'portfolio';
 
 // ── Fetch hooks ──────────────────────────────────────────────────────────────
@@ -31,23 +37,32 @@ export function useSubmitPortfolioOtp() {
   return useMutation({
     mutationFn: (body: SubmitOtpRequestDto) => submitPortfolioOtpApi(body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY] });
+      invalidateLamfPortfolio(queryClient);
     },
   });
 }
 
+/** The one definition of the portfolio read, shared by both hooks below. */
+function portfolioQueryOptions(queryClient: ReturnType<typeof useQueryClient>) {
+  return {
+    queryKey: LAMF_QUERY_KEYS.portfolio,
+    queryFn: async ({ signal }: { signal: AbortSignal }) =>
+      applyLamfPortfolio(queryClient, await getPortfolioApi({ signal })),
+  };
+}
+
 export function usePortfolio(options?: { enabled?: boolean }) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: [PORTFOLIO_QUERY_KEY],
-    queryFn: ({ signal }) => getPortfolioApi({ signal }),
+    ...portfolioQueryOptions(queryClient),
     enabled: options?.enabled ?? true,
   });
 }
 
 export function useLazyPortfolio() {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: [PORTFOLIO_QUERY_KEY],
-    queryFn: ({ signal }) => getPortfolioApi({ signal }),
+    ...portfolioQueryOptions(queryClient),
     enabled: false,
   });
 }
@@ -65,7 +80,7 @@ export function useSubmitPledgeOtp() {
   return useMutation({
     mutationFn: (body: PledgeSubmitOtpRequestDto) => submitPledgeOtpApi(body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY] });
+      invalidateLamfPortfolio(queryClient);
     },
   });
 }
@@ -83,7 +98,7 @@ export function useUnpledgeSubmit() {
   return useMutation({
     mutationFn: (body: UnpledgeRequestDto) => unpledgeSubmitApi(body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [PORTFOLIO_QUERY_KEY] });
+      invalidateLamfPortfolio(queryClient);
     },
   });
 }

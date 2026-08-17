@@ -30,7 +30,7 @@ export function InvestedFundsCard({
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-small-card bg-bg-card px-4 py-3',
+        'overflow-hiddenrounded-xl w-full bg-bg-card px-4 py-3',
         className,
       )}
     >

@@ -96,7 +96,7 @@ export function FundBasketCard({
       <Pressable
         accessibilityHint="Opens this fund's details"
         accessibilityRole="button"
-        className="w-full gap-4 rounded-small-card border border-brand-secondary bg-bg-card p-4"
+        className="gap-4rounded-xl w-full border border-brand-secondary bg-bg-card p-4"
         disabled={!onPress}
         onPress={onPress}
       >

@@ -41,7 +41,7 @@ export function ProjectionCard({
   disclosure,
 }: ProjectionCardProps) {
   return (
-    <View className="w-full gap-4 rounded-small-card border border-border-accent bg-bg-card p-4">
+    <View className="gap-4rounded-xl w-full border border-border-accent bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-2">
         <Text className={titleClass}>
           <Numerals className="font-mulish-bold">{contributionLabel}</Numerals>{' '}

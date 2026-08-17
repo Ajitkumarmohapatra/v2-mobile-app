@@ -1,9 +1,14 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import {
+  applyBankAccounts,
+  applyBankVerificationStatus,
+  applyUser,
+} from '@/api/queries/user/users-cache';
+import { USERS_QUERY_KEYS } from '@/api/queries/user/users-query-keys';
+import {
   createBankAccountApi,
   getBankAccountVerificationStatusApi,
   getBankFetchStatusApi,
-  getPanFromMobileApi,
   getUserApi,
   getUserBankAccountsApi,
   initiateBankFetchApi,
@@ -23,6 +28,7 @@ import type {
   UpdateUserDto,
   User,
 } from '@/api/types/user.types';
+import { markStaleThenRecoverActive } from '@/lib/query';
 import {
   commitGuardedBankRowResponse,
   commitGuardedFullUserResponse,
@@ -45,32 +51,20 @@ import {
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-export const USERS_QUERY_KEYS = {
-  all: ['users'] as const,
-  detail: (id: string) => [...USERS_QUERY_KEYS.all, id] as const,
-  bankAccounts: (userId: string) =>
-    [...USERS_QUERY_KEYS.all, userId, 'bank-accounts'] as const,
-  bankVerificationStatus: (bankAccountId: string | null | undefined) =>
-    bankAccountId
-      ? ([
-          ...USERS_QUERY_KEYS.all,
-          'bank-accounts',
-          bankAccountId,
-          'verification-status',
-        ] as const)
-      : ([
-          ...USERS_QUERY_KEYS.all,
-          'bank-accounts',
-          'verification-status',
-          'none',
-        ] as const),
-};
+export {
+  applyBankVerificationStatus,
+  applyUser,
+  applyUserPatch,
+} from '@/api/queries/user/users-cache';
+export { USERS_QUERY_KEYS } from '@/api/queries/user/users-query-keys';
 
 export interface BankVerificationStatusQueryOptions {
   enabled?: boolean;
   refetchInterval?: number | false;
   retry?: boolean | number;
   staleTime?: number;
+  /** Owner of the account, so a verdict can reach their bank-list row. */
+  ownerUserId?: string | null;
 }
 
 // --- QUERIES ---
@@ -101,6 +95,7 @@ const supersededResponse = (): Error => {
 };
 
 async function getAndApplyUserProfile(
+  queryClient: QueryClient,
   id: string,
   signal: AbortSignal,
   expectedGuard?: OnboardingOwnerGuard,
@@ -145,20 +140,35 @@ async function getAndApplyUserProfile(
       throw supersededResponse();
     }
   }
-  useUserStore.getState().setUser(user);
-  return user;
+  // The checkpoint above decides whether this response may be accepted at all
+  // — an ownership question. Once it says yes, the seam is the only thing that
+  // writes it, to the query cache and the persisted store together.
+  return applyUser(queryClient, user);
+}
+
+/** The one definition of `USERS_QUERY_KEYS.detail(id)`. */
+export function userProfileQueryOptions(
+  queryClient: QueryClient,
+  id: string,
+  expectedGuard?: OnboardingOwnerGuard,
+) {
+  return {
+    queryKey: USERS_QUERY_KEYS.detail(id),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      getAndApplyUserProfile(queryClient, id, signal, expectedGuard),
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  };
 }
 
 export function useGetUserQuery(
   id: string | undefined,
   options?: UserProfileQueryOptions,
 ) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: USERS_QUERY_KEYS.detail(id!),
-    queryFn: ({ signal }) => getAndApplyUserProfile(id!, signal),
+    ...userProfileQueryOptions(queryClient, id!),
     enabled: resolveUserProfileQueryEnabled(id, options?.enabled ?? true),
     retry: options?.retry,
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
 }
 
@@ -175,38 +185,28 @@ export async function reconcileUserProfile(
     exact: true,
   });
   return queryClient.fetchQuery({
-    queryKey: USERS_QUERY_KEYS.detail(userId),
-    queryFn: ({ signal }) => getAndApplyUserProfile(userId, signal, ownerGuard),
+    ...userProfileQueryOptions(queryClient, userId, ownerGuard),
     retry: false,
     staleTime: 0,
   });
 }
 
-/**
- * @param options.refetchInterval Poll cadence, for the one caller that needs the
- * list as a *signal* rather than as data: the bank row created by core-server's
- * RPD listener is the only proof a ₹1 verification succeeded that does not go
- * through the status endpoint. This route is on `UsersController` (5/min), so
- * anything passed here belongs at or above `USERS_STATUS_POLL_MS` — see
- * `api/poll-intervals.ts`.
- */
-export function useGetUserBankAccountsQuery(
-  userId: string | undefined,
-  options?: UserBankAccountsQueryOptions,
+export function bankAccountsQueryOptions(
+  queryClient: QueryClient,
+  userId: string,
+  expectedGuard?: OnboardingOwnerGuard,
 ) {
-  return useQuery({
-    queryKey: userId
-      ? USERS_QUERY_KEYS.bankAccounts(userId)
-      : (['users', 'bank-accounts', 'none'] as const),
-    queryFn: async ({ signal }) => {
+  return {
+    queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const store = useOnboardingBootstrapStore.getState();
-      const ownerGuard = store.captureOwnerGuard();
+      const ownerGuard = expectedGuard ?? store.captureOwnerGuard();
       const fetchGuard = store.captureFetchGuard('banks');
       const ownerGeneration = store.ownerGeneration;
       if (ownerGuard && ownerGuard.ownerUserId !== userId) {
         throw supersededResponse();
       }
-      const banks = await getUserBankAccountsApi(userId!, { signal });
+      const banks = await getUserBankAccountsApi(userId, { signal });
       if (ownerGuard) {
         if (
           !currentOwnerMatches(ownerGuard) ||
@@ -233,10 +233,32 @@ export function useGetUserBankAccountsQuery(
           throw supersededResponse();
         }
       }
-      return banks;
+      return applyBankAccounts(queryClient, userId, banks);
     },
-    enabled: !!userId,
     staleTime: 1000 * 60 * 5,
+  };
+}
+
+/**
+ * @param options.refetchInterval Poll cadence, for the one caller that needs the
+ * list as a *signal* rather than as data: the bank row created by core-server's
+ * RPD listener is the only proof a ₹1 verification succeeded that does not go
+ * through the status endpoint. This route is on `UsersController` (5/min), so
+ * anything passed here belongs at or above `USERS_STATUS_POLL_MS` — see
+ * `api/poll-intervals.ts`.
+ */
+export function useGetUserBankAccountsQuery(
+  userId: string | undefined,
+  options?: UserBankAccountsQueryOptions,
+) {
+  const queryClient = useQueryClient();
+  const shared = bankAccountsQueryOptions(queryClient, userId ?? '');
+  return useQuery({
+    ...shared,
+    queryKey: userId
+      ? shared.queryKey
+      : (['users', 'bank-accounts', 'none'] as const),
+    enabled: !!userId,
     refetchInterval: options?.refetchInterval ?? false,
     retry: options?.retry,
   });
@@ -254,23 +276,10 @@ export async function reconcileUserBankAccounts(
     queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
     exact: true,
   });
+  // The hook's own options, so the reconciliation caches under the same key and
+  // publishes through the same seam rather than defining a second reader.
   return queryClient.fetchQuery({
-    queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
-    queryFn: async ({ signal }) => {
-      const store = useOnboardingBootstrapStore.getState();
-      const fetchGuard = store.captureFetchGuard('banks');
-      if (!currentOwnerMatches(ownerGuard)) throw supersededResponse();
-      const banks = await getUserBankAccountsApi(userId, { signal });
-      if (
-        !currentOwnerMatches(ownerGuard) ||
-        !useOnboardingBootstrapStore
-          .getState()
-          .applyBanksFetch(fetchGuard, banks)
-      ) {
-        throw supersededResponse();
-      }
-      return banks;
-    },
+    ...bankAccountsQueryOptions(queryClient, userId, ownerGuard),
     retry: false,
     staleTime: 0,
   });
@@ -282,11 +291,7 @@ export function useBankFetchStatusQuery(options?: {
   transactionId?: string | null;
 }) {
   return useQuery({
-    queryKey: [
-      ...USERS_QUERY_KEYS.all,
-      'bank-fetch-status',
-      options?.transactionId || 'none',
-    ],
+    queryKey: USERS_QUERY_KEYS.bankFetchStatus(options?.transactionId),
     queryFn: ({ signal }) => getBankFetchStatusApi({ signal }),
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval,
@@ -295,14 +300,47 @@ export function useBankFetchStatusQuery(options?: {
   });
 }
 
+/**
+ * The one definition of `bank-accounts/:id/verification-status`.
+ *
+ * `ownerUserId` is required because a verdict is not only a status — it is the
+ * authority for the `isVerified` column on that account's row in
+ * `users/:id/bank-accounts`, which is a different key rendered by different
+ * screens. Without it this poll stays what it was: a reader that watches an
+ * account become verified and tells nobody.
+ */
+export function bankVerificationStatusQueryOptions(
+  queryClient: QueryClient,
+  bankAccountId: string,
+  ownerUserId: string | null | undefined,
+) {
+  return {
+    queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
+    queryFn: async ({ signal }: { signal: AbortSignal }) =>
+      applyBankVerificationStatus(
+        queryClient,
+        ownerUserId,
+        await getBankAccountVerificationStatusApi(bankAccountId, { signal }),
+      ),
+    staleTime: 0,
+  };
+}
+
 export function useGetBankAccountVerificationStatusQuery(
   bankAccountId: string | undefined,
   options?: BankVerificationStatusQueryOptions,
 ): UseQueryResult<BankVerificationStatusResponseDto> {
+  const queryClient = useQueryClient();
+  const ownerUserId =
+    options?.ownerUserId ?? useUserStore.getState().user?.id ?? null;
+  const shared = bankVerificationStatusQueryOptions(
+    queryClient,
+    bankAccountId ?? '',
+    ownerUserId,
+  );
   return useQuery<BankVerificationStatusResponseDto>({
+    ...shared,
     queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
-    queryFn: ({ signal }) =>
-      getBankAccountVerificationStatusApi(bankAccountId!, { signal }),
     enabled: (options?.enabled ?? true) && Boolean(bankAccountId),
     refetchInterval: options?.refetchInterval,
     retry: options?.retry ?? false,
@@ -332,20 +370,26 @@ export function useBankVerificationStatuses(
     pollingBankAccountId?: string;
     screenFocused?: boolean;
     stalled?: boolean;
+    /** Owner of the accounts, so a verdict can reach their list row. */
+    ownerUserId?: string | null;
   },
 ): Record<string, BankVerificationStatusEntry> {
+  const queryClient = useQueryClient();
   const ids = useMemo(
     () => Array.from(new Set(bankAccountIds.filter(Boolean))).sort(),
     [bankAccountIds],
   );
 
   const interval = options?.refetchInterval ?? false;
+  const ownerUserId = options?.ownerUserId ?? null;
 
   const results = useQueries({
     queries: ids.map((bankAccountId) => ({
-      queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getBankAccountVerificationStatusApi(bankAccountId, { signal }),
+      ...bankVerificationStatusQueryOptions(
+        queryClient,
+        bankAccountId,
+        ownerUserId,
+      ),
       // Stop the moment an account reaches a verdict. Polling every unverified
       // account is only affordable because the settled ones drop out — a list
       // with a couple of rejected accounts would otherwise re-ask about them
@@ -441,9 +485,14 @@ export function useUpdateUserMutation() {
               useOnboardingBootstrapStore
                 .getState()
                 .applyProfileMutation(guard, user),
-            setExactQuery: (userId, user) =>
-              queryClient.setQueryData(USERS_QUERY_KEYS.detail(userId), user),
-            setUser: (user) => useUserStore.getState().setUser(user),
+            // One writer for the profile. `setExactQuery` and `setUser` are
+            // the checkpoint's two hooks for the two copies; both now land in
+            // the seam, which writes them together and refuses a record older
+            // than what is cached — so a slow response cannot undo a newer one.
+            setExactQuery: () => {},
+            setUser: (user) => {
+              applyUser(queryClient, user);
+            },
           },
         );
         if (!accepted) throw supersededResponse();
@@ -477,17 +526,20 @@ export function useSubmitBasicDetailsMutation(userId?: string) {
         user_id_present: Boolean(userId),
       });
       if (userId) {
-        queryClient.invalidateQueries({
-          queryKey: USERS_QUERY_KEYS.detail(userId),
-        });
+        // No profile in the response — only a reason to re-read one.
+        markStaleThenRecoverActive(
+          queryClient,
+          [USERS_QUERY_KEYS.detail(userId)],
+          {
+            context: {
+              api: 'users/basic-details',
+              flow: 'signup_basic_details',
+              action: 'refresh_profile',
+            },
+          },
+        );
       }
     },
-  });
-}
-
-export function useGetPanFromMobileMutation() {
-  return useMutation({
-    mutationFn: (mobile: string) => getPanFromMobileApi(mobile),
   });
 }
 
@@ -568,10 +620,19 @@ export function useUpdateBankAccountMutation(userId?: string) {
       logAnalyticsEvent('USER_BANK_ACCOUNT_UPDATED', {
         bank_account_id_present: Boolean(bankAccountId),
       });
-      queryClient.invalidateQueries({
-        queryKey: USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId),
-        exact: true,
-      });
+      // Editing an account restarts its ₹1 check server-side, so the previous
+      // verdict is no longer about this account number.
+      markStaleThenRecoverActive(
+        queryClient,
+        [USERS_QUERY_KEYS.bankVerificationStatus(bankAccountId)],
+        {
+          context: {
+            api: 'users/bank-accounts/:id/verification-status',
+            flow: 'wealth_bank_setup',
+            action: 'refresh_verification_status',
+          },
+        },
+      );
       if (context?.guard) {
         const accepted = commitGuardedBankRowResponse(
           {
@@ -591,10 +652,7 @@ export function useUpdateBankAccountMutation(userId?: string) {
                 .getState()
                 .markBankAccountKnownPositive(guard),
             setExactQuery: (id, banks) =>
-              queryClient.setQueryData(
-                USERS_QUERY_KEYS.bankAccounts(id),
-                banks,
-              ),
+              applyBankAccounts(queryClient, id, banks),
           },
         );
         if (!accepted) throw supersededResponse();
@@ -646,10 +704,7 @@ export function useCreateBankAccountMutation(userId?: string) {
                 .getState()
                 .markBankAccountKnownPositive(guard),
             setExactQuery: (ownerUserId, banks) =>
-              queryClient.setQueryData(
-                USERS_QUERY_KEYS.bankAccounts(ownerUserId),
-                banks,
-              ),
+              applyBankAccounts(queryClient, ownerUserId, banks),
           },
         );
         if (!accepted) throw supersededResponse();

@@ -199,7 +199,7 @@ function AdditionalDetailsFlow() {
           Required by SEBI to create your account
         </Text>
       </View>
-      <View className="w-full rounded-small-card border border-border bg-bg-card px-4 py-6">
+      <View className="w-full rounded-xl border border-border bg-bg-card px-4 py-6">
         {groups.map((group, index) => (
           <View key={index} className="w-full">
             {index > 0 ? (
@@ -215,7 +215,7 @@ function AdditionalDetailsFlow() {
           <CheckboxInput
             accessibilityLabel="I confirm the above information is accurate and I am an Indian Resident"
             checked={flow.accuracyAccepted}
-            boxClassName="h-5 w-5 rounded-[4px]"
+            boxClassName="h-5 w-5 rounded"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
@@ -229,7 +229,7 @@ function AdditionalDetailsFlow() {
           <CheckboxInput
             accessibilityLabel="I am a politically exposed person or related to one"
             checked={flow.politicallyExposed}
-            boxClassName="h-5 w-5 rounded-[4px]"
+            boxClassName="h-5 w-5 rounded"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">

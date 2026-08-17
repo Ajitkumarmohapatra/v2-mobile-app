@@ -126,11 +126,24 @@ async function ensureAndroidChannel(): Promise<void> {
   });
 }
 
+/**
+ * Start-up registration, without an ask.
+ *
+ * Launch is the one moment the app has earned nothing yet, so the permission
+ * dialog does not belong here: it lands on someone who has not chosen to sign
+ * up, and a denial at that point is permanent for the install. The signup flow
+ * asks in context instead — see `requestSignupDevicePermissions` — and Profile
+ * owns the ask afterwards. This only re-registers a device that already said
+ * yes, so an FCM token that rotated or was lost comes back on launch.
+ */
 export async function initNotifications(): Promise<PushRegistration> {
   if (isWeb) return { fcmToken: null, granted: false };
 
   try {
-    return await requestNotificationsPermission();
+    await ensureAndroidChannel();
+    const { granted } = await getNotificationPermissionStatus();
+    if (!granted) return { fcmToken: null, granted: false };
+    return { fcmToken: await fetchFcmToken(), granted: true };
   } catch (err) {
     logError('initNotifications failed', err);
     return { fcmToken: null, granted: false };

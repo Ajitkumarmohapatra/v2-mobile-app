@@ -219,39 +219,35 @@ function AddBankForm() {
               >
                 {phase === 'unreadable' ? 'Check again' : 'Retry ₹1 check'}
               </Button>
-              <View className="w-full flex-1 items-center justify-center gap-4">
-                {phase === 'unreadable' ? (
-                  <Button
-                    className="flex-1"
-                    status={flow.loading ? 'loading' : 'default'}
-                    variant="link"
-                    widthStyle="fill"
-                    textClassName="text-center"
-                    onPress={() => void flow.fetchBank()}
-                  >
-                    Retry ₹1 check
-                  </Button>
-                ) : (
-                  <Button
-                    className="flex-1"
-                    status={flow.fetchRechecking ? 'loading' : 'default'}
-                    variant="link"
-                    widthStyle="fill"
-                    textClassName="text-center"
-                    onPress={() => void flow.recheckFetch()}
-                  >
-                    I&apos;ve completed it
-                  </Button>
-                )}
+              {phase === 'unreadable' ? (
                 <Button
+                  status={flow.loading ? 'loading' : 'default'}
                   variant="link"
                   widthStyle="fill"
                   textClassName="text-center"
-                  onPress={flow.resetFetch}
+                  onPress={() => void flow.fetchBank()}
                 >
-                  Enter details manually
+                  Retry ₹1 check
                 </Button>
-              </View>
+              ) : (
+                <Button
+                  status={flow.fetchRechecking ? 'loading' : 'default'}
+                  variant="link"
+                  widthStyle="fill"
+                  textClassName="text-center"
+                  onPress={() => void flow.recheckFetch()}
+                >
+                  I&apos;ve completed it
+                </Button>
+              )}
+              <Button
+                variant="link"
+                widthStyle="fill"
+                textClassName="text-center"
+                onPress={flow.resetFetch}
+              >
+                Enter details manually
+              </Button>
             </View>
           )}
         </PageFooter>
@@ -280,7 +276,7 @@ function AddBankForm() {
             </Numerals>
           </Text>
         </View>
-        <View className="gap-6 rounded-small-card bg-bg-card p-4">
+        <View className="gap-6 rounded-xl bg-bg-card p-4">
           <TextInput
             error={flow.fieldErrors.holderName}
             label="Account holder name"

@@ -7,7 +7,6 @@ import type {
   BasicDetailsResponseDto,
   CreateBankAccountDto,
   InitiateBankFetchResponseDto,
-  PanFromMobileResponseDto,
   UpdateBankAccountDto,
   UpdateUserDto,
   User,
@@ -85,15 +84,6 @@ export function submitBasicDetailsApi(
     `${USERS_BASE}/basic-details`,
     'POST',
     body,
-  );
-}
-
-export function getPanFromMobileApi(
-  mobile: string,
-): Promise<PanFromMobileResponseDto> {
-  return apiRequest<PanFromMobileResponseDto>(
-    `${USERS_BASE}/pan/request?mobile=${mobile}`,
-    'GET',
   );
 }
 

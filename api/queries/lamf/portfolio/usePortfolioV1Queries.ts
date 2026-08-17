@@ -1,3 +1,5 @@
+import { applyPortfolioV1FetchStep } from '@/api/queries/lamf/lamf-cache';
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getPortfolioV1Api,
@@ -8,18 +10,20 @@ import type {
   FetchStepResponseDto,
   SubmitOtpV1RequestDto,
 } from '../../../types/lamf/portfolio-v1.types';
-import { PortfolioFetchStatus } from '../../../types/lamf/portfolio-v1.types';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead. */
 export const PORTFOLIO_V1_QUERY_KEY = 'portfolio-v1';
+/** @deprecated Read `LAMF_QUERY_KEYS` instead. */
 export const PORTFOLIO_V1_FETCH_STATE_KEY = 'portfolio-v1-fetch-state';
 
 export function useStartPortfolioFetchV1() {
   const queryClient = useQueryClient();
   return useMutation<FetchStepResponseDto, Error, void>({
     mutationFn: () => startPortfolioFetchV1Api(),
-    // Prime fetch-state cache immediately so the OTP screen reads it without a separate query.
+    // Prime the fetch-state cache immediately so the OTP screen reads it
+    // without a separate query.
     onSuccess: (data) => {
-      queryClient.setQueryData([PORTFOLIO_V1_FETCH_STATE_KEY], data);
+      applyPortfolioV1FetchStep(queryClient, data);
     },
   });
 }
@@ -28,19 +32,18 @@ export function useSubmitPortfolioOtpV1() {
   const queryClient = useQueryClient();
   return useMutation<FetchStepResponseDto, Error, SubmitOtpV1RequestDto>({
     mutationFn: (body) => submitPortfolioOtpV1Api(body),
+    // The seam publishes the step and, when it is no longer awaiting an OTP,
+    // marks the holdings it has just changed stale — a key this screen never
+    // reads and so never used to speak for.
     onSuccess: (data) => {
-      queryClient.setQueryData([PORTFOLIO_V1_FETCH_STATE_KEY], data);
-      // Only invalidate the holdings query on terminal states — not mid-flow OTP steps.
-      if (data.status !== PortfolioFetchStatus.AWAITING_OTP) {
-        queryClient.invalidateQueries({ queryKey: [PORTFOLIO_V1_QUERY_KEY] });
-      }
+      applyPortfolioV1FetchStep(queryClient, data);
     },
   });
 }
 
 export function usePortfolioV1(options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: [PORTFOLIO_V1_QUERY_KEY],
+    queryKey: LAMF_QUERY_KEYS.portfolioV1,
     queryFn: ({ signal }) => getPortfolioV1Api({ signal }),
     enabled: options?.enabled ?? true,
     // Holdings are only fresh after an explicit fetch cycle; rely on invalidation for updates.

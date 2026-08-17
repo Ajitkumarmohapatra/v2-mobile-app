@@ -1,4 +1,9 @@
 import {
+  applyLamfKycStatus,
+  invalidateLamfKycStatus,
+} from '@/api/queries/lamf/lamf-cache';
+import { LAMF_QUERY_KEYS } from '@/api/queries/lamf/lamf-query-keys';
+import {
   getKycStatusApi,
   initKycApi,
   initPhotoVerificationApi,
@@ -9,14 +14,17 @@ import type {
 } from '@/api/types/lamf/kyc.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+/** @deprecated Read `LAMF_QUERY_KEYS` instead — one key module per domain. */
 export const KYC_QUERY_KEYS = {
-  status: ['kyc-status'] as const,
+  status: LAMF_QUERY_KEYS.kycStatus,
 };
 
 export function useKycStatusQuery() {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: KYC_QUERY_KEYS.status,
-    queryFn: ({ signal }) => getKycStatusApi({ signal }),
+    queryKey: LAMF_QUERY_KEYS.kycStatus,
+    queryFn: async ({ signal }) =>
+      applyLamfKycStatus(queryClient, await getKycStatusApi({ signal })),
     staleTime: 1000 * 60 * 5,
   });
 }
@@ -27,7 +35,7 @@ export function useInitKycMutation() {
   return useMutation({
     mutationFn: (type?: KycTypeEnum) => initKycApi(type),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: KYC_QUERY_KEYS.status });
+      invalidateLamfKycStatus(queryClient);
     },
   });
 }
@@ -38,7 +46,7 @@ export function usePhotoVerificationMutation() {
   return useMutation({
     mutationFn: (data: PhotoVerificationDto) => initPhotoVerificationApi(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: KYC_QUERY_KEYS.status });
+      invalidateLamfKycStatus(queryClient);
     },
   });
 }

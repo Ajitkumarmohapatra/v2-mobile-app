@@ -5,6 +5,7 @@ export const ANALYTICS_EVENT_NAMES = {
   LOGOUT: 'logout',
   SIGNUP_STARTED: 'signup_started',
   SIGNUP_COMPLETED: 'signup_completed',
+  SIGNUP_DEVICE_PERMISSIONS_REQUESTED: 'signup_device_permissions_requested',
   SIGNUP_INTENT_OPTION_SELECTED: 'signup_intent_option_selected',
   SIGNUP_INTENT_CONTINUE: 'signup_intent_continue',
   SIGNUP_INTENT_HELP_OPENED: 'signup_intent_help_opened',

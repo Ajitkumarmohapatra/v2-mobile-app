@@ -108,11 +108,6 @@ export default function RootLayout() {
     >
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <SafeAreaProvider>
-        {/* Owns keyboard frame tracking for the whole tree. Translucency props
-            are deliberately omitted: Android runs edge-to-edge (Expo SDK 55),
-            which the library detects itself — passing them warns and is
-            ignored. `Modal` content (Drawer/Dialog) lives in its own window and
-            needs its own nested provider. */}
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <OnboardingBootstrapOwner />

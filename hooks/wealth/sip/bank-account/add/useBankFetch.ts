@@ -14,7 +14,9 @@ import { useUserStore } from '@/store/user';
 import {
   canReopenBankFetchLink,
   hasPendingBankFetchReconciliation,
+  isBankFetchCompletionFresh,
   useWealthBankFetchStore,
+  type WealthBankFetchCompletion,
 } from '@/store/wealth';
 import { useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -101,6 +103,27 @@ export interface UseBankFetchParams {
  * is. The attempt is persisted so polling survives the hand-off to a UPI app,
  * and so we never poll before an attempt exists (that endpoint 404s otherwise).
  */
+/**
+ * Whether a finished ₹1 attempt is still worth reconciling.
+ *
+ * Bounded on purpose. An unbounded "a completion exists" check latched this on
+ * forever: once one reconciliation failed, every later tap on "Fetch from bank"
+ * retried that dead attempt instead of starting a new one, and the user could
+ * not get out of it. A completion is only ours to finish while it is fresh and
+ * belongs to this user.
+ */
+function isRecoverableBankFetchCompletion(
+  completion: WealthBankFetchCompletion,
+  userId: string | undefined,
+): boolean {
+  return Boolean(
+    userId &&
+    completion.ownerUserId === userId &&
+    hasPendingBankFetchReconciliation(completion) &&
+    isBankFetchCompletionFresh(completion),
+  );
+}
+
 export function useBankFetch({
   userId,
   onSuccess,
@@ -117,8 +140,9 @@ export function useBankFetch({
   const [error, setError] = useState<string | undefined>();
   const [recheckMessage, setRecheckMessage] = useState<string | undefined>();
   const [reconciliationRequired, setReconciliationRequired] = useState(() =>
-    hasPendingBankFetchReconciliation(
+    isRecoverableBankFetchCompletion(
       useWealthBankFetchStore.getState().lastCompletion,
+      userId,
     ),
   );
   const [reconciling, setReconciling] = useState(false);
@@ -127,10 +151,10 @@ export function useBankFetch({
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (hasPendingBankFetchReconciliation(lastCompletion)) {
-      setReconciliationRequired(true);
-    }
-  }, [lastCompletion]);
+    setReconciliationRequired(
+      isRecoverableBankFetchCompletion(lastCompletion, userId),
+    );
+  }, [lastCompletion, userId]);
 
   const bankFetchAttemptIsCurrent = useCallback(
     (
@@ -163,7 +187,7 @@ export function useBankFetch({
     if (!userId) return;
     const attemptGuard = useOnboardingBootstrapStore
       .getState()
-      .captureOwnerGuard();
+      .ensureOwnerGuard(userId);
     if (!bankFetchAttemptIsCurrent(attemptGuard, userId)) return;
     if (reconciliationInFlight.current) return;
     reconciliationInFlight.current = true;
@@ -253,7 +277,7 @@ export function useBankFetch({
       if (!userId) return;
       const attemptGuard = useOnboardingBootstrapStore
         .getState()
-        .captureOwnerGuard();
+        .ensureOwnerGuard(userId);
       if (!attemptGuard || !bankFetchAttemptIsCurrent(attemptGuard, userId)) {
         return;
       }

@@ -121,6 +121,7 @@ export function EmailVerificationView({
   return (
     <Page contentClassName="flex-grow gap-6">
       <PageHeader
+        pageName="Verify email"
         faqPage={FAQPage.SIGNUP_EMAIL}
         className="border-b-0"
         leftContent={<BmHeaderLogo size="mark" />}

@@ -3,7 +3,6 @@ import type { Href } from 'expo-router';
 
 const APP_ENTRY_PATHNAMES: ReadonlySet<string> = new Set<string>([
   AppRoute.Home,
-  AppRoute.Signup,
   AppRoute.SignupVerifyMobile,
 ]);
 

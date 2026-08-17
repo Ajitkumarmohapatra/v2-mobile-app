@@ -286,7 +286,7 @@ function WithdrawConfirmFlow() {
           </Text>
         </View>
 
-        <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
+        <View className="gap-4rounded-xl w-full bg-bg-card p-4">
           {rows.map((row, index) => (
             <View key={row.label} className="w-full gap-4">
               <DetailRow label={row.label} value={row.value} />

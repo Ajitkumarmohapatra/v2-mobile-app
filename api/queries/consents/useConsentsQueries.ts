@@ -7,12 +7,18 @@ import {
 } from '@/api/services/consents.service';
 import type {
   BulkUpdateConsentDto,
+  Consent,
   RevokeConsentBody,
 } from '@/api/types/consents.types';
 import { ConsentType } from '@/api/types/consents.types';
+import { markStaleThenRecoverActive } from '@/lib/query';
 import { useConsentsStore } from '@/store/onboarding';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 export const CONSENTS_QUERY_KEYS = {
   all: ['consents'] as const,
@@ -21,29 +27,41 @@ export const CONSENTS_QUERY_KEYS = {
     [...CONSENTS_QUERY_KEYS.user(userId), 'history', type] as const,
 };
 
+/**
+ * The write seam for a user's consent rows.
+ *
+ * Consents are read through the query key and through `useConsentsStore`, which
+ * is persisted. The store used to be filled by a `useEffect` in a hook that had
+ * to be mounted somewhere — so whether the two copies agreed depended on which
+ * screen was on screen. The read itself writes both now.
+ */
+export function applyConsents(
+  queryClient: QueryClient,
+  userId: string,
+  consents: Consent[],
+): Consent[] {
+  const id = userId?.trim();
+  if (!id) return consents;
+  queryClient.setQueryData<Consent[]>(CONSENTS_QUERY_KEYS.user(id), consents);
+  useConsentsStore.getState().setConsents(id, consents);
+  return consents;
+}
+
 export function useUserConsentsQuery(userId: string | undefined) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: userId
       ? CONSENTS_QUERY_KEYS.user(userId)
       : (['consents', 'none'] as const),
-    queryFn: ({ signal }) => getUserConsentsApi(userId!, { signal }),
+    queryFn: async ({ signal }) =>
+      applyConsents(
+        queryClient,
+        userId!,
+        await getUserConsentsApi(userId!, { signal }),
+      ),
     enabled: !!userId,
     staleTime: 1000 * 60 * 2,
   });
-}
-
-/**
- * Keeps `useConsentsStore` in sync with the latest GET /consents/:userId result.
- */
-export function useSyncConsentsToStore(userId: string | undefined) {
-  const query = useUserConsentsQuery(userId);
-  const setConsents = useConsentsStore((s) => s.setConsents);
-
-  useEffect(() => {
-    if (userId && query.data) {
-      setConsents(userId, query.data);
-    }
-  }, [userId, query.data, setConsents]);
 }
 
 export function useConsentHistoryQuery(
@@ -70,9 +88,18 @@ export function useRevokeConsentMutation() {
       logAnalyticsEvent('CONSENT_REVOKED', {
         consent_type: type,
       });
-      queryClient.invalidateQueries({
-        queryKey: CONSENTS_QUERY_KEYS.user(userId),
-      });
+      // The response is a receipt, not the new rows — only a reason to re-read.
+      markStaleThenRecoverActive(
+        queryClient,
+        [CONSENTS_QUERY_KEYS.user(userId)],
+        {
+          context: {
+            api: 'consents/revoke',
+            flow: 'consents',
+            action: 'refresh_consents',
+          },
+        },
+      );
     },
   });
 }
@@ -84,9 +111,17 @@ export function useBulkUpdateConsentsMutation() {
     mutationFn: (body: BulkUpdateConsentDto) => bulkUpdateConsentsApi(body),
     onSuccess: (_data, { userId, consents }) => {
       logConsentEvents(consents);
-      queryClient.invalidateQueries({
-        queryKey: CONSENTS_QUERY_KEYS.user(userId),
-      });
+      markStaleThenRecoverActive(
+        queryClient,
+        [CONSENTS_QUERY_KEYS.user(userId)],
+        {
+          context: {
+            api: 'consents/bulk',
+            flow: 'consents',
+            action: 'refresh_consents',
+          },
+        },
+      );
     },
   });
 }

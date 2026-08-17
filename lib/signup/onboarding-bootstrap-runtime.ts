@@ -1,4 +1,6 @@
-import { LEAD_QUERY_KEYS } from '@/api/queries/lead/useGetLead';
+import { applyLead } from '@/api/queries/lead/lead-cache';
+import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
+import { applyBankAccounts, applyUser } from '@/api/queries/user/users-cache';
 import { USERS_QUERY_KEYS } from '@/api/queries/user/useUsersQueries';
 import {
   WEALTH_QUERY_KEYS,
@@ -126,12 +128,27 @@ const coordinator = createOnboardingBootstrapCoordinator({
   readState: coordinatorState,
   captureFetchGuard: (resource) =>
     useOnboardingBootstrapStore.getState().captureFetchGuard(resource),
+  /**
+   * The bootstrap's reads publish through the seams too.
+   *
+   * `persist: false` because the checkpoint below is what decides whether this
+   * response still belongs to the current owner; until it says yes, the
+   * response may reach the query cache (ordered against whatever is there) but
+   * not the persisted store the router reads at cold start.
+   */
   fetchProfile: (userId, signal) =>
     fetchOnboardingQuery(
       queryClient,
       USERS_QUERY_KEYS.detail(userId),
       signal,
-      (querySignal) => getUserApi(userId, { signal: querySignal }),
+      async (querySignal) =>
+        applyUser(
+          queryClient,
+          await getUserApi(userId, { signal: querySignal }),
+          {
+            persist: false,
+          },
+        ),
     ),
   applyProfileFetch: (guard, profile, syncedAt) =>
     applyAcceptedFullFetch(
@@ -139,7 +156,12 @@ const coordinator = createOnboardingBootstrapCoordinator({
         .getState()
         .applyProfileFetch(guard, profile, syncedAt),
       profile,
-      (acceptedProfile) => useUserStore.getState().setUser(acceptedProfile),
+      // The checkpoint decides whether this response is still ours to keep; the
+      // seam is what writes it, so the query cache and the persisted store are
+      // never updated by two different callers with two different answers.
+      (acceptedProfile) => {
+        applyUser(queryClient, acceptedProfile);
+      },
     ),
   readSafeLead: readFreshPreOtpLead,
   fetchLead: (leadId, signal) =>
@@ -147,7 +169,14 @@ const coordinator = createOnboardingBootstrapCoordinator({
       queryClient,
       LEAD_QUERY_KEYS.detail(leadId),
       signal,
-      (querySignal) => getLeadApi(leadId, { signal: querySignal }),
+      async (querySignal) =>
+        applyLead(
+          queryClient,
+          await getLeadApi(leadId, { signal: querySignal }),
+          {
+            persist: false,
+          },
+        ),
     ),
   applyLeadFetch: (guard, lead, syncedAt) =>
     applyAcceptedFullFetch(
@@ -155,14 +184,21 @@ const coordinator = createOnboardingBootstrapCoordinator({
         .getState()
         .applyLeadFetch(guard, lead, syncedAt),
       lead,
-      (acceptedLead) => useLeadStore.getState().setLead(acceptedLead),
+      (acceptedLead) => {
+        applyLead(queryClient, acceptedLead);
+      },
     ),
   fetchBanks: (userId, signal) =>
     fetchOnboardingQuery(
       queryClient,
       USERS_QUERY_KEYS.bankAccounts(userId),
       signal,
-      (querySignal) => getUserBankAccountsApi(userId, { signal: querySignal }),
+      async (querySignal) =>
+        applyBankAccounts(
+          queryClient,
+          userId,
+          await getUserBankAccountsApi(userId, { signal: querySignal }),
+        ),
     ),
   applyBanksFetch: (guard, banks, syncedAt) =>
     useOnboardingBootstrapStore

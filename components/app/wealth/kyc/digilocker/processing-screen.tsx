@@ -25,7 +25,7 @@ export function DigilockerProcessingScreen() {
         </Text>
 
         <View
-          className="mt-2 w-full overflow-hidden rounded-small-card"
+          className="overflow-hiddenrounded-xl mt-2 w-full"
           style={{ aspectRatio: 393 / 423 }}
         >
           <Image
