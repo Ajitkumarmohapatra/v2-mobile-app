@@ -137,6 +137,7 @@
           "locationWhenInUsePermission": "Allow BlinkMoney to use your location to personalize service relevance and communication."
         }
       ],
+      "expo-video",
       "./plugins/withNonModularHeaders",
       "./plugins/withGradleJvmArgs",
       "react-native-quick-crypto",
