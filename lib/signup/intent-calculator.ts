@@ -18,19 +18,45 @@ import {
 export const GROW_ANNUAL_RETURN = 0.15;
 export const GROW_YEARS = 5;
 export const GROW_MIN_DAILY = 21;
-export const GROW_MAX_DAILY = 500;
-export const GROW_DEFAULT_DAILY = 100;
-export const GROW_DAILY_STEP = 1;
+export const GROW_MAX_DAILY = 501;
+export const GROW_DEFAULT_DAILY = 101;
+export const GROW_DAILY_STEP = 10;
 
 export const GROW_FOOTNOTE = `*Indicative, at a ~15% p.a. target. Mutual fund investments are subject to market risk, returns are not guaranteed.`;
+
+/**
+ * The caption in three pieces.
+ *
+ * The slider's own number is picked out in the highlight colour, so the
+ * sentence shows at a glance which figure in it the handle is moving.
+ */
+export interface IntentEstimateCaption {
+  prefix: string;
+  highlight: string;
+  suffix: string;
+}
+
+/**
+ * Two decimals where {@link formatCompactSipAmount} keeps one.
+ *
+ * The headline is the one figure wired to the slider, and at a single decimal a
+ * lakh-scale projection holds the same digits across tens of rupees of daily
+ * investment — the number reads as stuck while the handle is clearly moving.
+ */
+export function formatIntentHeadline(value: number): string {
+  const amount = Math.max(0, Math.round(Number.isFinite(value) ? value : 0));
+  if (amount >= 10_000_000) return `₹${(amount / 10_000_000).toFixed(2)}Cr`;
+  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(2)}L`;
+  return formatCompactSipAmount(amount);
+}
 
 export interface IntentGrowthEstimate {
   futureValue: number;
   investedAmount: number;
-  /** Compact headline figure, e.g. `₹2.6L`. */
+  /** Compact headline figure, e.g. `₹2.64L`. */
   headline: string;
   headlineSuffix: string;
-  caption: string;
+  caption: IntentEstimateCaption;
 }
 
 export function estimateIntentGrowth(
@@ -46,9 +72,13 @@ export function estimateIntentGrowth(
   return {
     futureValue,
     investedAmount,
-    headline: formatCompactSipAmount(futureValue),
+    headline: formatIntentHeadline(futureValue),
     headlineSuffix: `in ${GROW_YEARS} years*`,
-    caption: `Invest ${formatRupees(dailyAmount)} daily, you'd put in ${formatCompactSipAmount(investedAmount)}, the rest is potential growth.`,
+    caption: {
+      prefix: 'Invest ',
+      highlight: `${formatRupees(dailyAmount)} daily`,
+      suffix: `, you'd put in ${formatCompactSipAmount(investedAmount)}, the rest is potential growth.`,
+    },
   };
 }
 
@@ -69,7 +99,7 @@ export interface IntentBorrowEstimate {
   monthlyInterest: number;
   headline: string;
   headlineSuffix: string;
-  caption: string;
+  caption: IntentEstimateCaption;
 }
 
 export function estimateIntentBorrow(portfolio: number): IntentBorrowEstimate {
@@ -84,9 +114,13 @@ export function estimateIntentBorrow(portfolio: number): IntentBorrowEstimate {
   return {
     eligibleAmount,
     monthlyInterest,
-    headline: formatCompactSipAmount(eligibleAmount),
+    headline: formatIntentHeadline(eligibleAmount),
     headlineSuffix: 'you could borrow against your mutual funds',
-    caption: `On a ${formatCompactSipAmount(safePortfolio)} portfolio · approx ${formatRupees(monthlyInterest)}/month interest at 9.99% p.a.*`,
+    caption: {
+      prefix: 'On a ',
+      highlight: `${formatCompactSipAmount(safePortfolio)} portfolio`,
+      suffix: ` · approx ${formatRupees(monthlyInterest)}/month interest at 9.99% p.a.*`,
+    },
   };
 }
 
@@ -95,4 +129,18 @@ export function estimateIntentBorrow(portfolio: number): IntentBorrowEstimate {
 export const INTENT_CALCULATOR_LABEL = {
   save: 'Calculate growth',
   borrow: 'Calculate borrow',
+} as const;
+
+export const INTENT_SLIDER_LABEL = {
+  save: 'Daily investment amount',
+  borrow: 'Mutual fund portfolio value',
+} as const;
+
+/**
+ * Spoken after the label, so a screen reader says what moving the slider
+ * changes — the figure above it is the only thing this control affects.
+ */
+export const INTENT_SLIDER_HINT = {
+  save: 'Adjusts the estimated five-year value shown above.',
+  borrow: 'Adjusts the estimated borrowing limit shown above.',
 } as const;

@@ -68,11 +68,7 @@ export function IntentOptions({ selected, onSelect }: IntentOptionsProps) {
             title={option.title}
             onPress={() => onSelect(option.flow)}
           />
-          <IntentCalculator
-            className="z-[1]"
-            flow={option.flow}
-            selected={selected === option.flow}
-          />
+          <IntentCalculator className="z-[1]" flow={option.flow} />
         </View>
       ))}
     </View>

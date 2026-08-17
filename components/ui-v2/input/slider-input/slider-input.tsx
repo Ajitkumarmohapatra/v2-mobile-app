@@ -1,4 +1,7 @@
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { haptics } from '@/lib/feedback/haptics';
 import { cn } from '@/lib/utils';
+import { Minus, Plus } from 'lucide-react-native';
 import {
   useCallback,
   useEffect,
@@ -8,20 +11,61 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  PanResponder,
+  Pressable,
   Text,
   View,
   type LayoutChangeEvent,
   type ViewProps,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
+  withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
+import {
+  bubbleOffsetAt,
+  buildPoints,
+  buildTicks,
+  computeGapRatio,
+  snapValue,
+  stepFrom,
+  thumbCentreAt,
+  travelAt,
+  valueAtX,
+  valueToRatio,
+  type SliderGeometry,
+} from './slider-input-utils';
+import {
+  bubbleTextClass,
+  fixedWidthClass,
+  helperTextClass,
+  labelTextClass,
+  sliderMetrics,
+  sliderThumbShadowClass,
+  sliderTone,
+  trackWidthClass,
+  widthClass,
+  type SliderInputFixedWidth,
+  type SliderInputSize,
+  type SliderInputTone,
+  type SliderInputVariant,
+  type SliderInputWidthStyle,
+  type SliderMetrics,
+} from './slider-input-variants';
 
-export type SliderInputWidthStyle = 'fit' | 'fill' | 'fixed';
-export type SliderInputFixedWidth = 'space-64' | 'space-96';
+export type {
+  SliderInputFixedWidth,
+  SliderInputSize,
+  SliderInputTone,
+  SliderInputVariant,
+  SliderInputWidthStyle,
+};
+
+/** When the bubble is on screen. `dragging` reveals it under the finger. */
+export type SliderBubbleVisibility = 'always' | 'dragging';
 
 export interface SliderInputProps extends Omit<
   ViewProps,
@@ -30,21 +74,35 @@ export interface SliderInputProps extends Omit<
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
+
+  onSlidingStart?: (value: number) => void;
+
+  onSlidingComplete?: (value: number) => void;
   min?: number;
   max?: number;
   step?: number;
-  /**
-   * Invisible snap targets. When set, dragging settles on the nearest point
-   * instead of the raw `step` grid — nudges the user toward preferred values.
-   */
+
   snapPoints?: number[];
+  size?: SliderInputSize;
+  variant?: SliderInputVariant;
+  tone?: SliderInputTone;
   widthStyle?: SliderInputWidthStyle;
   fixedWidth?: SliderInputFixedWidth;
   disabled?: boolean;
   label?: ReactNode;
   showValue?: boolean;
-  /** Callout riding above the thumb, showing the value being dragged. */
   showThumbBubble?: boolean;
+  bubbleVisibility?: SliderBubbleVisibility;
+
+  showTicks?: boolean;
+
+  tickValues?: number[];
+
+  showSteppers?: boolean;
+
+  stepperStep?: number;
+
+  hapticFeedback?: boolean;
   minLabel?: ReactNode;
   maxLabel?: ReactNode;
   formatValue?: (value: number) => ReactNode;
@@ -54,103 +112,39 @@ export interface SliderInputProps extends Omit<
   trackClassName?: string;
   fillClassName?: string;
   thumbClassName?: string;
+  tickClassName?: string;
   bubbleClassName?: string;
   bubbleTextClassName?: string;
+  stepperClassName?: string;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
 }
 
-const THUMB_SIZE = 24;
-/** Reserved row above the track so the bubble never has to overflow it. */
-const BUBBLE_ROW_HEIGHT = 28;
 const CARET_SIZE = 8;
-/** Keeps the tail off the bubble's rounded corners. */
+
 const CARET_INSET = 6;
-/** Overlap that hides the bubble's bottom border behind the tail. */
+
 const CARET_LIFT = 5;
 
-const fixedWidthClass: Record<SliderInputFixedWidth, string> = {
-  'space-64': 'w-16',
-  'space-96': 'w-space-96',
-};
+const DRAG_SPRING = {
+  damping: 26,
+  stiffness: 420,
+  mass: 0.6,
+  overshootClamping: true,
+} as const;
 
-const widthClass: Record<SliderInputWidthStyle, string> = {
-  fit: 'w-fit',
-  fill: 'w-full',
-  fixed: '',
-};
+const SETTLE_SPRING = { damping: 18, stiffness: 220, mass: 0.7 } as const;
 
-const trackWidthClass: Record<SliderInputWidthStyle, string> = {
-  fit: 'w-space-96',
-  fill: 'w-full',
-  fixed: 'w-full',
-};
+const PRESS_SPRING = { damping: 15, stiffness: 260, mass: 0.5 } as const;
 
-const labelTextClass =
-  'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
+const SNAP_GLIDE_PX = 8;
 
-const helperTextClass = cn(
-  'font-mulish text-mobile-tertiary-text leading-[150%]',
-  'text-text-secondary',
-);
+const HAPTIC_INTERVAL_MS = 40;
 
-const bubbleTextClass =
-  'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary';
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function snapToStep(value: number, min: number, max: number, step: number) {
-  const safeStep = step > 0 ? step : 1;
-  const steps = Math.round((value - min) / safeStep);
-  return clamp(min + steps * safeStep, min, max);
-}
-
-function valueToRatio(value: number, min: number, max: number) {
-  if (max === min) return 0;
-  return clamp((value - min) / (max - min), 0, 1);
-}
-
-/** Nearest of `points` to `value`, clamped to range. */
-function nearestSnap(
-  value: number,
-  points: number[],
-  min: number,
-  max: number,
-) {
-  let best = clamp(value, min, max);
-  let bestDist = Number.POSITIVE_INFINITY;
-  for (const point of points) {
-    const candidate = clamp(point, min, max);
-    const dist = Math.abs(candidate - value);
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = candidate;
-    }
-  }
-  return best;
-}
-
-/** Thumb centre in track coordinates, for whatever rides along with it. */
-function thumbCentreAt(ratio: number, trackWidth: number) {
-  'worklet';
-  return ratio * Math.max(0, trackWidth - THUMB_SIZE) + THUMB_SIZE / 2;
-}
-
-/** Bubble's left edge: centred on the thumb, clamped inside the track. */
-function bubbleOffsetAt(
-  centre: number,
-  trackWidth: number,
-  bubbleWidth: number,
-) {
-  'worklet';
-  return Math.min(
-    Math.max(0, trackWidth - bubbleWidth),
-    Math.max(0, centre - bubbleWidth / 2),
-  );
-}
+const HOLD_DELAY_MS = 320;
+const HOLD_MIN_MS = 45;
+const HOLD_DECAY = 0.72;
 
 function renderText(
   node: ReactNode,
@@ -164,20 +158,37 @@ function renderText(
   return node;
 }
 
+function textOf(node: ReactNode, fallback: number) {
+  if (typeof node === 'string') return node;
+  if (typeof node === 'number') return String(node);
+  return String(fallback);
+}
+
 export function SliderInput({
   value,
   defaultValue,
   onValueChange,
+  onSlidingStart,
+  onSlidingComplete,
   min = 0,
   max = 100,
   step = 1,
   snapPoints,
+  size = 'md',
+  variant = 'default',
+  tone = 'accent',
   widthStyle = 'fill',
   fixedWidth = 'space-96',
   disabled = false,
   label,
   showValue = true,
   showThumbBubble = false,
+  bubbleVisibility = 'always',
+  showTicks = false,
+  tickValues,
+  showSteppers = false,
+  stepperStep,
+  hapticFeedback = true,
   minLabel,
   maxLabel,
   formatValue,
@@ -187,8 +198,10 @@ export function SliderInput({
   trackClassName,
   fillClassName,
   thumbClassName,
+  tickClassName,
   bubbleClassName,
   bubbleTextClassName,
+  stepperClassName,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -196,123 +209,312 @@ export function SliderInput({
 }: SliderInputProps) {
   const resolvedMin = Math.min(min, max);
   const resolvedMax = Math.max(min, max);
-  const initialValue = defaultValue ?? resolvedMin;
+  const metrics = sliderMetrics(variant, size);
+  const toneClass = sliderTone(tone, variant);
+
+  const pointsKey = snapPoints ? snapPoints.join(',') : '';
+  const geometry = useMemo<SliderGeometry>(() => {
+    const points = buildPoints(snapPoints, resolvedMin, resolvedMax);
+    return {
+      min: resolvedMin,
+      max: resolvedMax,
+      step,
+      points,
+      thumbWidth: metrics.thumbWidth,
+      railInset: metrics.railInset,
+      gapRatio: computeGapRatio(points, resolvedMin, resolvedMax, step),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    metrics.railInset,
+    metrics.thumbWidth,
+    pointsKey,
+    resolvedMax,
+    resolvedMin,
+    step,
+  ]);
+
+  const lowestStop =
+    geometry.points.length > 0 ? geometry.points[0] : resolvedMin;
+  const highestStop =
+    geometry.points.length > 0
+      ? geometry.points[geometry.points.length - 1]
+      : resolvedMax;
+
   const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState(
-    snapToStep(initialValue, resolvedMin, resolvedMax, step),
+  const [internalValue, setInternalValue] = useState(() =>
+    snapValue(defaultValue ?? resolvedMin, geometry),
   );
   const rawSelected = isControlled ? value : internalValue;
-  const selectedValue =
-    snapPoints && snapPoints.length > 0
-      ? nearestSnap(rawSelected, snapPoints, resolvedMin, resolvedMax)
-      : snapToStep(rawSelected, resolvedMin, resolvedMax, step);
-  const [trackWidth, setTrackWidth] = useState(0);
-  const [bubbleWidth, setBubbleWidth] = useState(0);
-  const trackWidthRef = useRef(0);
-  const progress = useSharedValue(
-    valueToRatio(selectedValue, resolvedMin, resolvedMax),
-  );
+  const selectedValue = snapValue(rawSelected, geometry);
 
-  useEffect(() => {
-    progress.value = withTiming(
-      valueToRatio(selectedValue, resolvedMin, resolvedMax),
-      { duration: 120 },
-    );
-  }, [progress, resolvedMax, resolvedMin, selectedValue]);
+  const progress = useSharedValue(valueToRatio(selectedValue, geometry));
+  /** Last value handed to JS. Also the source of truth for stepper nudges. */
+  const committed = useSharedValue(selectedValue);
+  const trackWidth = useSharedValue(0);
+  const bubbleWidth = useSharedValue(0);
+  const pressed = useSharedValue(0);
+  const dragging = useSharedValue(0);
+  /** Finger-to-handle-centre offset, so grabbing the handle never makes it leap. */
+  const grab = useSharedValue(0);
 
-  const setNextValue = useCallback(
-    (nextValue: number) => {
+  const draggingRef = useRef(false);
+  const lastHapticAt = useRef(0);
+  const lastEdge = useRef<number | null>(null);
+
+  const latest = useRef(selectedValue);
+  latest.current = selectedValue;
+
+  const handlers = useRef({
+    onValueChange,
+    onSlidingStart,
+    onSlidingComplete,
+  });
+  handlers.current = { onValueChange, onSlidingStart, onSlidingComplete };
+
+  const commit = useCallback(
+    (next: number) => {
       if (disabled) return;
-      // Snap points win over the step grid when provided (invisible steppers).
-      const snapped =
-        snapPoints && snapPoints.length > 0
-          ? nearestSnap(nextValue, snapPoints, resolvedMin, resolvedMax)
-          : snapToStep(nextValue, resolvedMin, resolvedMax, step);
-      if (!isControlled) setInternalValue(snapped);
-      onValueChange?.(snapped);
+      if (!isControlled) setInternalValue(next);
+      handlers.current.onValueChange?.(next);
+
+      if (!hapticFeedback) return;
+      const atEdge = next === lowestStop || next === highestStop;
+      if (!atEdge) lastEdge.current = null;
+
+      if (atEdge && lastEdge.current !== next) {
+        lastEdge.current = next;
+        lastHapticAt.current = Date.now();
+        haptics.confirm();
+        return;
+      }
+      if (atEdge) return;
+
+      const now = Date.now();
+      if (now - lastHapticAt.current < HAPTIC_INTERVAL_MS) return;
+      lastHapticAt.current = now;
+      haptics.selection();
     },
-    [
-      disabled,
-      isControlled,
-      onValueChange,
-      resolvedMax,
-      resolvedMin,
-      snapPoints,
-      step,
-    ],
+    [disabled, hapticFeedback, highestStop, isControlled, lowestStop],
   );
 
-  const updateFromX = useCallback(
-    (x: number) => {
-      const width = trackWidthRef.current;
+  const startDrag = useCallback(() => {
+    draggingRef.current = true;
+    handlers.current.onSlidingStart?.(committed.value);
+  }, [committed]);
+
+  const endDrag = useCallback(() => {
+    draggingRef.current = false;
+    handlers.current.onSlidingComplete?.(committed.value);
+  }, [committed]);
+
+  const gesture = useMemo(() => {
+    const apply = (x: number, settle: boolean) => {
+      'worklet';
+      const width = trackWidth.value;
       if (width <= 0) return;
 
-      const ratio = clamp(x / width, 0, 1);
-      setNextValue(resolvedMin + ratio * (resolvedMax - resolvedMin));
+      const next = valueAtX(x, width, geometry);
+      const target = valueToRatio(next, geometry);
+      const gapPx = geometry.gapRatio * travelAt(width, geometry);
+      progress.value =
+        settle || gapPx >= SNAP_GLIDE_PX
+          ? withSpring(target, settle ? SETTLE_SPRING : DRAG_SPRING)
+          : target;
+
+      if (next !== committed.value) {
+        committed.value = next;
+        runOnJS(commit)(next);
+      }
+    };
+
+    const pan = Gesture.Pan()
+      .enabled(!disabled)
+      .activeOffsetX([-5, 5])
+      .failOffsetY([-14, 14])
+      .onBegin((event) => {
+        pressed.value = withSpring(1, PRESS_SPRING);
+        const centre = thumbCentreAt(
+          progress.value,
+          trackWidth.value,
+          geometry,
+        );
+        const onThumb =
+          Math.abs(event.x - centre) <= Math.max(geometry.thumbWidth, 24);
+        grab.value = onThumb ? event.x - centre : 0;
+      })
+      .onStart((event) => {
+        dragging.value = 1;
+        runOnJS(startDrag)();
+        apply(event.x - grab.value, true);
+      })
+      .onUpdate((event) => {
+        apply(event.x - grab.value, false);
+      })
+      .onFinalize(() => {
+        pressed.value = withSpring(0, PRESS_SPRING);
+        grab.value = 0;
+        if (dragging.value === 1) {
+          dragging.value = 0;
+          runOnJS(endDrag)();
+        }
+      });
+
+    const tap = Gesture.Tap()
+      .enabled(!disabled)
+      .maxDuration(600)
+      .maxDistance(12)
+      .onBegin(() => {
+        pressed.value = withSpring(1, PRESS_SPRING);
+      })
+      .onEnd((event, success) => {
+        if (success) apply(event.x, true);
+      })
+      .onFinalize(() => {
+        pressed.value = withSpring(0, PRESS_SPRING);
+      });
+
+    return Gesture.Race(pan, tap);
+  }, [
+    commit,
+    committed,
+    disabled,
+    dragging,
+    endDrag,
+    geometry,
+    grab,
+    pressed,
+    progress,
+    startDrag,
+    trackWidth,
+  ]);
+
+  useEffect(() => {
+    if (draggingRef.current) return;
+    committed.value = selectedValue;
+    progress.value = withSpring(
+      valueToRatio(selectedValue, geometry),
+      SETTLE_SPRING,
+    );
+  }, [committed, geometry, progress, selectedValue]);
+
+  useEffect(() => {
+    if (!isControlled || value === selectedValue) return;
+    handlers.current.onValueChange?.(selectedValue);
+  }, [isControlled, selectedValue, value]);
+
+  const onTrackLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      trackWidth.value = event.nativeEvent.layout.width;
     },
-    [resolvedMax, resolvedMin, setNextValue],
+    [trackWidth],
   );
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => !disabled,
-        onMoveShouldSetPanResponder: () => !disabled,
-        onPanResponderGrant: (event) => {
-          updateFromX(event.nativeEvent.locationX);
-        },
-        onPanResponderMove: (event) => {
-          updateFromX(event.nativeEvent.locationX);
-        },
-      }),
-    [disabled, updateFromX],
+  const onBubbleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      bubbleWidth.value = event.nativeEvent.layout.width;
+    },
+    [bubbleWidth],
   );
 
-  const onTrackLayout = useCallback((event: LayoutChangeEvent) => {
-    const width = event.nativeEvent.layout.width;
-    trackWidthRef.current = width;
-    setTrackWidth(width);
+  /* ---------------------------------------------------------------------- */
+  /* Steppers                                                                */
+  /* ---------------------------------------------------------------------- */
+
+  const stepperAmount = stepperStep ?? step;
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didRepeat = useRef(false);
+
+  const nudge = useCallback(
+    (direction: 1 | -1) => {
+      if (disabled) return;
+      const current = latest.current;
+      const next = stepFrom(current, geometry, direction, stepperAmount);
+      if (next === current) {
+        if (hapticFeedback) haptics.warning();
+        return;
+      }
+      latest.current = next;
+      commit(next);
+    },
+    [commit, disabled, geometry, hapticFeedback, stepperAmount],
+  );
+
+  const stopHold = useCallback(() => {
+    if (!holdTimer.current) return;
+    clearTimeout(holdTimer.current);
+    holdTimer.current = null;
   }, []);
 
-  const onBubbleLayout = useCallback((event: LayoutChangeEvent) => {
-    setBubbleWidth(event.nativeEvent.layout.width);
-  }, []);
+  const startHold = useCallback(
+    (direction: 1 | -1) => {
+      didRepeat.current = false;
+      let delay = HOLD_DELAY_MS;
+      const tick = () => {
+        didRepeat.current = true;
+        nudge(direction);
+        delay = Math.max(HOLD_MIN_MS, delay * HOLD_DECAY);
+        holdTimer.current = setTimeout(tick, delay);
+      };
+      holdTimer.current = setTimeout(tick, delay);
+    },
+    [nudge],
+  );
 
-  const fillStyle = useAnimatedStyle(() => ({
-    width: progress.value * trackWidth,
-  }));
+  useEffect(() => stopHold, [stopHold]);
+
+  /* ---------------------------------------------------------------------- */
+  /* Animated styles                                                         */
+  /* ---------------------------------------------------------------------- */
+
+  const fillStyle = useAnimatedStyle(() => {
+    const width = trackWidth.value;
+    const centre =
+      width <= 0 ? 0 : thumbCentreAt(progress.value, width, geometry);
+    return { transform: [{ translateX: centre - width }] };
+  });
 
   const thumbStyle = useAnimatedStyle(() => ({
+    opacity: trackWidth.value > 0 ? 1 : 0,
     transform: [
-      {
-        translateX: progress.value * Math.max(0, trackWidth - THUMB_SIZE),
-      },
+      { translateX: progress.value * travelAt(trackWidth.value, geometry) },
+      { scale: 1 + pressed.value * 0.12 },
     ],
   }));
 
-  // Centred on the thumb, then held inside the track so the ends stay readable.
-  // Hidden until measured, otherwise it flashes at the left edge on first paint.
-  const bubbleStyle = useAnimatedStyle(() => ({
-    opacity: bubbleWidth > 0 && trackWidth > 0 ? 1 : 0,
+  const haloStyle = useAnimatedStyle(() => ({
+    opacity: pressed.value * 0.2,
     transform: [
-      {
-        translateX: bubbleOffsetAt(
-          thumbCentreAt(progress.value, trackWidth),
-          trackWidth,
-          bubbleWidth,
-        ),
-      },
+      { translateX: progress.value * travelAt(trackWidth.value, geometry) },
+      { scale: 0.6 + pressed.value * 0.4 },
     ],
   }));
 
-  // Once the bubble is pinned to an end it stops tracking the thumb, so the
-  // tail slides within it to keep pointing at the value it belongs to.
+  const alwaysBubble = bubbleVisibility === 'always';
+
+  const bubbleStyle = useAnimatedStyle(() => {
+    const width = trackWidth.value;
+    const measured = bubbleWidth.value > 0 && width > 0 ? 1 : 0;
+    const reveal = alwaysBubble ? 1 : pressed.value;
+    const centre = thumbCentreAt(progress.value, width, geometry);
+
+    return {
+      opacity: measured * reveal,
+      transform: [
+        { translateX: bubbleOffsetAt(centre, width, bubbleWidth.value) },
+        { translateY: (1 - reveal) * 4 },
+        { scale: 0.92 + reveal * 0.08 },
+      ],
+    };
+  });
+
   const caretStyle = useAnimatedStyle(() => {
-    const centre = thumbCentreAt(progress.value, trackWidth);
-    const offset = bubbleOffsetAt(centre, trackWidth, bubbleWidth);
+    const width = trackWidth.value;
+    const centre = thumbCentreAt(progress.value, width, geometry);
+    const offset = bubbleOffsetAt(centre, width, bubbleWidth.value);
     const maxCaret = Math.max(
       CARET_INSET,
-      bubbleWidth - CARET_SIZE - CARET_INSET,
+      bubbleWidth.value - CARET_SIZE - CARET_INSET,
     );
 
     return {
@@ -323,12 +525,19 @@ export function SliderInput({
             Math.max(CARET_INSET, centre - offset - CARET_SIZE / 2),
           ),
         },
-        // Rotation lives here, not in a class: a style transform replaces the
-        // className one outright rather than merging with it.
         { rotate: '45deg' },
       ],
     };
   });
+
+  /* ---------------------------------------------------------------------- */
+  /* Render                                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  const ticks = useMemo(
+    () => (showTicks ? buildTicks(geometry, tickValues) : []),
+    [geometry, showTicks, tickValues],
+  );
 
   const renderedValue = formatValue
     ? formatValue(selectedValue)
@@ -337,20 +546,33 @@ export function SliderInput({
     widthStyle === 'fixed'
       ? fixedWidthClass[fixedWidth]
       : widthClass[widthStyle];
+  const columnWidthClass = trackWidthClass[widthStyle];
+  const atMin = selectedValue <= lowestStop;
+  const atMax = selectedValue >= highestStop;
 
   return (
     <View
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="adjustable"
       accessibilityState={{ disabled }}
-      accessibilityValue={{ text: String(selectedValue) }}
+      accessibilityValue={{
+        min: resolvedMin,
+        max: resolvedMax,
+        now: selectedValue,
+        text: textOf(renderedValue, selectedValue),
+      }}
       className={cn(
         'relative flex gap-1',
         rootWidthClass,
         disabled && 'opacity-50',
         className,
       )}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'increment') nudge(1);
+        if (event.nativeEvent.actionName === 'decrement') nudge(-1);
+      }}
       testID={testID}
       {...viewProps}
     >
@@ -363,86 +585,292 @@ export function SliderInput({
         </View>
       ) : null}
 
-      {showThumbBubble ? (
-        <View
-          accessibilityElementsHidden
-          className={cn('relative -mb-1', trackWidthClass[widthStyle])}
-          importantForAccessibility="no-hide-descendants"
-          pointerEvents="none"
-          style={{ height: BUBBLE_ROW_HEIGHT }}
-        >
-          {/* Layout lives in inline styles, not classes: utility classes do not
-              reach an `Animated.View` on web. */}
-          <Animated.View
-            style={[
-              // `alignSelf` matters: an absolute child otherwise stretches to
-              // the parent's width and the bubble stops hugging its label.
-              {
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                alignSelf: 'flex-start',
-              },
-              bubbleStyle,
-            ]}
-            onLayout={onBubbleLayout}
-          >
-            <View
-              className={cn(
-                'rounded-input border border-border-subtle bg-bg-card px-2 py-0.5',
-                bubbleClassName,
-              )}
-            >
-              {renderText(renderedValue, bubbleTextClass, bubbleTextClassName)}
-            </View>
-            <Animated.View
-              style={[
-                {
-                  height: CARET_SIZE,
-                  width: CARET_SIZE,
-                  marginTop: -CARET_LIFT,
-                },
-                caretStyle,
-              ]}
-            >
-              <View className="h-full w-full border-b border-r border-border-subtle bg-bg-card" />
-            </Animated.View>
-          </Animated.View>
-        </View>
-      ) : null}
-
-      <View
-        className={cn(
-          'relative flex h-8 justify-center',
-          trackWidthClass[widthStyle],
-        )}
-        onLayout={onTrackLayout}
-        pointerEvents={disabled ? 'none' : 'auto'}
-        {...panResponder.panHandlers}
-      >
-        <View className={cn('h-2 rounded-pill bg-bg-elevated', trackClassName)}>
-          <Animated.View
-            className={cn('h-2 rounded-pill bg-brand-accent', fillClassName)}
-            style={fillStyle}
+      <View className="flex flex-row items-center gap-2">
+        {showSteppers ? (
+          <StepperButton
+            className={stepperClassName}
+            direction={-1}
+            disabled={disabled || atMin}
+            metrics={metrics}
+            onHoldEnd={stopHold}
+            onHoldStart={startHold}
+            onPress={() => {
+              if (!didRepeat.current) nudge(-1);
+            }}
           />
+        ) : null}
+
+        <View className={cn('flex gap-1', columnWidthClass)}>
+          {showThumbBubble ? (
+            <View
+              accessibilityElementsHidden
+              className="relative"
+              importantForAccessibility="no-hide-descendants"
+              pointerEvents="none"
+              style={{
+                height: metrics.bubbleRowHeight,
+                marginBottom: -metrics.bubbleGap,
+              }}
+            >
+              <Animated.View
+                style={[
+                  {
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    alignSelf: 'flex-start',
+                  },
+                  bubbleStyle,
+                ]}
+                onLayout={onBubbleLayout}
+              >
+                <View
+                  className={cn(
+                    'rounded-input border border-border-subtle bg-bg-card px-2 py-0.5',
+                    bubbleClassName,
+                  )}
+                >
+                  {renderText(
+                    renderedValue,
+                    bubbleTextClass,
+                    bubbleTextClassName,
+                  )}
+                </View>
+                <Animated.View
+                  style={[
+                    {
+                      height: CARET_SIZE,
+                      width: CARET_SIZE,
+                      marginTop: -CARET_LIFT,
+                    },
+                    caretStyle,
+                  ]}
+                >
+                  <View className="h-full w-full border-b border-r border-border-subtle bg-bg-card" />
+                </Animated.View>
+              </Animated.View>
+            </View>
+          ) : null}
+
+          <GestureDetector gesture={gesture}>
+            <View
+              className="relative w-full justify-center"
+              onLayout={onTrackLayout}
+              style={{ height: metrics.rowHeight }}
+            >
+              <View
+                className={cn(
+                  'w-full overflow-hidden rounded-pill',
+                  toneClass.track,
+                  trackClassName,
+                )}
+                pointerEvents="none"
+                style={{ height: metrics.trackHeight }}
+              >
+                <Animated.View
+                  className={cn('rounded-pill', toneClass.fill, fillClassName)}
+                  style={[
+                    {
+                      position: 'absolute',
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                    },
+                    fillStyle,
+                  ]}
+                />
+              </View>
+
+              {ticks.map((tick) => (
+                <SliderTick
+                  key={tick}
+                  activeClassName={toneClass.tickActive}
+                  className={tickClassName}
+                  geometry={geometry}
+                  metrics={metrics}
+                  progress={progress}
+                  trackWidth={trackWidth}
+                  value={tick}
+                />
+              ))}
+
+              <Animated.View
+                className={cn('rounded-full', toneClass.halo)}
+                pointerEvents="none"
+                style={[
+                  {
+                    position: 'absolute',
+                    left: metrics.railInset - metrics.haloPadding,
+                    top:
+                      (metrics.rowHeight - metrics.thumbHeight) / 2 -
+                      metrics.haloPadding,
+                    width: metrics.thumbWidth + metrics.haloPadding * 2,
+                    height: metrics.thumbHeight + metrics.haloPadding * 2,
+                  },
+                  haloStyle,
+                ]}
+              />
+
+              <Animated.View
+                className={cn(
+                  toneClass.thumb,
+                  sliderThumbShadowClass[variant],
+                  disabled && 'bg-bg-elevated',
+                  thumbClassName,
+                )}
+                pointerEvents="none"
+                style={[
+                  {
+                    position: 'absolute',
+                    left: metrics.railInset,
+                    top: (metrics.rowHeight - metrics.thumbHeight) / 2,
+                    width: metrics.thumbWidth,
+                    height: metrics.thumbHeight,
+                    borderRadius: metrics.thumbRadius,
+                  },
+                  thumbStyle,
+                ]}
+              />
+            </View>
+          </GestureDetector>
+
+          {minLabel || maxLabel ? (
+            <View className="flex flex-row items-center justify-between gap-3">
+              {renderText(minLabel ?? resolvedMin, helperTextClass)}
+              {renderText(maxLabel ?? resolvedMax, helperTextClass)}
+            </View>
+          ) : null}
         </View>
 
-        <Animated.View
-          className={cn(
-            'absolute h-6 w-6 rounded-full bg-brand-secondary shadow-card',
-            disabled && 'bg-bg-elevated',
-            thumbClassName,
-          )}
-          style={thumbStyle}
-        />
+        {showSteppers ? (
+          <StepperButton
+            className={stepperClassName}
+            direction={1}
+            disabled={disabled || atMax}
+            metrics={metrics}
+            onHoldEnd={stopHold}
+            onHoldStart={startHold}
+            onPress={() => {
+              if (!didRepeat.current) nudge(1);
+            }}
+          />
+        ) : null}
       </View>
-
-      {minLabel || maxLabel ? (
-        <View className="flex flex-row items-center justify-between gap-3">
-          {renderText(minLabel ?? resolvedMin, helperTextClass)}
-          {renderText(maxLabel ?? resolvedMax, helperTextClass)}
-        </View>
-      ) : null}
     </View>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* Parts                                                                       */
+/* -------------------------------------------------------------------------- */
+
+interface SliderTickProps {
+  value: number;
+  geometry: SliderGeometry;
+  metrics: SliderMetrics;
+  progress: SharedValue<number>;
+  trackWidth: SharedValue<number>;
+  activeClassName: string;
+  className?: string;
+}
+
+function SliderTick({
+  value,
+  geometry,
+  metrics,
+  progress,
+  trackWidth,
+  activeClassName,
+  className,
+}: SliderTickProps) {
+  const ratio = valueToRatio(value, geometry);
+
+  const positionStyle = useAnimatedStyle(() => ({
+    opacity: trackWidth.value > 0 ? 1 : 0,
+    transform: [
+      {
+        translateX:
+          thumbCentreAt(ratio, trackWidth.value, geometry) -
+          metrics.tickSize / 2,
+      },
+    ],
+  }));
+
+  const activeStyle = useAnimatedStyle(() => ({
+    opacity: progress.value >= ratio ? 1 : 0,
+  }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          left: 0,
+          top: (metrics.rowHeight - metrics.tickSize) / 2,
+          width: metrics.tickSize,
+          height: metrics.tickSize,
+        },
+        positionStyle,
+      ]}
+    >
+      <View className={cn('h-full w-full rounded-full bg-border', className)} />
+      <Animated.View
+        style={[
+          { position: 'absolute', bottom: 0, left: 0, right: 0, top: 0 },
+          activeStyle,
+        ]}
+      >
+        <View className={cn('h-full w-full rounded-full', activeClassName)} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+interface StepperButtonProps {
+  direction: 1 | -1;
+  disabled: boolean;
+  metrics: SliderMetrics;
+  onPress: () => void;
+  onHoldStart: (direction: 1 | -1) => void;
+  onHoldEnd: () => void;
+  className?: string;
+}
+
+function StepperButton({
+  direction,
+  disabled,
+  metrics,
+  onPress,
+  onHoldStart,
+  onHoldEnd,
+  className,
+}: StepperButtonProps) {
+  return (
+    <Pressable
+      accessibilityLabel={direction === 1 ? 'Increase' : 'Decrease'}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      className={cn(
+        'items-center justify-center rounded-full border border-border-subtle bg-bg-card active:opacity-70',
+        disabled && 'opacity-40',
+        className,
+      )}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={onPress}
+      onPressIn={() => onHoldStart(direction)}
+      onPressOut={onHoldEnd}
+      style={{ width: metrics.stepperSize, height: metrics.stepperSize }}
+    >
+      <NativeWindLucideIcon
+        className="text-text-secondary"
+        icon={direction === 1 ? Plus : Minus}
+        size={metrics.stepperIconSize}
+      />
+    </Pressable>
+  );
+}
+
+export const Slider = SliderInput;

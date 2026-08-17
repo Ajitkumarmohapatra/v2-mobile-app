@@ -16,6 +16,8 @@ import {
   GROW_MAX_DAILY,
   GROW_MIN_DAILY,
   INTENT_CALCULATOR_LABEL,
+  INTENT_SLIDER_HINT,
+  INTENT_SLIDER_LABEL,
 } from '@/lib/signup/intent-calculator';
 import { cn } from '@/lib/utils';
 import { formatRupees } from '@/lib/utils/currency';
@@ -26,8 +28,6 @@ import { Pressable, Text, View } from 'react-native';
 
 export interface IntentCalculatorProps {
   flow: IntentFlow;
-  /** Mirrors the card's selected state so the outline reads as one surface. */
-  selected?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
@@ -39,7 +39,6 @@ const GROW_RANGE = {
   step: GROW_DAILY_STEP,
   minLabel: `₹${GROW_MIN_DAILY}/day`,
   maxLabel: `₹${GROW_MAX_DAILY}/day`,
-  // Exact rupees while dragging: the estimate above is built on this number.
   formatValue: formatRupees,
 };
 
@@ -49,7 +48,6 @@ const BORROW_RANGE = {
   step: BORROW_PORTFOLIO_STEP,
   minLabel: '₹10K',
   maxLabel: '₹50L',
-  // Lakhs and crores, matching the end labels rather than 7 digits of rupees.
   formatValue: formatCompactSipAmount,
 };
 
@@ -60,14 +58,14 @@ const BORROW_RANGE = {
  */
 export function IntentCalculator({
   flow,
-  selected = false,
   expanded: expandedProp,
   onExpandedChange,
   className,
 }: IntentCalculatorProps) {
   const [expandedInternal, setExpandedInternal] = useState(false);
-  const expanded = expandedProp ?? expandedInternal;
-  const setExpanded = onExpandedChange ?? setExpandedInternal;
+
+  const isControlled = expandedProp !== undefined;
+  const expanded = isControlled ? expandedProp : expandedInternal;
 
   const [dailyAmount, setDailyAmount] = useState(GROW_DEFAULT_DAILY);
   const [portfolio, setPortfolio] = useState(BORROW_DEFAULT_PORTFOLIO);
@@ -86,13 +84,18 @@ export function IntentCalculator({
   );
 
   const toggle = () => {
-    setExpanded(!expanded);
+    const next = !expanded;
+    if (!isControlled) setExpandedInternal(next);
+    onExpandedChange?.(next);
   };
 
   return (
     <View
       className={cn(
-        'w-full overflow-hidden rounded-b-large-card bg-bg-surface-alt',
+        // Reads as the drawer under the card rather than a second card: the
+        // near-white surface it used to wear was indistinguishable from the
+        // white `IntentCard` sitting on top of it.
+        'w-full overflow-hidden rounded-b-large-card bg-bg-elevated',
         className,
       )}
     >
@@ -104,29 +107,29 @@ export function IntentCalculator({
         onPress={toggle}
       >
         <View className="flex-row items-center justify-center gap-2">
-          <View className="h-6 w-6 items-center justify-center rounded bg-bg-elevated">
+          <View className="h-6 w-6 items-center justify-center rounded-input bg-brand-accent">
             <NativeWindLucideIcon
-              className="text-text-link"
+              className="text-text-on-accent"
               icon={Calculator}
               size={16}
             />
           </View>
-          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline underline-offset-2">
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             {INTENT_CALCULATOR_LABEL[flow]}
           </Text>
         </View>
         <NativeWindLucideIcon
-          className="text-text-link"
+          className="text-text-primary"
           icon={expanded ? ChevronUp : ChevronDown}
           size={16}
         />
       </Pressable>
 
       {expanded ? (
-        <View className="gap-4 px-4 pb-4">
+        <View className="gap-6 px-4 pb-6">
           <View className="gap-2">
             <Text>
-              <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-highlighted-text">
+              <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
                 <Numerals className="font-mulish-bold">
                   {estimate.headline}
                 </Numerals>
@@ -135,15 +138,21 @@ export function IntentCalculator({
                 {`  ${estimate.headlineSuffix}`}
               </Text>
             </Text>
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-              <Numerals>{estimate.caption}</Numerals>
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+              <Numerals>{estimate.caption.prefix}</Numerals>
+              <Text className="font-mulish-bold text-text-highlighted-text">
+                <Numerals className="font-mulish-bold">
+                  {estimate.caption.highlight}
+                </Numerals>
+              </Text>
+              <Numerals>{estimate.caption.suffix}</Numerals>
             </Text>
           </View>
 
           <SliderInput
-            accessibilityLabel={
-              isGrow ? 'Daily investment amount' : 'Mutual fund portfolio value'
-            }
+            accessibilityHint={INTENT_SLIDER_HINT[flow]}
+            accessibilityLabel={INTENT_SLIDER_LABEL[flow]}
+            bubbleVisibility="always"
             formatValue={range.formatValue}
             max={range.max}
             maxLabel={range.maxLabel}
