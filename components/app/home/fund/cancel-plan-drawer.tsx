@@ -127,9 +127,6 @@ export function CancelPlanDrawer({
                 {amount}
               </Text>
             </Row>
-            {/* Stored free text, already carrying its own emoji — rendered as
-                the SIP card renders it. The row is dropped for an order with no
-                goal rather than naming one it never had. */}
             {goal ? (
               <>
                 <Divider />
@@ -180,8 +177,8 @@ export function CancelPlanDrawer({
         >
           Continue to cancel
         </Button>
-        <Button size="lg" widthStyle="fill" onPress={onGoHome}>
-          Go to home
+        <Button size="lg" widthStyle="fill" onPress={onClose}>
+          Keep growing
         </Button>
       </View>
     </Drawer>

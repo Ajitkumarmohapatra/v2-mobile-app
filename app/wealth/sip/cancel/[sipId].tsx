@@ -23,7 +23,7 @@ import { formatSipFrequency } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_cancel';
 
@@ -325,42 +325,30 @@ function CancelPlanFlow() {
           />
 
           <View className="w-full gap-2">
-            <Button
-              // Backing out of the cancellation — navigation, not a confirm.
-              size="lg"
-              widthStyle="fill"
-              onPress={onBack}
-            >
+            <Button size="lg" widthStyle="fill" onPress={onBack}>
               Keep my SIP
             </Button>
-
-            <Pressable
-              accessibilityRole="button"
+            <Button
               className={cn(
-                'w-full items-center rounded-button border px-6 py-4',
+                'border',
                 acknowledged
                   ? 'border-semantic-error bg-semantic-error-bg'
                   : 'border-border-input bg-bg-elevated',
               )}
-              disabled={!acknowledged}
+              size="lg"
+              status={acknowledged ? 'default' : 'disabled'}
+              textClassName={
+                acknowledged ? 'text-semantic-error' : 'text-text-tertiary'
+              }
+              variant="custom"
+              widthStyle="fill"
               onPress={() => {
-                if (!acknowledged) return;
-                // The preceding prompt owns the warning. This deliberate final
-                // press only acknowledges that the action was registered.
                 haptics.confirm();
                 void openCancellationRequest();
               }}
-              style={{ opacity: acknowledged ? 1 : 0.6 }}
             >
-              <Text
-                className={cn(
-                  'font-mulish-bold text-mobile-button-text leading-[150%]',
-                  acknowledged ? 'text-semantic-error' : 'text-text-tertiary',
-                )}
-              >
-                Raise a cancellation request
-              </Text>
-            </Pressable>
+              Raise a cancellation request
+            </Button>
             {submitError ? (
               <Text className="text-center text-mobile-secondary-text leading-[150%] text-semantic-error">
                 {submitError}
