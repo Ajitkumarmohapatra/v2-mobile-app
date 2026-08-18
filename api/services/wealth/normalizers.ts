@@ -13,6 +13,7 @@ import type {
   WealthTransactionItem,
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
+import { logWarn } from '@/lib/observability/logging';
 
 /** Permissive wire shape for investment-order JSON before normalization. */
 export interface RawInvestmentOrder {
@@ -124,6 +125,44 @@ function normalizeStartDateValue(raw: unknown): string | null {
   return String(raw);
 }
 
+/**
+ * A date field, read through its alias chain.
+ *
+ * Aliases are read in order — the documented name first — and the first value
+ * that survives {@link normalizeStartDateValue} wins. Nothing else in the SIP
+ * flow can tell a date the server did not send from one it sent under a name
+ * this file does not read: both arrive as `null`, and every screen renders that
+ * as date-free copy ("on your first investment date") rather than the day the
+ * money actually moves. Accepting the spelling variants costs one lookup each.
+ */
+function pickDateValue(
+  raw: Record<string, unknown>,
+  keys: readonly string[],
+): string | null {
+  for (const key of keys) {
+    const value = normalizeStartDateValue(raw[key]);
+    if (value) return value;
+  }
+  return null;
+}
+
+const START_DATE_KEYS = ['startDate', 'start_date'] as const;
+
+const NEXT_INSTALLMENT_DATE_KEYS = [
+  'nextInstallmentDate',
+  'next_installment_date',
+  'nextInstalmentDate',
+  'next_instalment_date',
+  'nextPaymentDate',
+  'next_payment_date',
+] as const;
+
+/** Statuses at which core-server has a next debit scheduled for the order. */
+function isLiveSipStatus(status: string): boolean {
+  const value = status.trim().toLowerCase();
+  return value === 'order_active' || value === 'order_paused';
+}
+
 /** Order id: API may use investmentOrderId, sipId, or id. */
 export function pickInvestmentOrderId(raw: Record<string, unknown>): string {
   return pickIdFromKeys(raw, ['investmentOrderId', 'sipId', 'id']);
@@ -177,16 +216,29 @@ export function normalizeInvestmentOrderDetailsResponse(
           gainLossPercentage: 0,
         };
 
+  const status = pickString(r, ['status'], '');
+  const nextInstallmentDate = pickDateValue(r, NEXT_INSTALLMENT_DATE_KEYS);
+  // A live SIP always has a next debit scheduled, and every screen that cannot
+  // read one quietly falls back to date-free copy — which looks like ordinary
+  // copy, so the field going missing (or arriving under a name not listed
+  // above) shows up nowhere. Name it in dev, with the fields the body did
+  // arrive with. Never the values behind them.
+  if (__DEV__ && !nextInstallmentDate && isLiveSipStatus(status)) {
+    logWarn(
+      `[wealth] order ${investmentOrderId} is ${status} but carries no next instalment date (response fields: ${describeShape(raw)})`,
+    );
+  }
+
   return {
     investmentOrderId,
     fundId: pickNullableString(r, 'fundId'),
     isin: pickNullableString(r, 'isin'),
     fundName: pickString(r, ['fundName', 'schemeName'], ''),
-    startDate: normalizeStartDateValue(r.startDate),
+    startDate: pickDateValue(r, START_DATE_KEYS),
     amount: pickRequiredNumber(r, ['amount'], describeShape(raw)),
     frequency: pickString(r, ['frequency'], ''),
-    nextInstallmentDate: normalizeStartDateValue(r.nextInstallmentDate),
-    status: pickString(r, ['status'], ''),
+    nextInstallmentDate,
+    status,
     holdings: {
       totalMarketValue: Number(holdings.totalMarketValue ?? 0),
       totalInvestedValue: Number(holdings.totalInvestedValue ?? 0),
@@ -281,7 +333,7 @@ export function normalizeUpsertInvestmentOrderResponse(
     fundId: typeof raw.fundId === 'string' ? raw.fundId : null,
     amount: pickNumber(raw, ['amount'], 0),
     frequency: pickString(raw, ['frequency'], ''),
-    startDate: normalizeStartDateValue(raw.startDate),
+    startDate: pickDateValue(raw, START_DATE_KEYS),
     bankId: pickNullableString(raw, 'bankId'),
     goal: pickNullableString(raw, 'goal'),
     resumedFromInvestmentOrderId:
@@ -298,7 +350,7 @@ export function normalizeResumeSipResponse(
     investmentOrderId: pickUpsertInvestmentOrderId(raw),
     amount: typeof raw.amount === 'number' ? raw.amount : undefined,
     frequency: typeof raw.frequency === 'string' ? raw.frequency : undefined,
-    startDate: normalizeStartDateValue(raw.startDate),
+    startDate: pickDateValue(raw, START_DATE_KEYS),
     bankId: pickNullableString(raw, 'bankId'),
     resumedFromInvestmentOrderId:
       typeof raw.resumedFromInvestmentOrderId === 'string'

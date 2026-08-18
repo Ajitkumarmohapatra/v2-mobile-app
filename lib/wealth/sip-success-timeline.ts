@@ -66,7 +66,9 @@ export function buildSipOrderTimeline({
     {
       key: 'debit',
       title: `${amountLabel} will be debited from your bank`,
-      description: firstPaymentDate ?? 'On your first investment date',
+      description: firstPaymentDate
+        ? `On ${firstPaymentDate}`
+        : 'On your first investment date',
       state: 'upcoming',
     },
     {
