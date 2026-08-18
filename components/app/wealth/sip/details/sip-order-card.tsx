@@ -26,7 +26,8 @@ export interface SipOrderCardProps {
   investedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
-  nextPayment: string;
+  /** Backend's next payment date, formatted. Null when it published none. */
+  nextPayment: string | null;
   /** What this order is still waiting on. Null once it is live. */
   setupStage: SipStageModel | null;
   /** True while this order's own mandate status is still being read. */
@@ -243,7 +244,11 @@ export function SipOrderCard({
               label={`${frequency} amount`}
               value={formatSipAmount(amount)}
             />
-            <StatColumn align="end" label="Next payment" value={nextPayment} />
+            <StatColumn
+              align="end"
+              label="Next payment"
+              value={nextPayment ?? 'Not scheduled'}
+            />
           </View>
         </View>
       )}

@@ -99,6 +99,14 @@ function pickRequiredNumber(
   return value;
 }
 
+/**
+ * A wire date as `YYYY-MM-DD`.
+ *
+ * Both dates an order carries run through this, so the day core-server named is
+ * the day every screen renders. Keeping the raw timestamp on one of them and
+ * not the other meant the same calendar day formatted differently depending on
+ * which field a screen happened to read.
+ */
 function normalizeStartDateValue(raw: unknown): string | null {
   if (raw == null) return null;
 
@@ -169,8 +177,6 @@ export function normalizeInvestmentOrderDetailsResponse(
           gainLossPercentage: 0,
         };
 
-  const nextRaw = r.nextInstallmentDate;
-
   return {
     investmentOrderId,
     fundId: pickNullableString(r, 'fundId'),
@@ -179,12 +185,7 @@ export function normalizeInvestmentOrderDetailsResponse(
     startDate: normalizeStartDateValue(r.startDate),
     amount: pickRequiredNumber(r, ['amount'], describeShape(raw)),
     frequency: pickString(r, ['frequency'], ''),
-    nextInstallmentDate:
-      typeof nextRaw === 'string'
-        ? nextRaw
-        : nextRaw != null
-          ? String(nextRaw)
-          : null,
+    nextInstallmentDate: normalizeStartDateValue(r.nextInstallmentDate),
     status: pickString(r, ['status'], ''),
     holdings: {
       totalMarketValue: Number(holdings.totalMarketValue ?? 0),

@@ -3,11 +3,10 @@ import { Drawer } from '@/components/ui-v2/drawer';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { PageHeading } from '@/components/ui-v2/page';
-import { Car, Frown, X } from 'lucide-react-native';
+import { formatSipFrequency } from '@/lib/wealth/sip-summary';
+import { X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-
-const CANCEL_ALERT = require('@/assets/images/home/fund/cancel-alert.png');
 
 function Divider() {
   return <View className="h-px w-full bg-border-subtle" />;
@@ -27,25 +26,53 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export interface CancelPlanDrawerProps {
   visible: boolean;
   onClose: () => void;
+  /**
+   * The sheet has finished closing and its `Modal` has left the tree — see
+   * `Drawer.onClosed`. Both buttons below navigate, and neither may do it from
+   * its own handler: the sheet is still presented at that point.
+   */
+  onClosed?: () => void;
   onGoHome: () => void;
   onContinueCancel: () => void;
-  dailyAmount?: string;
-  goal?: string;
-  unitsValue?: string;
-  nextDate?: string;
+  /** This order's per-instalment amount, formatted. */
+  amount: string;
+  /** `daily` / `monthly`, as the backend words it. Drives every cadence word. */
+  frequency: string;
+  /** Free-text goal saved with the order. Row is dropped when it has none. */
+  goal?: string | null;
+  /** What this order's units are worth. Null before the first debit lands. */
+  unitsValue?: string | null;
+  /**
+   * Backend's next payment date, formatted. Null when core-server published
+   * none — the sentence below then drops the date instead of naming one this
+   * drawer invented, which is what a hardcoded `2 Jun 2026` default did to
+   * every plan whose date could not be read.
+   */
+  nextDate?: string | null;
 }
 
-/** Cancel-plan confirmation drawer (`5723:21542`). Backdrop is non-dismissible. */
+/**
+ * Cancel-plan confirmation drawer (`5723:21542`). Backdrop is non-dismissible.
+ *
+ * Every figure is the caller's — this drawer has no defaults. It used to carry
+ * a full mock set (`₹150`, a `Car` goal, `₹452` of units), and because the SIP
+ * details screen passed neither the goal nor the units, the last thing a user
+ * saw before cancelling their plan described somebody else's.
+ */
 export function CancelPlanDrawer({
   visible,
   onClose,
+  onClosed,
   onGoHome,
   onContinueCancel,
-  dailyAmount = '₹150',
-  goal = 'Car',
-  unitsValue = '₹452',
-  nextDate = '2 Jun 2026',
+  amount,
+  frequency,
+  goal,
+  unitsValue,
+  nextDate,
 }: CancelPlanDrawerProps) {
+  const cadence = frequency.toLowerCase() === 'monthly' ? 'monthly' : 'daily';
+
   return (
     <Drawer
       backdropClassName="bg-black/40"
@@ -62,6 +89,7 @@ export function CancelPlanDrawer({
       swipeToClose={false}
       variant="custom"
       onClose={onClose}
+      onClosed={onClosed}
     >
       <Pressable
         accessibilityLabel="Close"
@@ -85,7 +113,7 @@ export function CancelPlanDrawer({
           highlightedTextClassName="text-semantic-error"
         />
         <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          Your daily <Text className="font-mulish">{dailyAmount}</Text>{' '}
+          Your {cadence} <Text className="font-mulish">{amount}</Text>{' '}
           auto-payment stops permanently. Units you already own stay safe.
         </Text>
 
@@ -94,39 +122,35 @@ export function CancelPlanDrawer({
             What gets cancelled
           </Text>
           <View className="w-full gap-3 rounded-[16px] bg-bg-surface-alt p-4">
-            <Row label="Daily amount">
+            <Row label={`${formatSipFrequency(frequency)} amount`}>
               <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-                {dailyAmount}
+                {amount}
               </Text>
             </Row>
+            {/* Stored free text, already carrying its own emoji — rendered as
+                the SIP card renders it. The row is dropped for an order with no
+                goal rather than naming one it never had. */}
+            {goal ? (
+              <>
+                <Divider />
+                <Row label="Investment goal">
+                  <View className="max-w-[55%] shrink-0 rounded-pill border border-border-input bg-bg-card px-3 py-1">
+                    <Text
+                      className="text-mobile-secondary-text leading-[150%] text-text-primary"
+                      numberOfLines={1}
+                    >
+                      {goal}
+                    </Text>
+                  </View>
+                </Row>
+              </>
+            ) : null}
             <Divider />
-            <Row label="Investment goal">
-              <View className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-card px-3 py-1">
-                <NativeWindLucideIcon
-                  className="text-text-primary"
-                  icon={Car}
-                  size={12}
-                />
-                <Text className="text-mobile-secondary-text leading-[150%] text-text-primary">
-                  {goal}
-                </Text>
-              </View>
-            </Row>
-            <Divider />
-            <Row label="Your streak reset to">
-              <View className="flex-row items-center gap-1">
-                <NativeWindLucideIcon
-                  className="text-semantic-error"
-                  icon={Frown}
-                  size={14}
-                />
-                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-semantic-error">
-                  Zero
-                </Text>
-              </View>
-            </Row>
-            <Divider />
-            <Row label={`Units you own (${unitsValue})`}>
+            <Row
+              label={
+                unitsValue ? `Units you own (${unitsValue})` : 'Units you own'
+              }
+            >
               <View className="rounded-pill bg-semantic-succ-bg px-2 py-0.5">
                 <Text className="text-mobile-tertiary-text leading-[150%] text-semantic-success">
                   Safe &amp; intact
@@ -137,8 +161,14 @@ export function CancelPlanDrawer({
         </View>
 
         <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          One final payment will still be deducted on{' '}
-          <Text className="font-mulish">{nextDate}</Text>
+          {nextDate ? (
+            <>
+              One final payment will still be deducted on{' '}
+              <Text className="font-mulish">{nextDate}</Text>
+            </>
+          ) : (
+            'One final payment will still be deducted before your plan stops.'
+          )}
         </Text>
         <Button
           className="border border-semantic-error bg-semantic-warn-bg"

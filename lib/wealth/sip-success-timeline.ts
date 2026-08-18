@@ -2,10 +2,10 @@
  * Copy for the post-consent "your SIP is live" result screen.
  *
  * Every line here is built from what the investment order actually reports —
- * the instalment amount, the resolved first payment date and the unit
- * allocation date derived from it (see `sip-summary`). Nothing invents a
- * timestamp: a milestone whose date the order does not carry falls back to
- * date-free copy rather than to a placeholder that reads as fact.
+ * the instalment amount, core-server's own next payment date (see
+ * `next-payment-date`) and the unit allocation date estimated from it. Nothing
+ * invents a timestamp: a milestone whose date the order does not carry falls
+ * back to date-free copy rather than to a placeholder that reads as fact.
  *
  * Kept free of React Native imports so it stays readable (and runnable) as
  * plain data-to-copy logic.
@@ -25,7 +25,7 @@ export interface SipTimelineMilestone {
 export interface SipSuccessCopyInput {
   /** Formatted instalment, e.g. `₹50`. */
   amountLabel: string;
-  /** Formatted first debit date, e.g. `17th June 2026`. Null when unknown. */
+  /** Backend's payment date, formatted as `2 Jun 2026`. Null when unknown. */
   firstPaymentDate?: string | null;
   /** First payment + 3 working days, already formatted. Null when unknown. */
   unitAllocationDate?: string | null;

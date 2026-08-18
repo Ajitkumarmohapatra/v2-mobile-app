@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { Dialog } from '@/components/ui-v2/dialog';
 import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -40,6 +42,15 @@ function hostFromUrl(uri: string): string {
   } catch {
     return uri;
   }
+}
+
+function schemeFromUrl(uri: string): string {
+  return (
+    uri
+      .trim()
+      .match(/^([a-z][a-z0-9+.-]*):/i)?.[1]
+      ?.toLowerCase() ?? ''
+  );
 }
 
 export interface InAppWebViewProps {
@@ -127,15 +138,21 @@ export function InAppWebView({
             } else if (fallbackDecision.action === 'web') {
               setDisplayUrl(withHideDownloadCta(fallbackDecision.url));
             }
-          } else if (result.kind === 'failed' && onContinueInBrowser) {
-            setNoExternalAppVisible(true);
+          } else if (result.kind === 'failed') {
+            logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_APP_OPEN_FAILED, {
+              scheme: schemeFromUrl(targetUrl),
+              via: result.via,
+              page: title,
+              platform: Platform.OS,
+            });
+            if (onContinueInBrowser) setNoExternalAppVisible(true);
           }
         })
         .finally(() => {
           externalTargetsInFlight.current.delete(targetUrl);
         });
     },
-    [decideNavigation, onContinueInBrowser, runComplete],
+    [decideNavigation, onContinueInBrowser, runComplete, title],
   );
 
   const applyNavigationDecision = useCallback(

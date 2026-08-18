@@ -9,32 +9,14 @@ import {
   normalizeAllowedDates,
   resolveAllowedSipDay,
 } from '@/lib/wealth/first-installment-date';
+import { formatWealthDate } from '@/lib/wealth/next-payment-date';
 import { CalendarDays } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
 const DAYS_IN_PICKER = 31;
 /** Calendar grid is capped at a week's worth of columns. */
 const COLUMNS = 7;
-
-function formatInstallmentDate(date: Date): string {
-  return `${MONTHS[date.getMonth()]} ${String(date.getDate()).padStart(2, '0')}, ${date.getFullYear()}`;
-}
 
 export interface InvestDayRowProps {
   selectedDay: number;
@@ -52,6 +34,14 @@ export interface InvestDayRowProps {
  * leaves their account every month, and the screen used to pick it silently —
  * sometimes for the same day the SIP was created, before the mandate could
  * possibly be registered.
+ *
+ * The date shown here is the only one in the app the device works out, and it
+ * has to be: this runs *before* an order exists, so there is nothing for
+ * core-server to have scheduled yet. It is the `startDate` being composed for
+ * the upsert, not a report of one — every screen past this point reads the
+ * backend's own date through `next-payment-date`. It renders through that
+ * module's formatter so the day the user picks here is worded exactly as the
+ * day the consent screen confirms back to them.
  */
 export function InvestDayRow({
   selectedDay,
@@ -102,7 +92,7 @@ export function InvestDayRow({
           </Text>
           <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
             First instalment{' '}
-            <Numerals>{formatInstallmentDate(firstInstallmentDate)}</Numerals>
+            <Numerals>{formatWealthDate(firstInstallmentDate) ?? ''}</Numerals>
           </Text>
         </View>
         <Button variant="link" size="xs" onPress={() => setOpen(true)}>
@@ -177,9 +167,9 @@ export function InvestDayRow({
         >
           First instalment{' '}
           <Numerals>
-            {formatInstallmentDate(
+            {formatWealthDate(
               getFirstInstallmentDate(resolveAllowedSipDay(draftDay, allowed)),
-            )}
+            ) ?? ''}
           </Numerals>
           . Your bank needs a few days to approve AutoPay before the first
           debit.

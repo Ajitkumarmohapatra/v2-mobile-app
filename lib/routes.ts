@@ -267,20 +267,14 @@ export const parseReturnToParam = (
   return r(raw);
 };
 
-/** Cancellation screen for an existing SIP investment order. */
-export const sipCancellationRoute = (
-  sipId: string,
-  params?: {
-    dailyAmount?: string;
-    investedValue?: string;
-    streakDays?: string;
-  },
-): Href => {
-  const base = String(withParam(AppRoute.WealthSipCancel, 'sipId', sipId));
-  const query = new URLSearchParams(
-    Object.entries(params ?? {}).filter(
-      (entry): entry is [string, string] => entry[1] != null,
-    ),
-  ).toString();
-  return r(`${base}${query ? `?${query}` : ''}`);
-};
+/**
+ * Cancellation screen for an existing SIP investment order.
+ *
+ * The order id and nothing else. The amount, cadence and invested value used to
+ * ride along in the query string, which made the screen's figures a snapshot
+ * taken by whichever caller happened to build the link — and a stale or partial
+ * one for a deep link, a restored session, or a caller that simply forgot a
+ * param. The screen reads the order itself, off the same warm cache.
+ */
+export const sipCancellationRoute = (sipId: string): Href =>
+  withParam(AppRoute.WealthSipCancel, 'sipId', sipId);

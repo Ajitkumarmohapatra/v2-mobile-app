@@ -110,7 +110,7 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
     clevertapAccountId: '',
     clevertapToken: '',
     clevertapRegion: '',
-    googleWebClientId: GOOGLE_WEB_CLIENT_ID_PROD,
+    googleWebClientId: GOOGLE_WEB_CLIENT_ID_UAT,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
     metaAppId: '',
     metaClientToken: '',

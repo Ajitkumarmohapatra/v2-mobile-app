@@ -2,7 +2,7 @@ import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
 import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Modal,
   Pressable,
@@ -134,6 +134,19 @@ export interface DrawerProps {
   open: boolean;
   /** Requested close (backdrop / hardware back / swipe). Safe to omit. */
   onClose?: () => void;
+  /**
+   * Fired once the sheet has finished closing *and* the underlying `Modal` has
+   * left the tree — never while it is still on screen.
+   *
+   * This is where a caller navigates. React Native's `Modal` presents its own
+   * native window, and `react-native-screens` cannot push a screen underneath
+   * one: the pushed screen is attached behind a view controller that is about
+   * to be torn down, and what the user is left looking at is a black window.
+   * Closing the drawer and calling `router.push` in the same handler is exactly
+   * that race — the sheet stays mounted for its exit animation, so the push
+   * always lands while the modal is still presented.
+   */
+  onClosed?: () => void;
   children: ReactNode;
   /** Sheet surface overrides. */
   className?: string;
@@ -187,6 +200,7 @@ export interface DrawerProps {
 export function Drawer({
   open,
   onClose,
+  onClosed,
   children,
   className,
   contentClassName,
@@ -227,10 +241,19 @@ export function Drawer({
   const slide = useSharedValue(open ? 1 : 0);
   const drag = useSharedValue(0);
   const sheetHeight = useSharedValue(OFFSCREEN_FALLBACK);
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
+  /**
+   * A close that this drawer actually performed, as opposed to one it was born
+   * in: rendering `open={false}` on the first pass is not a close, and firing
+   * `onClosed` for it would navigate a caller off a screen it just opened.
+   */
+  const closingRef = useRef(false);
 
   useEffect(() => {
     if (open) {
       setMounted(true);
+      closingRef.current = true;
       // Independent of the sheet, and never delayed by it: the dimming is what
       // tells the user the screen behind is no longer live.
       backdropOpacity.value = withTiming(1, {
@@ -271,6 +294,22 @@ export function Drawer({
     slideInMs,
     slideOutMs,
   ]);
+
+  /**
+   * `onClosed`, fired a frame after the commit that took the `Modal` out of the
+   * tree — not from the timeout above, which runs *before* that commit.
+   *
+   * The extra frame is the point. Unmounting the `Modal` is what starts the
+   * native dismissal, and it finishes after the current tick; a `router.push`
+   * issued in the same tick attaches its screen to a view controller that is
+   * still going away, and the user is left on a black window.
+   */
+  useEffect(() => {
+    if (mounted || !closingRef.current) return;
+    closingRef.current = false;
+    const frame = requestAnimationFrame(() => onClosedRef.current?.());
+    return () => cancelAnimationFrame(frame);
+  }, [mounted]);
 
   const canDismissBackdrop = dismissable && closeOnBackdropPress;
   const canDismissBack = dismissable && closeOnHardwareBackPress;

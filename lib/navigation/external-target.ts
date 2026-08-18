@@ -1,4 +1,3 @@
-import * as IntentLauncher from 'expo-intent-launcher';
 import { Linking, Platform } from 'react-native';
 import { parseAndroidIntentUrl } from './android-intent-url';
 
@@ -41,10 +40,12 @@ export function extractBrowserFallbackFromIntent(
   }
 }
 
+export type ExternalTargetVia = 'direct' | 'intent';
+
 export type ExternalTargetResult =
-  | { kind: 'opened' }
+  | { kind: 'opened'; via: ExternalTargetVia }
   | { kind: 'intent_fallback'; fallbackUrl: string }
-  | { kind: 'failed'; error?: unknown };
+  | { kind: 'failed'; error?: unknown; via: ExternalTargetVia };
 
 function isSecureBrowserUrl(url: string): boolean {
   try {
@@ -54,45 +55,67 @@ function isSecureBrowserUrl(url: string): boolean {
   }
 }
 
+/**
+ * Hand a URL to the OS as an implicit VIEW intent.
+ *
+ * Deliberately not `expo-intent-launcher`: its `startActivity` keeps a single
+ * process-wide pending promise that is only cleared by `onActivityResult`, so
+ * one payment app that never reports a result makes every later launch throw
+ * `E_ACTIVITY_ALREADY_STARTED` until the process is killed. Its `packageName`
+ * is also ignored unless a `className` is given, so it never pinned the app it
+ * appeared to. `Linking.openURL` has neither problem.
+ */
+async function openImplicitly(
+  url: string,
+  via: ExternalTargetVia,
+): Promise<ExternalTargetResult> {
+  try {
+    await Linking.openURL(url);
+    return { kind: 'opened', via };
+  } catch (error) {
+    return { kind: 'failed', error, via };
+  }
+}
+
 async function openAndroidIntentUrl(
   url: string,
 ): Promise<ExternalTargetResult> {
   const parsed = parseAndroidIntentUrl(url);
 
   if (parsed) {
-    try {
-      await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
-        category: 'android.intent.category.BROWSABLE',
-        data: parsed.targetUrl,
-        ...(parsed.packageName ? { packageName: parsed.packageName } : {}),
-      });
-      return { kind: 'opened' };
-    } catch (error) {
-      if (parsed.fallbackUrl) {
-        if (isSecureBrowserUrl(parsed.fallbackUrl)) {
-          return {
-            kind: 'intent_fallback',
-            fallbackUrl: parsed.fallbackUrl,
-          };
-        }
+    // The target carries its own scheme (`upi:`, `phonepe:`, …); Android picks
+    // the handler, showing its chooser when more than one app qualifies.
+    const implicit = await openImplicitly(parsed.targetUrl, 'intent');
+    if (implicit.kind === 'opened') return implicit;
 
-        // Store/custom-scheme fallbacks also belong to the OS, not the WebView.
-        if (
-          shouldOpenExternally(parsed.fallbackUrl) &&
-          !parsed.fallbackUrl.trim().toLowerCase().startsWith('intent:')
-        ) {
-          return openExternalTarget(parsed.fallbackUrl);
-        }
+    if (parsed.fallbackUrl) {
+      if (isSecureBrowserUrl(parsed.fallbackUrl)) {
+        return {
+          kind: 'intent_fallback',
+          fallbackUrl: parsed.fallbackUrl,
+        };
       }
 
-      return { kind: 'failed', error };
+      // Store/custom-scheme fallbacks also belong to the OS, not the WebView.
+      if (
+        shouldOpenExternally(parsed.fallbackUrl) &&
+        !parsed.fallbackUrl.trim().toLowerCase().startsWith('intent:')
+      ) {
+        return openExternalTarget(parsed.fallbackUrl);
+      }
     }
+
+    return implicit;
   }
 
   const fallbackUrl = extractBrowserFallbackFromIntent(url);
   return fallbackUrl && isSecureBrowserUrl(fallbackUrl)
     ? { kind: 'intent_fallback', fallbackUrl }
-    : { kind: 'failed', error: new Error('Malformed Android intent URL.') };
+    : {
+        kind: 'failed',
+        error: new Error('Malformed Android intent URL.'),
+        via: 'intent',
+      };
 }
 
 export async function openExternalTarget(
@@ -105,10 +128,5 @@ export async function openExternalTarget(
     return openAndroidIntentUrl(url);
   }
 
-  try {
-    await Linking.openURL(url);
-    return { kind: 'opened' };
-  } catch (error) {
-    return { kind: 'failed', error };
-  }
+  return openImplicitly(url, 'direct');
 }

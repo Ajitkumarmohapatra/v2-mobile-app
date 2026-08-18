@@ -38,6 +38,7 @@ import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { toAllocationSlices } from '@/lib/wealth/fund-allocation';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
+import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
 import {
   continueSip,
   sipInvestmentOrderRoute,
@@ -54,7 +55,7 @@ import {
   List,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_details';
@@ -65,17 +66,6 @@ const GENERIC_RATE_NOTE =
 
 function money(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
-}
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return '2 Jun 2026';
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return value;
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(timestamp));
 }
 
 function ActionRow({
@@ -128,6 +118,22 @@ function FundDetailFlow() {
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
   const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
+  /**
+   * Where the cancel drawer is sending the user, held until it has closed.
+   *
+   * Navigating from the buttons' own handlers is what left the user on a black
+   * screen: the drawer is a React Native `Modal`, so it is still presented over
+   * its own native window while the sheet plays its exit, and a native-stack
+   * push underneath one attaches to a view controller that is being torn down.
+   * The drawer reports when it is genuinely gone, and the move happens then.
+   */
+  const pendingExit = useRef<'cancel' | 'home' | null>(null);
+  const runPendingExit = useCallback(() => {
+    const exit = pendingExit.current;
+    pendingExit.current = null;
+    if (exit === 'cancel') router.push(sipCancellationRoute(orderId));
+    else if (exit === 'home') router.replace(href(AppRoute.Home));
+  }, [orderId]);
   /**
    * The dashboard is this page's default parent — it is pushed from the home
    * SIP cards and replaced into from fund details, and every setup step that
@@ -395,11 +401,7 @@ function FundDetailFlow() {
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
   const frequency = details.frequency?.trim() || 'daily';
-  // A SIP still in setup has no next instalment yet; its own start date is the
-  // only honest "first payment" to show.
-  const nextPayment = formatDate(
-    details.nextInstallmentDate ?? details.startDate,
-  );
+  const nextPayment = formatNextPaymentDate(details);
   const annualReturn = resolveFundAnnualReturn(fundSheet.data);
   // The line under the fund's name on the order card: the buckets it actually
   // holds, largest first — the same order the split below it is drawn in.
@@ -588,24 +590,31 @@ function FundDetailFlow() {
           </View>
         ) : null}
       </Page>
+      {/* Every figure is this order's own — the drawer has no defaults of its
+          own to fall back to, and the two it used to supply (a `Car` goal and
+          `₹452` of units) described a SIP that did not exist.
+
+          Both buttons only *record* where they are going; the drawer performs it
+          from `onClosed`. See `pendingExit`. */}
       <CancelPlanDrawer
-        dailyAmount={money(amount)}
+        amount={money(amount)}
+        frequency={frequency}
+        goal={details.goal}
         nextDate={nextPayment}
+        unitsValue={currentValue == null ? null : money(currentValue)}
         visible={cancelOpen}
-        onClose={() => setCancelOpen(false)}
-        onContinueCancel={() => {
+        onClose={() => {
+          pendingExit.current = null;
           setCancelOpen(false);
-          router.push(
-            sipCancellationRoute(orderId, {
-              dailyAmount: money(amount),
-              investedValue: money(investedValue ?? 0),
-              streakDays: '24',
-            }),
-          );
+        }}
+        onClosed={runPendingExit}
+        onContinueCancel={() => {
+          pendingExit.current = 'cancel';
+          setCancelOpen(false);
         }}
         onGoHome={() => {
+          pendingExit.current = 'home';
           setCancelOpen(false);
-          router.replace(href(AppRoute.Home));
         }}
       />
     </>

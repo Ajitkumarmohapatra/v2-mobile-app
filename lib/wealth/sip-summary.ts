@@ -1,90 +1,24 @@
 import { formatRupees } from '@/lib/utils/currency';
+import { parseIsoDate, toIsoDate } from '@/lib/utils/iso-date';
 
 /**
  * Formatting + projection helpers for the SIP confirmation/success cards.
  *
- * Amount / frequency / fund / dates are REAL (from the investment order). The
- * projection is an illustrative estimate — there is no returns figure in the
- * fund API — computed from a single documented assumption, never presented as a
- * guarantee (the copy reads "could grow to").
+ * Amount / frequency / fund are REAL (from the investment order), and so is the
+ * payment date — it comes from core-server through `next-payment-date`, which
+ * is the only place in the app that resolves or formats one. The projection is
+ * an illustrative estimate — there is no returns figure in the fund API —
+ * computed from a single documented assumption, never presented as a guarantee
+ * (the copy reads "could grow to").
  */
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-function ordinal(day: number): string {
-  if (day >= 11 && day <= 13) return `${day}th`;
-  switch (day % 10) {
-    case 1:
-      return `${day}st`;
-    case 2:
-      return `${day}nd`;
-    case 3:
-      return `${day}rd`;
-    default:
-      return `${day}th`;
-  }
-}
-
-/** ISO date (or Date) → `17th June 2026`. Null for missing/invalid input. */
-export function formatSipDate(
-  value: string | Date | null | undefined,
-): string | null {
-  if (!value) return null;
-  const date = typeof value === 'string' ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return null;
-  return `${ordinal(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-}
-
-/**
- * Device's local calendar day, pinned to UTC midnight so it formats through the
- * same UTC getters `formatSipDate` uses on API dates.
- */
-function todayAsUtc(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-}
-
-/**
- * First debit date shown on the confirmation screen.
- *
- * A daily SIP always starts tomorrow — the order is created before the day's
- * cut-off, so the API's start date lags a day behind what the user is told.
- * Every other frequency uses the date the order actually carries.
- */
-export function resolveSipFirstPaymentDate(
-  frequency: string | null | undefined,
-  startDate: string | null | undefined,
-): Date | null {
-  if (frequency?.toLowerCase() === 'daily') {
-    const tomorrow = todayAsUtc();
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    return tomorrow;
-  }
-  if (!startDate) return null;
-  const parsed = new Date(startDate);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
 
 /** Advance by `days` working days (Mon–Fri), skipping weekends. */
 export function addWorkingDays(date: Date, days: number): Date {
   const result = new Date(date.getTime());
   let added = 0;
   while (added < days) {
-    result.setUTCDate(result.getUTCDate() + 1);
-    const weekday = result.getUTCDay();
+    result.setDate(result.getDate() + 1);
+    const weekday = result.getDay();
     if (weekday !== 0 && weekday !== 6) added += 1;
   }
   return result;
@@ -93,11 +27,20 @@ export function addWorkingDays(date: Date, days: number): Date {
 /** Units land three working days after the money leaves the bank. */
 export const UNIT_ALLOCATION_WORKING_DAYS = 3;
 
+/**
+ * When the units bought by a given payment are expected to land.
+ *
+ * Takes and returns `YYYY-MM-DD`, so it composes with the backend payment date
+ * without either side inventing a timezone. This is a settlement estimate for a
+ * date the backend supplied — never a way to derive the payment date itself,
+ * which only core-server sets (see `next-payment-date`).
+ */
 export function resolveUnitAllocationDate(
-  firstPaymentDate: Date | null,
-): Date | null {
-  if (!firstPaymentDate) return null;
-  return addWorkingDays(firstPaymentDate, UNIT_ALLOCATION_WORKING_DAYS);
+  nextPaymentDate: string | null | undefined,
+): string | null {
+  const parsed = parseIsoDate((nextPaymentDate ?? '').slice(0, 10));
+  if (!parsed) return null;
+  return toIsoDate(addWorkingDays(parsed, UNIT_ALLOCATION_WORKING_DAYS));
 }
 
 export function formatSipAmount(amount: number | null | undefined): string {

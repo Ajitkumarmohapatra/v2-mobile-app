@@ -9,12 +9,14 @@ import {
   resolveFundAnnualReturn,
 } from '@/lib/wealth/fund-returns';
 import {
+  formatWealthDate,
+  resolveNextPaymentDate,
+} from '@/lib/wealth/next-payment-date';
+import {
   formatSipAmount,
   formatSipContribution,
-  formatSipDate,
   formatSipFrequency,
   projectSipGrowth,
-  resolveSipFirstPaymentDate,
   resolveUnitAllocationDate,
 } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
@@ -29,8 +31,9 @@ export interface SipOrderSummary {
   fundName: string | null;
   /** Emoji + name of the picked goal; null when this order has none saved. */
   goalLabel: string | null;
+  /** core-server's next payment date for this order. Null when it sends none. */
   firstPaymentDate: string | null;
-  /** First payment + 3 working days — when the units actually land. */
+  /** Backend payment date + 3 working days — when the units actually land. */
   unitAllocationDate: string | null;
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
@@ -98,14 +101,21 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     ? bank.accountNumber.replace(/\s+/g, '').slice(-4)
     : null;
 
+  /**
+   * The date this SIP will actually be debited on, as core-server reports it.
+   *
+   * Read straight off the order — never derived. This screen used to roll a
+   * daily SIP forward to "tomorrow" from the *device* clock, so a phone with a
+   * skewed date, or one sitting the wrong side of the provider's cut-off,
+   * promised the user a debit date the backend had not scheduled. It also read
+   * `startDate` ahead of `nextInstallmentDate`, which meant a live order showed
+   * the day it was set up rather than the day it next takes money.
+   */
+  const nextPaymentDate = resolveNextPaymentDate(order);
+
   // Same rate the amount screen illustrated with, resolved from the same fact
   // sheet — otherwise the SIP the user confirms projects differently from the
   // one they just set up. A fund with no sheet falls back to the house rate.
-  const firstPaymentDate = resolveSipFirstPaymentDate(
-    frequency,
-    order?.startDate ?? order?.nextInstallmentDate,
-  );
-
   const fundDetailsQuery = useFundInDepth(order?.isin);
   const annualReturn = resolveFundAnnualReturn(fundDetailsQuery.data);
   const projection = projectSipGrowth(amount, frequency, annualReturn.rate);
@@ -123,9 +133,9 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     fundName: order?.fundName ?? null,
     // Stored free text: it is already the chip's label, so it renders as-is.
     goalLabel: order?.goal?.trim() || null,
-    firstPaymentDate: formatSipDate(firstPaymentDate),
-    unitAllocationDate: formatSipDate(
-      resolveUnitAllocationDate(firstPaymentDate),
+    firstPaymentDate: formatWealthDate(nextPaymentDate),
+    unitAllocationDate: formatWealthDate(
+      resolveUnitAllocationDate(nextPaymentDate),
     ),
     bankLabel: bankTail ? `•••• ${bankTail}` : null,
     bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,

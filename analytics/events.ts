@@ -62,6 +62,10 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_SIP_DETAILS_CANCEL_OPENED: 'wealth_sip_details_cancel_opened',
   WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED:
     'wealth_sip_details_transactions_opened',
+  /** The prefilled cancellation request was handed to WhatsApp. Not a
+   *  cancellation — support still has to process it. */
+  WEALTH_SIP_CANCEL_WHATSAPP_OPENED: 'wealth_sip_cancel_whatsapp_opened',
+  WEALTH_SIP_CANCEL_RETRY: 'wealth_sip_cancel_retry',
   WEALTH_WITHDRAW_RETRY: 'wealth_withdraw_retry',
   WEALTH_WITHDRAW_MODE_SELECTED: 'wealth_withdraw_mode_selected',
   WEALTH_WITHDRAW_CONTINUE: 'wealth_withdraw_continue',
@@ -111,6 +115,7 @@ export const ANALYTICS_EVENT_NAMES = {
   HELP_CENTER_EMAIL_OPENED: 'help_center_email_opened',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
+  EXTERNAL_APP_OPEN_FAILED: 'external_app_open_failed',
   API_ERROR: 'api_error',
   NETWORK_OFFLINE_BLOCKED: 'network_offline_blocked',
   UI_CRASH: 'ui_crash',

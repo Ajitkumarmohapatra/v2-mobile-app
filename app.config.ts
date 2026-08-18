@@ -85,8 +85,6 @@ function cleverTapPlugin(
     {
       accountId: CLEVERTAP_ACCOUNT_ID,
       accountToken: CLEVERTAP_ACCOUNT_TOKEN,
-      // Suppress the auto "App Launched" event; "App Installed" still fires
-      // natively on first launch (an allowed system event).
       disableAppLaunchedEvent: true,
       logLevel: 0,
       encryptionLevel: 1,
