@@ -9,6 +9,7 @@ import {
   resolveFundAnnualReturn,
 } from '@/lib/wealth/fund-returns';
 import {
+  formatUnitAllocationDate,
   formatWealthDate,
   resolveNextPaymentDate,
 } from '@/lib/wealth/next-payment-date';
@@ -17,7 +18,6 @@ import {
   formatSipContribution,
   formatSipFrequency,
   projectSipGrowth,
-  resolveUnitAllocationDate,
 } from '@/lib/wealth/sip-summary';
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect } from 'react';
@@ -33,7 +33,7 @@ export interface SipOrderSummary {
   goalLabel: string | null;
   /** core-server's next payment date for this order. Null when it sends none. */
   firstPaymentDate: string | null;
-  /** Backend payment date + 3 working days — when the units actually land. */
+  /** Instalment date + 3 working days (Mon–Fri) — when the units land. */
   unitAllocationDate: string | null;
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
@@ -134,9 +134,7 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     // Stored free text: it is already the chip's label, so it renders as-is.
     goalLabel: order?.goal?.trim() || null,
     firstPaymentDate: formatWealthDate(nextPaymentDate),
-    unitAllocationDate: formatWealthDate(
-      resolveUnitAllocationDate(nextPaymentDate),
-    ),
+    unitAllocationDate: formatUnitAllocationDate(nextPaymentDate),
     bankLabel: bankTail ? `•••• ${bankTail}` : null,
     bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,
     projection: {
