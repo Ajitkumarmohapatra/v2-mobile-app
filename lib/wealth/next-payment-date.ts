@@ -40,6 +40,51 @@ export function formatWealthDate(
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** How many working days after a debit the units for it are expected to land. */
+export const UNIT_ALLOCATION_WORKING_DAYS = 3;
+
+/** Advance by `days` working days (Mon–Fri), skipping weekends. */
+export function addWorkingDays(date: Date, days: number): Date {
+  const result = new Date(date.getTime());
+  let added = 0;
+  while (added < days) {
+    result.setDate(result.getDate() + 1);
+    const weekday = result.getDay();
+    if (weekday !== 0 && weekday !== 6) added += 1;
+  }
+  return result;
+}
+
+/**
+ * When the units bought by a given instalment are expected to land:
+ * that instalment's date plus {@link UNIT_ALLOCATION_WORKING_DAYS} working
+ * days, counting Monday–Friday only.
+ *
+ * Takes the instalment date in any form the endpoint sends it — `YYYY-MM-DD`,
+ * a full timestamp, or a `Date` — because it reads it through the same
+ * {@link readDate} the debit date is formatted through. Sharing that parse is
+ * the point: a date string the debit line could render but a stricter parser
+ * here could not is exactly how the two lines ended up disagreeing, one naming
+ * a day and the other falling back to "after your first payment is processed".
+ *
+ * A settlement estimate for a date the backend supplied — never a way to derive
+ * the instalment date itself, which only core-server sets.
+ */
+export function resolveUnitAllocationDate(
+  installmentDate: string | Date | null | undefined,
+): Date | null {
+  const date = readDate(installmentDate);
+  if (!date) return null;
+  return addWorkingDays(date, UNIT_ALLOCATION_WORKING_DAYS);
+}
+
+/** {@link resolveUnitAllocationDate}, ready to render. Null when unknown. */
+export function formatUnitAllocationDate(
+  installmentDate: string | Date | null | undefined,
+): string | null {
+  return formatWealthDate(resolveUnitAllocationDate(installmentDate));
+}
+
 /** The investment-order fields that carry a payment date. Both backend-owned. */
 export interface NextPaymentDateSource {
   /** core-server's scheduled next instalment. The field, when it has one. */
