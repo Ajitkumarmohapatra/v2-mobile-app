@@ -135,7 +135,9 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
 
   const canResolveFund = Boolean(isin) || Boolean(fundId);
   const fundsQuery = useFundsQuery({ enabled: enabled && canResolveFund });
-  const holdingsQuery = useHoldingsQuery({ enabled: enabled && canResolveFund });
+  const holdingsQuery = useHoldingsQuery({
+    enabled: enabled && canResolveFund,
+  });
   // Per-order money. Not gated on the ISIN: an order's own debits are readable
   // before its fund has been resolved.
   const transactionsQuery = useTransactionsQuery({ enabled });
@@ -199,7 +201,8 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     const rows = ordersQuery.data?.data;
     if (!rows || !resolvedIsin) return false;
     return (
-      rows.filter((row) => normalizeIsin(row.isin) === resolvedIsin).length === 1
+      rows.filter((row) => normalizeIsin(row.isin) === resolvedIsin).length ===
+      1
     );
   }, [ordersQuery.data?.data, resolvedIsin]);
 
