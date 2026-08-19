@@ -15,7 +15,7 @@ import type {
   PortfolioProjection,
   TotalValueModel,
 } from '@/lib/wealth/total-value-model';
-import { Info, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { TrendingDown, TrendingUp } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 const UNKNOWN = '—';
@@ -127,11 +127,11 @@ function XirrCell({ xirr }: { xirr: number | null }) {
         <Text className="font-mulish text-mobile-secondary-text leading-150 text-text-secondary">
           XIRR (annualised)
         </Text>
-        <NativeWindLucideIcon
+        {/* <NativeWindLucideIcon
           className="text-text-secondary"
           icon={Info}
           size={12}
-        />
+        /> */}
       </View>
       <View className="flex-row items-center gap-space-8">
         {xirr != null && rounded !== 0 ? (
