@@ -323,10 +323,6 @@ function CreateSipScreenBody() {
             icon={ArrowRight}
             className="m-0"
             size="lg"
-            // `canSubmit` is the single source of truth for "is this order
-            // submittable" — an out-of-range amount, an unsupported or missing
-            // fund, and a failed fetch all land in it. Restating a subset here
-            // left the CTA live on an amount below the fund's minimum.
             status={
               sip.submitting
                 ? 'loading'
@@ -376,12 +372,6 @@ function CreateSipScreenBody() {
           ))}
         </View>
       </DrawerSheet>
-
-      {/*
-        A second SIP on the same day is allowed, but is far more often someone
-        who did not realise the first one went through. Nothing server-side
-        stops it, so this is the only place it can be caught.
-      */}
       <DrawerSheet
         subtitle="You already started a SIP today. Creating another one sets up a separate investment with its own AutoPay."
         title="Start another SIP?"
@@ -399,7 +389,7 @@ function CreateSipScreenBody() {
             </Button>
             <Button
               size="lg"
-              variant="ghost"
+              variant="secondary"
               widthStyle="fill"
               onPress={sip.dismissDuplicateWarning}
             >

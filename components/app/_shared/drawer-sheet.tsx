@@ -36,14 +36,9 @@ export function DrawerSheet({
 
   return (
     <Drawer
-      // The header and footer stay put while only the body scrolls, so the
-      // sheet owns its own ScrollView rather than using `scrollable`.
-      backdropClassName="bg-black/40"
       className={cn('max-h-drawer bg-bg-page', className)}
-      contentClassName="min-h-0 shrink gap-4 p-4"
+      contentClassName="min-h-0 shrink gap-4 p-4 pb-0"
       maxHeight="custom"
-      // This sheet has always drawn its own slimmer handle, and has never been
-      // swipe-dismissable — the scrim and the close button are its exits.
       open={visible}
       padding="custom"
       showHandle={false}

@@ -65,29 +65,25 @@ export function PageHeader({
 
   return (
     <View
-      className={cn('relative z-[2] w-full shrink-0 grow-0 gap-4 bg-none pb-4')}
+      className={cn(
+        'relative z-[2] w-full shrink-0 grow-0 gap-4 bg-bg-page pb-1 pt-4',
+        className,
+        bottomBorder && !logo ? 'border-b border-border' : '',
+      )}
     >
-      <View
-        className={cn(
-          'relative z-[2] w-full shrink-0 grow-0 bg-bg-page',
-          className,
-          bottomBorder && !logo ? 'border-b border-border' : '',
-        )}
-      >
-        <View className="flex min-h-16 w-full flex-row items-center justify-between px-page-gutter py-4 compact:px-page-gutter-compact wide:px-page-gutter-wide">
-          <View className="min-w-fit flex-1 flex-row items-center justify-start">
-            {leftContent}
-          </View>
-          <View
-            className={cn(
-              'min-w-0 flex-[2] flex-row items-center justify-center px-2',
-            )}
-          >
-            {center}
-          </View>
-          <View className="min-w-fit flex-1 flex-row items-center justify-end">
-            {right}
-          </View>
+      <View className="flex min-h-16 w-full flex-row items-center justify-between px-page-gutter py-0 compact:px-page-gutter-compact wide:px-page-gutter-wide">
+        <View className="min-w-fit flex-1 flex-row items-center justify-start">
+          {leftContent}
+        </View>
+        <View
+          className={cn(
+            'min-w-0 flex-[2] flex-row items-center justify-center px-2',
+          )}
+        >
+          {center}
+        </View>
+        <View className="min-w-fit flex-1 flex-row items-center justify-end">
+          {right}
         </View>
       </View>
       <FlowStepper className="px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide" />

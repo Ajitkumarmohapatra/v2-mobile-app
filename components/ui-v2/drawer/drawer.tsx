@@ -1,5 +1,5 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
+import { useKeyboardInset } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -226,6 +226,7 @@ export function Drawer({
   testID,
 }: DrawerProps) {
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset(keyboardAvoiding);
   const slideInMs = SHEET_IN_MS[animationDuration];
   const slideOutMs = SHEET_OUT_MS[animationDuration];
   const exitMs = Math.max(slideOutMs, BACKDROP_OUT_DELAY_MS + BACKDROP_OUT_MS);
@@ -349,8 +350,10 @@ export function Drawer({
     opacity: backdropOpacity.value,
   }));
 
-  // Slide up from below plus any live drag offset. The backdrop is not part of
-  // this transform — it is a fixed, full-screen layer underneath.
+  const positionStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardInset.value,
+  }));
+
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: drag.value + (1 - slide.value) * sheetHeight.value },
@@ -375,19 +378,6 @@ export function Drawer({
       <View className="h-1 w-[2.5rem] rounded-pill bg-border-strong" />
     </View>
   ) : null;
-
-  /*
-    A plain `ScrollView`, deliberately.
-
-    The sheet is already lifted clear of the keyboard by the one
-    `KeyboardAvoidingView` below, and its `maxHeight` resolves against the
-    shrunken box, so every field inside it is above the keyboard by
-    construction. A keyboard-aware scroller in here would be a second
-    compensator on the same axis: it pads its content by the keyboard height
-    that the sheet has *already* moved out from under (dead space at the bottom
-    of the sheet), and it scrolls to the focused input using window-absolute
-    coordinates that the avoiding view is moving underneath it frame by frame.
-  */
   const body = scrollable ? (
     <ScrollView
       className="min-h-0 w-full shrink"
@@ -447,11 +437,10 @@ export function Drawer({
             scrim
           )}
         </Animated.View>
-        <KeyboardAvoidingView
-          behavior="padding"
+        <Animated.View
           className="absolute inset-0 flex flex-col justify-end"
-          enabled={keyboardAvoiding}
           pointerEvents="box-none"
+          style={positionStyle}
         >
           <Animated.View
             accessibilityLabel={accessibilityLabel}
@@ -464,23 +453,9 @@ export function Drawer({
             style={sheetStyle}
             onLayout={onSheetLayout}
           >
-            {/* Only the handle drags — keeps body scroll/press intact. */}
             {handle ? (
               <GestureDetector gesture={panGesture}>{handle}</GestureDetector>
             ) : null}
-            {/*
-              Insets as padding on the body, not a `SafeAreaView` around the
-              sheet — and never around the Modal's content root.
-
-              The scrim is that root, and it is deliberately edge-to-edge under a
-              translucent status bar; inset it and the dimming stops short of both
-              system bars. The sheet itself has the same problem one level down:
-              its background is meant to run behind the home indicator, with only
-              the *content* held clear of it.
-
-              A `SafeAreaView` here would also only ever apply the raw inset, and
-              the raw inset is not clearance — see MIN_BOTTOM_CLEARANCE.
-            */}
             {safeArea ? (
               <View
                 className="flex min-h-0 w-full shrink flex-col"
@@ -496,7 +471,7 @@ export function Drawer({
               body
             )}
           </Animated.View>
-        </KeyboardAvoidingView>
+        </Animated.View>
       </View>
     </Modal>
   );

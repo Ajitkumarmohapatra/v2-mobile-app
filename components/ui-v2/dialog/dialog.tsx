@@ -1,5 +1,5 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
-import { KeyboardAvoidingView } from '@/components/ui-v2/keyboard';
+import { useKeyboardInset } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -192,6 +192,7 @@ export function Dialog({
   testID,
 }: DialogProps) {
   const durationMs = DURATIONS[animationDuration];
+  const keyboardInset = useKeyboardInset(keyboardAvoiding);
 
   // Open/close is driven by a shared value + `useAnimatedStyle` (works on web,
   // iOS and Android). Reanimated `entering`/`exiting` layout presets are NOT
@@ -250,6 +251,20 @@ export function Dialog({
     });
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  /*
+    The positioning layer is placed by layout and shrunk from the bottom by the
+    keyboard — never translated, so a centred dialog re-centres in the space
+    left above the keyboard instead of riding its edge, and a `maxHeight`
+    percentage resolves against that same space.
+
+    Padding is the only thing the keyboard is allowed to change here. With no
+    keyboard on screen the inset is 0 and the box is the full screen again, so
+    the dialog cannot be left parked off-centre by a compensator.
+  */
+  const positionStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardInset.value,
+  }));
 
   const contentStyle = useAnimatedStyle(() => {
     const p = progress.value;
@@ -326,14 +341,11 @@ export function Dialog({
             </BackdropBlur>
           </Animated.View>
 
-          {/* Positioning layer (keyboard-aware, safe-area padded). The box is
-                shrunk rather than translated, so a centred dialog re-centres in
-                the space left above the keyboard instead of riding its edge. */}
-          <KeyboardAvoidingView
-            behavior="padding"
+          {/* Positioning layer (keyboard-aware, safe-area padded). */}
+          <Animated.View
             className="absolute inset-0 flex flex-col"
-            enabled={keyboardAvoiding}
             pointerEvents="box-none"
+            style={positionStyle}
           >
             <SafeAreaView
               className={positionVariants({ position })}
@@ -363,8 +375,8 @@ export function Dialog({
                     //
                     // Plain, not keyboard-aware: the box above is already
                     // shrunk to the space left over the keyboard by the one
-                    // `KeyboardAvoidingView`, so a second compensator in here
-                    // would pad and scroll against a frame that is moving
+                    // compensator on the positioning layer, so a second one in
+                    // here would pad and scroll against a frame that is moving
                     // underneath it.
                     <ScrollView
                       className="w-full"
@@ -396,7 +408,7 @@ export function Dialog({
                 </Animated.View>
               </GestureDetector>
             </SafeAreaView>
-          </KeyboardAvoidingView>
+          </Animated.View>
         </View>
       ) : null}
     </Modal>

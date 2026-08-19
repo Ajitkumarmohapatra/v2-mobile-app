@@ -21,11 +21,13 @@ export enum StepperFlow {
 /**
  * Onboarding's ladder.
  *
- * Position 3 is absent on purpose. It is the amount screen, which sits inside
- * onboarding but reports against {@link SIP_CREATE_STEP} — the SIP it creates is
- * its own journey and carries its own bar. Renumbering around the gap would make
- * the onboarding bar jump backwards the moment the amount screen handed over, so
- * the gap stays and step 3 simply reads as completed from PAN onwards.
+ * Positions 2 and 3 are absent on purpose. Step 3 is the amount screen, which
+ * sits inside onboarding but reports against {@link SIP_CREATE_STEP} — the SIP
+ * it creates is its own journey and carries its own bar. Step 2 is the intent
+ * screen, which deliberately shows no bar at all (see
+ * {@link NO_STEPPER_ROUTES}). Renumbering around the gaps would make the
+ * onboarding bar jump backwards the moment a screen handed over, so the gaps
+ * stay and steps 2 and 3 simply read as completed from PAN onwards.
  *
  * Mobile verification sits before all of this and shows no bar at all. The
  * resolver still names it as an authenticated safety step when a profile says
@@ -34,8 +36,6 @@ export enum StepperFlow {
 export const ONBOARDING_STEP = {
   /** First-name capture. */
   name: 1,
-  /** Invest or borrow. */
-  intent: 2,
   /** PAN entry and its verification states. */
   pan: 4,
   /** Email entry and its OTP. */
@@ -132,7 +132,6 @@ const sipCreate = (step: number): FlowStep => ({
 const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
   // ── Onboarding ────────────────────────────────────────────────────────────
   [AppRoute.SignupName]: onboarding(ONBOARDING_STEP.name),
-  [AppRoute.SignupIntent]: onboarding(ONBOARDING_STEP.intent),
   [AppRoute.SignupPanDetails]: onboarding(ONBOARDING_STEP.pan),
   [AppRoute.SignupVerifyEmail]: onboarding(ONBOARDING_STEP.email),
 
@@ -208,6 +207,13 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
 const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /* Pre-account: there is no journey to report progress against yet. */
   AppRoute.SignupVerifyMobile,
+  /*
+    Intent is a choice about which product to start with, not a form to fill in.
+    A bar here framed the choice as an obstacle between the user and the app, so
+    it is deliberately bare. It keeps its rung number in ONBOARDING_STEP's gap
+    rather than being renumbered away, so the bar never moves backwards.
+  */
+  AppRoute.SignupIntent,
   /* Redirect endpoints and chrome-free takeovers, not screens. */
   AppRoute.SipBankAccountMandateVerify,
   AppRoute.SipBankAccountMandateCallback,
