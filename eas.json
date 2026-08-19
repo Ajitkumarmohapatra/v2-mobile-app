@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.3.0",
-    "requireCommit": false,
+    "requireCommit": true,
     "appVersionSource": "remote"
   },
   "build": {
@@ -32,7 +32,7 @@
       "autoIncrement": true,
       "environment": "production",
       "channel": "prod",
-      "android": { "buildType": "app-bundle" },
+      "android": { "buildType": "apk" },
       "ios": { "simulator": false },
       "env": {
         "NODE_ENV": "production",

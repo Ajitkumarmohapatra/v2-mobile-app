@@ -41,12 +41,40 @@ const API_URL_PROD = 'https://prod.blinkmoney.in';
 
 const API_URL_BY_ENV: Record<AppEnv, string> = {
   dev: API_URL_LOCAL,
+  // The uat channel runs against the **production** backend on purpose: it is
+  // a release-shaped build for internal testing, not a separate stack. That
+  // also fixes its Google audience to the prod web client — core-server takes
+  // one client per host — so the Android OAuth client for the uat package
+  // `com.mridulmathur.blinkmoney` lives in blinkmoney-prod, not blinkmoney-uat.
+  // Point this at API_URL_UAT and the audience follows automatically, but the
+  // OAuth client has to move projects with it.
   uat: API_URL_PROD,
   prod: API_URL_PROD,
 };
 
+/**
+ * Google OAuth clients, all in Cloud project `671790023144` (blinkmoney-prod).
+ * Names below are the ones on the client in the Google Cloud console.
+ *
+ * Only the web and iOS clients are ever named in code — those are the audience
+ * the ID token is minted for. The two **Android** clients are never referenced
+ * anywhere and must not be: Play Services resolves them itself from the calling
+ * app's package + signing SHA-1, inside the project that owns the web client
+ * being requested. They are the invisible precondition for `requestIdToken`,
+ * and a missing one surfaces only as DEVELOPER_ERROR (status 10):
+ *
+ *   Google Auth Android       -7cuvjm…   app.blinkmoney.in
+ *   Google Auth UAT Android   -ujlik8…   com.mridulmathur.blinkmoney
+ *
+ * Both are registered against the single EAS release keystore
+ * (SHA-1 40:69:4E:C0:76:7B:50:CD:57:DE:05:BC:71:D2:CB:8A:2D:B8:F7:E7). Verify
+ * with `npm run android:signing -- --eas`.
+ */
+
+/** "Google Auth UAT Backend" — the audience uat.blinkmoney.in accepts. */
 const GOOGLE_WEB_CLIENT_ID_UAT =
   '671790023144-801uhekbg45iavf1rcgtkppaqs3rjjhf.apps.googleusercontent.com';
+/** "Google Auth Backend" — the audience prod.blinkmoney.in accepts. */
 const GOOGLE_WEB_CLIENT_ID_PROD =
   '671790023144-05chih0utpfc6tbsdcsvnbmj9jpl1bnm.apps.googleusercontent.com';
 
@@ -64,6 +92,7 @@ export function googleWebClientIdForApiUrl(apiUrl: string): string | null {
   return known ? GOOGLE_WEB_CLIENT_ID_BY_API_URL[known] : null;
 }
 
+/** "Google Auth IOS" — one client for every channel; bundle app.blinkmoney.in. */
 const GOOGLE_IOS_CLIENT_ID =
   '671790023144-hbresjhkp37ha1h2jvgl3apb5a7do845.apps.googleusercontent.com';
 

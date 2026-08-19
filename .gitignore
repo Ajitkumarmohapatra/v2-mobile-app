@@ -175,5 +175,8 @@ credentials/firebase/google-services.prod.json
 credentials/firebase/GoogleService-Info.dev.plist
 credentials/firebase/GoogleService-Info.uat.plist
 credentials/firebase/GoogleService-Info.prod.plist
+
+# Android upload keystore — mirrors the EAS-managed release key. Never commit.
+credentials/android/
 AGENTS.md
 *.apk
