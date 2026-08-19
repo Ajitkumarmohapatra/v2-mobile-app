@@ -1,5 +1,8 @@
 import { Linking, Platform } from 'react-native';
-import { parseAndroidIntentUrl } from './android-intent-url';
+import {
+  parseAndroidIntentUrl,
+  type ParsedAndroidIntentUrl,
+} from './android-intent-url';
 
 const IN_APP_WEB_SCHEMES = new Set([
   'http',
@@ -40,12 +43,12 @@ export function extractBrowserFallbackFromIntent(
   }
 }
 
-export type ExternalTargetVia = 'direct' | 'intent';
+export type ExternalTargetVia = 'direct' | 'intent' | 'intent_package';
 
 export type ExternalTargetResult =
-  | { kind: 'opened'; via: ExternalTargetVia }
+  | { kind: 'opened'; via: ExternalTargetVia; scheme: string }
   | { kind: 'intent_fallback'; fallbackUrl: string }
-  | { kind: 'failed'; error?: unknown; via: ExternalTargetVia };
+  | { kind: 'failed'; error?: unknown; via: ExternalTargetVia; scheme: string };
 
 function isSecureBrowserUrl(url: string): boolean {
   try {
@@ -55,25 +58,46 @@ function isSecureBrowserUrl(url: string): boolean {
   }
 }
 
-/**
- * Hand a URL to the OS as an implicit VIEW intent.
- *
- * Deliberately not `expo-intent-launcher`: its `startActivity` keeps a single
- * process-wide pending promise that is only cleared by `onActivityResult`, so
- * one payment app that never reports a result makes every later launch throw
- * `E_ACTIVITY_ALREADY_STARTED` until the process is killed. Its `packageName`
- * is also ignored unless a `className` is given, so it never pinned the app it
- * appeared to. `Linking.openURL` has neither problem.
- */
+const UPI_PACKAGE_TARGETS: Record<string, string> = {
+  'com.google.android.apps.nbu.paisa.user': 'tez://upi/pay',
+  'com.phonepe.app': 'phonepe://pay',
+  'com.phonepe.app.preprod': 'phonepe://pay',
+  'net.one97.paytm': 'paytmmp://pay',
+};
+
+function upiEndpoint(target: URL): string {
+  const raw = target.host || target.pathname;
+  return raw.replace(/^\/+/, '').replace(/\/+$/, '').toLowerCase();
+}
+
+export function upiPackageTarget(
+  parsed: ParsedAndroidIntentUrl,
+): string | null {
+  if (!parsed.packageName) return null;
+
+  const appUrl = UPI_PACKAGE_TARGETS[parsed.packageName.trim().toLowerCase()];
+  if (!appUrl) return null;
+
+  try {
+    const target = new URL(parsed.targetUrl);
+    if (target.protocol !== 'upi:') return null;
+    if (upiEndpoint(target) !== 'pay') return null;
+    return target.search ? `${appUrl}${target.search}` : null;
+  } catch {
+    return null;
+  }
+}
+
 async function openImplicitly(
   url: string,
   via: ExternalTargetVia,
 ): Promise<ExternalTargetResult> {
+  const scheme = getUrlScheme(url) ?? '';
   try {
     await Linking.openURL(url);
-    return { kind: 'opened', via };
+    return { kind: 'opened', via, scheme };
   } catch (error) {
-    return { kind: 'failed', error, via };
+    return { kind: 'failed', error, via, scheme };
   }
 }
 
@@ -83,6 +107,12 @@ async function openAndroidIntentUrl(
   const parsed = parseAndroidIntentUrl(url);
 
   if (parsed) {
+    const pinned = upiPackageTarget(parsed);
+    if (pinned) {
+      const pinnedResult = await openImplicitly(pinned, 'intent_package');
+      if (pinnedResult.kind === 'opened') return pinnedResult;
+    }
+
     // The target carries its own scheme (`upi:`, `phonepe:`, …); Android picks
     // the handler, showing its chooser when more than one app qualifies.
     const implicit = await openImplicitly(parsed.targetUrl, 'intent');
@@ -115,6 +145,7 @@ async function openAndroidIntentUrl(
         kind: 'failed',
         error: new Error('Malformed Android intent URL.'),
         via: 'intent',
+        scheme: 'intent',
       };
 }
 

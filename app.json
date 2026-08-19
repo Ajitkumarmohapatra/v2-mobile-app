@@ -23,7 +23,17 @@
         "applinks:www.blinkmoney.in"
       ],
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": [
+          "upi",
+          "tez",
+          "gpay",
+          "phonepe",
+          "paytmmp",
+          "paytm",
+          "bhim",
+          "credpay"
+        ]
       }
     },
     "android": {
@@ -137,6 +147,7 @@
         }
       ],
       "expo-video",
+      "./plugins/withUpiQueries",
       "./plugins/withNonModularHeaders",
       "./plugins/withGradleJvmArgs",
       "react-native-quick-crypto",

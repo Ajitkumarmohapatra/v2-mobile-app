@@ -140,19 +140,28 @@ export function InAppWebView({
             }
           } else if (result.kind === 'failed') {
             logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_APP_OPEN_FAILED, {
-              scheme: schemeFromUrl(targetUrl),
+              scheme: result.scheme,
+              requested: schemeFromUrl(targetUrl),
               via: result.via,
               page: title,
               platform: Platform.OS,
             });
-            if (onContinueInBrowser) setNoExternalAppVisible(true);
+            setNoExternalAppVisible(true);
+          } else if (result.kind === 'opened') {
+            logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_APP_OPENED, {
+              scheme: result.scheme,
+              requested: schemeFromUrl(targetUrl),
+              via: result.via,
+              page: title,
+              platform: Platform.OS,
+            });
           }
         })
         .finally(() => {
           externalTargetsInFlight.current.delete(targetUrl);
         });
     },
-    [decideNavigation, onContinueInBrowser, runComplete, title],
+    [decideNavigation, runComplete, title],
   );
 
   const applyNavigationDecision = useCallback(
@@ -339,8 +348,9 @@ export function InAppWebView({
               No app opened
             </Text>
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-              No app opened from this link. You can continue in your browser
-              instead.
+              {onContinueInBrowser
+                ? 'No app opened from this link. You can continue in your browser instead.'
+                : 'No app opened from this link. Check that the app you picked is installed, or go back and choose another one.'}
             </Text>
           </View>
           <View className="flex-row gap-2">

@@ -115,6 +115,7 @@ export const ANALYTICS_EVENT_NAMES = {
   HELP_CENTER_EMAIL_OPENED: 'help_center_email_opened',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
+  EXTERNAL_APP_OPENED: 'external_app_opened',
   EXTERNAL_APP_OPEN_FAILED: 'external_app_open_failed',
   API_ERROR: 'api_error',
   NETWORK_OFFLINE_BLOCKED: 'network_offline_blocked',
