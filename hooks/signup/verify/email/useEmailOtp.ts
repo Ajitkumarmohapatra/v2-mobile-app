@@ -22,6 +22,7 @@ import {
   googleNativeFailureCopy,
 } from '@/lib/auth/google-email-errors';
 import {
+  googleAudienceTag,
   isGoogleEmailVerifyAvailable,
   requestGoogleIdToken,
 } from '@/lib/auth/google-email-verify';
@@ -640,7 +641,10 @@ export function useEmailOtp(): UseEmailOtp {
             // booleans and counter-ish numbers, so a string status code would
             // be silently dropped. Google's numeric status (10 =
             // DEVELOPER_ERROR) is a config signal, not user data.
-            detail: `reason=${google.reason} native_code=${google.code ?? 'none'}`,
+            // `audience` is the tail of the OAuth client's numeric prefix, not
+            // a credential: it is the one thing that distinguishes "the uat
+            // build asked prod's backend" from a genuine device failure.
+            detail: `reason=${google.reason} native_code=${google.code ?? 'none'} audience=${googleAudienceTag()}`,
           });
           setActionError(message);
           haptics.error();
@@ -690,6 +694,9 @@ export function useEmailOtp(): UseEmailOtp {
         action: 'verify_email_google',
         // No token, no email — only whether the call happened.
         safePayload: { user_id_present: true },
+        // A rejection here is nearly always an audience the backend does not
+        // allowlist; without this the log cannot tell which client was sent.
+        detail: `audience=${googleAudienceTag()}`,
       });
       applyRetryAfter(error);
       setActionError(googleEmailErrorCopy(error));

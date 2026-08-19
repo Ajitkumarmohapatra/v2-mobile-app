@@ -180,6 +180,56 @@ function trackingTransparencyPlugin(): [string, Record<string, unknown>] {
   ];
 }
 
+/**
+ * Cleartext HTTP, per channel.
+ *
+ * `app.json` sets `usesCleartextTraffic: false`, which is correct for prod and
+ * wrong everywhere else. It lands on the *main* manifest, so every release-type
+ * build — everything EAS produces, `uat` included — blocks plain `http://`
+ * outright, while `expo run:android` keeps working because React Native's
+ * debug manifest re-enables cleartext for Metro. That split is exactly why a
+ * uat EAS build cannot reach an `http://localhost:8080` backend that a debug
+ * build talks to happily: same code, same package, different manifest.
+ *
+ * dev and uat legitimately point at localhost or an http staging host, so they
+ * permit cleartext. prod stays locked, and `npm run env:check` asserts it.
+ */
+const BUILD_PROPERTIES_PLUGIN = 'expo-build-properties';
+
+type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
+
+function withCleartextTraffic(
+  plugins: ExpoConfig['plugins'],
+  appEnv: AppEnv,
+): ExpoConfig['plugins'] {
+  const allowCleartext = appEnv !== 'prod';
+  if (!allowCleartext) return plugins;
+
+  let patched = false;
+  const next = (plugins ?? []).map((plugin): PluginEntry => {
+    if (!Array.isArray(plugin) || plugin[0] !== BUILD_PROPERTIES_PLUGIN) {
+      return plugin;
+    }
+    const props = (plugin[1] ?? {}) as Record<string, unknown>;
+    const android = (props.android ?? {}) as Record<string, unknown>;
+    patched = true;
+    return [
+      BUILD_PROPERTIES_PLUGIN,
+      { ...props, android: { ...android, usesCleartextTraffic: true } },
+    ];
+  });
+
+  if (!patched) {
+    // Nothing to patch means the baseline moved; say so rather than shipping a
+    // build whose network policy is not what this function claims it is.
+    console.warn(
+      `[app.config] No ${BUILD_PROPERTIES_PLUGIN} entry to relax for ` +
+        `APP_ENV=${appEnv}; http:// requests will be blocked in release builds.`,
+    );
+  }
+  return next;
+}
+
 const GOOGLE_SIGNIN_PLUGIN = '@react-native-google-signin/google-signin';
 
 const GOOGLE_IOS_CLIENT_ID =
@@ -230,9 +280,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   ].filter(
     (plugin): plugin is [string, Record<string, unknown>] => plugin !== null,
   );
-  const plugins = extraPlugins.length
-    ? [...(base.plugins ?? []), ...extraPlugins]
-    : base.plugins;
+  const plugins = withCleartextTraffic(
+    extraPlugins.length
+      ? [...(base.plugins ?? []), ...extraPlugins]
+      : base.plugins,
+    APP_ENV,
+  );
 
   return {
     ...base,

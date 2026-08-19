@@ -4,7 +4,10 @@ import {
   ConfigService,
   type ConfigKey,
 } from '@/config/services/ConfigService';
-import { SecretsService } from '@/config/services/SecretsService';
+import {
+  googleWebClientIdForApiUrl,
+  SecretsService,
+} from '@/config/services/SecretsService';
 import {
   GoogleSignin,
   statusCodes,
@@ -60,12 +63,11 @@ export type GoogleVerifyResult =
 const ANDROID_DEVELOPER_ERROR = '10';
 
 /**
- * Client IDs, Remote Config first and the build-time default behind it —
- * the same layering `api_url_override` uses. An empty Remote Config value
- * means "keep the baked default" rather than blanking a working client ID, so
- * a cold start with no network still works.
- */
-/**
+ * Client IDs layer the same way `api_url_override` does: Remote Config first,
+ * then whatever the build resolved. An empty Remote Config value means "keep
+ * the build's value" rather than blanking a working client ID, so a cold start
+ * with no network still works.
+ *
  * Remote Config is scoped to a *Firebase project*, not to APP_ENV.
  *
  * Android resolves per channel (dev→blinkmoney-dev, uat→blinkmoney-uat,
@@ -82,6 +84,30 @@ function remoteOverrideTrusted(): boolean {
   return Platform.OS === 'android' || getAppEnv() === 'prod';
 }
 
+/**
+ * The web client for this build.
+ *
+ * The audience has to follow the backend, not the channel name: core-server
+ * accepts exactly one web client, so a build talking to a different host than
+ * its channel's default needs that host's client or every token is rejected.
+ * `SecretsService` already pairs the two for the URL baked into the build; the
+ * only thing left to handle here is `api_url_override` moving the backend at
+ * runtime.
+ *
+ * Deliberately narrow — it changes the built-in pairing in exactly one case:
+ *  - a client ID pinned on the build through EAS always wins
+ *  - an override to a host with no known client leaves the build's value alone,
+ *    rather than guessing an audience for a backend we know nothing about
+ */
+function buildWebClientId(): string {
+  const fromBuild = SecretsService.get('googleWebClientId');
+  if (SecretsService.isInjected('googleWebClientId')) return fromBuild;
+
+  const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
+  if (!override) return fromBuild;
+  return googleWebClientIdForApiUrl(override) ?? fromBuild;
+}
+
 function clientIds(): { webClientId: string; iosClientId: string } {
   const remote = remoteOverrideTrusted();
   const fromRemote = (key: ConfigKey): string =>
@@ -89,12 +115,25 @@ function clientIds(): { webClientId: string; iosClientId: string } {
 
   return {
     webClientId:
-      fromRemote(CONFIG_KEYS.googleWebClientId) ||
-      SecretsService.get('googleWebClientId'),
+      fromRemote(CONFIG_KEYS.googleWebClientId) || buildWebClientId(),
     iosClientId:
       fromRemote(CONFIG_KEYS.googleIosClientId) ||
       SecretsService.get('googleIosClientId'),
   };
+}
+
+/**
+ * The audience this build will present, for diagnostics only.
+ *
+ * Public identifier, and only the client's numeric prefix is returned — enough
+ * to tell a uat token from a prod one in a log line, without pasting a full
+ * credential into analytics.
+ */
+export function googleAudienceTag(): string {
+  const { webClientId, iosClientId } = clientIds();
+  const id = Platform.OS === 'ios' ? iosClientId : webClientId;
+  const prefix = id.split('.')[0] ?? '';
+  return prefix ? prefix.slice(-8) : 'none';
 }
 
 /** True when this build has the client IDs needed for the Google option. */

@@ -28,6 +28,8 @@
     "update:prod": "node scripts/eas-profile-command.cjs update prod",
     "deploy:hosting": "npm run web:export && npx -y firebase-tools@latest deploy --only hosting --config deployment/firebase/firebase.json",
     "env:check": "node scripts/check-env-config.cjs",
+    "android:signing": "node scripts/android-signing-report.cjs",
+    "android:sha:register": "node scripts/register-android-sha.cjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md}\"",

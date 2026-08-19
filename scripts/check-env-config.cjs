@@ -47,6 +47,25 @@ expect('slug', expo.slug, EXPECTED.slug);
 expect('owner', expo.owner, EXPECTED.owner);
 expect('extra.eas.projectId', expo.extra?.eas?.projectId, EXPECTED.projectId);
 
+/**
+ * Cleartext HTTP must stay off in the baseline. `app.config.ts` re-enables it
+ * for dev and uat only; if the baseline itself flipped to true, prod would ship
+ * allowing plain http and nothing else here would notice.
+ */
+const buildProperties = (expo.plugins ?? []).find(
+  (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-build-properties',
+);
+if (!buildProperties) {
+  console.error('[env:check] missing expo-build-properties plugin in app.json');
+  failures += 1;
+} else {
+  expect(
+    'expo-build-properties.android.usesCleartextTraffic',
+    buildProperties[1]?.android?.usesCleartextTraffic,
+    false,
+  );
+}
+
 for (const profile of ['dev', 'uat', 'prod']) {
   if (!easJson.build?.[profile]) {
     console.error(`[env:check] missing eas build profile: ${profile}`);
