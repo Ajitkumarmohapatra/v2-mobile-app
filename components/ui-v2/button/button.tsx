@@ -217,7 +217,7 @@ export function Button({
   const isLoading = status === 'loading';
   const isDisabled = status === 'disabled' || isLoading;
 
-  const gapClass = gap != null ? `gap-[${gap}rem]` : 'gap-2';
+  const gapClass = gap != null ? `gap-[${gap}rem]` : 'gap-1';
   const iconColorClass = cn(foregroundColor[variant], iconClassName);
   const iconSize = iconPxSize[size];
 

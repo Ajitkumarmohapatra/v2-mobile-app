@@ -27,26 +27,19 @@ import {
 } from '@/lib/wealth/additional-details-declaration';
 import {
   classifyAdditionalDetailFields,
-  resolveAdditionalDetailsNextStep,
   resolveAdditionalDetailsStage,
+  type AdditionalDetailsStep,
 } from '@/lib/wealth/additional-details-flow';
 import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-details-selections';
-import { readKycGate } from '@/lib/wealth/kyc-gate';
 import { useUserStore } from '@/store/user';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
 
 const FLOW = 'wealth_additional_details';
 
-export type DetailChoice = 'single' | 'married';
 export type GenderChoice = 'male' | 'female' | 'other';
 export type IncomeChoice = 'lt_5l' | '5_10l' | '10_25l' | 'gt_25l';
 export type OccupationChoice = 'salaried' | 'business' | 'other';
-/**
- * `'kyc'` and `'consent'` are both "details are done" outcomes — which one it
- * is depends on the KYC gate alone, never on this step's own result.
- */
-export type AdditionalDetailsDestination = 'personal' | 'kyc' | 'consent';
 
 const KYC_GATE_ERROR = "We couldn't check your KYC status. Please retry.";
 
@@ -70,17 +63,16 @@ const wealthMap: Record<OccupationChoice, SourceOfWealth> = {
 };
 
 const FIELD_TOKENS: Record<
-  'maritalStatus' | 'gender' | 'income' | 'occupation',
+  'gender' | 'income' | 'occupation',
   AdditionalDetailField[]
 > = {
-  maritalStatus: ['marital_status'],
   gender: ['gender'],
   income: ['income_slab'],
   occupation: ['occupation_type', 'source_of_wealth'],
 };
 
 export function useAdditionalDetails(
-  onComplete: (destination: AdditionalDetailsDestination) => void,
+  onComplete: (destination: AdditionalDetailsStep) => void,
 ) {
   const user = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
@@ -90,7 +82,7 @@ export function useAdditionalDetails(
     enabled: userHydrated && Boolean(user?.id),
   });
   const update = useUpdateUserMutation();
-  const queryClient = useQueryClient();
+  const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
   const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
@@ -100,33 +92,6 @@ export function useAdditionalDetails(
     onCompleteRef.current = onComplete;
   });
 
-  /**
-   * Turn a details-gate answer into a screen, reading the KYC gate separately
-   * when — and only when — the details gate is satisfied.
-   */
-  const resolveDestination = useCallback(
-    async (
-      missingFields: readonly string[],
-    ): Promise<AdditionalDetailsDestination | null> => {
-      const stage = resolveAdditionalDetailsStage(
-        classifyAdditionalDetailFields(missingFields),
-      );
-      if (stage === 'personal') return 'personal';
-      // Still owed MCQ answers, or blocked on a field the app cannot collect:
-      // not this hook's decision to make.
-      if (stage !== 'kyc') return null;
-      const step = resolveAdditionalDetailsNextStep({
-        missingFields,
-        kycNeeded: await readKycGate(queryClient),
-      });
-      return step === 'kyc' || step === 'consent' ? step : null;
-    },
-    [queryClient],
-  );
-
-  const [maritalStatus, setMaritalStatus] = useState<DetailChoice | null>(
-    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.maritalStatus,
-  );
   const [gender, setGender] = useState<GenderChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.gender,
   );
@@ -152,13 +117,12 @@ export function useAdditionalDetails(
   // identity, so the retry needs its own signal to re-run the gate read.
   const [gateAttempt, setGateAttempt] = useState(0);
   const [shakeSignal, setShakeSignal] = useState({
-    maritalStatus: 0,
     gender: 0,
     income: 0,
     occupation: 0,
   });
   const [invalidField, setInvalidField] = useState<
-    'maritalStatus' | 'gender' | 'income' | 'occupation'
+    'gender' | 'income' | 'occupation'
   >();
   const profileUnavailable = isQueryUnavailable(profile);
   const evaluationUnavailable = isQueryUnavailable(evaluation);
@@ -173,7 +137,6 @@ export function useAdditionalDetails(
     const needs = (tokens: AdditionalDetailField[]) =>
       tokens.some((token) => missing.has(token));
     return {
-      maritalStatus: needs(FIELD_TOKENS.maritalStatus),
       gender: needs(FIELD_TOKENS.gender),
       income: needs(FIELD_TOKENS.income),
       occupation: needs(FIELD_TOKENS.occupation),
@@ -190,7 +153,10 @@ export function useAdditionalDetails(
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
     }
-    if (classified.mcq.length > 0) return;
+    // Something on this screen is still owed: stay and collect it. Anything
+    // else — including an earlier screen the user has not finished — is a
+    // destination, so the gate answer decides rather than this screen.
+    if (resolveAdditionalDetailsStage(classified) === 'mcq') return;
     // Latched before the await so a re-render mid-read cannot start a second.
     routed.current = true;
     setResolvingNextStep(true);
@@ -240,11 +206,25 @@ export function useAdditionalDetails(
     }
   }, [evaluation.error, profile.error, user?.id]);
 
+  /**
+   * The evaluation says another screen owns whatever is left, so this one is on
+   * its way out. Hold the skeleton for the frame before the forwarding effect
+   * lands, rather than flashing a form — or a "finish the previous step" card —
+   * the user is never meant to act on. A failed gate read clears it, so the
+   * retry card can still be reached.
+   */
+  const forwarding =
+    Boolean(evaluation.data) &&
+    classified.unsupported.length === 0 &&
+    !nextStepError &&
+    resolveAdditionalDetailsStage(classified) !== 'mcq';
+
   const detailsComplete = Boolean(
     user?.id &&
     classified.mcq.length > 0 &&
+    classified.address.length === 0 &&
+    classified.personal.length === 0 &&
     classified.unsupported.length === 0 &&
-    (!shows.maritalStatus || maritalStatus) &&
     (!shows.gender || gender) &&
     (!shows.income || income) &&
     (!shows.occupation || occupation),
@@ -256,11 +236,8 @@ export function useAdditionalDetails(
   });
 
   const runSubmit = useCallback(async () => {
-    const firstMissing = (
-      ['maritalStatus', 'gender', 'income', 'occupation'] as const
-    ).find(
-      (field) =>
-        shows[field] && !{ maritalStatus, gender, income, occupation }[field],
+    const firstMissing = (['gender', 'income', 'occupation'] as const).find(
+      (field) => shows[field] && !{ gender, income, occupation }[field],
     );
     if (firstMissing) {
       setInvalidField(firstMissing);
@@ -283,9 +260,6 @@ export function useAdditionalDetails(
         ? PepDetails.PEP_EXPOSED
         : PepDetails.NOT_APPLICABLE,
     };
-    if (shows.maritalStatus && maritalStatus) {
-      data.maritalStatus = maritalStatus === 'married' ? 'Married' : 'Single';
-    }
     if (shows.gender && gender) data.gender = gender;
     if (shows.income && income) {
       data.incomeSlab = incomeMap[income];
@@ -319,7 +293,7 @@ export function useAdditionalDetails(
       // The save landed. A KYC gate that will not answer is a separate failure
       // from a rejected save, and must not be reported as one — the user's
       // answers are stored and only the next screen is undecided.
-      let destination: AdditionalDetailsDestination | null;
+      let destination: AdditionalDetailsStep | null;
       try {
         destination = await resolveDestination(missing);
       } catch (cause) {
@@ -367,7 +341,6 @@ export function useAdditionalDetails(
     evaluation,
     gender,
     income,
-    maritalStatus,
     occupation,
     onComplete,
     politicallyExposed,
@@ -432,12 +405,6 @@ export function useAdditionalDetails(
     shows,
     shakeSignal,
     invalidField,
-    maritalStatus,
-    setMaritalStatus: (value: DetailChoice | null) => {
-      setError(undefined);
-      if (invalidField === 'maritalStatus') setInvalidField(undefined);
-      setMaritalStatus(value);
-    },
     gender,
     setGender: (value: GenderChoice | null) => {
       setError(undefined);
@@ -470,6 +437,7 @@ export function useAdditionalDetails(
     loading:
       !userHydrated ||
       resolvingNextStep ||
+      forwarding ||
       (Boolean(user?.id) &&
         ((profile.data === undefined && profile.isLoading) ||
           (evaluation.data === undefined && evaluation.isLoading) ||

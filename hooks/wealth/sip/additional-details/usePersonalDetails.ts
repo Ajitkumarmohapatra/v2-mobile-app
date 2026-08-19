@@ -22,39 +22,32 @@ import {
   sanitizeNameInput,
   toIsoDate,
 } from '@/lib/utils';
-import {
-  ADDRESS_MAX_LENGTH,
-  getAddressError,
-  normalizeAddress,
-  sanitizeAddressInput,
-} from '@/lib/utils/address';
 import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   classifyAdditionalDetailFields,
-  resolveAdditionalDetailsNextStep,
   resolveAdditionalDetailsStage,
+  type AdditionalDetailsStep,
 } from '@/lib/wealth/additional-details-flow';
-import { readKycGate } from '@/lib/wealth/kyc-gate';
+import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-details-selections';
 import { useUserStore } from '@/store/user';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
 
 const FLOW = 'wealth_additional_details';
 
 const KYC_GATE_ERROR = "We couldn't check your KYC status. Please retry.";
 
-/** Every text field this screen can be asked for, in the order it renders. */
-const TEXT_FIELDS = [
+/** Every field this screen can be asked for, in the order it renders. */
+const PERSONAL_FIELDS = [
   'dateOfBirth',
+  'maritalStatus',
   'fatherName',
   'motherName',
   'spouseName',
-  'address',
-  'pincode',
   'aadhaarLastFour',
 ] as const;
 
-type PersonalField = (typeof TEXT_FIELDS)[number];
+type PersonalField = (typeof PERSONAL_FIELDS)[number];
 
 type FieldFlags = Record<PersonalField, boolean>;
 type FieldMessages = Partial<Record<PersonalField, string>>;
@@ -62,27 +55,23 @@ type FieldSignals = Record<PersonalField, number>;
 
 const NO_SIGNALS: FieldSignals = {
   dateOfBirth: 0,
+  maritalStatus: 0,
   fatherName: 0,
   motherName: 0,
   spouseName: 0,
-  address: 0,
-  pincode: 0,
   aadhaarLastFour: 0,
 };
+
+/** The only two values `UpdateUserDto.maritalStatus` accepts. */
+export type MaritalChoice = 'single' | 'married';
 
 /** A name the KYC provider will accept — two real characters, not a space. */
 function isUsableName(value: string): boolean {
   return value.trim().length >= 2;
 }
 
-/**
- * Both outcomes mean "personal details are done". Which one it is depends on
- * the KYC gate alone — this step's own result says nothing about it.
- */
-export type PersonalDetailsDestination = 'kyc' | 'consent';
-
 export function usePersonalDetails(
-  onComplete: (destination: PersonalDetailsDestination) => void,
+  onComplete: (destination: AdditionalDetailsStep) => void,
 ) {
   const user = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
@@ -92,7 +81,7 @@ export function usePersonalDetails(
     enabled: userHydrated && Boolean(user?.id),
   });
   const update = useUpdateUserMutation();
-  const queryClient = useQueryClient();
+  const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
   const seeded = useRef(false);
   const savedPayloadKeyRef = useRef<string | null>(null);
@@ -103,26 +92,13 @@ export function usePersonalDetails(
     onCompleteRef.current = onComplete;
   });
 
-  /**
-   * Where a user with no personal details left goes next. The details gate is
-   * already satisfied at this point, so the answer is the KYC gate's alone.
-   */
-  const resolveDestination =
-    useCallback(async (): Promise<PersonalDetailsDestination> => {
-      const step = resolveAdditionalDetailsNextStep({
-        missingFields: [],
-        kycNeeded: await readKycGate(queryClient),
-      });
-      // `missingFields: []` can only yield one of these two.
-      return step === 'kyc' ? 'kyc' : 'consent';
-    }, [queryClient]);
-
   const [dobIso, setDobIso] = useState<string | null>(() =>
     normalizeIsoDate(user?.dateOfBirth),
   );
   const [typedDobError, setTypedDobError] = useState<string>();
-  // Prefilled names come from KYC/CAS and predate these rules, so they are
-  // sanitised on the way in too — the same treatment the address gets below.
+  // Prefilled names come from KYC/CAS and can predate these rules, so they are
+  // sanitised on the way in too — otherwise a stored name with unsupported
+  // characters would sit in the field silently blocking submission.
   const [fatherName, setFatherName] = useState(() =>
     sanitizeNameInput(user?.fatherName ?? ''),
   );
@@ -132,14 +108,9 @@ export function usePersonalDetails(
   const [spouseName, setSpouseName] = useState(() =>
     sanitizeNameInput(user?.spouseName ?? ''),
   );
-  // Prefilled values come from KYC/CAS and can predate these rules, so they are
-  // sanitised on the way in too — otherwise a stored address with unsupported
-  // characters would sit in the field silently blocking submission.
-  const [address, setAddress] = useState(() =>
-    sanitizeAddressInput(user?.addressLine1 ?? ''),
+  const [maritalStatus, setMaritalStatus] = useState<MaritalChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.maritalStatus,
   );
-  const [addressTouched, setAddressTouched] = useState(false);
-  const [pincode, setPincode] = useState(user?.pincode ?? '');
   const [aadhaarLastFour, setAadhaarLastFour] = useState(
     user?.aadhaarLastFour ?? '',
   );
@@ -188,12 +159,10 @@ export function usePersonalDetails(
     const spouseRequested = missing.has('spouse_name');
     return {
       dateOfBirth: missing.has('date_of_birth'),
+      maritalStatus: missing.has('marital_status'),
       fatherName: fatherRequested,
       motherName: missing.has('mother_name'),
       spouseName: spouseRequested && !fatherRequested,
-      address: missing.has('address'),
-      // The address is one requirement; the screen splits it into two inputs.
-      pincode: missing.has('address'),
       aadhaarLastFour: missing.has('aadhaar_number'),
     };
   }, [classified.personal]);
@@ -210,8 +179,6 @@ export function usePersonalDetails(
     setFatherName(sanitizeNameInput(current.fatherName ?? ''));
     setMotherName(sanitizeNameInput(current.motherName ?? ''));
     setSpouseName(sanitizeNameInput(current.spouseName ?? ''));
-    setAddress(sanitizeAddressInput(current.addressLine1 ?? ''));
-    setPincode(current.pincode ?? '');
     setAadhaarLastFour(current.aadhaarLastFour ?? '');
   }, [profile.data, setUser]);
 
@@ -219,15 +186,21 @@ export function usePersonalDetails(
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
     }
-    const stage = resolveAdditionalDetailsStage(classified);
-    if (stage !== 'kyc') return;
+    // Something on this screen is still owed: stay and collect it.
+    if (resolveAdditionalDetailsStage(classified) === 'personal') return;
     // Latched before the await so a re-render mid-read cannot start a second.
     routed.current = true;
     setResolvingNextStep(true);
     setNextStepError(undefined);
     setNextStepErrorCause(undefined);
-    void resolveDestination()
-      .then((destination) => onCompleteRef.current(destination))
+    void resolveDestination(evaluation.data.missingFields)
+      .then((destination) => {
+        if (!destination) {
+          routed.current = false;
+          return;
+        }
+        onCompleteRef.current(destination);
+      })
       .catch((cause) => {
         logApiError(cause, {
           api: 'wealth/kyc/evaluation',
@@ -266,9 +239,19 @@ export function usePersonalDetails(
     }
   }, [evaluation.error, profile.error, user?.id]);
 
-  const addressError = shows.address ? getAddressError(address) : null;
-  /** Shown only once the user has committed the value, not while typing. */
-  const visibleAddressError = addressTouched ? addressError : undefined;
+  /**
+   * The evaluation says another screen owns whatever is left, so this one is on
+   * its way out. Hold the skeleton for the frame before the forwarding effect
+   * lands, rather than flashing a form — or a "finish the previous step" card —
+   * the user is never meant to act on. A failed gate read clears it, so the
+   * retry card can still be reached.
+   */
+  const forwarding =
+    Boolean(evaluation.data) &&
+    classified.unsupported.length === 0 &&
+    !nextStepError &&
+    resolveAdditionalDetailsStage(classified) !== 'personal';
+
   const dobError = shows.dateOfBirth
     ? !dobIso
       ? 'Enter your date of birth'
@@ -279,6 +262,10 @@ export function usePersonalDetails(
   const validationErrors: FieldMessages = useMemo(
     () => ({
       dateOfBirth: shows.dateOfBirth ? (typedDobError ?? dobError) : undefined,
+      maritalStatus:
+        shows.maritalStatus && !maritalStatus
+          ? 'Select your marital status'
+          : undefined,
       fatherName:
         shows.fatherName && !isUsableName(fatherName)
           ? "Enter your father's name"
@@ -291,11 +278,6 @@ export function usePersonalDetails(
         shows.spouseName && !isUsableName(spouseName)
           ? "Enter your spouse's name"
           : undefined,
-      address: shows.address && addressError ? addressError : undefined,
-      pincode:
-        shows.pincode && !/^\d{6}$/.test(pincode)
-          ? 'Enter a valid 6-digit pin code'
-          : undefined,
       aadhaarLastFour:
         shows.aadhaarLastFour && !/^\d{4}$/.test(aadhaarLastFour)
           ? 'Enter the last 4 digits of Aadhaar'
@@ -303,11 +285,10 @@ export function usePersonalDetails(
     }),
     [
       aadhaarLastFour,
-      addressError,
       dobError,
       fatherName,
+      maritalStatus,
       motherName,
-      pincode,
       shows,
       spouseName,
       typedDobError,
@@ -317,9 +298,9 @@ export function usePersonalDetails(
   const canSubmit = Boolean(
     user?.id &&
     classified.personal.length > 0 &&
-    classified.mcq.length === 0 &&
+    classified.address.length === 0 &&
     classified.unsupported.length === 0 &&
-    !TEXT_FIELDS.some((field) => validationErrors[field]) &&
+    !PERSONAL_FIELDS.some((field) => validationErrors[field]) &&
     !submitting,
   );
 
@@ -330,17 +311,6 @@ export function usePersonalDetails(
         : { ...current, [field]: undefined },
     );
   }, []);
-
-  // The `address` variant filters to the same allow-list this file validates
-  // with, and names why a character was refused in the field's own message row.
-  // Doing it a second time here only cost a render per keystroke.
-  const changeAddress = useCallback(
-    (value: string) => {
-      clearFieldError('address');
-      setAddress(value);
-    },
-    [clearFieldError],
-  );
 
   /**
    * Names go to the RTA as letters and spaces, which the `kycName` variant
@@ -373,10 +343,10 @@ export function usePersonalDetails(
     [clearFieldError],
   );
 
-  const changePincode = useCallback(
-    (value: string) => {
-      clearFieldError('pincode');
-      setPincode(value);
+  const changeMaritalStatus = useCallback(
+    (value: MaritalChoice) => {
+      clearFieldError('maritalStatus');
+      setMaritalStatus(value);
     },
     [clearFieldError],
   );
@@ -388,13 +358,6 @@ export function usePersonalDetails(
     },
     [clearFieldError],
   );
-
-  const blurAddress = useCallback(() => {
-    setAddressTouched(true);
-    // Commit the canonical value: trailing space allowed while typing is not
-    // part of the address.
-    setAddress((current) => normalizeAddress(current));
-  }, []);
 
   const changeDob = useCallback(
     (date: Date | null, formattedValue: string) => {
@@ -417,7 +380,7 @@ export function usePersonalDetails(
 
   const runSubmit = useCallback(async () => {
     setFieldErrors(validationErrors);
-    const firstInvalid = TEXT_FIELDS.find((field) =>
+    const firstInvalid = PERSONAL_FIELDS.find((field) =>
       Boolean(validationErrors[field]),
     );
     if (firstInvalid) {
@@ -436,11 +399,8 @@ export function usePersonalDetails(
     if (shows.fatherName) data.fatherName = sanitizeName(fatherName);
     if (shows.motherName) data.motherName = sanitizeName(motherName);
     if (shows.spouseName) data.spouseName = sanitizeName(spouseName);
-    if (shows.address) {
-      // Already within the 110 the KYC provider accepts, so nothing is lost
-      // downstream by its `.slice()`.
-      data.addressLine1 = normalizeAddress(address);
-      data.pincode = pincode;
+    if (shows.maritalStatus && maritalStatus) {
+      data.maritalStatus = maritalStatus === 'married' ? 'Married' : 'Single';
     }
     if (shows.aadhaarLastFour) data.aadhaarLastFour = aadhaarLastFour;
 
@@ -462,15 +422,14 @@ export function usePersonalDetails(
         throwOnError: true,
       });
       if (refreshedProfile.data) setUser(refreshedProfile.data);
-      if (!refreshedEvaluation.data?.complete) {
-        throw new Error('Additional details remain incomplete');
-      }
+      const missing = refreshedEvaluation.data?.missingFields;
+      if (!missing) throw new Error('Additional-details truth was unavailable');
       // The save landed. A KYC gate that will not answer is a separate failure
       // from a rejected save, and must not be reported as one — the user's
       // details are stored and only the next screen is undecided.
-      let destination: PersonalDetailsDestination;
+      let destination: AdditionalDetailsStep | null;
       try {
-        destination = await resolveDestination();
+        destination = await resolveDestination(missing);
       } catch (cause) {
         logApiError(cause, {
           api: 'wealth/kyc/evaluation',
@@ -483,6 +442,7 @@ export function usePersonalDetails(
         haptics.error();
         return;
       }
+      if (!destination) throw new Error('Additional details remain incomplete');
       routed.current = true;
       onComplete(destination);
     } catch (cause) {
@@ -501,7 +461,6 @@ export function usePersonalDetails(
       // backend's own message is never surfaced.
       const rejected =
         !saveSucceeded && cause instanceof ApiError && cause.status === 400;
-      if (rejected && shows.address) setAddressTouched(true);
       setError(
         saveSucceeded
           ? "Your details are saved. We couldn't confirm the next step. Please retry."
@@ -521,14 +480,13 @@ export function usePersonalDetails(
     }
   }, [
     aadhaarLastFour,
-    address,
     canSubmit,
     dobIso,
     evaluation,
     fatherName,
+    maritalStatus,
     motherName,
     onComplete,
-    pincode,
     profile,
     resolveDestination,
     setUser,
@@ -606,13 +564,8 @@ export function usePersonalDetails(
     setMotherName: changeMotherName,
     spouseName,
     setSpouseName: changeSpouseName,
-    address,
-    setAddress: changeAddress,
-    blurAddress,
-    addressError: visibleAddressError,
-    addressMaxLength: ADDRESS_MAX_LENGTH,
-    pincode,
-    setPincode: changePincode,
+    maritalStatus,
+    setMaritalStatus: changeMaritalStatus,
     aadhaarLastFour,
     setAadhaarLastFour: changeAadhaarLastFour,
     canSubmit,
@@ -622,6 +575,7 @@ export function usePersonalDetails(
     initialLoading:
       !userHydrated ||
       resolvingNextStep ||
+      forwarding ||
       (Boolean(user?.id) &&
         ((profile.data === undefined && profile.isLoading) ||
           (evaluation.data === undefined && evaluation.isLoading) ||
@@ -631,7 +585,7 @@ export function usePersonalDetails(
     loadError:
       profileUnavailable || evaluationUnavailable
         ? "We couldn't load your KYC requirements."
-        : classified.mcq.length > 0
+        : classified.address.length > 0
           ? 'Complete the previous details step before continuing.'
           : classified.unsupported.length > 0
             ? 'Some required identity details need support before you can continue.'
@@ -641,7 +595,6 @@ export function usePersonalDetails(
       (evaluationUnavailable ? evaluation.error : undefined) ??
       nextStepErrorCause,
     blocked: classified.unsupported.length > 0,
-    needsMcq: classified.mcq.length > 0,
     sessionMissing: userHydrated && !user?.id,
     retrying,
     retryLoad,

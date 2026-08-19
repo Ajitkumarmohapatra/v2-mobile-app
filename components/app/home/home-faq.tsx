@@ -17,19 +17,19 @@ import { Pressable, Text, View } from 'react-native';
 export function HomeFaq() {
   const router = useRouter();
   return (
-    <View className="w-full gap-2">
+    <View className="w-full gap-2 pb-4">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
         Questions you might have
       </Text>
 
       <Accordion collapsible variant="default">
         {HOME_FAQ_ITEMS.map((item) => (
-          <AccordionItem key={item.id} value={item.id}>
-            <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
+          <AccordionItem key={item.id} value={item.id} className="py-3">
+            <AccordionTrigger textClassName="font-mulish-bold text-mobile-body-text leading-[150%]">
               {item.question}
             </AccordionTrigger>
             <AccordionContent>
-              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+              <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
                 <Numerals>{item.answer}</Numerals>
               </Text>
             </AccordionContent>

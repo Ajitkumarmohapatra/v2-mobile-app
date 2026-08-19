@@ -49,7 +49,7 @@ export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
   | AppRoute.SipBankAccountMandate
   | AppRoute.SipBankAccountMandateFailed
-  | AppRoute.WealthAdditionalDetailsCompliance
+  | AppRoute.WealthAdditionalDetailsAddress
   | AppRoute.SipReadiness
   | AppRoute.WealthKycDigilocker
   | AppRoute.SipConsent
@@ -129,7 +129,10 @@ export function resolvePostMandateRoute(
 ): SipResumeRoute | null {
   if (readiness.additionalDetailsComplete == null) return null;
   if (!readiness.additionalDetailsComplete) {
-    return AppRoute.WealthAdditionalDetailsCompliance;
+    // The first of the three details screens. It forwards on its own to
+    // whichever one still owes something, so this stays right however the
+    // backend splits the remaining fields.
+    return AppRoute.WealthAdditionalDetailsAddress;
   }
   return AppRoute.SipReadiness;
 }

@@ -107,3 +107,80 @@ export function isAddressValid(value: string): boolean {
 export function hasUnsupportedAddressChars(value: string): boolean {
   return DISALLOWED_CHARS_TEST.test(value.replace(/[\r\n\t]+/g, ' '));
 }
+
+/* -------------------------------------------------------------------------- */
+/* Three-part entry                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The address screen collects a house/flat number and two address lines purely
+ * so the form reads like a postal address — one long free-text box is what
+ * users skimp on. The backend contract is untouched: the three parts are
+ * joined back into the single `addressLine1` attribute before submission, and
+ * nothing new is sent.
+ */
+export interface AddressParts {
+  houseNo: string;
+  line1: string;
+  line2: string;
+}
+
+const ADDRESS_PART_SEPARATOR = ', ';
+
+export const EMPTY_ADDRESS_PARTS: AddressParts = {
+  houseNo: '',
+  line1: '',
+  line2: '',
+};
+
+/** The single `addressLine1` value the three inputs stand for. */
+export function combineAddressParts(parts: AddressParts): string {
+  return [parts.houseNo, parts.line1, parts.line2]
+    .map((part) => part.replace(/^[,\s]+/, '').replace(/[,\s]+$/, ''))
+    .filter(Boolean)
+    .join(ADDRESS_PART_SEPARATOR);
+}
+
+/**
+ * Seed the three inputs from a stored `addressLine1`.
+ *
+ * Splitting on the same separator {@link combineAddressParts} joins with makes
+ * the round trip lossless: an address this app wrote comes back into the same
+ * boxes, and one written elsewhere is split on its own commas rather than being
+ * dropped into a single box the user then has to re-key.
+ *
+ * A value with no comma cannot name its own house number, so it seeds line 1
+ * and leaves the house-number box for the user — which is the honest reading,
+ * since that box is what the screen is asking for that the old field never did.
+ */
+export function splitAddressParts(value: string): AddressParts {
+  const segments = sanitizeAddressInput(value)
+    .split(',')
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  if (segments.length === 0) return EMPTY_ADDRESS_PARTS;
+  if (segments.length === 1) {
+    return { houseNo: '', line1: segments[0], line2: '' };
+  }
+  return {
+    houseNo: segments[0],
+    line1: segments[1],
+    line2: segments.slice(2).join(ADDRESS_PART_SEPARATOR),
+  };
+}
+
+/**
+ * Inline error for the combined address, or null when it is acceptable.
+ *
+ * The length ceiling is checked before {@link getAddressError}, which
+ * normalises — and therefore silently slices — its input: three parts that are
+ * each within the limit can still exceed it together, and the user has to be
+ * told rather than have the tail cut off on the way to the RTA.
+ */
+export function getAddressPartsError(parts: AddressParts): string | null {
+  const combined = combineAddressParts(parts);
+  if (combined.length > ADDRESS_MAX_LENGTH) {
+    return `Address must be ${ADDRESS_MAX_LENGTH} characters or fewer`;
+  }
+  return getAddressError(combined);
+}

@@ -52,7 +52,8 @@ export type WealthReadinessStatus = 'checking' | 'ready' | 'blocked' | 'error';
 export type WealthReadinessBlockedReason = 'session' | 'pan';
 
 /** The screen that comes after readiness, resolved from the two gates. */
-export type WealthReadinessNext = 'compliance' | 'personal' | 'kyc' | 'consent';
+export type WealthReadinessNext =
+  'address' | 'personal' | 'compliance' | 'kyc' | 'consent';
 
 export interface UseWealthReadinessGateOptions {
   /** Hold the run until the caller is genuinely on screen and settled. */
@@ -114,7 +115,7 @@ function resolveNextScreen(
   // gate decides instead. `blocked` has no screen of its own; compliance is
   // where the unsupported-field support path renders.
   if (!evaluation.complete && stage !== 'kyc') {
-    return stage === 'personal' ? 'personal' : 'compliance';
+    return stage === 'address' || stage === 'personal' ? stage : 'compliance';
   }
   return kycNeeded ? 'kyc' : 'consent';
 }

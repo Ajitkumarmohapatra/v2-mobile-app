@@ -33,7 +33,7 @@ import {
 } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
-import { Receipt, SlidersHorizontal } from 'lucide-react-native';
+import { FileText, SlidersHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -129,11 +129,12 @@ function SectionEmptyState({
 
   return (
     <FeedbackState
+      className="rounded-xl bg-bg-card"
       actionLabel={
         isFiltered ? 'Clear filter' : canStart ? 'Start a SIP' : undefined
       }
       description={copy.description}
-      icon={isFiltered ? SlidersHorizontal : Receipt}
+      icon={isFiltered ? SlidersHorizontal : FileText}
       title={copy.title}
       onAction={isFiltered ? onClearFilter : canStart ? onStartSip : undefined}
     />
@@ -314,7 +315,7 @@ export function ListInvestments() {
         </View>
 
         <Button
-          icon={Receipt}
+          icon={FileText}
           iconPosition="left"
           widthStyle="fill"
           onPress={() => {

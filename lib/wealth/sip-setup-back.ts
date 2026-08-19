@@ -67,9 +67,9 @@ export function resolveSipSetupBackHref(input: {
  * Every one of these used to name Home. Home is not behind any of them — it is
  * where the flow *started*, several steps back — so filling in a page of
  * compliance answers and pressing Back threw the whole run away. The chain is
- * the order the readiness gate walks (`resolveNextScreen`): amount → compliance
- * → personal → identity KYC → consent, with signature and the DigiLocker web
- * view pushed off the KYC step.
+ * the order the readiness gate walks (`resolveNextScreen`): amount → address
+ * → personal → compliance → identity KYC → consent, with signature and the
+ * DigiLocker web view pushed off the KYC step.
  *
  * Only reached when the order is still `amount_selected`. Past that it is
  * locked, and {@link getSipCreationBackHref} sends Back to the order's own
@@ -77,17 +77,19 @@ export function resolveSipSetupBackHref(input: {
  */
 const SIP_SETUP_PREVIOUS_ROUTE: Record<SipSetupBackStep, StaticAppRoute> = {
   readiness: AppRoute.SipCreate,
-  compliance: AppRoute.SipCreate,
-  personal: AppRoute.WealthAdditionalDetailsCompliance,
-  identityKyc: AppRoute.WealthAdditionalDetails,
+  address: AppRoute.SipCreate,
+  personal: AppRoute.WealthAdditionalDetailsAddress,
+  compliance: AppRoute.WealthAdditionalDetails,
+  identityKyc: AppRoute.WealthAdditionalDetailsCompliance,
   signature: AppRoute.WealthKycDigilocker,
   consent: AppRoute.WealthKycDigilocker,
 };
 
 export type SipSetupBackStep =
   | 'readiness'
-  | 'compliance'
+  | 'address'
   | 'personal'
+  | 'compliance'
   | 'identityKyc'
   | 'signature'
   | 'consent';

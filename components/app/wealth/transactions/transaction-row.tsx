@@ -1,11 +1,8 @@
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Numerals } from '@/components/ui-v2/numerals';
-import {
-  getTransactionFundLabel,
-  getTransactionOrderId,
-} from '@/hooks/wealth/transactions/useWealthTransactions';
+// import { Numerals } from '@/components/ui-v2/numerals';
+import { getTransactionFundLabel } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { cn } from '@/lib/utils';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import { Text, View } from 'react-native';
@@ -125,15 +122,15 @@ export function TransactionRow({
   transaction: WealthTransactionItem;
 }) {
   const fundLabel = getTransactionFundLabel(transaction);
-  const orderId = getTransactionOrderId(transaction);
+  // const orderId = getTransactionOrderId(transaction);
   const title = fundLabel || formatTransactionType(transaction.type);
-  const subtitle = [
-    fundLabel ? formatTransactionType(transaction.type) : null,
-    transaction.folioNumber ? `Folio ${transaction.folioNumber}` : null,
-    !fundLabel && !transaction.folioNumber && orderId ? orderId : null,
-  ]
-    .filter(Boolean)
-    .join(' • ');
+  // const subtitle = [
+  //   fundLabel ? formatTransactionType(transaction.type) : null,
+  //   transaction.folioNumber ? `Folio ${transaction.folioNumber}` : null,
+  //   !fundLabel && !transaction.folioNumber && orderId ? orderId : null,
+  // ]
+  //   .filter(Boolean)
+  //   .join(' • ');
 
   return (
     <Card
@@ -154,14 +151,14 @@ export function TransactionRow({
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             {formatTransactionDate(transaction.date)}
           </Text>
-          {subtitle ? (
+          {/* {subtitle ? (
             <Text
               className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
               numberOfLines={1}
             >
               <Numerals>{subtitle}</Numerals>
             </Text>
-          ) : null}
+          ) : null} */}
         </View>
         <View className="items-end gap-1">
           <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">

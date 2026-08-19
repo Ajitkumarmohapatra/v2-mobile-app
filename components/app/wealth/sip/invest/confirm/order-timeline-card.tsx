@@ -89,11 +89,11 @@ export function OrderTimelineCard({
   return (
     <View className="w-full gap-4  rounded-xl border border-brand-decorative bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-3">
-        <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
+        <View className="items-center justify-center rounded-[10px] bg-bg-icon-bg p-4">
           <NativeWindLucideIcon
             className="text-brand-icons"
             icon={CalendarDays}
-            size={20}
+            size={16}
           />
         </View>
         <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
@@ -113,14 +113,14 @@ export function OrderTimelineCard({
         ))}
       </View>
 
-      <View className="w-full flex-row  items-start gap-2 rounded-xl border border-semantic-warning bg-semantic-warn-bg p-3">
+      <View className="w-full flex-row items-start gap-2 rounded-lg border border-semantic-warning bg-semantic-warn-bg p-3">
         <NativeWindLucideIcon
           className="text-semantic-warning"
           icon={ShieldCheck}
           size={18}
           strokeWidth={1.9}
         />
-        <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-semantic-warning">
+        <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-semantic-warning">
           <Numerals>{reminder}</Numerals>
         </Text>
       </View>

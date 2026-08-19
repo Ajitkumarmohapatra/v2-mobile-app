@@ -11,22 +11,15 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import {
-  useAdditionalDetails,
-  type AdditionalDetailsDestination,
-} from '@/hooks/wealth/sip/additional-details';
+import { useAdditionalDetails } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
+import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
-
-const MARITAL_OPTIONS = [
-  { value: 'single' as const, label: 'Single' },
-  { value: 'married' as const, label: 'Married' },
-];
 
 const GENDER_OPTIONS = [
   { value: 'male' as const, label: 'Male' },
@@ -48,21 +41,8 @@ const OCCUPATION_OPTIONS = [
 ];
 
 /**
- * `personal` is the next details screen. Both "details are done" outcomes go to
- * the readiness step instead of the screen the hook's KYC read named: it runs
- * `POST /wealth/pre-verification` (the only trigger that gets the FP investment
- * account created once the profile is complete) and then re-reads the KYC gate
- * on an answer taken after that refresh.
- */
-const DESTINATION_ROUTES: Record<AdditionalDetailsDestination, AppRoute> = {
-  personal: AppRoute.WealthAdditionalDetails,
-  kyc: AppRoute.SipReadiness,
-  consent: AppRoute.SipReadiness,
-};
-
-/**
- * App screen — additional KYC details (`5176:235827`).
- * Shown after AutoPay mandate success.
+ * App screen — the remaining compliance answers (`5176:235827`), the last of the
+ * three additional-details steps. Shown after the personal-details step.
  */
 export default function AdditionalDetailsScreen() {
   return (
@@ -75,7 +55,7 @@ export default function AdditionalDetailsScreen() {
 function AdditionalDetailsFlow() {
   const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const flow = useAdditionalDetails((destination) =>
-    router.replace(sipOrder.route(DESTINATION_ROUTES[destination])),
+    router.replace(sipOrder.route(ADDITIONAL_DETAILS_STEP_ROUTES[destination])),
   );
   // Past the mandate, back must not reach the amount screen: the approved
   // mandate is fixed at the amount it was created for. Without an order ID
@@ -117,23 +97,6 @@ function AdditionalDetailsFlow() {
     );
 
   const groups = [
-    flow.shows.maritalStatus ? (
-      <McqFieldGroup
-        key="maritalStatus"
-        label="Marital status"
-        error={
-          flow.invalidField === 'maritalStatus'
-            ? 'Select your marital status'
-            : undefined
-        }
-        options={MARITAL_OPTIONS}
-        required
-        shakeSignal={flow.shakeSignal.maritalStatus}
-        value={flow.maritalStatus}
-        disabled={flow.actionLoading}
-        onChange={flow.setMaritalStatus}
-      />
-    ) : null,
     flow.shows.gender ? (
       <McqFieldGroup
         key="gender"

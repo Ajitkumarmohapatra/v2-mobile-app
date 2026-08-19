@@ -38,11 +38,11 @@ export function GoodToKnowCard({
   return (
     <View className="w-full gap-4  rounded-xl bg-bg-card p-4">
       <View className="w-full flex-row items-center gap-3">
-        <View className="size-10 items-center justify-center rounded-[10px] bg-bg-icon-bg">
+        <View className="items-center justify-center rounded-[10px] bg-bg-icon-bg p-4">
           <NativeWindLucideIcon
             className="text-brand-icons"
             icon={Lightbulb}
-            size={20}
+            size={16}
           />
         </View>
         <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">

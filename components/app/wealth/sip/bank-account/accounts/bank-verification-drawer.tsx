@@ -13,7 +13,7 @@ export type BankVerificationDrawerPhase = 'verifying' | 'verified';
 function BankIllustration() {
   return (
     <IllustrationImage
-      aspectRatio={1}
+      aspectRatio={410 / 366}
       containerClassName="w-[4.875rem] max-w-none"
       source={BANK_GREEN}
     />

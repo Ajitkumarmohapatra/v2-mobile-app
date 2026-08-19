@@ -10,8 +10,8 @@ const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
 function BankIllustration() {
   return (
     <IllustrationImage
-      aspectRatio={1}
-      containerClassName="w-[12rem] max-w-none"
+      aspectRatio={410 / 366}
+      containerClassName="w-24 max-w-none"
       source={BANK_GREEN}
     />
   );
@@ -39,7 +39,7 @@ export function AddBankChoiceDrawer({
       backdropClassName="bg-black/50"
       blurIntensity={0}
       className="border-t-2 border-border-strong bg-bg-card"
-      contentClassName="px-4 pt-4"
+      contentClassName="px-4 pt-2"
       dismissable={false}
       maxHeight="fit"
       open={visible}
@@ -49,10 +49,10 @@ export function AddBankChoiceDrawer({
       variant="custom"
     >
       <View
-        className="items-center gap-6 px-4 pt-4"
+        className="items-center gap-5 px-4 pt-0"
         style={{ paddingBottom: Math.max(insets.bottom, 32) }}
       >
-        <View className="items-center gap-0">
+        <View className="items-center gap-1">
           <BankIllustration />
           <PageHeading
             className="text-center"

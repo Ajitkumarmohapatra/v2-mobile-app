@@ -49,10 +49,10 @@ import { getSipStageModel } from '@/lib/wealth/sip-stage';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  Ban,
   ChevronRight,
-  CirclePlus,
   List,
+  MoveUpRight,
+  X,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -530,12 +530,12 @@ function FundDetailFlow() {
                   label: canEditThisOrdersAmount
                     ? 'Increase\namount'
                     : 'Invest\nmore',
-                  Icon: CirclePlus,
+                  Icon: MoveUpRight,
                   onPress: increaseAmount,
                 },
                 {
                   label: 'Cancel plan',
-                  Icon: Ban,
+                  Icon: X,
                   onPress: () => {
                     logEvent(
                       ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
@@ -554,7 +554,7 @@ function FundDetailFlow() {
                   <View className="flex-row items-center gap-2">
                     <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
                       <NativeWindLucideIcon
-                        className="text-brand-secondary"
+                        className="text-brand-icon"
                         icon={action.Icon}
                         size={16}
                       />

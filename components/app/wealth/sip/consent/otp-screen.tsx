@@ -93,7 +93,7 @@ export function InvestmentOtpScreen({
 
         <View className="w-full gap-2">
           <OTPInput
-            autoFocus
+            autoFocus={false}
             disabled={locked}
             error={error}
             shakeSignal={errorNonce}

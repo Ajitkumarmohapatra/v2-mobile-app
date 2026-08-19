@@ -169,18 +169,18 @@ export function InvestHome() {
             </View>
           ) : null}
         </View>
+        {dashboard.active.length ? (
+          <Button
+            size="md"
+            iconPosition="left"
+            icon={CirclePile}
+            onPress={() => router.push(href(AppRoute.WealthSipList))}
+          >
+            {`View all investment orders(${dashboard.active.length})`}
+          </Button>
+        ) : null}
       </View>
 
-      {dashboard.active.length ? (
-        <Button
-          size="md"
-          iconPosition="left"
-          icon={CirclePile}
-          onPress={() => router.push(href(AppRoute.WealthSipList))}
-        >
-          {`View all investment orders(${dashboard.active.length})`}
-        </Button>
-      ) : null}
       {/* <OverviewCarousel onDailySipPress={scrollToSips} /> */}
       <HomeFaq />
     </PageScroll>

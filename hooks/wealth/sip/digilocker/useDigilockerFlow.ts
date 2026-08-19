@@ -17,6 +17,7 @@ import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
+import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
 import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
@@ -139,9 +140,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       }
       router.replace(
         sipInvestmentOrderRoute(
-          stage === 'personal'
-            ? AppRoute.WealthAdditionalDetails
-            : AppRoute.WealthAdditionalDetailsCompliance,
+          ADDITIONAL_DETAILS_STEP_ROUTES[stage],
           investmentOrderId,
         ),
       );

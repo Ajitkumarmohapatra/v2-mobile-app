@@ -163,6 +163,9 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
   [AppRoute.SipBankAccountMandateSuccess]: sipCreate(SIP_CREATE_STEP.mandate),
   [AppRoute.SipBankAccountMandateFailed]: sipCreate(SIP_CREATE_STEP.mandate),
 
+  [AppRoute.WealthAdditionalDetailsAddress]: sipCreate(
+    SIP_CREATE_STEP.additionalDetails,
+  ),
   [AppRoute.WealthAdditionalDetailsCompliance]: sipCreate(
     SIP_CREATE_STEP.additionalDetails,
   ),

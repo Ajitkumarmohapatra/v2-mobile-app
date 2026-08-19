@@ -134,7 +134,7 @@ export default function HomeShell() {
 
   return (
     <ErrorBoundary flow={FLOW} screen={screen}>
-      <PageFrame>
+      <PageFrame classname="pb-6">
         <HomeHeader faqPage={HOME_FAQ_PAGE[screen]} />
 
         {mounted.current.has('invest') ? (

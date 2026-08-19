@@ -90,7 +90,7 @@ function Highlights({ items }: { items: readonly string[] }) {
             <Sparkle
               color={colors.brand.secondary}
               fill={colors.brand.secondary}
-              size={14}
+              size={10}
             />
           </View>
           <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-secondary">

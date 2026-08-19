@@ -21,7 +21,7 @@ export function InvestmentLiveBanner() {
     <Pressable
       accessibilityLabel="Watch a message from our founder"
       accessibilityRole="button"
-      className="w-full overflow-hidden rounded-3xl bg-bg-card"
+      className="w-full overflow-hidden rounded-2xl bg-bg-card"
       onPress={() => router.push(href(AppRoute.SipFirstSipCongrats))}
     >
       <Image

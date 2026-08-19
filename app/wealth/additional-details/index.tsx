@@ -3,6 +3,7 @@ import {
   IconButton,
   QueryRecoveryState,
 } from '@/components/app/_shared';
+import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -15,40 +16,28 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import {
-  usePersonalDetails,
-  type PersonalDetailsDestination,
-} from '@/hooks/wealth/sip/additional-details';
+import { usePersonalDetails } from '@/hooks/wealth/sip/additional-details';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
 import { getPanDobRange } from '@/lib/utils';
+import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
-/**
- * Both "details are done" outcomes go to the readiness step, never straight to
- * the screen the hook's KYC read named.
- *
- * That step runs `POST /wealth/pre-verification` — the only thing that
- * re-enters core-server's FP onboarding chain now the profile is complete, and
- * therefore the only thing that gets the FP investment account created. It then
- * re-reads the KYC gate itself, on an answer taken *after* that refresh, and
- * routes to KYC or consent from there.
- */
-const DESTINATION_ROUTES: Record<PersonalDetailsDestination, AppRoute> = {
-  kyc: AppRoute.SipReadiness,
-  consent: AppRoute.SipReadiness,
-};
+const MARITAL_OPTIONS = [
+  { value: 'single' as const, label: 'Single' },
+  { value: 'married' as const, label: 'Married' },
+];
 
 const fieldLabelClass =
   'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
 
 /**
- * App screen — personal KYC text fields (`4960:25552`).
- * Shown after the compliance additional-details step.
+ * App screen — personal KYC details (`4960:25552`), the second of the three
+ * additional-details steps. Shown after the address step.
  */
 export default function PersonalDetailsScreen() {
   return (
@@ -63,7 +52,7 @@ function PersonalDetailsFlow() {
     fallbackToContext: true,
   });
   const flow = usePersonalDetails((destination) =>
-    router.replace(sipRoute(DESTINATION_ROUTES[destination])),
+    router.replace(sipRoute(ADDITIONAL_DETAILS_STEP_ROUTES[destination])),
   );
   const dobRange = getPanDobRange();
   const sipBack = useSipCreationBackNavigation({
@@ -74,9 +63,7 @@ function PersonalDetailsFlow() {
 
   useEffect(() => {
     if (flow.sessionMissing) router.replace(href(AppRoute.SignupVerifyMobile));
-    else if (flow.needsMcq)
-      router.replace(sipRoute(AppRoute.WealthAdditionalDetailsCompliance));
-  }, [flow.needsMcq, flow.sessionMissing, sipRoute]);
+  }, [flow.sessionMissing]);
 
   if (flow.initialLoading) {
     return (
@@ -145,6 +132,18 @@ function PersonalDetailsFlow() {
             />
           </View>
         ) : null}
+        {flow.shows.maritalStatus ? (
+          <McqFieldGroup
+            label="Your marital status"
+            error={flow.fieldErrors.maritalStatus}
+            options={MARITAL_OPTIONS}
+            required
+            shakeSignal={flow.shakeSignal.maritalStatus}
+            value={flow.maritalStatus}
+            disabled={flow.loading}
+            onChange={flow.setMaritalStatus}
+          />
+        ) : null}
         {flow.shows.fatherName ? (
           <TextInput
             disabled={flow.loading}
@@ -183,35 +182,6 @@ function PersonalDetailsFlow() {
             variant="kycName"
             onChangeText={flow.setSpouseName}
           />
-        ) : null}
-        {flow.shows.address ? (
-          <>
-            <TextInput
-              disabled={flow.loading}
-              error={flow.fieldErrors.address ?? flow.addressError}
-              label="Address"
-              maxLength={flow.addressMaxLength}
-              placeholder="Flat 402, Palm Residency, MG Road"
-              required
-              shakeSignal={flow.shakeSignal.address}
-              validation="external"
-              value={flow.address}
-              variant="address"
-              onBlur={flow.blurAddress}
-              onChangeText={flow.setAddress}
-            />
-            <TextInput
-              disabled={flow.loading}
-              label="Pin code"
-              error={flow.fieldErrors.pincode}
-              required
-              shakeSignal={flow.shakeSignal.pincode}
-              validation="external"
-              value={flow.pincode}
-              variant="pincode"
-              onChangeText={flow.setPincode}
-            />
-          </>
         ) : null}
         {flow.shows.aadhaarLastFour ? (
           <TextInput

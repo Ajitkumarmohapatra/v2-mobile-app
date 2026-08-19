@@ -189,7 +189,7 @@ function HelpCenterFlow() {
           <SupportCard
             icon={
               <NativeWindLucideIcon
-                className="text-semantic-error"
+                className="text-brand-decorative"
                 icon={Mail}
                 size={26}
               />

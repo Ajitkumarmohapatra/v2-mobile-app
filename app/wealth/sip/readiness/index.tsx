@@ -18,8 +18,9 @@ const FLOW = 'wealth_readiness';
 
 /** Where each gate answer sends the user. All order-scoped. */
 const NEXT_ROUTES: Record<WealthReadinessNext, AppRoute> = {
-  compliance: AppRoute.WealthAdditionalDetailsCompliance,
+  address: AppRoute.WealthAdditionalDetailsAddress,
   personal: AppRoute.WealthAdditionalDetails,
+  compliance: AppRoute.WealthAdditionalDetailsCompliance,
   kyc: AppRoute.WealthKycDigilocker,
   consent: AppRoute.SipConsent,
 };

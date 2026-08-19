@@ -68,7 +68,7 @@ export function PageHeader({
       className={cn(
         'relative z-[2] w-full shrink-0 grow-0 gap-4 bg-bg-page pb-1 pt-4',
         className,
-        bottomBorder && !logo ? 'border-b border-border' : '',
+        bottomBorder && !logo ? 'border-b-[0.5px] border-border-strong' : '',
       )}
     >
       <View className="flex min-h-16 w-full flex-row items-center justify-between px-page-gutter py-0 compact:px-page-gutter-compact wide:px-page-gutter-wide">

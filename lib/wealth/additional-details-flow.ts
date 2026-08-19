@@ -1,27 +1,50 @@
-export type AdditionalDetailsStage = 'mcq' | 'personal' | 'kyc' | 'blocked';
+/**
+ * The additional-details step is three screens, always in this order:
+ *
+ *   address → personal → mcq ("a few last details") → KYC/consent
+ *
+ * Each one is shown only when the backend still asks for something it owns, so
+ * a user who owes nothing on a screen never sees it. The split is presentational
+ * only: every field keeps the backend attribute it always had, and the address
+ * screen's three inputs are joined back into `addressLine1` before submission.
+ */
+export type AdditionalDetailsStage =
+  'address' | 'personal' | 'mcq' | 'kyc' | 'blocked';
+
+/**
+ * A step this flow can hand a user to. The three collecting stages plus the two
+ * "details are done" outcomes, which are the KYC gate's answer alone.
+ */
+export type AdditionalDetailsStep =
+  'address' | 'personal' | 'mcq' | 'kyc' | 'consent';
 
 export interface ClassifiedAdditionalDetailFields {
-  mcq: string[];
+  address: string[];
   personal: string[];
+  mcq: string[];
   unsupported: string[];
 }
 
-const MCQ_FIELD_ORDER = [
+/** Screen 1. `city`, `pincode`, … all canonicalize to this one requirement. */
+const ADDRESS_FIELD_ORDER = ['address'] as const;
+
+/** Screen 2 — the personal-detail text fields, plus marital status. */
+const PERSONAL_FIELD_ORDER = [
+  'date_of_birth',
   'marital_status',
+  'father_name',
+  'mother_name',
+  'spouse_name',
+  'aadhaar_number',
+] as const;
+
+/** Screen 3 — the remaining multiple-choice answers and the PEP declaration. */
+const MCQ_FIELD_ORDER = [
   'gender',
   'income_slab',
   'occupation_type',
   'source_of_wealth',
   'pep_details',
-] as const;
-
-const PERSONAL_FIELD_ORDER = [
-  'date_of_birth',
-  'aadhaar_number',
-  'address',
-  'father_name',
-  'mother_name',
-  'spouse_name',
 ] as const;
 
 /**
@@ -84,18 +107,21 @@ export function classifyAdditionalDetailFields(
   }
 
   return {
-    mcq: MCQ_FIELD_ORDER.filter((field) => requested.has(field)),
+    address: ADDRESS_FIELD_ORDER.filter((field) => requested.has(field)),
     personal: PERSONAL_FIELD_ORDER.filter((field) => requested.has(field)),
+    mcq: MCQ_FIELD_ORDER.filter((field) => requested.has(field)),
     unsupported,
   };
 }
 
+/** The first screen with something left to collect, in flow order. */
 export function resolveAdditionalDetailsStage(
   fields: ClassifiedAdditionalDetailFields,
 ): AdditionalDetailsStage {
   if (fields.unsupported.length > 0) return 'blocked';
-  if (fields.mcq.length > 0) return 'mcq';
+  if (fields.address.length > 0) return 'address';
   if (fields.personal.length > 0) return 'personal';
+  if (fields.mcq.length > 0) return 'mcq';
   return 'kyc';
 }
 

@@ -54,8 +54,8 @@ function EmailHeader() {
 
 function OrDivider() {
   return (
-    <View className="w-full flex-row items-center justify-center gap-4">
-      <View className="h-0.5 flex-1 bg-border-subtle" />
+    <View className="w-full flex-row items-center justify-center gap-4 p-0">
+      <View className="h-0.5 flex-1 bg-border-subtle p-0" />
       <Text className="font-mulish-bold text-mobile-body-text leading-[100%] text-text-tertiary">
         or
       </Text>
@@ -66,7 +66,7 @@ function OrDivider() {
 
 function SecureFooterText() {
   return (
-    <View className="flex-row items-center justify-center gap-2">
+    <View className="w-full flex-row items-center justify-center gap-2">
       <NativeWindLucideIcon
         className="text-brand-secondary"
         icon={ShieldCheck}
@@ -199,7 +199,7 @@ export function EmailVerificationView({
         ) : null}
       </View>
 
-      <PageFooter>
+      <PageFooter className="gap-2 px-4">
         {actionError ? (
           <Text
             className={
@@ -210,22 +210,26 @@ export function EmailVerificationView({
           </Text>
         ) : null}
         <SecureFooterText />
-
-        {googleAvailable && !otpSent ? (
-          <>
-            <GoogleButton status={googleStatus} onPress={onVerifyWithGoogle} />
-            <OrDivider />
-          </>
-        ) : null}
-        <Button
-          icon={ArrowRight}
-          size="lg"
-          status={buttonStatus}
-          widthStyle="fill"
-          onPress={onSubmit}
-        >
-          {otpSent ? 'Verify OTP' : 'Send OTP'}
-        </Button>
+        <View className="w-full items-center justify-center gap-1 p-0">
+          {googleAvailable && !otpSent ? (
+            <>
+              <GoogleButton
+                status={googleStatus}
+                onPress={onVerifyWithGoogle}
+              />
+              <OrDivider />
+            </>
+          ) : null}
+          <Button
+            icon={ArrowRight}
+            size="lg"
+            status={buttonStatus}
+            widthStyle="fill"
+            onPress={onSubmit}
+          >
+            {otpSent ? 'Verify OTP' : 'Send OTP'}
+          </Button>
+        </View>
       </PageFooter>
     </Page>
   );

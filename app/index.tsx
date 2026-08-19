@@ -42,9 +42,6 @@ export default function Index() {
     );
   }
   if (gate.step && gate.step !== 'done' && gate.route) {
-    // Marked as a launch destination: this redirect replaces `/`, so the step
-    // it lands on has nothing behind it and must not send Back to the screen
-    // that would only resolve it again. See `launchEntryHref`.
     return <Redirect href={launchEntryHref(gate.route)} />;
   }
 

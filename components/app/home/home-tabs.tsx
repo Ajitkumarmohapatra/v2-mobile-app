@@ -70,13 +70,13 @@ export function HomeTabs({
               className={`flex w-full flex-col items-center justify-center`}
             >
               <NativeWindLucideIcon
-                className={`${isActive ? 'text-brand-decorative' : 'text-brand-icons'}`}
+                className={`${isActive ? 'text-brand-decorative' : 'text-brand-icons/50'}`}
                 icon={tab.Icon}
                 strokeWidth={1.2}
                 size={24}
               />
               <Text
-                className={`text-center font-mulish ${isActive ? 'font-mulish-bold text-mobile-body-text leading-[150%] text-brand-decorative' : 'text-mobile-secondary-text leading-[150%] text-brand-icons'}`}
+                className={`text-center font-mulish ${isActive ? 'font-mulish-bold text-mobile-body-text leading-[150%] text-brand-decorative' : 'text-mobile-secondary-text leading-[150%] text-brand-icons/50'}`}
               >
                 {tab.label}
               </Text>
