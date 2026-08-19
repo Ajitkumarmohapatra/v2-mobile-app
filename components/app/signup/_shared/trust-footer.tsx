@@ -30,12 +30,12 @@ function AmcLogoMark({ source }: { source: { uri: string } }) {
 function ComplianceTag({ children }: { children: string }) {
   return (
     <Badge
-      className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-2"
+      className="gap-0 border-[0.5px] border-brand-accent bg-semantic-succ-bg px-2 py-1"
       shape="pill"
       size="xs"
       variant="custom"
     >
-      <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
+      <Text className="font-mulish-bold text-mobile-chip-text leading-[100%] text-text-primary">
         <Numerals className="font-mulish-bold">{children}</Numerals>
       </Text>
     </Badge>
@@ -47,21 +47,21 @@ export function TrustFooter() {
   return (
     <View
       className={cn(
-        'relative flex w-full flex-row items-start justify-start gap-3',
+        'relative flex w-full flex-row items-center justify-start gap-3',
       )}
     >
       <View className="relative flex shrink-0 flex-row items-center justify-center">
-        <View className="z-[3] -mr-1.5">
+        <View className="z-[1] -mr-1.5">
           <AmcLogoMark source={ICICI} />
         </View>
         <View className="z-[2] -mr-1.5">
           <AmcLogoMark source={SBI} />
         </View>
-        <View className="z-[1] -mr-1.5">
+        <View className="z-[3] -mr-1.5">
           <AmcLogoMark source={AXIS} />
         </View>
       </View>
-      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-2">
+      <View className="flex min-w-0 flex-1 flex-row flex-wrap items-center justify-start gap-1">
         <ComplianceTag>✦ SEBI compliant</ComplianceTag>
         <ComplianceTag>✦ RBI compliant</ComplianceTag>
         <ComplianceTag>✦ 100% secure</ComplianceTag>

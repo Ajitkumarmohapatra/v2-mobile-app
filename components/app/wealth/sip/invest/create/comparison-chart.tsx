@@ -529,38 +529,24 @@ export function ComparisonChart({
                 const labelClass = cn(
                   'text-mobile-tertiary-text leading-[150%] text-center',
                   bar.highlighted
-                    ? 'font-mulish-bold'
-                    : 'font-mulish text-text-secondary',
+                    ? 'font-mulish-bold text-text-highlighted-text'
+                    : 'font-mulish text-text-primary',
                 );
-                // The gold matches the bar's own marker, so the column reads as
-                // one unit. It is a weak colour on a light card, which is why
-                // the label is also the only bold one in the row.
-                const labelStyle = bar.highlighted
-                  ? { color: GOLD }
-                  : undefined;
                 const numeralClass = bar.highlighted
-                  ? 'font-mulish-bold'
-                  : 'font-mulish';
+                  ? 'font-mulish-bold text-text-highlighted-text'
+                  : 'font-mulish text-text-primary';
 
                 return (
                   <View
                     key={bar.labelLines.join('-')}
                     style={{ paddingHorizontal: 2, width: columnWidth }}
                   >
-                    <Text
-                      className={labelClass}
-                      numberOfLines={1}
-                      style={labelStyle}
-                    >
+                    <Text className={labelClass} numberOfLines={1}>
                       <Numerals className={numeralClass}>
                         {bar.labelLines[0]}
                       </Numerals>
                     </Text>
-                    <Text
-                      className={labelClass}
-                      numberOfLines={2}
-                      style={labelStyle}
-                    >
+                    <Text className={labelClass} numberOfLines={2}>
                       <Numerals className={numeralClass}>
                         {bar.labelLines[1]}
                       </Numerals>

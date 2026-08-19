@@ -468,16 +468,13 @@ const TextInputBase = forwardRef<TextInputHandle, TextInputProps>(
           ) : null}
         </Animated.View>
 
-        {messageSpace === 'collapse' ? (
-          message
-        ) : (
-          // The reserved line is what makes `reserve` mean anything: an error
-          // arriving mid-type must not change the field's height, or every
-          // field below it shifts under the caret while the keyboard is up.
-          // 1.125rem is the tallest of the two things that can land here — the
-          // error row, whose 12px text runs at 150%.
-          <View className="min-h-[1.125rem] justify-center">{message}</View>
-        )}
+        {message ? (
+          messageSpace === 'collapse' ? (
+            message
+          ) : (
+            <View className="min-h-[1.125rem] justify-center">{message}</View>
+          )
+        ) : null}
       </View>
     );
   },

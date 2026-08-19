@@ -12,6 +12,7 @@ import {
   TextInput,
   type TextInputHandle,
 } from '@/components/ui-v2/input/text-input';
+import { useKeyboardTransition } from '@/components/ui-v2/keyboard';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
@@ -105,6 +106,10 @@ export function MobileInputScreen({
   const digitCount = mobile.replace(/\D/g, '').length;
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const mobileRef = useRef<TextInputHandle>(null);
+  // The consent copy is the tallest block in the footer. With the keyboard up
+  // the footer has a fraction of the room, so the paragraph collapses to a
+  // single truncated line and comes back in full the moment the keyboard goes.
+  const keyboard = useKeyboardTransition();
 
   // Submit is the moment a required field is allowed to speak up, so the field
   // runs its own submit pass here rather than the screen restating its rules.
@@ -134,7 +139,7 @@ export function MobileInputScreen({
             error={error}
             disabled={loading}
             className="w-full"
-            inputClassName="text-left font-mulish"
+            inputClassName="text-left font-mulish py-0"
             onChangeText={onMobileChange}
             placeholder="Aadhaar-linked mobile"
             prefix={
@@ -152,8 +157,6 @@ export function MobileInputScreen({
                 {digitCount}/10
               </Text>
             }
-            // The variant owns the empty/incomplete/valid distinction; `error`
-            // above stays reserved for what only the server can say.
             required
             showRequiredIndicator={false}
             textAlign="left"
@@ -164,10 +167,8 @@ export function MobileInputScreen({
             referrerName={referralAutoResolved ? autoReferrerName : null}
           />
         </View>
-        {/* An automatic referral removes this whole block: no CTA, no field, no
-            retry line. The beneficiary is not asked to do anything. */}
         {referralAutoResolved ? null : (
-          <View className="flex w-full flex-col gap-2">
+          <View className="flex w-full flex-col gap-1">
             <View className="flex w-full flex-col gap-1">
               <Pressable
                 className="self-start"
@@ -240,7 +241,12 @@ export function MobileInputScreen({
           checked={consent}
           disabled={loading}
           label={
-            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+            <Text
+              className={`font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary ${
+                keyboard.visible ? 'flex-1' : ''
+              }`}
+              numberOfLines={keyboard.visible ? 1 : undefined}
+            >
               I agree to the{' '}
               <Text
                 accessibilityRole="link"
