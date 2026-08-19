@@ -41,69 +41,21 @@ const API_URL_PROD = 'https://prod.blinkmoney.in';
 
 const API_URL_BY_ENV: Record<AppEnv, string> = {
   dev: API_URL_LOCAL,
-  // uat has no backend of its own — internal builds run against production.
   uat: API_URL_PROD,
   prod: API_URL_PROD,
 };
 
-/**
- * Google email-verification OAuth client IDs. Public identifiers, not secrets.
- *
- * All clients live in the one `blinkmoney-prod` Cloud project: Android only
- * issues an ID token when the app's OAuth client and the requested
- * serverClientId belong to the same project. Separate *credentials* per
- * environment is what isolates uat from prod, not separate projects.
- *
- * Android client IDs are deliberately absent — Play Services matches the app by
- * package + signing SHA-1, so they are never named here nor validated by the
- * backend (they surface only as `azp`).
- */
 const GOOGLE_WEB_CLIENT_ID_UAT =
   '671790023144-801uhekbg45iavf1rcgtkppaqs3rjjhf.apps.googleusercontent.com';
 const GOOGLE_WEB_CLIENT_ID_PROD =
   '671790023144-05chih0utpfc6tbsdcsvnbmj9jpl1bnm.apps.googleusercontent.com';
 
-/**
- * The web client is keyed to the **backend the build talks to**, not to
- * `APP_ENV`.
- *
- * On Android the ID token's `aud` is this web client, and core-server accepts
- * exactly the one client its `GOOGLE_AUTH_WEB_CLIENT_ID` names. `uat` builds
- * point at `prod.blinkmoney.in` (see `DEFAULTS`), so keying the client ID off
- * the channel name sent every internal Android build a `uat`-audience token to
- * a backend that only accepts the prod client — every Google verification in a
- * UAT build failed with `INVALID_GOOGLE_TOKEN`, while OTP and iOS (which sends
- * the shared iOS client as `aud`) kept working.
- */
-/**
- * Which client each backend accepts. The pairing is not ours to choose — it is
- * how the clients are registered in Google Cloud (project `blinkmoney-prod`,
- * 671790023144), where each web client names its backend outright:
- *
- *   "Google Auth UAT Backend"  → https://uat.blinkmoney.in
- *   "Google Auth Backend"      → https://prod.blinkmoney.in
- *
- * `uat.blinkmoney.in` is listed even though no channel points there today, so
- * that repointing a build at it — by `API_URL_BY_ENV` or `api_url_override` —
- * picks up the client that backend was registered for.
- */
 const GOOGLE_WEB_CLIENT_ID_BY_API_URL: Record<string, string> = {
   [API_URL_LOCAL]: GOOGLE_WEB_CLIENT_ID_UAT,
   [API_URL_UAT]: GOOGLE_WEB_CLIENT_ID_UAT,
   [API_URL_PROD]: GOOGLE_WEB_CLIENT_ID_PROD,
 };
 
-/**
- * The client a known backend accepts, or `null` for a host we have no mapping
- * for.
- *
- * Null rather than a guess on purpose: an unrecognised `api_url_override` says
- * nothing about which client that backend allowlists, and defaulting it either
- * way would move a *working* build onto the wrong audience the moment someone
- * repoints the API. Callers keep the build's own value in that case, and
- * Remote Config `GOOGLE_WEB_CLIENT_ID` stays the way to name a client for a
- * backend that is not listed here.
- */
 export function googleWebClientIdForApiUrl(apiUrl: string): string | null {
   const url = apiUrl.trim();
   const known = Object.keys(GOOGLE_WEB_CLIENT_ID_BY_API_URL).find((host) =>
@@ -112,12 +64,6 @@ export function googleWebClientIdForApiUrl(apiUrl: string): string | null {
   return known ? GOOGLE_WEB_CLIENT_ID_BY_API_URL[known] : null;
 }
 
-/**
- * One iOS client across every channel — there is no separate UAT iOS app yet.
- * Both backends therefore accept this audience; the BlinkMoney JWT is what
- * actually scopes a request to an environment. Split it here and in both
- * backends' `GOOGLE_AUTH_IOS_CLIENT_ID` if a UAT iOS app ever exists.
- */
 const GOOGLE_IOS_CLIENT_ID =
   '671790023144-hbresjhkp37ha1h2jvgl3apb5a7do845.apps.googleusercontent.com';
 
