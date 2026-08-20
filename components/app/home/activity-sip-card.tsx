@@ -37,14 +37,18 @@ const STATUS_PILL: Record<ActivityStatusKey, { box: string; text: string }> = {
     box: 'border-semantic-error bg-semantic-error-bg',
     text: 'text-semantic-error',
   },
+  failed: {
+    box: 'border-semantic-error bg-semantic-error-bg',
+    text: 'text-semantic-error',
+  },
 };
 
 /**
  * The status word on the card.
  *
- * On every card, not only cancelled ones: this list mixes both statuses under
- * one cadence, so an unmarked card would read as "the normal one" — and which
- * of the two is normal depends on the section filter, not on the SIP.
+ * On every card, not only the stopped ones: this list mixes statuses under one
+ * cadence, so an unmarked card would read as "the normal one" — and which
+ * status is normal depends on the section filter, not on the SIP.
  */
 function StatusPill({ statusKey }: { statusKey: ActivityStatusKey }) {
   const style = STATUS_PILL[statusKey];

@@ -44,7 +44,10 @@ import {
   sipInvestmentOrderRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
-import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
+import {
+  isSetupIncompleteSipStatus,
+  isTerminalSipStatus,
+} from '@/lib/wealth/sip-order-status';
 import { getSipStageModel } from '@/lib/wealth/sip-stage';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -272,7 +275,9 @@ function FundDetailFlow() {
    * the one thing this screen exists to make possible.
    */
   const setupStage =
-    order && isSetupIncompleteSipStatus(order.status)
+    order &&
+    (isSetupIncompleteSipStatus(order.status) ||
+      isTerminalSipStatus(order.status))
       ? getSipStageModel(order.status, {
           mandateLookup,
           mandateStatus: mandateStatusQuery.data?.status,
@@ -288,7 +293,7 @@ function FundDetailFlow() {
       stage: setupStage.stage,
     });
     /**
-     * A failed order's "Try again" is a *new* SIP, not a return to this one.
+     * A failed order's CTA starts a *new* SIP, not a return to this one.
      *
      * The stage model points at the amount screen, which is right about the
      * destination and wrong about the identity: that screen refuses to edit an
@@ -421,7 +426,10 @@ function FundDetailFlow() {
   // Only a live SIP has anything to act on: an order still in setup has no
   // instalments to increase, no plan to cancel and no transactions to list.
   // Those surfaces are replaced by the setup card above and the fund overview.
-  const isActive = getSipLifecyclePhase(details.status) === 'active';
+  const isLive = getSipLifecyclePhase(details.status) === 'live';
+  // Stopping a live SIP is a support hand-off, so this only asks the policy
+  // whether there is a schedule left to stop — a legacy paused row has none.
+  const canCancelThisSip = getSipCapabilities(details.status).canCancelSip;
 
   const openFundDetails = (): void => {
     if (!data.isin) return;
@@ -519,7 +527,7 @@ function FundDetailFlow() {
 
         <WhatsInsideCard allocation={data.fund.allocation} />
 
-        {isActive ? (
+        {isLive ? (
           <View className="w-full gap-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Quick actions
@@ -533,17 +541,21 @@ function FundDetailFlow() {
                   Icon: MoveUpRight,
                   onPress: increaseAmount,
                 },
-                {
-                  label: 'Cancel plan',
-                  Icon: X,
-                  onPress: () => {
-                    logEvent(
-                      ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
-                    );
-                    haptics.warning();
-                    setCancelOpen(true);
-                  },
-                },
+                ...(canCancelThisSip
+                  ? [
+                      {
+                        label: 'Cancel plan',
+                        Icon: X,
+                        onPress: () => {
+                          logEvent(
+                            ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
+                          );
+                          haptics.warning();
+                          setCancelOpen(true);
+                        },
+                      },
+                    ]
+                  : []),
               ].map((action) => (
                 <Pressable
                   key={action.label}
@@ -554,7 +566,7 @@ function FundDetailFlow() {
                   <View className="flex-row items-center gap-2">
                     <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
                       <NativeWindLucideIcon
-                        className="text-brand-icon"
+                        className="text-brand-icons"
                         icon={action.Icon}
                         size={16}
                       />
@@ -569,7 +581,7 @@ function FundDetailFlow() {
           </View>
         ) : null}
 
-        {isActive ? (
+        {isLive ? (
           <View className="w-full rounded-xl  border-[0.5px] border-border-subtle bg-bg-card px-4">
             <ActionRow
               Icon={List}
@@ -586,16 +598,10 @@ function FundDetailFlow() {
                 );
               }}
             />
-            {/* <ActionRow Icon={Download} label="Download investment certificate" /> */}
           </View>
         ) : null}
       </Page>
-      {/* Every figure is this order's own — the drawer has no defaults of its
-          own to fall back to, and the two it used to supply (a `Car` goal and
-          `₹452` of units) described a SIP that did not exist.
 
-          Both buttons only *record* where they are going; the drawer performs it
-          from `onClosed`. See `pendingExit`. */}
       <CancelPlanDrawer
         amount={money(amount)}
         frequency={frequency}

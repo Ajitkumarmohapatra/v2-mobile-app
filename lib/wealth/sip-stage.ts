@@ -4,7 +4,12 @@
  *
  * Backend contract (`core-server` `InvestmentOrderStatus`), in order:
  *   amount_selected → bank_linked → mandate_pending → consent_pending
- *   → consent_verified → order_placed → order_active
+ *   → consent_verified → order_placed
+ *
+ * `order_placed` is where setup ends and the live SIP begins — the details
+ * screen stops asking for a stage there. The branch below survives for the
+ * moment between consent and the first plan read, and for any caller that has
+ * only a status to go on.
  *
  * The list endpoint (`GET /wealth/investment-order`) returns only
  * `id, isin, fundName, status, sipAmount, frequency, createdAt` — no resume
@@ -17,7 +22,7 @@ import type { MandateLookupState } from '@/lib/wealth/mandate-status';
 
 /** Where the order sits in the setup journey. */
 export type SipStageKey =
-  'bank' | 'mandate' | 'consent' | 'activating' | 'failed';
+  'bank' | 'mandate' | 'consent' | 'activating' | 'live' | 'failed';
 
 /**
  * What the user is expected to do.
@@ -277,8 +282,9 @@ export function getSipStageModel(
     case 'consent_pending':
       return postMandateStage(context);
 
+    // The one genuine transient. Consent is in, and core-server places the
+    // purchase plan immediately afterwards.
     case 'consent_verified':
-    case 'order_placed':
       return {
         stage: 'activating',
         state: 'in_progress',
@@ -291,17 +297,44 @@ export function getSipStageModel(
         route: null,
       };
 
+    // Live, and therefore off the setup journey entirely. The details screen
+    // stops asking for a stage here, so this branch exists to keep the policy
+    // total: asked about a running SIP it must not answer "Activating", which
+    // is what told users with a working SIP that it had not started yet.
+    case 'order_placed':
+      return {
+        stage: 'live',
+        state: 'in_progress',
+        tone: 'progress',
+        label: 'SIP is live',
+        subtext: 'Instalments are being debited on schedule.',
+        step: SIP_SETUP_STEPS,
+        ctaLabel: null,
+        route: null,
+      };
+
     // The two statuses that really do end an order. Only here does a fresh SIP
     // become the right answer — everything before this is retried in place.
+    //
+    // Deliberately silent about *when* it failed. `order_failed` covers two
+    // different events: a plan that failed at placement, and a plan that ran,
+    // debited, and failed months later — core-server reaches the same status
+    // from `order_placed`. "This SIP could not be set up" is true of the first
+    // and plainly false of the second, and the second is somebody being told
+    // their running SIP never started. The details response carries `status`
+    // and nothing else, so the copy has to hold for both until it also carries
+    // the `reason` / `failedAt` the backend already persists — at which point
+    // this branch splits on `purchase_plan_failed`.
     case 'order_failed':
       return {
         stage: 'failed',
         state: 'failed',
         tone: 'danger',
-        label: 'Setup failed',
-        subtext: 'This SIP could not be set up. Start again to retry.',
+        label: 'SIP failed',
+        subtext:
+          'This SIP is not running and cannot be restarted. Start a new SIP to keep investing.',
         step: 1,
-        ctaLabel: 'Try again',
+        ctaLabel: 'Start a new SIP',
         route: AppRoute.SipCreate,
       };
 

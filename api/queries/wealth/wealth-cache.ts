@@ -6,7 +6,7 @@
  * through it. Nothing outside this module writes a wealth key.
  *
  * The rule that motivates it: **a reader that observes a transition has to
- * publish it.** The SIP outcome poll watched an order move to `order_active`
+ * publish it.** The SIP outcome poll watched an order move to `order_placed`
  * through `WEALTH_QUERY_KEYS.order(id)` and never told the list Home renders,
  * so a live SIP kept showing "Activating". Invalidating at mutation time could
  * not have fixed that — the state the screens care about arrives seconds later,
@@ -236,7 +236,7 @@ export function seedInvestmentOrderDetail(
 
 /**
  * Mark everything an order touches stale, for the mutations whose response is
- * not the order itself (consent OTP, pause, cancel).
+ * not the order itself (consent OTP, cancel).
  *
  * Kept as a *supplement* to the seam, never a substitute: invalidation only
  * says "ask again", and the state these mutations are waiting for usually
@@ -294,10 +294,9 @@ export function invalidateInvestmentOrderState(
 /**
  * Stop any in-flight read of an order before a mutation writes it.
  *
- * `order_active` and `order_paused` are deliberately the same rank — either can
- * follow the other — so the ladder cannot refuse a poll response that left
- * before a pause and lands after it. Cancelling the read is what closes that
- * window; the ordering handles everything else.
+ * The live statuses all share a rank, so the ladder cannot tell a poll response
+ * that left before a mutation from one that left after it. Cancelling the read
+ * is what closes that window; the ordering handles everything else.
  */
 export function cancelInvestmentOrderReads(
   queryClient: QueryClient,
@@ -396,8 +395,8 @@ const paymentIsFresher = orderByStatusRank<PaymentStatusResponse>((payment) => {
 /**
  * Publish one order's payment status.
  *
- * A settled payment is what moves the order to `order_placed` and, later,
- * `order_active`; both belong to keys this poll does not own.
+ * A settled payment is what moves the order to `order_placed`, the live state;
+ * that belongs to keys this poll does not own.
  */
 export function applyPaymentStatus(
   queryClient: QueryClient,

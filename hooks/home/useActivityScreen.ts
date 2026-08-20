@@ -7,7 +7,7 @@ import {
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useWealthDashboard } from '@/hooks/home/useWealthDashboard';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import {
   buildActivitySipItems,
   buildCadenceBuckets,
@@ -36,9 +36,10 @@ export interface UseActivityScreen {
   /** One per cadence tab, in tab order. Empty tabs included, counts and all. */
   cadences: ActivityCadenceBucket[];
   /**
-   * Unfinished setups and failed orders, already carrying their stage label and
-   * resume handler. Borrowed wholesale from the Invest dashboard so both
-   * screens describe a half-finished SIP in exactly the same words.
+   * Unfinished setups, already carrying their stage label and resume handler.
+   * Borrowed from the Invest dashboard so both screens describe a half-finished
+   * SIP in exactly the same words — minus the failed orders, which this screen
+   * lists in the cadence tabs instead.
    */
   needsAttention: ReturnType<typeof useWealthDashboard>['pending'];
   /** The `≈x% p.a. · vs FD` line for one SIP, or null when its ISIN is unknown. */
@@ -92,7 +93,31 @@ export function useActivityScreen(): UseActivityScreen {
     ],
   );
 
+  // A screen a user can sit on across a webhook or the 2 AM reconcile. The
+  // orders key is shared, so this refetch settles every mounted observer.
+  useRefetchOnRefocus(orders.refetch);
+
   const cadences = useMemo(() => buildCadenceBuckets(items), [items]);
+
+  /**
+   * Failed orders are listed once, in the cadence tabs — not twice.
+   *
+   * The dashboard's pending bucket covers unfinished setup *and* failure,
+   * which is right on Invest home where nothing else lists a failed order. Here
+   * the cadence list carries it under its own Failed filter, so leaving it in
+   * the section above too would print one SIP as two.
+   */
+  const failedIds = useMemo(
+    () =>
+      new Set(
+        items.filter((item) => item.statusKey === 'failed').map((i) => i.id),
+      ),
+    [items],
+  );
+  const needsAttention = useMemo(
+    () => dashboard.pending.filter((item) => !failedIds.has(item.id)),
+    [dashboard.pending, failedIds],
+  );
 
   // Fact sheets are only ever read for SIPs the screen actually lists, and a
   // cancelled order's trailing return is not a figure anyone acts on.
@@ -184,7 +209,7 @@ export function useActivityScreen(): UseActivityScreen {
     totalValue: buildTotalValue(summary.data ?? {}),
     savings: buildMonthlySavings(activeItems),
     cadences,
-    needsAttention: dashboard.pending,
+    needsAttention,
     returnsFor,
     loading:
       (summary.data === undefined && summary.isLoading) ||

@@ -15,6 +15,23 @@ const PENDING_STATUSES = new Set([
 /** Order is done (won't count as active or pending). */
 const TERMINAL_STATUSES = new Set(['order_cancelled', 'order_failed']);
 
+/**
+ * The SIP is live: the user owns it, it debits on schedule, it has holdings.
+ *
+ * `order_placed` is the steady state of a running SIP, not a transient one.
+ * Core-server computes the status it returns from the purchase plans at read
+ * time and collapses every running plan state — created, submitted, confirmed,
+ * active, successful, completed — onto `order_placed`. `order_active` and
+ * `order_paused` survive only as the read-time fallback for legacy rows that
+ * have no plan rows, so they are presentation aliases of the same live state
+ * and never a distinct one.
+ */
+const LIVE_STATUSES = new Set(['order_placed', 'order_active', 'order_paused']);
+
+export function isLiveSipStatus(status: string | null | undefined): boolean {
+  return LIVE_STATUSES.has((status ?? '').trim().toLowerCase());
+}
+
 export function isPendingSipStatus(status: string | null | undefined): boolean {
   return PENDING_STATUSES.has((status ?? '').toLowerCase());
 }
@@ -37,12 +54,6 @@ export function isCancelledSipStatus(
   status: string | null | undefined,
 ): boolean {
   return (status ?? '').toLowerCase() === 'order_cancelled';
-}
-
-/** Live SIP: neither pending nor terminal. */
-export function isActiveSipStatus(status: string | null | undefined): boolean {
-  const value = (status ?? '').toLowerCase();
-  return !PENDING_STATUSES.has(value) && !TERMINAL_STATUSES.has(value);
 }
 
 /**
@@ -75,10 +86,15 @@ export function isDailyFrequency(
  * be that rather than a client-side generation counter, which records the order
  * calls were *started* in, not the order the server settled them in.
  *
- * Two deliberate ties:
+ * Three deliberate ties:
  *
- * - `order_active` and `order_paused` share a rank. Either may follow the other
- *   for the lifetime of one order, so neither can be called the later state.
+ * - `order_placed`, `order_active` and `order_paused` share a rank. They are
+ *   one state under three spellings (see `LIVE_STATUSES`), and the migration
+ *   that retires `order_active` moves rows *down* the old ladder. Ranking
+ *   `order_placed` below `order_active` would make the seam silently refuse
+ *   every corrected read — no error, no log, just a status that never updates.
+ * - `order_active` and `order_paused` shared a rank already: either may follow
+ *   the other for the lifetime of one order, so neither is the later state.
  * - `order_failed` and `order_cancelled` share the top rank and are final. No
  *   response may move an order back out of them; a retry is a new order id.
  *
@@ -92,7 +108,7 @@ const ORDER_STATUS_RANKS: Record<string, number> = {
   mandate_pending: 2,
   consent_pending: 3,
   consent_verified: 4,
-  order_placed: 5,
+  order_placed: 6,
   order_active: 6,
   order_paused: 6,
   order_failed: 7,

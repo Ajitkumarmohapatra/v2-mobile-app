@@ -6,6 +6,7 @@ import type { WealthTransactionItem } from '@/api/types/wealth/transaction.types
 import { FD_BENCHMARK, formatRatePercent } from '@/lib/wealth/benchmarks';
 import type { FundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
+import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 
 /**
  * Everything the Activity screen shows, derived and nothing else.
@@ -15,17 +16,28 @@ import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
  * — can be read in one file and exercised without mounting a screen.
  */
 
-/** The two statuses the section filter selects between. */
-export type ActivityStatusKey = 'active' | 'cancelled';
+/** The statuses the section filter selects between. */
+export type ActivityStatusKey = 'active' | 'cancelled' | 'failed';
 
+/**
+ * The keys the filter drawer offers — not every key an order can carry.
+ *
+ * `cancelled` is deliberately absent: `GET /wealth/investment-order` excludes
+ * cancelled orders twice over, in the DB query and again after mapping, so the
+ * chip could only ever read `Cancelled (0)` and empty the list. The status
+ * itself stays classified — a cancelled order reached by deep link still gets
+ * its pill — but offering a filter for rows the endpoint will not return is
+ * offering a control that cannot work. Restore it when the list returns them.
+ */
 export const ACTIVITY_STATUS_KEYS: readonly ActivityStatusKey[] = [
   'active',
-  'cancelled',
+  'failed',
 ];
 
 export const ACTIVITY_STATUS_LABEL: Record<ActivityStatusKey, string> = {
   active: 'Active',
   cancelled: 'Cancelled',
+  failed: 'Failed',
 };
 
 /**
@@ -37,8 +49,18 @@ export const ACTIVITY_STATUS_LABEL: Record<ActivityStatusKey, string> = {
  */
 export type ActivityStatusFilter = ActivityStatusKey | null;
 
-const ACTIVE_STATUSES = new Set(['order_placed', 'order_active']);
 const CANCELLED_STATUSES = new Set(['order_cancelled']);
+
+/**
+ * A SIP that stopped without being cancelled.
+ *
+ * An order can reach `order_failed` long after it was placed — a purchase plan
+ * fails and the nightly reconciliation moves the order — so this is not only a
+ * setup outcome. Left unclassified it fell out of `listableItems` entirely, and
+ * the user got a failure notification about a SIP that had just disappeared
+ * from the one screen that lists their SIPs.
+ */
+const FAILED_STATUSES = new Set(['order_failed']);
 
 /** The two cadences the backend actually issues (`WealthFrequency`). */
 export type ActivityCadence = 'daily' | 'monthly';
@@ -106,8 +128,9 @@ export function activityStatusOf(
   status: string | null | undefined,
 ): ActivityStatusKey | null {
   const value = normalizeToken(status);
-  if (ACTIVE_STATUSES.has(value)) return 'active';
+  if (isLiveSipStatus(value)) return 'active';
   if (CANCELLED_STATUSES.has(value)) return 'cancelled';
+  if (FAILED_STATUSES.has(value)) return 'failed';
   return null;
 }
 
@@ -202,15 +225,16 @@ export interface ActivityCadenceBucket {
   items: ActivitySipItem[];
   counts: Record<ActivityStatusKey, number>;
   /**
-   * e.g. `₹350/day total`, from the *active* orders alone — a cancelled SIP
-   * debits nothing, so counting it would state a commitment that has ended.
+   * e.g. `₹350/day total`, from the *active* orders alone — a cancelled or
+   * failed SIP debits nothing, so counting it would state a commitment that has
+   * ended.
    * Null when the cadence has no instalment rhythm to total.
    */
   totalText: string | null;
   /**
-   * Whether this section offers the Active / Cancelled filter. Only the two
-   * real cadences do: `other` is already the leftovers bucket, and narrowing
-   * leftovers by status hides orders with nowhere else to appear.
+   * Whether this section offers the status filter. Only the two real cadences
+   * do: `other` is already the leftovers bucket, and narrowing leftovers by
+   * status hides orders with nowhere else to appear.
    */
   filterable: boolean;
 }
@@ -355,9 +379,11 @@ export function buildActivitySipItems(
 /**
  * The orders this screen lists at all.
  *
- * A SIP still being set up, paused or failed is not listed here: the
- * needs-attention section above the list already owns it, and printing it twice
- * would read as two orders.
+ * A SIP still being set up is not listed here: the needs-attention section
+ * above the list already owns it, and printing it twice would read as two
+ * orders. A failed one *is* listed — it can fail after placement, long past any
+ * setup step, and the record of a SIP that stopped belongs on the screen that
+ * holds the record.
  */
 function listableItems(items: readonly ActivitySipItem[]): ActivitySipItem[] {
   return items.filter((item) => item.statusKey != null);
@@ -437,6 +463,7 @@ export function countByStatus(
   return {
     active: items.filter((item) => item.statusKey === 'active').length,
     cancelled: items.filter((item) => item.statusKey === 'cancelled').length,
+    failed: items.filter((item) => item.statusKey === 'failed').length,
   };
 }
 

@@ -3,8 +3,6 @@ import type {
   WealthCancellationCode,
   WealthFrequency,
   WealthOrderStatus,
-  WealthOtpVerifyBase,
-  WealthResumeDate,
 } from './shared.types';
 
 export interface UpsertInvestmentOrderPayload {
@@ -44,30 +42,6 @@ export interface InvestmentOrderDetailsResponse {
   bankId: string | null;
   /** Free-text goal this SIP is being made towards. Null on older orders. */
   goal: string | null;
-}
-
-export interface PauseSipInitiateResponse {
-  success: boolean;
-  requestId: string;
-  message?: string;
-}
-
-export interface PauseSipConfirmPayload extends WealthOtpVerifyBase {
-  resumeDate: WealthResumeDate;
-}
-
-export interface PauseSipConfirmResponse {
-  success: boolean;
-  message?: string;
-}
-
-export interface ResumeSipResponse {
-  investmentOrderId: string;
-  amount?: number;
-  frequency?: WealthFrequency | string;
-  startDate?: string | null;
-  bankId?: string | null;
-  resumedFromInvestmentOrderId?: string | null;
 }
 
 export interface CancelInvestmentOrderPayload {

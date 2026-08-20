@@ -14,6 +14,7 @@ import { Text, View } from 'react-native';
 const STATUS_HINT: Record<ActivityStatusKey, string> = {
   active: 'Still debiting on schedule.',
   cancelled: 'Stopped, kept here for your record.',
+  failed: 'Stopped on its own. Start a new SIP to invest again.',
 };
 
 export function ActivityStatusFilterDrawer({

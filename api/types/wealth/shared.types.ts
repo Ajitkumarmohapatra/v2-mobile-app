@@ -34,13 +34,6 @@ export enum WealthOrderStatus {
   ORDER_FAILED = 'order_failed',
 }
 
-/** Mirrors `core-server/src/wealth/dto/resume-date.enum.ts`. */
-export enum WealthResumeDate {
-  THREE_WEEKS = '3_weeks',
-  THREE_MONTHS = '3_months',
-  INDEFINITE = 'indefinite',
-}
-
 /** Mirrors `core-server/src/wealth/providers/fintech-primitives/enums.ts`. */
 export enum WealthCancellationCode {
   AMOUNT_NOT_AVAILABLE = 'amount_not_available',

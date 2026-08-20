@@ -10,8 +10,8 @@ import { getCreditLineProgress } from '@/lib/borrow';
 import { switchHomeScreen } from '@/lib/home/home-navigation';
 import { useThemeColors } from '@/lib/theme';
 import {
-  isActiveSipStatus,
   isDailyFrequency,
+  isLiveSipStatus,
 } from '@/lib/wealth/sip-order-status';
 import {
   BadgeIndianRupee,
@@ -180,7 +180,7 @@ function CreditLineCard() {
 function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
   const ordersQuery = useWealthOrdersQuery();
   const orders = ordersQuery.data?.data ?? [];
-  const activeOrders = orders.filter((o) => isActiveSipStatus(o.status));
+  const activeOrders = orders.filter((o) => isLiveSipStatus(o.status));
   const dailyTotal = activeOrders
     .filter((o) => isDailyFrequency(o.frequency))
     .reduce((sum, o) => sum + (o.sipAmount ?? 0), 0);

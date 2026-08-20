@@ -4,9 +4,8 @@ import {
 } from '@/api/types/wealth';
 
 export type SipLifecyclePhase =
-  | 'processing' // pre-active: amount_selected → order_placed
-  | 'active' // order_active
-  | 'paused' // order_paused
+  | 'processing' // setup in flight: amount_selected → consent_pending
+  | 'live' // order_placed | order_active | order_paused
   | 'terminal'; // order_cancelled | order_failed
 
 export type SipStatusTone = 'success' | 'info' | 'warning' | 'danger' | 'muted';
@@ -18,30 +17,27 @@ export interface SipStatusDescriptor {
   tone: SipStatusTone;
 }
 
+/**
+ * What a screen may offer for an order in this status.
+ *
+ * Only the two capabilities something actually reads. `canRedeem` and
+ * `canLeverageCredit` were never consulted — the withdraw and credit screens
+ * decide eligibility from holdings, which is the real question — and
+ * `canCancelOrder` was worse than unused: it was granted from `bank_linked`
+ * onward while core-server's cancel endpoint accepts `order_placed` alone, so
+ * wiring it up would have offered a button that could only 400. Add a
+ * capability back when a caller needs it, with the status set checked against
+ * the endpoint that serves it.
+ */
 export interface SipCapabilities {
-  /** Pause future instalments. Requires a live SIP. */
-  canPause: boolean;
-  /** Redeem units. Requires holdings (post-activation). */
-  canRedeem: boolean;
-  /** Cancel an in-progress order before it goes live. */
-  canCancelOrder: boolean;
-  /** Stop a live SIP. */
+  /** Stop a live SIP. Support hand-off, not an API call. */
   canCancelSip: boolean;
-  /** Credit against holdings. Requires holdings. */
-  canLeverageCredit: boolean;
-  /** Resume a paused SIP. */
-  canResume: boolean;
   /** Edit the SIP amount mid-setup. */
   canEditAmount: boolean;
 }
 
 const EMPTY_CAPS: SipCapabilities = {
-  canPause: false,
-  canRedeem: false,
-  canCancelOrder: false,
   canCancelSip: false,
-  canLeverageCredit: false,
-  canResume: false,
   canEditAmount: false,
 };
 
@@ -96,20 +92,31 @@ export function hasDashboardEligibleSip(
   );
 }
 
+/**
+ * Where an order sits in its life, in the three states the UI distinguishes.
+ *
+ * `order_placed` is `live`. Core-server derives the status it returns from the
+ * order's purchase plans at read time and collapses every running plan state —
+ * created, submitted, confirmed, active, successful, completed — onto
+ * `order_placed`, so it is the steady state of a running SIP and not a stage on
+ * the way to one. `order_active` and `order_paused` reach the client only
+ * through the read-time fallback, for legacy rows that carry no plans; they are
+ * spellings of the same live state rather than states of their own.
+ */
 export function getSipLifecyclePhase(
   status: WealthOrderStatus | string,
 ): SipLifecyclePhase {
   switch (normalizeStatus(status)) {
+    case WealthOrderStatus.ORDER_PLACED:
     case WealthOrderStatus.ORDER_ACTIVE:
-      return 'active';
     case WealthOrderStatus.ORDER_PAUSED:
-      return 'paused';
+      return 'live';
     case WealthOrderStatus.ORDER_CANCELLED:
     case WealthOrderStatus.ORDER_FAILED:
       return 'terminal';
     default:
-      // amount_selected, bank_linked, mandate_pending, consent_pending,
-      // order_placed, and any unknown status: treat as processing.
+      // amount_selected, bank_linked, mandate_pending, consent_pending, and any
+      // unknown status: treat as processing.
       return 'processing';
   }
 }
@@ -117,9 +124,10 @@ export function getSipLifecyclePhase(
 /**
  * What the post-consent screen may claim about an order.
  *
- * Consent only *places* the order; activation happens server-side afterwards,
- * so `order_placed` is not yet a SIP the user owns. `settling` is the honest
- * answer until the backend commits one way or the other.
+ * `order_placed` is the SIP, not a step before it, so consent verified and an
+ * order placed is the success this screen exists to report. `settling` is
+ * reserved for the window in which the backend has committed to neither — a
+ * status still in setup, or none read back yet.
  */
 export type SipOrderOutcome = 'settling' | 'succeeded' | 'failed';
 
@@ -146,9 +154,7 @@ export function getSipOrderOutcome(
   const normalized = normalizeStatus(status);
   const canonical = OUTCOME_STATUS_ALIASES[normalized] ?? normalized;
   switch (getSipLifecyclePhase(canonical)) {
-    // A paused SIP exists and is the user's — it was set up successfully.
-    case 'active':
-    case 'paused':
+    case 'live':
       return 'succeeded';
     case 'terminal':
       return 'failed';
@@ -163,35 +169,16 @@ export function getSipCapabilities(
   switch (normalizeStatus(status)) {
     case WealthOrderStatus.AMOUNT_SELECTED:
       return { ...EMPTY_CAPS, canEditAmount: true };
-    // Bank linked: a mandate is being taken against this amount, so the amount
-    // is the backend's now. Cancelling and starting again is the only edit.
-    case WealthOrderStatus.BANK_LINKED:
-    case WealthOrderStatus.MANDATE_PENDING:
-    case WealthOrderStatus.CONSENT_PENDING:
-      return { ...EMPTY_CAPS, canCancelOrder: true };
+    // Live. Stopping the SIP is the support hand-off, never the cancel-order
+    // API. The amount is the backend's from `bank_linked` on — a mandate has
+    // been taken against it — so raising it is a new SIP, not an edit.
     case WealthOrderStatus.ORDER_PLACED:
-      // Placed server-side, not yet live. Cancel-order allowed; pause/redeem
-      // blocked until activation creates holdings.
-      return { ...EMPTY_CAPS, canCancelOrder: true };
     case WealthOrderStatus.ORDER_ACTIVE:
-      return {
-        ...EMPTY_CAPS,
-        canPause: true,
-        canRedeem: true,
-        canCancelSip: true,
-        canLeverageCredit: true,
-      };
-    case WealthOrderStatus.ORDER_PAUSED:
-      return {
-        ...EMPTY_CAPS,
-        canResume: true,
-        canRedeem: true,
-        canCancelSip: true,
-        canLeverageCredit: true,
-      };
-    case WealthOrderStatus.ORDER_CANCELLED:
-    case WealthOrderStatus.ORDER_FAILED:
-      return EMPTY_CAPS;
+      return { ...EMPTY_CAPS, canCancelSip: true };
+    // Everything else offers nothing: setup in flight, a legacy paused row with
+    // no schedule left to stop, a terminal order, or a status this build does
+    // not know. The last of those is why the default must stay empty — an
+    // unrecognised status may never be handed a CTA.
     default:
       return EMPTY_CAPS;
   }
@@ -211,7 +198,7 @@ const EXPLICIT_LABELS: Record<string, string> = {
   [WealthOrderStatus.BANK_LINKED]: 'Bank linked',
   [WealthOrderStatus.MANDATE_PENDING]: 'Mandate pending',
   [WealthOrderStatus.CONSENT_PENDING]: 'Consent pending',
-  [WealthOrderStatus.ORDER_PLACED]: 'Order placed',
+  [WealthOrderStatus.ORDER_PLACED]: 'Active',
   [WealthOrderStatus.ORDER_ACTIVE]: 'Active',
   [WealthOrderStatus.ORDER_PAUSED]: 'Paused',
   [WealthOrderStatus.ORDER_CANCELLED]: 'Cancelled',
@@ -229,11 +216,9 @@ export function getSipStatusDescriptor(
 
   let tone: SipStatusTone;
   switch (phase) {
-    case 'active':
-      tone = 'success';
-      break;
-    case 'paused':
-      tone = 'warning';
+    case 'live':
+      tone =
+        normalized === WealthOrderStatus.ORDER_PAUSED ? 'warning' : 'success';
       break;
     case 'terminal':
       tone = normalized === WealthOrderStatus.ORDER_FAILED ? 'danger' : 'muted';

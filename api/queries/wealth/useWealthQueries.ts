@@ -34,9 +34,6 @@ import {
   getPaymentStatusApi,
   getPaymentUrlApi,
   getSipDetailsApi,
-  pauseSipConfirmApi,
-  pauseSipInitApi,
-  resumeSipApi,
   triggerSipConsentOtpApi,
   upsertSipApi,
   verifySipConsentOtpApi,
@@ -71,7 +68,6 @@ import type {
   InvestmentOrderListResponse,
   MandateStatusResponse,
   NomineeItem,
-  PauseSipConfirmPayload,
   PaymentStatusResponse,
   TriggerRedemptionPayload,
   TriggerSipConsentOtpPayload,
@@ -749,8 +745,8 @@ export function usePaymentStatusQuery(
     queryFn: async ({ signal }) => {
       const data = await getPaymentStatusApi(investmentOrderId, { signal });
       logPaymentStatus(investmentOrderId, data);
-      // A settled payment is what moves the order to `order_placed` and then
-      // `order_active` — keys this screen reads through nobody else.
+      // A settled payment is what moves the order to `order_placed`, its live
+      // state — keys this screen reads through nobody else.
       return applyPaymentStatus(queryClient, investmentOrderId, data);
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
@@ -1029,77 +1025,6 @@ export function useVerifySipConsentOtpMutation() {
         flow: 'wealth_sip_consent',
         stage: 'verify',
       });
-    },
-  });
-}
-
-export function usePauseSipInitiateMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (investmentOrderId: string) =>
-      pauseSipInitApi(investmentOrderId),
-    onSuccess: (_data, investmentOrderId) => {
-      logAnalyticsEvent('WEALTH_SIP_PAUSE_OTP_TRIGGERED', {
-        investmentOrderId,
-      });
-      invalidateInvestmentOrderState(queryClient, investmentOrderId);
-    },
-  });
-}
-
-export function usePauseSipConfirmMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      investmentOrderId,
-      payload,
-    }: {
-      investmentOrderId: string;
-      payload: PauseSipConfirmPayload;
-    }) => pauseSipConfirmApi(investmentOrderId, payload),
-    // `order_active` and `order_paused` are the same rank on purpose — either
-    // may follow the other — so the ladder cannot refuse a poll that left
-    // before this pause. Cancelling the in-flight read is what closes it.
-    onMutate: ({ investmentOrderId }) =>
-      cancelInvestmentOrderReads(queryClient, investmentOrderId),
-    onSuccess: (_data, { investmentOrderId, payload }) => {
-      logAnalyticsEvent('WEALTH_SIP_PAUSE_CONFIRMED', {
-        investmentOrderId,
-        resume_date: payload.resumeDate,
-      });
-      logAnalyticsEvent('WEALTH_SIP_RESUME_SCHEDULED', {
-        investmentOrderId,
-        resume_date: payload.resumeDate,
-      });
-      invalidateInvestmentOrderState(queryClient, investmentOrderId);
-    },
-    onError: (_error, { investmentOrderId }) => {
-      logAnalyticsEvent('WEALTH_SIP_PAUSE_FAILED', { investmentOrderId });
-    },
-  });
-}
-
-export function useResumeSipMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (investmentOrderId: string) => resumeSipApi(investmentOrderId),
-    onMutate: (investmentOrderId) =>
-      cancelInvestmentOrderReads(queryClient, investmentOrderId),
-    onSuccess: (data, investmentOrderId) => {
-      logAnalyticsEvent('WEALTH_SIP_RESUME_EXECUTED', {
-        investmentOrderId: data.investmentOrderId,
-        resumed_from: data.resumedFromInvestmentOrderId ?? investmentOrderId,
-      });
-      invalidateInvestmentOrderState(queryClient, [
-        investmentOrderId,
-        data.investmentOrderId,
-      ]);
-    },
-    onError: (_error, investmentOrderId) => {
-      logAnalyticsEvent('WEALTH_SIP_RESUME_FAILED', { investmentOrderId });
     },
   });
 }

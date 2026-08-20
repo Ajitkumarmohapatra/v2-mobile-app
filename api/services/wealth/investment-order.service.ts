@@ -6,12 +6,8 @@ import type {
   InvestmentOrderListResponse,
   MandateStatusResponse,
   MandateUrlResponse,
-  PauseSipConfirmPayload,
-  PauseSipConfirmResponse,
-  PauseSipInitiateResponse,
   PaymentStatusResponse,
   PaymentUrlResponse,
-  ResumeSipResponse,
   TriggerSipConsentOtpPayload,
   TriggerSipConsentOtpResponse,
   UpsertInvestmentOrderPayload,
@@ -23,7 +19,6 @@ import { pickMandateUrl, readMandateLink } from '@/lib/wealth/mandate-url';
 import {
   normalizeInvestmentOrderDetailsResponse,
   normalizeInvestmentOrderListResponse,
-  normalizeResumeSipResponse,
   normalizeUpsertInvestmentOrderResponse,
 } from './normalizers';
 import {
@@ -134,33 +129,6 @@ export function getPaymentUrlApi(
     wealthPath(`/payment-url/${investmentOrderId}`),
     { ...config, rateLimitReplay: 'never' },
   );
-}
-
-export function pauseSipInitApi(
-  investmentOrderId: string,
-): Promise<PauseSipInitiateResponse> {
-  return wealthPost<PauseSipInitiateResponse>(
-    investmentOrderPath(`/${investmentOrderId}/pause/initiate`),
-  );
-}
-
-export function pauseSipConfirmApi(
-  investmentOrderId: string,
-  payload: PauseSipConfirmPayload,
-): Promise<PauseSipConfirmResponse> {
-  return wealthPost<PauseSipConfirmResponse, PauseSipConfirmPayload>(
-    investmentOrderPath(`/${investmentOrderId}/pause/confirm`),
-    payload,
-  );
-}
-
-export async function resumeSipApi(
-  investmentOrderId: string,
-): Promise<ResumeSipResponse> {
-  const response = await wealthPost<Record<string, unknown>>(
-    investmentOrderPath(`/${investmentOrderId}/resume`),
-  );
-  return normalizeResumeSipResponse(response);
 }
 
 export function cancelSipApi(

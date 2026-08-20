@@ -5,16 +5,13 @@ import {
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
-import { useSubmitGuard } from '@/hooks/shared';
+import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
-import {
-  isActiveSipStatus,
-  isSetupIncompleteSipStatus,
-} from '@/lib/wealth/sip-order-status';
+import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_dashboard';
@@ -33,6 +30,11 @@ export function useWealthDashboard() {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
   const [retrying, setRetrying] = useState(false);
+
+  // Order statuses move server-side, on a webhook or the nightly
+  // reconciliation, so the list a returning user is shown has to be re-read
+  // rather than replayed from cache.
+  useRefetchOnRefocus(orders.refetch);
 
   /**
    * Every pending SIP opens its own details page — never a bare wizard screen.
@@ -118,17 +120,28 @@ export function useWealthDashboard() {
     [dashboardItems, resumeSip],
   );
 
+  /**
+   * Everything listed that is not live — the complement of `active`, not a
+   * second allow-list.
+   *
+   * The two buckets are the whole screen, so a status in neither is an order
+   * the user cannot see at all. Asking `isSetupIncompleteSipStatus` here left
+   * exactly that hole for a status this build does not know: not live by the
+   * allow-list, not setup-incomplete by name, and so on no section. Unknown
+   * belongs with the orders still working towards something — it claims
+   * nothing, and its card still opens the order's own page.
+   */
   const pending = useMemo(
     () =>
-      items.filter((_, index) =>
-        isSetupIncompleteSipStatus(dashboardItems[index]?.status),
+      items.filter(
+        (_, index) => !isLiveSipStatus(dashboardItems[index]?.status),
       ),
     [dashboardItems, items],
   );
   const active = useMemo(
     () =>
       items.filter((_, index) =>
-        isActiveSipStatus(dashboardItems[index]?.status),
+        isLiveSipStatus(dashboardItems[index]?.status),
       ),
     [dashboardItems, items],
   );

@@ -4,7 +4,7 @@
  * The bug this exists to make impossible: a record is read through more than
  * one key — a detail and a list, a status endpoint and the row it describes —
  * and whichever reader happens to observe a transition updates only its own
- * key. The SIP outcome poll watched an order reach `order_active` through
+ * key. The SIP outcome poll watched an order reach its live status through
  * `wealth/orders/:id` and said nothing to `wealth/orders`, so Home went on
  * rendering "Activating" for a live SIP.
  *

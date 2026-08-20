@@ -35,7 +35,11 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import {
+  useRefetchOnRefocus,
+  useScreenBack,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import { FAQPage, WITHDRAW_FAQ_ITEMS } from '@/lib/faq';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
@@ -132,7 +136,7 @@ function WithdrawFlow() {
   /**
    * How many SIPs are live right now.
    *
-   * Only `order_active` counts: a cancelled or failed order is gone, and one
+   * Only a live order counts: a cancelled or failed order is gone, and one
    * still working through setup has never taken money, so both leave the user
    * in the same place as someone who never started — the screen should offer
    * them a SIP, not a support conversation. With a live SIP and nothing
@@ -140,6 +144,9 @@ function WithdrawFlow() {
    * offer, and anything beyond it is a support matter.
    */
   const ordersQuery = useWealthOrdersQuery();
+  // The redemption entry point branches on how many SIPs are live, and a user
+  // can sit here while a webhook or the nightly reconcile changes that count.
+  useRefetchOnRefocus(ordersQuery.refetch);
   const ordersUnavailable = isQueryUnavailable(ordersQuery);
   const optionalUnavailable =
     isQueryUnavailable(holdingsQuery) ||
@@ -161,7 +168,7 @@ function WithdrawFlow() {
   const activeSipCount = useMemo(
     () =>
       (ordersQuery.data?.data ?? []).filter(
-        (order) => getSipLifecyclePhase(order.status) === 'active',
+        (order) => getSipLifecyclePhase(order.status) === 'live',
       ).length,
     [ordersQuery.data],
   );

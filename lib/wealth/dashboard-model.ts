@@ -30,7 +30,8 @@ const STATUS_META: Record<
   mandate_pending: { label: 'Pending', tone: 'warning' },
   consent_pending: { label: 'Pending', tone: 'warning' },
   consent_verified: { label: 'Pending', tone: 'muted' },
-  order_placed: { label: 'Pending', tone: 'muted' },
+  order_placed: { label: 'Active', tone: 'success' },
+  // Legacy spellings of the same live state — see `isLiveSipStatus`.
   order_active: { label: 'Active', tone: 'success' },
   order_paused: { label: 'Paused', tone: 'muted' },
   order_failed: { label: 'Failed', tone: 'danger' },
@@ -40,16 +41,29 @@ const SETUP_LINE: Record<string, DashboardListSetup> = {
   amount_selected: { label: 'Add bank account', tone: 'warning' },
   bank_linked: { label: 'Setup autopay', tone: 'warning' },
   mandate_pending: { label: 'Confirm autopay', tone: 'warning' },
-  consent_pending: { label: 'Confrim SIP', tone: 'warning' },
+  consent_pending: { label: 'Confirm SIP', tone: 'warning' },
   consent_verified: { label: 'No action needed', tone: 'muted' },
-  order_placed: { label: 'No action needed', tone: 'muted' },
-  order_active: { label: 'Active', tone: 'success' },
-  order_paused: { label: 'Paused', tone: 'muted' },
+  // One live state, three spellings — so one line. `order_active` used to read
+  // "Active", which restated the badge beside it instead of answering the
+  // question this line asks, which is what the user has to do about it.
+  order_placed: { label: 'No action needed', tone: 'success' },
+  order_active: { label: 'No action needed', tone: 'success' },
+  order_paused: { label: 'No action needed', tone: 'muted' },
   order_failed: { label: 'Failed', tone: 'danger' },
 };
 
+/**
+ * A status this build does not know still gets a line, and a neutral one: the
+ * card is the user's only route to the order, and one with no second line reads
+ * as a rendering fault rather than as a SIP mid-journey.
+ */
+const UNKNOWN_SETUP_LINE: DashboardListSetup = {
+  label: 'In progress',
+  tone: 'muted',
+};
+
 function getListSetup(status: string): DashboardListSetup | null {
-  return SETUP_LINE[status] ?? null;
+  return SETUP_LINE[status] ?? UNKNOWN_SETUP_LINE;
 }
 
 function normalizeToken(value: string | null | undefined): string {

@@ -1,4 +1,5 @@
 import type { PortfolioSummaryResponse } from '../../api/types/wealth/portfolio.types';
+import { isLiveSipStatus } from './sip-order-status';
 
 export interface OrderFacts {
   id: string;
@@ -33,7 +34,6 @@ export interface TotalValueModel {
   projection: PortfolioProjection | null;
 }
 
-const ACTIVE_STATUS = 'order_active';
 const PROJECTION_DAYS = 365;
 const PROJECTION_MONTHS = 12;
 const PROJECTION_RATE_PERCENT = 12;
@@ -68,8 +68,7 @@ function sumActiveSipAmount(
   return orders
     .filter(
       (order) =>
-        token(order.status) === ACTIVE_STATUS &&
-        token(order.frequency) === frequency,
+        isLiveSipStatus(order.status) && token(order.frequency) === frequency,
     )
     .reduce((total, order) => total + validSipAmount(order.sipAmount), 0);
 }

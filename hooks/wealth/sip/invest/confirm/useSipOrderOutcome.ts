@@ -32,12 +32,12 @@ export interface SipOrderOutcomeState {
 /**
  * Watches an investment order until the backend commits to an outcome.
  *
- * Verifying the consent OTP only *places* the order: it lands on
- * `consent_verified` / `order_placed` and a later server-side step promotes it
- * to `order_active`. Rendering the congratulations card off the OTP response
- * alone therefore congratulates the user on a SIP that may still fail, so this
- * polls the order and reports `succeeded` only once the status says so
- * (`order_active` / `order_paused`) and `failed` on `order_failed` /
+ * Verifying the consent OTP does not settle the order: it lands on
+ * `consent_verified` and core-server places the purchase plan afterwards.
+ * Rendering the congratulations card off the OTP response alone therefore
+ * congratulates the user on a SIP that may still fail, so this polls the order
+ * and reports `succeeded` once the status is live (`order_placed`, or the
+ * legacy `order_active` / `order_paused`) and `failed` on `order_failed` /
  * `order_cancelled`.
  */
 export function useSipOrderOutcome(

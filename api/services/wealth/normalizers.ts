@@ -6,7 +6,6 @@ import type {
   InvestmentOrderListItem,
   InvestmentOrderListResponse,
   PortfolioSummaryResponse,
-  ResumeSipResponse,
   UpsertInvestmentOrderResponse,
   WealthHolding,
   WealthHoldingsResponse,
@@ -14,6 +13,7 @@ import type {
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability/logging';
+import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 
 /** Permissive wire shape for investment-order JSON before normalization. */
 export interface RawInvestmentOrder {
@@ -156,12 +156,6 @@ const NEXT_INSTALLMENT_DATE_KEYS = [
   'nextPaymentDate',
   'next_payment_date',
 ] as const;
-
-/** Statuses at which core-server has a next debit scheduled for the order. */
-function isLiveSipStatus(status: string): boolean {
-  const value = status.trim().toLowerCase();
-  return value === 'order_active' || value === 'order_paused';
-}
 
 /** Order id: API may use investmentOrderId, sipId, or id. */
 export function pickInvestmentOrderId(raw: Record<string, unknown>): string {
@@ -336,22 +330,6 @@ export function normalizeUpsertInvestmentOrderResponse(
     startDate: pickDateValue(raw, START_DATE_KEYS),
     bankId: pickNullableString(raw, 'bankId'),
     goal: pickNullableString(raw, 'goal'),
-    resumedFromInvestmentOrderId:
-      typeof raw.resumedFromInvestmentOrderId === 'string'
-        ? raw.resumedFromInvestmentOrderId
-        : null,
-  };
-}
-
-export function normalizeResumeSipResponse(
-  raw: Record<string, unknown>,
-): ResumeSipResponse {
-  return {
-    investmentOrderId: pickUpsertInvestmentOrderId(raw),
-    amount: typeof raw.amount === 'number' ? raw.amount : undefined,
-    frequency: typeof raw.frequency === 'string' ? raw.frequency : undefined,
-    startDate: pickDateValue(raw, START_DATE_KEYS),
-    bankId: pickNullableString(raw, 'bankId'),
     resumedFromInvestmentOrderId:
       typeof raw.resumedFromInvestmentOrderId === 'string'
         ? raw.resumedFromInvestmentOrderId

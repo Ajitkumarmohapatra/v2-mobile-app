@@ -10,6 +10,7 @@ import type {
   InvestmentOrderDetailsResponse,
   WealthHolding,
 } from '@/api/types/wealth';
+import { useRefetchOnRefocus } from '@/hooks/shared';
 import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
 import { resolveSipMoney } from '@/lib/wealth/sip-money';
 import { useMemo } from 'react';
@@ -107,6 +108,12 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
   const orderQuery = useInvestmentOrderQuery(orderId, { enabled });
   // Only consulted for the ISIN the details response omits.
   const ordersQuery = useWealthOrdersQuery({ enabled });
+
+  // A placed order can fail later — a purchase plan fails, or the nightly
+  // reconciliation moves it — and this screen stays mounted in the stack
+  // meanwhile. Coming back to it re-reads the status rather than showing the
+  // one that was true when it was opened.
+  useRefetchOnRefocus(orderQuery.refetch, enabled);
 
   const isin = useMemo(() => {
     const fromDetails = normalizeIsin(orderQuery.data?.isin);

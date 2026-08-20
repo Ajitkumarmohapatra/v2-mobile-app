@@ -145,17 +145,23 @@ export function SipOrderCard({
       </View>
       {setupStage ? (
         <View className="w-full gap-3 px-4">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
-              Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
-              of <Text className="font-mulish-bold">{SIP_SETUP_STEPS}</Text>
-            </Text>
-            {checkingMandate ? (
-              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                Checking mandate…
+          {/* A stopped order is not on step 1 of 4 — it is not on the journey
+              at all. The counter belongs to an order still working through it;
+              printing it over "SIP cancelled" reads as an instruction to
+              continue something that cannot be continued. */}
+          {setupStage.state === 'failed' ? null : (
+            <View className="flex-row items-center justify-between">
+              <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
+                Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
+                of <Text className="font-mulish-bold">{SIP_SETUP_STEPS}</Text>
               </Text>
-            ) : null}
-          </View>
+              {checkingMandate ? (
+                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+                  Checking mandate…
+                </Text>
+              ) : null}
+            </View>
+          )}
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             {setupStage.label}
           </Text>

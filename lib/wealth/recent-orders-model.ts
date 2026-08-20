@@ -1,5 +1,6 @@
 import type { InvestmentOrderListItem } from '@/api/types/wealth/portfolio.types';
 import { formatRupees } from '@/lib/utils/currency';
+import { isLiveSipStatus } from './sip-order-status';
 
 /**
  * The "you just started this" strip on invest home, derived and nothing else.
@@ -17,9 +18,6 @@ const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
  * timestamp cannot pin a card to the top of home forever.
  */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
-
-/** Only a live order is confirmed. Pending setup belongs to the pending list. */
-const RECENT_STATUS = 'order_active';
 
 export interface RecentSipOrder {
   id: string;
@@ -71,7 +69,8 @@ export function buildRecentSipOrders(
   for (const order of orders) {
     const id = order.id?.trim();
     if (!id) continue;
-    if (normalizeToken(order.status) !== RECENT_STATUS) continue;
+    // Only a live order is confirmed; pending setup belongs to the pending list.
+    if (!isLiveSipStatus(order.status)) continue;
 
     const createdAtMs = parseTimestamp(order.createdAt);
     // An order with no readable creation time cannot be claimed as recent.
