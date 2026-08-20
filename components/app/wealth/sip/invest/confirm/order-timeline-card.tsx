@@ -1,3 +1,4 @@
+import { CollapsibleCard } from '@/components/app/wealth/sip/invest/confirm/collapsible-card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import type { SipTimelineMilestone } from '@/lib/wealth/sip-success-timeline';
@@ -29,6 +30,17 @@ function TimelineMarker({ done }: { done: boolean }) {
   );
 }
 
+/** The step the user is waiting on, named in words as well as in colour. */
+function NextBadge({ label }: { label: string }) {
+  return (
+    <View className="shrink-0 rounded-md bg-brand-decorative px-1.5 py-0.5">
+      <Text className="font-mulish-bold text-mobile-chip-text leading-[120%] text-neutrals-white">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 function TimelineRow({
   milestone,
   last,
@@ -42,14 +54,12 @@ function TimelineRow({
     <View
       accessible
       accessibilityLabel={`${milestone.title}. ${milestone.description}. ${
-        done ? 'Completed' : 'Upcoming'
+        done ? 'Completed' : milestone.badge ? 'Next' : 'Upcoming'
       }`}
       className="w-full flex-row gap-3"
     >
       <View style={{ width: MARKER_SIZE }} className="items-center">
         <TimelineMarker done={done} />
-        {/* The connector carries the state of the step it leaves, so a
-            completed step's line reads as progress already made. */}
         {last ? null : (
           <View
             className={`min-h-6 w-px flex-1 ${done ? 'bg-brand-decorative' : 'bg-border-strong'}`}
@@ -58,9 +68,12 @@ function TimelineRow({
       </View>
 
       <View className={`min-w-0 flex-1 ${last ? '' : 'pb-5'}`}>
-        <Text className="font-mulish-medium text-mobile-body-text leading-[150%] text-text-primary">
-          <Numerals>{milestone.title}</Numerals>
-        </Text>
+        <View className="w-full flex-row items-center gap-2">
+          <Text className="min-w-0 shrink font-mulish-medium text-mobile-body-text leading-[150%] text-text-primary">
+            <Numerals>{milestone.title}</Numerals>
+          </Text>
+          {milestone.badge ? <NextBadge label={milestone.badge} /> : null}
+        </View>
         <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           <Numerals>{milestone.description}</Numerals>
         </Text>
@@ -77,32 +90,25 @@ export interface OrderTimelineCardProps {
 }
 
 /**
- * What happens next to the order that just went live: activation, the first
- * debit, and when the units land — followed by the balance reminder that is
- * the only thing the user still has to do.
+ * What happens next to the order that just went live: the mandate the bank has
+ * approved, the first debit, and when the units land — followed by the balance
+ * reminder that is the only thing the user still has to do.
+ *
+ * The reminder sits inside the collapsible body with the steps it refers to: a
+ * warning left stranded under a folded card would name a date the user can no
+ * longer see.
  */
 export function OrderTimelineCard({
   milestones,
   reminder,
-  title = 'Order timeline',
+  title = 'Where your money is',
 }: OrderTimelineCardProps) {
   return (
-    <View className="w-full gap-4  rounded-xl border border-brand-decorative bg-bg-card p-4">
-      <View className="w-full flex-row items-center gap-3">
-        <View className="items-center justify-center rounded-[10px] bg-bg-icon-bg p-4">
-          <NativeWindLucideIcon
-            className="text-brand-icons"
-            icon={CalendarDays}
-            size={16}
-          />
-        </View>
-        <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-          {title}
-        </Text>
-      </View>
-
-      <View className="h-px w-full bg-border-subtle" />
-
+    <CollapsibleCard
+      className="border border-brand-decorative"
+      icon={CalendarDays}
+      title={title}
+    >
       <View className="w-full">
         {milestones.map((milestone, index) => (
           <TimelineRow
@@ -113,17 +119,17 @@ export function OrderTimelineCard({
         ))}
       </View>
 
-      <View className="w-full flex-row items-start gap-2 rounded-lg border border-semantic-warning bg-semantic-warn-bg p-3">
+      <View className="w-full flex-row items-center gap-3 rounded-lg border border-semantic-warning bg-semantic-warn-bg p-2">
         <NativeWindLucideIcon
           className="text-semantic-warning"
           icon={ShieldCheck}
-          size={18}
-          strokeWidth={1.9}
+          size={16}
+          strokeWidth={1.6}
         />
-        <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-semantic-warning">
+        <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-semantic-warning">
           <Numerals>{reminder}</Numerals>
         </Text>
       </View>
-    </View>
+    </CollapsibleCard>
   );
 }

@@ -257,6 +257,11 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
     items: SIP_FAQ_ITEMS,
     support: { flow: 'wealth_fund_details', screen: 'fund' },
   },
+  [FAQPage.TRANSACTION_DETAILS]: {
+    subtitle: 'Everything about your transactions through blinkmoney',
+    items: HOME_FAQ_ITEMS,
+    support: { flow: 'wealth_transaction_details', screen: 'transaction' },
+  },
 
   /* Withdraw -------------------------------------------------------------- */
   [FAQPage.WITHDRAW]: {

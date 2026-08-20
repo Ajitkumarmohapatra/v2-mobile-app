@@ -31,8 +31,6 @@ export interface WealthTransactionOrderOption {
 export interface WealthTransactionSection {
   title: string;
   monthKey: string;
-  totalAmount: number;
-  transactionCount: number;
   data: WealthTransactionItem[];
 }
 
@@ -217,16 +215,12 @@ function groupTransactionsByMonth(
 
     if (current) {
       current.data.push(transaction);
-      current.totalAmount += transaction.amount;
-      current.transactionCount += 1;
       continue;
     }
 
     sectionMap.set(monthInfo.key, {
       title: monthInfo.title,
       monthKey: monthInfo.key,
-      totalAmount: transaction.amount,
-      transactionCount: 1,
       data: [transaction],
     });
   }

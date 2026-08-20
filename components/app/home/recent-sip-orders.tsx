@@ -5,7 +5,7 @@ import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { useRecentSipOrders } from '@/hooks/home';
-import { sipDetailsRoute } from '@/lib/routes';
+import { sipOrderLiveRoute } from '@/lib/routes';
 import type { RecentSipOrder } from '@/lib/wealth/recent-orders-model';
 import { router } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
@@ -13,7 +13,7 @@ import { Text, View } from 'react-native';
 
 function openOrder(order: RecentSipOrder): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RECENT_ORDER_OPENED);
-  router.push(sipDetailsRoute(order.id));
+  router.push(sipOrderLiveRoute(order.id, 'home_carousel'));
 }
 
 function RecentSipOrderCard({ order }: { order: RecentSipOrder }) {

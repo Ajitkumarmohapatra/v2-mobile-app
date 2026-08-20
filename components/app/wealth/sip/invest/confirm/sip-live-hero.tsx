@@ -1,5 +1,7 @@
 import { Image } from '@/components/ui-v2/nativewind-image';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { CircleCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 const SUCCESS_BADGE = require('@/assets/images/wealth/investment-success-badge.png');
@@ -7,11 +9,17 @@ const SUCCESS_BADGE = require('@/assets/images/wealth/investment-success-badge.p
 export interface SipLiveHeroProps {
   subtitle: string;
   title?: string;
+  /**
+   * The reassurance pill under the subtitle. Pass `null` to drop it — it must
+   * not be shown on any screen where something *is* still owed by the user.
+   */
+  note?: string | null;
 }
 
 export function SipLiveHero({
   subtitle,
   title = 'Your SIP is live!',
+  note = 'No action needed',
 }: SipLiveHeroProps) {
   return (
     <View className="w-full items-center gap-4">
@@ -30,6 +38,20 @@ export function SipLiveHero({
           <Numerals>{subtitle}</Numerals>
         </Text>
       </View>
+
+      {note ? (
+        <View className="flex-row items-center gap-1.5 rounded-pill bg-brand-decorative px-3 py-1.5">
+          <NativeWindLucideIcon
+            className="text-neutrals-white"
+            icon={CircleCheck}
+            size={16}
+            strokeWidth={2}
+          />
+          <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-neutrals-white">
+            {note}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

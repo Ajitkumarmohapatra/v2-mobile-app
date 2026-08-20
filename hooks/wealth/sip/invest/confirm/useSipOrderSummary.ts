@@ -1,6 +1,9 @@
 import { useGetUserBankAccountsQuery } from '@/api/queries/user/useUsersQueries';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
-import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  useInvestmentOrderQuery,
+  useMandateStatusQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
@@ -11,6 +14,7 @@ import {
 import {
   formatUnitAllocationDate,
   formatWealthDate,
+  formatWealthDateTime,
   resolveNextPaymentDate,
 } from '@/lib/wealth/next-payment-date';
 import {
@@ -29,6 +33,14 @@ export interface SipOrderSummary {
   frequencyLabel: string;
   contributionLabel: string;
   fundName: string | null;
+  /**
+   * The fund's own category line as its fact sheet words it, e.g.
+   * `Equity • Multi Asset`. Null when the sheet omits one — the line is then
+   * dropped rather than filled in with a category nobody published.
+   */
+  fundCategory: string | null;
+  /** `DAILY • SIP` cadence chip. Null when the order carries no frequency. */
+  frequencyChipLabel: string | null;
   /** Emoji + name of the picked goal; null when this order has none saved. */
   goalLabel: string | null;
   /** core-server's next payment date for this order. Null when it sends none. */
@@ -38,6 +50,13 @@ export interface SipOrderSummary {
   bankLabel: string | null;
   /** Funding bank's mark, or null when the bank is not in the CDN manifest. */
   bankLogo: BankLogo;
+  /**
+   * When the bank approved this order's AutoPay mandate — `19 Aug 2026 •
+   * 5:38 AM`, or day-only when the status carries no time. Null while the
+   * status is loading and whenever it cannot be read: the timeline then says
+   * the mandate is approved without claiming a moment for it.
+   */
+  mandateConfirmedLabel: string | null;
   projection: {
     futureValueLabel: string;
     years: number;
@@ -64,6 +83,13 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     enabled: Boolean(investmentOrderId),
   });
   const accountsQuery = useGetUserBankAccountsQuery(userId);
+  // Supplementary: the only thing this adds is the timestamp on the timeline's
+  // first milestone. It is deliberately kept out of `loading` and `error` below
+  // so a mandate-status hiccup can never hold back — or fail — a screen whose
+  // subject is an order the backend has already confirmed as live.
+  const mandateQuery = useMandateStatusQuery(investmentOrderId, {
+    enabled: Boolean(investmentOrderId),
+  });
 
   // Nothing else reports these. Without logging, a user confirming a SIP
   // against a blank summary card is invisible in PostHog.
@@ -121,7 +147,7 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
   const projection = projectSipGrowth(amount, frequency, annualReturn.rate);
 
   const retry = useCallback(async () => {
-    await refetchUnavailableQueries([orderQuery, accountsQuery]);
+    await refetchUnavailableQueries([orderQuery, accountsQuery, mandateQuery]);
     // Both refetch functions are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -131,12 +157,21 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     frequencyLabel: formatSipFrequency(frequency),
     contributionLabel: formatSipContribution(amount, frequency),
     fundName: order?.fundName ?? null,
+    fundCategory: fundDetailsQuery.data?.summary.category?.trim() || null,
+    frequencyChipLabel: frequency
+      ? `${formatSipFrequency(frequency).toUpperCase()} • SIP`
+      : null,
     // Stored free text: it is already the chip's label, so it renders as-is.
     goalLabel: order?.goal?.trim() || null,
     firstPaymentDate: formatWealthDate(nextPaymentDate),
     unitAllocationDate: formatUnitAllocationDate(nextPaymentDate),
     bankLabel: bankTail ? `•••• ${bankTail}` : null,
     bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,
+    // `createdAt` is the moment the bank reported; a status that carries only a
+    // day degrades to the day rather than being rendered as midnight.
+    mandateConfirmedLabel:
+      formatWealthDateTime(mandateQuery.data?.createdAt) ??
+      formatWealthDate(mandateQuery.data?.createdAt),
     projection: {
       futureValueLabel: formatSipAmount(projection.futureValue),
       years: projection.years,

@@ -40,6 +40,46 @@ export function formatWealthDate(
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** `YYYY-MM-DD` with nothing after it — a day, carrying no moment within it. */
+const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function readTimestamp(value: string | Date | null | undefined): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  // A bare date is not a moment. Parsing one here would render it as midnight,
+  // and a timeline that says "5:38 AM" is read as the time the bank actually
+  // approved the mandate — so an absent time is reported as absent instead.
+  if (ISO_DATE_ONLY.test(trimmed)) return null;
+
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * A backend timestamp as `19 Aug 2026 • 5:38 AM`, in the device's timezone.
+ *
+ * Null for anything that does not carry a time of day — the caller then falls
+ * back to {@link formatWealthDate}, which states the day alone.
+ */
+export function formatWealthDateTime(
+  value: string | Date | null | undefined,
+): string | null {
+  const date = readTimestamp(value);
+  if (!date) return null;
+
+  const hours24 = date.getHours();
+  const hours = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const meridiem = hours24 < 12 ? 'AM' : 'PM';
+
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()} • ${hours}:${minutes} ${meridiem}`;
+}
+
 /** How many working days after a debit the units for it are expected to land. */
 export const UNIT_ALLOCATION_WORKING_DAYS = 3;
 

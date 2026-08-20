@@ -2,10 +2,12 @@ import { WealthOrderStatus } from '@/api/types/wealth';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { InvestmentFailedScreen } from '@/components/app/wealth/sip/consent/failure-screen';
 import { SipSettlingState } from '@/components/app/wealth/sip/consent/settling-state';
+import { CustodyNoteCard } from '@/components/app/wealth/sip/invest/confirm/custody-note-card';
 import { GoodToKnowCard } from '@/components/app/wealth/sip/invest/confirm/good-to-know-card';
 import { InvestmentLiveBanner } from '@/components/app/wealth/sip/invest/confirm/investment-live-banner';
 import { OrderTimelineCard } from '@/components/app/wealth/sip/invest/confirm/order-timeline-card';
-import { SipDetailsActionCard } from '@/components/app/wealth/sip/invest/confirm/sip-details-action-card';
+import { SipDetailsCard } from '@/components/app/wealth/sip/invest/confirm/sip-details-card';
+import { SipFundCard } from '@/components/app/wealth/sip/invest/confirm/sip-fund-card';
 import { SipLiveHero } from '@/components/app/wealth/sip/invest/confirm/sip-live-hero';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -16,30 +18,40 @@ import {
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
 import { FAQPage } from '@/lib/faq';
-import { AppRoute, href } from '@/lib/routes';
-import { openSipDetails } from '@/lib/wealth/sip-navigation';
+import { homeRoute } from '@/lib/routes';
+import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
+import { type SipLiveEntry } from '@/lib/wealth/sip-live-entry';
 import {
   buildSipBalanceReminder,
   buildSipLiveSubtitle,
   buildSipOrderTimeline,
 } from '@/lib/wealth/sip-success-timeline';
 import { type ReactNode } from 'react';
+import { Text } from 'react-native';
 
 /**
- * Post-consent outcome view (`5723:20336`) — shown after the SIP OTP is
- * verified. It polls the order and renders the success view only once the
- * backend has actually activated the SIP.
+ * The live-order view (`5723:20336`).
+ *
+ * Reached two ways, and it renders as the arrival it was given (see
+ * {@link SipLiveEntry}). Straight out of consent it polls the order and only
+ * congratulates once the backend has actually activated the SIP; reopened from
+ * the recent-orders carousel it is the same record without the flow's exit
+ * button or its first-investment education.
  */
 export function InvestmentSuccessScreen({
   investmentOrderId,
+  entry = 'consent',
 }: {
   investmentOrderId: string;
+  entry?: SipLiveEntry;
 }) {
   const outcome = useSipOrderOutcome(investmentOrderId);
   const summary = useSipOrderSummary(investmentOrderId);
+  const fromCarousel = entry === 'home_carousel';
   // Consent is done whatever the order's outcome, so leaving is always safe —
   // but going *back* would return into a flow the user has just completed.
-  const { onBack: goHome } = useScreenBack(href(AppRoute.Home));
+  // Opened from the carousel, Back belongs on the tab that carries the card.
+  const { onBack: goHome } = useScreenBack(homeRoute('invest'));
 
   const header = (
     <PageHeader
@@ -50,26 +62,38 @@ export function InvestmentSuccessScreen({
 
   // While the order is still settling the only honest action is to wait, so the
   // footer says what is happening instead of offering a way out mid-confirm.
-  const footer = (waiting: boolean) => (
-    <PageFooter>
-      <Button
-        size="lg"
-        status={waiting ? 'loading' : 'default'}
-        widthStyle="fill"
-        onPress={goHome}
-      >
-        {waiting ? 'Confirming your order' : 'Go to home'}
-      </Button>
-    </PageFooter>
-  );
+  //
+  // Dropped entirely for the carousel arrival: the user opened this from home,
+  // so a full-width button back to home is a step they did not ask for.
+  const footer = (waiting: boolean) =>
+    fromCarousel ? null : (
+      <PageFooter>
+        <Button
+          size="lg"
+          status={waiting ? 'loading' : 'default'}
+          widthStyle="fill"
+          onPress={goHome}
+        >
+          {waiting ? 'Confirming your order' : 'Go to home'}
+        </Button>
+      </PageFooter>
+    );
 
   const shell = (content: ReactNode, waiting = false) => (
     <>
-      <Page contentClassName="gap-6">
+      <Page contentClassName="gap-6 py-6">
         {header}
         {content}
         {footer(waiting)}
       </Page>
+    </>
+  );
+
+  const skeleton = (
+    <>
+      <CardSkeleton height={12} />
+      <CardSkeleton height={8} />
+      <CardSkeleton height={10} />
     </>
   );
 
@@ -78,7 +102,10 @@ export function InvestmentSuccessScreen({
   // be claimed — so wait on the poll rather than asserting either.
   if (outcome.outcome === 'settling' && !outcome.error) {
     if (outcome.loading || outcome.polling) {
-      return shell(<SipSettlingState />, true);
+      // "Confirming your order" is the consent flow's story. Reopened from the
+      // carousel the order was placed hours ago and is already live — the wait
+      // is this screen reading it back, so it reads as a load, not a verdict.
+      return fromCarousel ? shell(skeleton) : shell(<SipSettlingState />, true);
     }
     return shell(
       <FeedbackState
@@ -119,13 +146,7 @@ export function InvestmentSuccessScreen({
   // Every amount formatter renders `₹0` for a missing order, so showing the
   // card before the order loads would congratulate the user on a ₹0 SIP.
   if (summary.loading) {
-    return shell(
-      <>
-        <CardSkeleton height={12} />
-        <CardSkeleton height={8} />
-        <CardSkeleton height={10} />
-      </>,
-    );
+    return shell(skeleton);
   }
 
   // The order is live — the status said so — but its figures cannot be read.
@@ -149,10 +170,15 @@ export function InvestmentSuccessScreen({
           summary.goalLabel,
         )}
       />
+      <SipFundCard
+        cadenceLabel={summary.frequencyChipLabel}
+        category={summary.fundCategory}
+        fundName={summary.fundName}
+      />
       <OrderTimelineCard
         milestones={buildSipOrderTimeline({
-          amountLabel: summary.amountLabel,
           firstPaymentDate: summary.firstPaymentDate,
+          mandateConfirmedLabel: summary.mandateConfirmedLabel,
           unitAllocationDate: summary.unitAllocationDate,
         })}
         reminder={buildSipBalanceReminder({
@@ -160,9 +186,28 @@ export function InvestmentSuccessScreen({
           firstPaymentDate: summary.firstPaymentDate,
         })}
       />
-      <InvestmentLiveBanner />
-      <GoodToKnowCard />
-      <SipDetailsActionCard onPress={() => openSipDetails(investmentOrderId)} />
+      {fromCarousel ? (
+        <CustodyNoteCard />
+      ) : (
+        <>
+          <InvestmentLiveBanner />
+          <GoodToKnowCard />
+        </>
+      )}
+      <SipDetailsCard
+        amountLabel={`${summary.amountLabel} • ${summary.frequencyLabel}`}
+        bankLabel={summary.bankLabel}
+        fundName={summary.fundName}
+        goalLabel={summary.goalLabel}
+        nextPaymentDate={summary.firstPaymentDate}
+        orderId={investmentOrderId}
+        unitAllocationDate={summary.unitAllocationDate}
+      />
+      {fromCarousel ? (
+        <Text className="w-full pt-2 text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-tertiary">
+          {DISTRIBUTOR_FOOTER_LINE}
+        </Text>
+      ) : null}
     </>,
   );
 }

@@ -61,7 +61,10 @@ import {
   triggerRedemptionApi,
   verifyRedemptionConsentOtpApi,
 } from '@/api/services/wealth/redemption.service';
-import { getTransactionsApi } from '@/api/services/wealth/transaction.service';
+import {
+  getTransactionDetailApi,
+  getTransactionsApi,
+} from '@/api/services/wealth/transaction.service';
 import type {
   CancelInvestmentOrderPayload,
   InvestmentOrderDetailsResponse,
@@ -764,6 +767,27 @@ export function useTransactionsQuery(options?: { enabled?: boolean }) {
         await getTransactionsApi({ signal }),
       ),
     enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
+  });
+}
+
+/**
+ * One transaction's detail.
+ *
+ * Kept out of the list cache rather than derived from it: the list publishes a
+ * summary, and the detail screen prints fields — folio, NAV, timeline — that
+ * only this endpoint answers. Disabled until an id is actually present so a
+ * malformed deep link never fires a request for `/transactions/undefined`.
+ */
+export function useTransactionDetailQuery(
+  transactionId: string | null | undefined,
+  options?: { enabled?: boolean },
+) {
+  const id = transactionId?.trim() ?? '';
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.transactionDetail(id),
+    queryFn: ({ signal }) => getTransactionDetailApi(id, { signal }),
+    enabled: (options?.enabled ?? true) && !!id,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }

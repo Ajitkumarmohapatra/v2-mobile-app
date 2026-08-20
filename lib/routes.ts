@@ -3,6 +3,11 @@ import {
   HOME_SCREEN_PARAM,
   type HomeScreenKey,
 } from '@/lib/home/home-screen';
+import {
+  SIP_LIVE_ENTRY_QUERY_PARAM,
+  SIP_LIVE_ORDER_QUERY_PARAM,
+  type SipLiveEntry,
+} from '@/lib/wealth/sip-live-entry';
 import type { Href } from 'expo-router';
 
 /**
@@ -55,6 +60,8 @@ export enum AppRoute {
   WealthSipList = '/wealth/sip/list',
   /** Compatibility-only path; redirects to {@link homeRoute} Activity. */
   WealthTransactions = '/wealth/transactions',
+  /** Pattern — use {@link transactionDetailsRoute}. */
+  WealthTransactionDetails = '/wealth/transactions/[transactionId]',
   WealthWithdraw = '/wealth/withdraw',
   WealthWithdrawAmount = '/wealth/withdraw/amount',
   WealthWithdrawConfirm = '/wealth/withdraw/confirm',
@@ -97,6 +104,12 @@ export enum AppRoute {
   SipBankAccountMandateFailed = '/wealth/sip/bank-account/mandate/failed',
   /** The *order* ended — never reached because a mandate was declined. */
   SipOrderFailed = '/wealth/sip/order-failed',
+  /**
+   * The *order* is live. The consent flow renders this screen inline as its
+   * last step; this route is how it is reached again afterwards, from the
+   * recent-orders carousel on invest home.
+   */
+  SipOrderLive = '/wealth/sip/order-live',
   /** Return URL the bank redirects to after AutoPay authorisation. */
   SipBankAccountMandateVerify = '/wealth/sip/bank-account/mandate/verify',
   /** Existing core-server callback contract; keep this exact path routable. */
@@ -120,7 +133,8 @@ export enum AppRoute {
 export type AppRoutePattern =
   | AppRoute.WealthSipDetails
   | AppRoute.WealthSipCancel
-  | AppRoute.WealthFundDetails;
+  | AppRoute.WealthFundDetails
+  | AppRoute.WealthTransactionDetails;
 
 /** Every route that is navigable as-is. */
 export type StaticAppRoute = Exclude<AppRoute, AppRoutePattern>;
@@ -160,7 +174,7 @@ export const routeWithSearchParams = (
 /** Fill one dynamic path segment with a real value. */
 const withParam = (
   pattern: AppRoutePattern,
-  param: 'sipId' | 'isin',
+  param: 'sipId' | 'isin' | 'transactionId',
   value: string,
 ): Href => r(pattern.replace(`[${param}]`, encodeURIComponent(value)));
 
@@ -243,6 +257,28 @@ export const fundDetailsRoute = (
 };
 
 /**
+ * One transaction's detail screen.
+ *
+ * The id is the provider id the list row carries (`mfp_…` for a purchase,
+ * `mfr_…` for a redemption) — core-server resolves which kind it is, so the
+ * route needs no `type` of its own and cannot disagree with the backend about
+ * what it is opening.
+ */
+export const transactionDetailsRoute = (
+  transactionId: string,
+  params?: { returnTo?: Href | null },
+): Href => {
+  const base = withParam(
+    AppRoute.WealthTransactionDetails,
+    'transactionId',
+    transactionId.trim(),
+  );
+  return params?.returnTo
+    ? routeWithSearchParams(base, { returnTo: String(params.returnTo) })
+    : base;
+};
+
+/**
  * Details for an existing SIP investment order.
  *
  * `returnTo` names the screen that opened it, for the same reason
@@ -261,6 +297,22 @@ export const sipDetailsRoute = (
     ? routeWithSearchParams(base, { returnTo: String(params.returnTo) })
     : base;
 };
+
+/**
+ * The live-order screen for one order, told how it was reached.
+ *
+ * The entry is part of the URL rather than screen state so the variant survives
+ * a reload, a restored route and a notification deep link — all of which land
+ * here with nothing but the address to go on.
+ */
+export const sipOrderLiveRoute = (
+  investmentOrderId: string,
+  from?: SipLiveEntry,
+): Href =>
+  routeWithSearchParams(href(AppRoute.SipOrderLive), {
+    [SIP_LIVE_ORDER_QUERY_PARAM]: investmentOrderId.trim() || undefined,
+    [SIP_LIVE_ENTRY_QUERY_PARAM]: from,
+  });
 
 /** Read a `returnTo` back off a route. Undefined when the route omits it. */
 export const parseReturnToParam = (

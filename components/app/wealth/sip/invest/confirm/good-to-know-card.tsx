@@ -36,9 +36,9 @@ export function GoodToKnowCard({
   title = 'Good to know',
 }: GoodToKnowCardProps) {
   return (
-    <View className="w-full gap-4  rounded-xl bg-bg-card p-4">
+    <View className="w-full gap-4 rounded-small-card bg-bg-card px-4 py-3">
       <View className="w-full flex-row items-center gap-3">
-        <View className="items-center justify-center rounded-[10px] bg-bg-icon-bg p-4">
+        <View className="size-9 items-center justify-center rounded-[10px] bg-bg-icon-bg">
           <NativeWindLucideIcon
             className="text-brand-icons"
             icon={Lightbulb}

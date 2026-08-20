@@ -13,8 +13,9 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { transactionDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
@@ -155,6 +156,10 @@ export function ActivityHome() {
     [guardedRefetch, transactions.transactions.length],
   );
 
+  const openTransaction = useCallback((transactionId: string): void => {
+    router.push(transactionDetailsRoute(transactionId));
+  }, []);
+
   const openFilters = (): void => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_OPENED, {
       has_active_filters: transactions.activeFilterCount > 0,
@@ -219,12 +224,14 @@ export function ActivityHome() {
             />
           }
           refreshing={transactions.isRefetching}
-          renderItem={({ item }) => <TransactionRow transaction={item} />}
-          renderSectionHeader={({ section }) => (
-            <TransactionSectionHeader
-              count={section.transactionCount}
-              title={section.title}
+          renderItem={({ item }) => (
+            <TransactionRow
+              transaction={item}
+              onPress={item.id ? () => openTransaction(item.id) : undefined}
             />
+          )}
+          renderSectionHeader={({ section }) => (
+            <TransactionSectionHeader title={section.title} />
           )}
           sections={transactions.sections}
           showsVerticalScrollIndicator={false}

@@ -3,9 +3,10 @@
  *
  * Every line here is built from what the investment order actually reports —
  * the instalment amount, core-server's own next payment date (see
- * `next-payment-date`) and the unit allocation date estimated from it. Nothing
- * invents a timestamp: a milestone whose date the order does not carry falls
- * back to date-free copy rather than to a placeholder that reads as fact.
+ * `next-payment-date`), the unit allocation date estimated from it, and the
+ * mandate's own approval timestamp. Nothing invents a timestamp: a milestone
+ * whose date the backend does not carry falls back to date-free copy rather
+ * than to a placeholder that reads as fact.
  *
  * Kept free of React Native imports so it stays readable (and runnable) as
  * plain data-to-copy logic.
@@ -14,21 +15,37 @@
 /** Whether the milestone has already happened. Never colour alone — copy too. */
 export type SipTimelineState = 'done' | 'upcoming';
 
+/** Marks the step that happens next, so "where we are" survives colour-blindness. */
+export const SIP_TIMELINE_NEXT_BADGE = 'NEXT';
+
 export interface SipTimelineMilestone {
-  key: 'activated' | 'debit' | 'units';
+  key: 'mandate' | 'debit' | 'units';
   title: string;
-  /** Supporting line — the real date when the order carries one. */
+  /** Supporting line — the real date when the backend carries one. */
   description: string;
   state: SipTimelineState;
+  /** Present on the first step that has not happened yet. */
+  badge?: string;
 }
 
-export interface SipSuccessCopyInput {
-  /** Formatted instalment, e.g. `₹50`. */
-  amountLabel: string;
+export interface SipTimelineCopyInput {
   /** Backend's payment date, formatted as `2 Jun 2026`. Null when unknown. */
   firstPaymentDate?: string | null;
   /** First payment + 3 working days, already formatted. Null when unknown. */
   unitAllocationDate?: string | null;
+  /**
+   * When the bank approved the AutoPay mandate, formatted as
+   * `19 Aug 2026 • 5:38 AM` (or day-only when the status carries no time).
+   * Null when the mandate status has not been read.
+   */
+  mandateConfirmedLabel?: string | null;
+}
+
+export interface SipReminderCopyInput {
+  /** Formatted instalment, e.g. `₹50`. */
+  amountLabel: string;
+  /** Backend's payment date, formatted as `2 Jun 2026`. Null when unknown. */
+  firstPaymentDate?: string | null;
 }
 
 /**
@@ -45,48 +62,54 @@ export function buildSipLiveSubtitle(
 }
 
 /**
- * The three order milestones, in the order they happen.
+ * The three order milestones, in the order they happen: the mandate the bank
+ * has already approved, the debit it will fund, and the units that follow.
  *
- * `SIP activated` carries no timestamp: the order details response does not
- * expose an activation time, and the only honest alternative to inventing one
- * is to say what the state means instead.
+ * The `NEXT` badge is assigned to the first step still upcoming rather than
+ * hardcoded onto the debit, so it keeps pointing at the right row if the
+ * milestone list ever grows or a step lands early.
  */
 export function buildSipOrderTimeline({
-  amountLabel,
   firstPaymentDate,
   unitAllocationDate,
-}: SipSuccessCopyInput): SipTimelineMilestone[] {
-  return [
+  mandateConfirmedLabel,
+}: SipTimelineCopyInput): SipTimelineMilestone[] {
+  const milestones: SipTimelineMilestone[] = [
     {
-      key: 'activated',
-      title: 'SIP activated',
-      description: 'Your investment plan is now live',
+      key: 'mandate',
+      title: 'Autopay mandate confirmed',
+      // The order is live, so the mandate was approved — but *when* is the
+      // mandate status' fact to state, not this screen's to assume.
+      description: mandateConfirmedLabel ?? 'Approved by your bank',
       state: 'done',
     },
     {
       key: 'debit',
-      title: `${amountLabel} will be debited from your bank`,
-      description: firstPaymentDate
-        ? `On ${firstPaymentDate}`
-        : 'On your first investment date',
+      title: 'First investment',
+      description: firstPaymentDate ?? 'On your first investment date',
       state: 'upcoming',
     },
     {
       key: 'units',
-      title: 'Units allocation',
+      title: 'Units allotted',
       description: unitAllocationDate
-        ? `Expected by ${unitAllocationDate}`
+        ? `Expected ${unitAllocationDate}`
         : 'After your first payment is processed',
       state: 'upcoming',
     },
   ];
+
+  const next = milestones.find((milestone) => milestone.state === 'upcoming');
+  if (next) next.badge = SIP_TIMELINE_NEXT_BADGE;
+
+  return milestones;
 }
 
 /** The one thing the user has to do: fund the account before the first debit. */
 export function buildSipBalanceReminder({
   amountLabel,
   firstPaymentDate,
-}: Omit<SipSuccessCopyInput, 'unitAllocationDate'>): string {
+}: SipReminderCopyInput): string {
   const when = firstPaymentDate ?? 'your investment date';
   return `Just keep ${amountLabel} available in your linked bank account on ${when}.`;
 }

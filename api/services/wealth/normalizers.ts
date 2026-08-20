@@ -6,9 +6,11 @@ import type {
   InvestmentOrderListItem,
   InvestmentOrderListResponse,
   PortfolioSummaryResponse,
+  TransactionTimelineStep,
   UpsertInvestmentOrderResponse,
   WealthHolding,
   WealthHoldingsResponse,
+  WealthTransactionDetail,
   WealthTransactionItem,
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
@@ -587,6 +589,10 @@ export function normalizeWealthTransactionItem(
       '',
     ),
     status: pickString(r, ['status'], ''),
+    // Chip copy and its colour are core-server's, not this app's. Absent on
+    // payloads minted before the redesign, where the renderer falls back.
+    statusLabel: pickNullableStringFromKeys(r, ['statusLabel', 'status_label']),
+    tone: pickNullableStringFromKeys(r, ['tone']),
     description: pickNullableStringFromKeys(r, ['description']),
     fundName: pickNullableStringFromKeys(r, [
       'fundName',
@@ -612,7 +618,121 @@ export function normalizeWealthTransactionItem(
       'orderId',
       'order_id',
     ]),
+    redemptionOrderId: pickNullableStringFromKeys(r, [
+      'redemptionOrderId',
+      'redemption_order_id',
+    ]),
   };
+}
+
+/**
+ * `GET /wealth/transactions/:transactionId`.
+ *
+ * Copy, tone and timeline arrive fully composed; this only widens the wire
+ * types. Nothing is substituted when a field is missing — a null folio renders
+ * as "not available", never as an invented one.
+ */
+export function normalizeWealthTransactionDetail(
+  raw: unknown,
+): WealthTransactionDetail {
+  const r = asRecord(raw);
+  const id = pickIdFromKeys(r, ['id', 'txnId', 'txn_id', 'transactionId']);
+  if (!id) throw new Error('Invalid transaction detail response');
+
+  return {
+    id,
+    investmentOrderId: pickNullableStringFromKeys(r, [
+      'investmentOrderId',
+      'investment_order_id',
+    ]),
+    redemptionOrderId: pickNullableStringFromKeys(r, [
+      'redemptionOrderId',
+      'redemption_order_id',
+    ]),
+    amount: pickNumber(r, ['amount'], 0),
+    type: pickString(r, ['type'], ''),
+    orderKind: pickString(r, ['orderKind', 'order_kind'], ''),
+    frequencyLabel: pickNullableStringFromKeys(r, [
+      'frequencyLabel',
+      'frequency_label',
+    ]),
+    status: pickString(r, ['status'], ''),
+    statusLabel: pickNullableStringFromKeys(r, ['statusLabel', 'status_label']),
+    tone: pickNullableStringFromKeys(r, ['tone']),
+    headline: pickNullableStringFromKeys(r, ['headline']),
+    actionTitle: pickNullableStringFromKeys(r, ['actionTitle', 'action_title']),
+    actionBody: pickNullableStringFromKeys(r, ['actionBody', 'action_body']),
+    subText: pickNullableStringFromKeys(r, ['subText', 'sub_text']),
+    moneyDebited: r.moneyDebited === true || r.money_debited === true,
+    retryable: r.retryable === true,
+    failureCode: pickNullableStringFromKeys(r, ['failureCode', 'failure_code']),
+    failureReason: pickNullableStringFromKeys(r, [
+      'failureReason',
+      'failure_reason',
+    ]),
+    fundId: pickNullableStringFromKeys(r, ['fundId', 'fund_id']),
+    fundName: pickNullableStringFromKeys(r, [
+      'fundName',
+      'fund_name',
+      'schemeName',
+      'scheme_name',
+    ]),
+    isin: pickNullableStringFromKeys(r, ['isin', 'scheme']),
+    folioNumber: pickNullableStringFromKeys(r, ['folioNumber', 'folio_number']),
+    amcs: Array.isArray(r.amcs)
+      ? r.amcs.filter((amc): amc is string => typeof amc === 'string' && !!amc)
+      : [],
+    txnId: pickNullableStringFromKeys(r, ['txnId', 'txn_id']) ?? id,
+    bankName: pickNullableStringFromKeys(r, ['bankName', 'bank_name']),
+    accountLast4: pickNullableStringFromKeys(r, [
+      'accountLast4',
+      'account_last4',
+    ]),
+    paymentMethod: pickNullableStringFromKeys(r, [
+      'paymentMethod',
+      'payment_method',
+    ]),
+    allottedUnits: pickNullableNumber(r, ['allottedUnits', 'allotted_units']),
+    purchasedPrice: pickNullableNumber(r, [
+      'purchasedPrice',
+      'purchased_price',
+    ]),
+    purchasedAmount: pickNullableNumber(r, [
+      'purchasedAmount',
+      'purchased_amount',
+    ]),
+    tradedOn: pickNullableStringFromKeys(r, ['tradedOn', 'traded_on']),
+    expectedAllotmentAt: pickNullableStringFromKeys(r, [
+      'expectedAllotmentAt',
+      'expected_allotment_at',
+    ]),
+    timeline: normalizeTransactionTimeline(r.timeline),
+  };
+}
+
+/**
+ * Timeline steps, dropping only what cannot be drawn.
+ *
+ * A step with no label is not rendered as an empty row: it is left out, so a
+ * partially-published timeline still reads as a coherent sequence.
+ */
+function normalizeTransactionTimeline(raw: unknown): TransactionTimelineStep[] {
+  if (!Array.isArray(raw)) return [];
+
+  return raw.reduce<TransactionTimelineStep[]>((steps, entry) => {
+    const step = asRecord(entry);
+    const label = pickString(step, ['label'], '');
+    if (!label) return steps;
+
+    steps.push({
+      key: pickString(step, ['key'], ''),
+      label,
+      state: pickString(step, ['state'], ''),
+      at: pickNullableStringFromKeys(step, ['at']),
+      subtitle: pickNullableStringFromKeys(step, ['subtitle']),
+    });
+    return steps;
+  }, []);
 }
 
 export function normalizeWealthTransactionListResponse(

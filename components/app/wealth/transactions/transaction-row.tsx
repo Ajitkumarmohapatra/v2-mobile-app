@@ -1,178 +1,140 @@
-import type { WealthTransactionItem } from '@/api/types/wealth';
-import { Card } from '@/components/ui-v2/card';
+import {
+  TransactionTone,
+  type WealthTransactionItem,
+} from '@/api/types/wealth';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-// import { Numerals } from '@/components/ui-v2/numerals';
-import { getTransactionFundLabel } from '@/hooks/wealth/transactions/useWealthTransactions';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import {
+  formatTransactionAmount,
+  formatTransactionDate,
+  isWithdrawal,
+  resolveTransactionTitle,
+  toneChipClass,
+  toneTextClass,
+  transactionStatusLabel,
+  transactionTone,
+  transactionTypeLabel,
+} from '@/lib/wealth/transaction-display';
+import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
-type StatusTone = 'success' | 'danger' | 'warning' | 'info' | 'muted';
-
-const STATUS_CHIP_CLASS: Record<StatusTone, string> = {
-  success: 'border-semantic-success/20 bg-semantic-succ-bg',
-  danger: 'border-semantic-error/20 bg-semantic-error-bg',
-  warning: 'border-semantic-warning/20 bg-semantic-warn-bg',
-  info: 'border-brand-secondary/20 bg-brand-tint-light',
-  muted: 'border-border-subtle bg-bg-page',
-};
-
-const STATUS_TEXT_CLASS: Record<StatusTone, string> = {
-  success: 'text-semantic-success',
-  danger: 'text-semantic-error',
-  warning: 'text-semantic-warning',
-  info: 'text-brand-secondary',
-  muted: 'text-text-secondary',
-};
-
-function formatAmount(amount: number): string {
-  return `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-}
-
-function formatTransactionDate(dateValue: string): string {
-  const timestamp = Date.parse(dateValue);
-  if (!Number.isFinite(timestamp)) return dateValue || 'Date unavailable';
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(timestamp));
-}
-
-function formatTransactionType(value: string): string {
-  const normalized = value.trim().replace(/[_-]+/g, ' ');
-  if (!normalized) return 'Transaction';
-  return normalized
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(' ');
-}
-
-function getStatusTone(status: string): StatusTone {
-  const normalized = status.trim().toLowerCase();
-  if (['successful', 'invested', 'success', 'completed'].includes(normalized)) {
-    return 'success';
-  }
-  if (['failed', 'failure', 'rejected', 'cancelled'].includes(normalized)) {
-    return 'danger';
-  }
-  if (
-    normalized.includes('pending') ||
-    normalized.includes('processing') ||
-    normalized.includes('initiated') ||
-    normalized === 'submitted'
-  ) {
-    return 'warning';
-  }
-  return normalized ? 'info' : 'muted';
-}
-
-function TransactionDirectionIcon({ type }: { type: string }) {
-  const normalized = type.trim().toLowerCase();
-  const isWithdrawal =
-    normalized.includes('withdraw') ||
-    normalized.includes('redeem') ||
-    normalized.includes('redemption');
+/**
+ * The row's glyph: direction for anything still on track, a cross once the
+ * backend has toned it as an error. Read from `tone`, never from `status`, so a
+ * status this build has not heard of is still drawn the way core-server meant.
+ */
+function TransactionIcon({
+  type,
+  tone,
+}: {
+  type: string;
+  tone: TransactionTone | null;
+}) {
+  const failed = tone === TransactionTone.ERROR;
+  const withdrawal = isWithdrawal(type);
+  const icon = failed ? X : withdrawal ? ArrowDownLeft : ArrowUpRight;
+  const iconClass = failed
+    ? 'text-semantic-error'
+    : withdrawal
+      ? 'text-semantic-warning'
+      : 'text-semantic-success';
 
   return (
-    <View
-      className={cn(
-        'size-8 items-center justify-center rounded-full border',
-        isWithdrawal
-          ? 'border-semantic-warning/20 bg-semantic-warn-bg'
-          : 'border-brand-secondary/15 bg-brand-tint-light',
-      )}
-    >
+    <View className="size-10 items-center justify-center rounded-full bg-bg-elevated">
       <NativeWindLucideIcon
-        className={
-          isWithdrawal ? 'text-semantic-warning' : 'text-brand-secondary'
-        }
-        icon={isWithdrawal ? ArrowUpRight : ArrowDownLeft}
-        size={17}
+        className={iconClass}
+        icon={icon}
+        size={18}
+        strokeWidth={2.4}
       />
     </View>
   );
 }
 
-function StatusChip({ status }: { status: string }) {
-  const tone = getStatusTone(status);
+/** Status pill. Copy and colour are both core-server's. */
+function StatusChip({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: TransactionTone | null;
+}) {
   return (
     <View
       className={cn(
-        'items-center justify-center rounded-full border px-2 py-0.5',
-        STATUS_CHIP_CLASS[tone],
+        'items-center justify-center rounded-pill border px-2 py-0.5',
+        toneChipClass(tone),
       )}
     >
       <Text
         className={cn(
-          'font-mulish-bold text-mobile-chip-text leading-[120%]',
-          STATUS_TEXT_CLASS[tone],
+          'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
+          toneTextClass(tone),
         )}
       >
-        {status ? formatTransactionType(status) : 'Unknown'}
+        {label}
       </Text>
     </View>
   );
 }
 
-export function TransactionRow({
-  transaction,
-}: {
+export interface TransactionRowProps {
   transaction: WealthTransactionItem;
-}) {
-  const fundLabel = getTransactionFundLabel(transaction);
-  // const orderId = getTransactionOrderId(transaction);
-  const title = fundLabel || formatTransactionType(transaction.type);
-  // const subtitle = [
-  //   fundLabel ? formatTransactionType(transaction.type) : null,
-  //   transaction.folioNumber ? `Folio ${transaction.folioNumber}` : null,
-  //   !fundLabel && !transaction.folioNumber && orderId ? orderId : null,
-  // ]
-  //   .filter(Boolean)
-  //   .join(' • ');
+  onPress?: () => void;
+}
+
+/** One transaction on the Activity list (`Transactions`, row spec). */
+export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
+  const title = resolveTransactionTitle(transaction);
+  const date = formatTransactionDate(transaction.date);
+  const typeLabel = transactionTypeLabel(transaction.type);
+  const subtitle = [typeLabel, date].filter(Boolean).join('  |  ');
+  const amount = formatTransactionAmount(transaction.amount);
+  // Both resolve against `status` when core-server published neither, which is
+  // every payload from a build that predates the transaction-detail work.
+  const tone = transactionTone(transaction.tone, transaction.status);
+  const statusLabel = transactionStatusLabel(
+    transaction.statusLabel,
+    transaction.status,
+  );
 
   return (
-    <Card
-      bg="card"
-      border
-      className=" rounded-xl "
-      contentClassName="gap-2 px-3 py-2"
+    <Pressable
+      accessibilityHint={
+        onPress ? 'Opens this transaction’s details' : undefined
+      }
+      accessibilityLabel={`${title}, ${subtitle}, ${amount}, ${statusLabel}`}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      className="w-full flex-row items-center gap-3 rounded-small-card bg-bg-card px-3 py-3 active:opacity-80"
+      disabled={!onPress}
+      onPress={onPress}
     >
-      <View className="w-full flex-row items-center gap-1">
-        <TransactionDirectionIcon type={transaction.type} />
-        <View className="min-w-0 flex-1 gap-1">
-          <Text
-            className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
-            numberOfLines={2}
-          >
-            {title}
-          </Text>
-          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            {formatTransactionDate(transaction.date)}
-          </Text>
-          {/* {subtitle ? (
-            <Text
-              className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
-              numberOfLines={1}
-            >
-              <Numerals>{subtitle}</Numerals>
-            </Text>
-          ) : null} */}
-        </View>
-        <View className="items-end gap-1">
-          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-            {formatAmount(transaction.amount)}
-          </Text>
-          <StatusChip status={transaction.status} />
-        </View>
-      </View>
-      {/* {transaction.description ? (
-        <Text className="w-full font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-          <Text className="font-mulish-bold text-text-primary">Remarks: </Text>
-          <Numerals>{transaction.description}</Numerals>
+      <TransactionIcon tone={tone} type={transaction.type} />
+
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text
+          className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
+          numberOfLines={1}
+        >
+          {title}
         </Text>
-      ) : null} */}
-    </Card>
+        {subtitle ? (
+          <Text
+            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+            numberOfLines={1}
+          >
+            <Numerals>{subtitle}</Numerals>
+          </Text>
+        ) : null}
+      </View>
+
+      <View className="shrink-0 items-end gap-1">
+        <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+          {amount}
+        </Text>
+        {statusLabel ? <StatusChip label={statusLabel} tone={tone} /> : null}
+      </View>
+    </Pressable>
   );
 }

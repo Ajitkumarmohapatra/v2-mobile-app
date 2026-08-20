@@ -1,23 +1,18 @@
 import { Text, View } from 'react-native';
 
-export function TransactionSectionHeader({
-  title,
-  count,
-}: {
-  title: string;
-  count: number;
-}) {
+/**
+ * A month divider on the transactions list, e.g. `Aug 2026`.
+ *
+ * Deliberately just the month: the count that used to sit under it restated
+ * what the rows below already show, and pushed the first row of every section
+ * further from its own heading.
+ */
+export function TransactionSectionHeader({ title }: { title: string }) {
   return (
-    <View className="w-full flex-row items-center justify-between bg-bg-page pb-2 pt-4">
-      <View>
-        <Text className="font-mulish-extrabold text-mobile-heading-3 leading-[150%] text-text-primary">
-          {title}
-        </Text>
-        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-          <Text className="font-mulish">{count}</Text> transaction
-          {count === 1 ? '' : 's'}
-        </Text>
-      </View>
+    <View className="w-full bg-bg-page pb-1 pt-4">
+      <Text className="font-mulish-extrabold text-mobile-heading-3 leading-[150%] text-text-primary">
+        {title}
+      </Text>
     </View>
   );
 }

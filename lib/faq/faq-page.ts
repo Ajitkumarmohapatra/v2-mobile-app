@@ -38,6 +38,7 @@ export enum FAQPage {
   SIP_DETAILS = 'sip_details',
   SIP_CANCEL = 'sip_cancel',
   FUND_DETAILS = 'fund_details',
+  TRANSACTION_DETAILS = 'transaction_details',
 
   /* Withdraw -------------------------------------------------------------- */
   WITHDRAW = 'withdraw',
