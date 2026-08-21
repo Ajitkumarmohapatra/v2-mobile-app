@@ -14,9 +14,14 @@ import { useTransactionDetail } from '@/hooks/wealth/transactions/useTransaction
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
-import { activityTransactionsRoute, parseReturnToParam } from '@/lib/routes';
+import {
+  historyRoute,
+  parseReturnToParam,
+  sipDetailsRoute,
+  transactionDetailsRoute,
+} from '@/lib/routes';
 import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, FileText } from 'lucide-react-native';
 import { useCallback, useEffect } from 'react';
 import { Text, View } from 'react-native';
@@ -48,11 +53,10 @@ export default function TransactionDetailScreen() {
   }>();
   const transactionId = firstParam(params.transactionId);
 
-  // Back lands on the Activity list unless the opener named somewhere else —
+  // Back lands on the History list unless the opener named somewhere else —
   // the screen is reachable from a deep link with no history to pop.
-  const { onBack } = useScreenBack(
-    parseReturnToParam(params.returnTo) ?? activityTransactionsRoute(),
-  );
+  const returnTo = parseReturnToParam(params.returnTo);
+  const { onBack } = useScreenBack(returnTo ?? historyRoute());
 
   const { view, isLoading, isError, error, isRefetching, refetch } =
     useTransactionDetail(transactionId);
@@ -101,12 +105,32 @@ export default function TransactionDetailScreen() {
     [transactionId],
   );
 
+  // The order this transaction was placed against. Absent on a redemption and
+  // on any payload from before core-server published it, and the fund card is
+  // then not a button.
+  const investmentOrderId = view?.detail.investmentOrderId?.trim() || '';
+
+  const openInvestmentOrder = useCallback(() => {
+    if (!investmentOrderId) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_ORDER_OPENED, {
+      transaction_id: transactionId,
+      investment_order_id: investmentOrderId,
+    });
+    // The SIP screen's Back is told to come here rather than to pop, and it
+    // carries this screen's own `returnTo` so the chain out stays intact.
+    router.push(
+      sipDetailsRoute(investmentOrderId, {
+        returnTo: transactionDetailsRoute(transactionId, { returnTo }),
+      }),
+    );
+  }, [investmentOrderId, returnTo, transactionId]);
+
   // A 404 is a verdict, not a blip: the id names no transaction on this
   // account, and offering Retry would only repeat the same answer.
   const notFound = !transactionId || getErrorStatus(error) === 404;
 
   return (
-    <Page contentClassName="gap-4 pb-8">
+    <Page contentClassName="gap-4 pb-8 pt-4">
       <PageHeader
         faqPage={FAQPage.TRANSACTION_DETAILS}
         leftContent={<IconButton variant="back" onPress={onBack} />}
@@ -157,6 +181,7 @@ export default function TransactionDetailScreen() {
             fundName={view.detail.fundName}
             kindLabel={view.kindLabel}
             tags={view.fundTags}
+            onPress={investmentOrderId ? openInvestmentOrder : undefined}
           />
 
           {view.detail.timeline.length ? (

@@ -58,7 +58,7 @@ export enum AppRoute {
 
   // ── Wealth: portfolio ────────────────────────────────────────────────────
   WealthSipList = '/wealth/sip/list',
-  /** Compatibility-only path; redirects to {@link homeRoute} Activity. */
+  /** Compatibility-only path; redirects to {@link homeRoute} History. */
   WealthTransactions = '/wealth/transactions',
   /** Pattern — use {@link transactionDetailsRoute}. */
   WealthTransactionDetails = '/wealth/transactions/[transactionId]',
@@ -191,18 +191,18 @@ const withParam = (
 export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
   routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
-/** Activity home tab, optionally narrowed to one order or transaction type. */
-export const activityTransactionsRoute = (params?: {
+/** History home tab, optionally narrowed to one order or transaction type. */
+export const historyRoute = (params?: {
   orderId?: string;
   type?: 'sip' | 'withdrawal';
 }): Href =>
-  routeWithSearchParams(homeRoute('activity'), {
+  routeWithSearchParams(homeRoute('history'), {
     orderId: params?.orderId || undefined,
     type: params?.type,
   });
 
 /** Normalize untrusted Expo search params from the legacy transactions URL. */
-export const activityTransactionsRouteFromSearchParams = (params: {
+export const historyRouteFromSearchParams = (params: {
   orderId?: string | string[];
   type?: string | string[];
 }): Href => {
@@ -213,7 +213,7 @@ export const activityTransactionsRouteFromSearchParams = (params: {
   const type =
     rawType === 'sip' || rawType === 'withdrawal' ? rawType : undefined;
 
-  return activityTransactionsRoute({ orderId, type });
+  return historyRoute({ orderId, type });
 };
 
 /**

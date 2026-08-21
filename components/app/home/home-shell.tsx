@@ -2,7 +2,7 @@ import { logEvent, logScreenView } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared';
 import { BorrowHome } from '@/components/app/borrow/borrow-home';
-import { ActivityHome } from '@/components/app/home/activity-home';
+import { HistoryHome } from '@/components/app/home/history-home';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeHeader } from '@/components/app/home/home-header';
 import { HomeTabs } from '@/components/app/home/home-tabs';
@@ -32,7 +32,7 @@ const FLOW = 'home';
 const HOME_FAQ_PAGE: Record<HomeScreenKey, FAQPage> = {
   invest: FAQPage.HOME_INVEST,
   borrow: FAQPage.HOME_BORROW,
-  activity: FAQPage.HOME_ACTIVITY,
+  history: FAQPage.HOME_HISTORY,
   refer: FAQPage.HOME_REFER,
 };
 
@@ -40,7 +40,7 @@ const HOME_FAQ_PAGE: Record<HomeScreenKey, FAQPage> = {
 const SECTION_FLOW: Record<HomeScreenKey, string> = {
   invest: 'wealth_dashboard',
   borrow: 'borrow',
-  activity: 'activity',
+  history: 'history',
   refer: 'rewards',
 };
 
@@ -92,7 +92,7 @@ function HomeSection({
  * The single root home screen.
  *
  * `/` owns the header, the bottom tabs and the safe-area frame; which of
- * Invest, Borrow, Activity and Refer sits between them is the `tab` query
+ * Invest, Borrow, History and Refer sits between them is the `tab` query
  * parameter and nothing else. Anything in the app — a redirect, a notification,
  * a deep link — reaches a dashboard by naming that parameter, and the section
  * renders on arrival with no intermediate screen.
@@ -147,9 +147,9 @@ export default function HomeShell() {
             <BorrowHome />
           </HomeSection>
         ) : null}
-        {mounted.current.has('activity') ? (
-          <HomeSection active={screen === 'activity'} screen="activity">
-            <ActivityHome />
+        {mounted.current.has('history') ? (
+          <HomeSection active={screen === 'history'} screen="history">
+            <HistoryHome />
           </HomeSection>
         ) : null}
         {mounted.current.has('refer') ? (

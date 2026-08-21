@@ -50,7 +50,7 @@ export enum FAQPage {
   /* Home ------------------------------------------------------------------ */
   HOME_INVEST = 'home_invest',
   HOME_BORROW = 'home_borrow',
-  HOME_ACTIVITY = 'home_activity',
+  HOME_HISTORY = 'home_history',
   HOME_REFER = 'home_refer',
 
   /* Profile --------------------------------------------------------------- */

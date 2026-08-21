@@ -25,7 +25,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /* Variants                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/** The bottom sheet surface. Full width, content-height, capped by maxHeight. */
+/**
+ * The bottom sheet surface. Full width, content-height, capped by maxHeight.
+ *
+ * The percentages are of the whole screen, status bar included — the `Modal`
+ * presents edge to edge. `screen-safe` is the exception: it is `100%` of a
+ * container the sheet has already inset by the top safe area, so it stops at
+ * the bottom of the status bar / notch instead of running under it. Use it for
+ * a sheet whose content genuinely wants every row it can get.
+ */
 const sheetVariants = cva('relative flex w-full flex-col', {
   variants: {
     maxHeight: {
@@ -33,6 +41,7 @@ const sheetVariants = cva('relative flex w-full flex-col', {
       'screen-sm': 'max-h-[45%]',
       'screen-md': 'max-h-[70%]',
       'screen-lg': 'max-h-[88%]',
+      'screen-safe': 'max-h-full',
       custom: 'max-h-drawer',
     },
     // Top corners only — it sits flush against the bottom edge.
@@ -350,6 +359,11 @@ export function Drawer({
     opacity: backdropOpacity.value,
   }));
 
+  // The top inset is paid by the *container*, not the sheet: `max-h-full` then
+  // resolves against the safe area rather than the raw screen, and no other
+  // variant's percentage basis moves.
+  const safeAreaTopInset = maxHeight === 'screen-safe' ? insets.top : 0;
+
   const positionStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardInset.value,
   }));
@@ -440,7 +454,7 @@ export function Drawer({
         <Animated.View
           className="absolute inset-0 flex flex-col justify-end"
           pointerEvents="box-none"
-          style={positionStyle}
+          style={[positionStyle, { paddingTop: safeAreaTopInset }]}
         >
           <Animated.View
             accessibilityLabel={accessibilityLabel}

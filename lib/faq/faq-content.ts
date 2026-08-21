@@ -303,11 +303,11 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
     support: { flow: 'borrow', screen: 'home' },
     event: ANALYTICS_EVENT_NAMES.BORROW_HELP_OPENED,
   },
-  [FAQPage.HOME_ACTIVITY]: {
+  [FAQPage.HOME_HISTORY]: {
     subtitle: 'Everything about your transactions through blinkmoney',
     items: HOME_FAQ_ITEMS,
-    support: { flow: 'activity', screen: 'home' },
-    event: ANALYTICS_EVENT_NAMES.BORROW_HELP_OPENED,
+    support: { flow: 'history', screen: 'home' },
+    event: ANALYTICS_EVENT_NAMES.HISTORY_HELP_OPENED,
   },
   [FAQPage.HOME_REFER]: {
     subtitle: 'Everything about referring a friend, in plain words',

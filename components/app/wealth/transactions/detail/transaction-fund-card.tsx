@@ -1,5 +1,7 @@
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
-import { Text, View } from 'react-native';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { ChevronRight } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export interface TransactionFundCardProps {
   /** Backend `fundName`. Null when core-server could not resolve the scheme. */
@@ -8,6 +10,13 @@ export interface TransactionFundCardProps {
   tags: string[];
   /** `DAILY • SIP`, `LUMPSUM`, `REDEMPTION`. Null when neither field is set. */
   kindLabel: string | null;
+  /**
+   * Opens the investment order this transaction was placed against. Omitted
+   * when the transaction names no order — a redemption, or a payload from
+   * before core-server published `investmentOrderId` — and the card is then
+   * inert rather than a button that leads nowhere.
+   */
+  onPress?: () => void;
 }
 
 /**
@@ -20,11 +29,25 @@ export function TransactionFundCard({
   fundName,
   tags,
   kindLabel,
+  onPress,
 }: TransactionFundCardProps) {
   if (!fundName) return null;
 
+  const subtitle = tags.length ? tags.join(' • ') : null;
+
   return (
-    <View className="w-full flex-row items-center gap-3 rounded-small-card bg-bg-card p-3">
+    <Pressable
+      accessibilityHint={
+        onPress ? 'Opens this investment’s details' : undefined
+      }
+      accessibilityLabel={[fundName, subtitle, kindLabel]
+        .filter(Boolean)
+        .join(', ')}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      className="w-full flex-row items-center gap-3 rounded-small-card bg-bg-card p-3 active:opacity-80"
+      disabled={!onPress}
+      onPress={onPress}
+    >
       <View className="rounded-full border border-text-highlighted-text p-1">
         <FundLogo fundName={fundName} size="lg" />
       </View>
@@ -36,23 +59,34 @@ export function TransactionFundCard({
         >
           {fundName}
         </Text>
-        {tags.length ? (
+        {subtitle ? (
           <Text
             className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
             numberOfLines={1}
           >
-            {tags.join(' • ')}
+            {subtitle}
           </Text>
         ) : null}
       </View>
 
-      {kindLabel ? (
-        <View className="shrink-0 rounded-pill border border-border-strong bg-brand-accent/10 px-2 py-1">
-          <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
-            {kindLabel}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+      <View className="shrink-0 flex-row items-center gap-1">
+        {kindLabel ? (
+          <View className="rounded-pill border border-border-strong bg-brand-accent/10 px-2 py-1">
+            <Text className="font-mulish-bold text-mobile-tertiary-text leading-[150%] text-text-primary">
+              {kindLabel}
+            </Text>
+          </View>
+        ) : null}
+
+        {onPress ? (
+          <NativeWindLucideIcon
+            className="text-text-tertiary"
+            icon={ChevronRight}
+            size={18}
+            strokeWidth={2}
+          />
+        ) : null}
+      </View>
+    </Pressable>
   );
 }

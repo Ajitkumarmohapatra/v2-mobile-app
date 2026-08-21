@@ -59,6 +59,8 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_TRANSACTION_DETAIL_OPENED: 'wealth_transaction_detail_opened',
   WEALTH_TRANSACTION_DETAIL_RETRY: 'wealth_transaction_detail_retry',
   WEALTH_TRANSACTION_DETAIL_COPIED: 'wealth_transaction_detail_copied',
+  WEALTH_TRANSACTION_DETAIL_ORDER_OPENED:
+    'wealth_transaction_detail_order_opened',
   WEALTH_SIP_DETAILS_RETRY: 'wealth_sip_details_retry',
   WEALTH_SIP_DETAILS_CONTINUE: 'wealth_sip_details_continue',
   WEALTH_SIP_DETAILS_INCREASE_AMOUNT: 'wealth_sip_details_increase_amount',
@@ -80,6 +82,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_WITHDRAW_OTP_RESEND: 'wealth_withdraw_otp_resend',
   BORROW_HELP_OPENED: 'borrow_help_opened',
   ACTIVITY_HELP_OPENED: 'activity_help_opened',
+  HISTORY_HELP_OPENED: 'history_help_opened',
   ACTIVITY_CADENCE_TAB_SELECTED: 'activity_cadence_tab_selected',
   ACTIVITY_STATUS_FILTER_OPENED: 'activity_status_filter_opened',
   ACTIVITY_STATUS_FILTER_APPLIED: 'activity_status_filter_applied',

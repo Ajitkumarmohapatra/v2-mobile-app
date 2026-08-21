@@ -31,9 +31,9 @@ function openBorrow(): void {
   switchHomeScreen('borrow');
 }
 
-function openActivity(): void {
+function openHistory(): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_CREDIT_LINE_OPENED);
-  switchHomeScreen('activity');
+  switchHomeScreen('history');
 }
 
 function CreditLineCard() {
@@ -191,8 +191,8 @@ function DailyAutoInvestCard({ onPress }: { onPress?: () => void }) {
       accessibilityLabel="Daily auto investing"
       accessibilityRole="button"
       className="w-full grow  justify-between rounded-xl bg-bg-card p-4"
-      disabled={!openActivity}
-      onPress={openActivity}
+      disabled={!openHistory}
+      onPress={openHistory}
     >
       <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
         Daily Auto investing

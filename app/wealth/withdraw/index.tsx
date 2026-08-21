@@ -44,12 +44,7 @@ import { FAQPage, WITHDRAW_FAQ_ITEMS } from '@/lib/faq';
 import { openHomeScreen } from '@/lib/home/home-navigation';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
-import {
-  activityTransactionsRoute,
-  AppRoute,
-  helpCenterRoute,
-  href,
-} from '@/lib/routes';
+import { AppRoute, helpCenterRoute, historyRoute, href } from '@/lib/routes';
 import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
@@ -322,7 +317,7 @@ function WithdrawFlow() {
             logEvent(
               ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED,
             );
-            router.push(activityTransactionsRoute({ type: 'withdrawal' }));
+            router.push(historyRoute({ type: 'withdrawal' }));
           }}
         />
         {transactionsLoading ? <CardSkeleton height={3} /> : null}

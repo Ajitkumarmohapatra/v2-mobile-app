@@ -25,12 +25,7 @@ import {
   type ActivitySipItem as ActivitySip,
   type ActivityStatusFilter,
 } from '@/lib/home/activity-model';
-import {
-  activityTransactionsRoute,
-  AppRoute,
-  href,
-  sipDetailsRoute,
-} from '@/lib/routes';
+import { AppRoute, historyRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
 import { FileText, SlidersHorizontal } from 'lucide-react-native';
@@ -322,7 +317,7 @@ export function ListInvestments() {
             logEvent(ANALYTICS_EVENT_NAMES.ACTIVITY_TRANSACTIONS_OPENED, {
               cadence: bucket.key,
             });
-            router.push(activityTransactionsRoute());
+            router.push(historyRoute());
           }}
         >
           View all transactions

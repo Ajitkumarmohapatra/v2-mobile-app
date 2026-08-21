@@ -72,7 +72,7 @@ function EmptyTransactionsState({
   );
 }
 
-function TransactionsHeader({
+function HistoryHeader({
   activeFilterCount,
   onOpenFilters,
 }: {
@@ -81,11 +81,11 @@ function TransactionsHeader({
 }) {
   return (
     <View className="w-full flex-row items-center justify-between gap-4 py-2">
-      <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
-        Transactions
+      <Text className="font-mulish-bold text-mobile-heading-1 leading-[130%] text-text-primary">
+        History
       </Text>
       <Pressable
-        accessibilityLabel="Filter transactions"
+        accessibilityLabel="Filter history"
         accessibilityRole="button"
         className="relative size-10 items-center justify-center rounded-full border border-border bg-bg-card"
         onPress={onOpenFilters}
@@ -107,8 +107,8 @@ function TransactionsHeader({
   );
 }
 
-/** The Activity state of Home, now the app's only transactions surface. */
-export function ActivityHome() {
+/** The History state of Home, the app's only transactions surface. */
+export function HistoryHome() {
   const { orderId, type } = useLocalSearchParams<{
     orderId?: string | string[];
     type?: string | string[];
@@ -124,7 +124,7 @@ export function ActivityHome() {
     logApiError(transactions.error, {
       api: 'wealth/transactions',
       flow: FLOW,
-      screen: 'activity',
+      screen: 'history',
       action: 'load',
     });
   }, [transactions.error]);
@@ -136,7 +136,7 @@ export function ActivityHome() {
       logApiError(error, {
         api: 'wealth/transactions',
         flow: FLOW,
-        screen: 'activity',
+        screen: 'history',
         action: 'retry',
       });
     }
@@ -171,7 +171,7 @@ export function ActivityHome() {
     <>
       {transactions.isLoading ? (
         <PageScroll {...HOME_BODY} contentClassName="gap-4">
-          <TransactionsHeader
+          <HistoryHeader
             activeFilterCount={transactions.activeFilterCount}
             onOpenFilters={openFilters}
           />
@@ -186,7 +186,7 @@ export function ActivityHome() {
         </PageScroll>
       ) : transactions.isError && transactions.transactions.length === 0 ? (
         <PageScroll {...HOME_BODY} contentClassName="gap-4">
-          <TransactionsHeader
+          <HistoryHeader
             activeFilterCount={transactions.activeFilterCount}
             onOpenFilters={openFilters}
           />
@@ -218,7 +218,7 @@ export function ActivityHome() {
             />
           }
           ListHeaderComponent={
-            <TransactionsHeader
+            <HistoryHeader
               activeFilterCount={transactions.activeFilterCount}
               onOpenFilters={openFilters}
             />
@@ -242,6 +242,7 @@ export function ActivityHome() {
 
       <TransactionFiltersDrawer
         filters={transactions.filters}
+        frequencyOptions={transactions.frequencyOptions}
         fundOptions={transactions.fundOptions}
         open={filtersOpen}
         orderOptions={transactions.orderOptions}

@@ -6,6 +6,7 @@ import {
   TransactionTone,
   type WealthTransactionItem,
 } from '@/api/types/wealth';
+import { statusToken } from '@/lib/wealth/transaction-identity';
 
 /**
  * How a transaction is *painted*, and nothing more.
@@ -17,10 +18,11 @@ import {
  * `transaction-display-status.enum.ts` on the backend, and duplicating it here
  * is how the two would drift and show a user two different answers.
  *
- * The one exception is the presentation fallback below: `tone` and
- * `statusLabel` only exist on core-server builds that carry the transaction
- * detail work, and until that is deployed every row arrives with both null.
- * See {@link transactionTone}.
+ * There are two exceptions. `tone` and `statusLabel` only exist on core-server
+ * builds that carry the transaction detail work, and until that is deployed
+ * every row arrives with both null, so this module names and colours those
+ * rows itself. And the status chip's three colour families are fixed here by
+ * product rather than taken from `tone` — see {@link transactionTone}.
  *
  * Every lookup is total: an unknown tone or state falls back to a neutral
  * treatment, so a status shipped by the backend before this app knows its name
@@ -67,25 +69,61 @@ export function toneChipClass(tone: string | null | undefined): string {
 }
 
 /**
- * Tone per status, mirroring `TRANSACTION_TONE` on core-server.
+ * The three families a status chip is coloured by, whatever tone arrived.
  *
- * A copy of a backend table, which is normally the wrong thing to keep — it is
- * here only so a build talking to a core-server that predates the `tone` field
- * still colours its chips. Whenever the backend sends a tone, that one wins,
- * so the two can never disagree on a live payload. Keep in sync, or delete once
- * every environment publishes `tone`.
+ * The one place this module overrules core-server, and deliberately so: the
+ * backend tones `cancelled`, `submitted`, `processing` and `payment_received`
+ * all `info`, which paints an order that stopped the same neutral blue as one
+ * still on its way. The product rule is three-way and reads at a glance —
+ * money that stopped is an error, money in motion is a warning, money that
+ * landed is a success — so it is applied here rather than left to a table that
+ * cannot express it.
+ *
+ * Matched on the *status*, through `statusToken`, so it holds for a legacy
+ * payload carrying neither `tone` nor `statusLabel`, and for the provider's
+ * habit of sending `Payment Received`, `payment_received` and `PAYMENT-RECEIVED`
+ * for the same thing. A status outside all three families keeps whatever tone
+ * the backend published — an unknown status is still painted the way it was
+ * meant, never reclassified by guesswork.
  */
-const STATUS_FALLBACK_TONE: Record<TransactionDisplayStatus, TransactionTone> =
-  {
-    [TransactionDisplayStatus.SUCCESSFUL]: TransactionTone.SUCCESS,
-    [TransactionDisplayStatus.INVESTED]: TransactionTone.SUCCESS,
-    [TransactionDisplayStatus.PAYMENT_RECEIVED]: TransactionTone.INFO,
-    [TransactionDisplayStatus.SUBMITTED]: TransactionTone.INFO,
-    [TransactionDisplayStatus.PROCESSING]: TransactionTone.INFO,
-    [TransactionDisplayStatus.FAILED]: TransactionTone.ERROR,
-    [TransactionDisplayStatus.CANCELLED]: TransactionTone.INFO,
-    [TransactionDisplayStatus.REVERSED]: TransactionTone.ERROR,
-  };
+const ERROR_STATUS_TOKENS = new Set([
+  'cancelled',
+  'canceled',
+  'failed',
+  'failure',
+  'rejected',
+  'reversed',
+]);
+
+const SUCCESS_STATUS_TOKENS = new Set([
+  'successful',
+  'success',
+  'completed',
+  'complete',
+  'invested',
+]);
+
+/** Placed, paid for, or part-way — anything the AMC has not finished. */
+const IN_PROCESS_STATUS_TOKENS = new Set([
+  'processing',
+  'inprocess',
+  'inprogress',
+  'submitted',
+  'initiated',
+  'pending',
+  'paymentreceived',
+]);
+
+function fixedStatusTone(
+  status: string | null | undefined,
+): TransactionTone | null {
+  const value = statusToken(status);
+  if (!value) return null;
+  if (ERROR_STATUS_TOKENS.has(value)) return TransactionTone.ERROR;
+  if (SUCCESS_STATUS_TOKENS.has(value)) return TransactionTone.SUCCESS;
+  if (IN_PROCESS_STATUS_TOKENS.has(value)) return TransactionTone.WARNING;
+  return null;
+}
 
 /** Status copy per status, mirroring `TRANSACTION_STATUS_LABEL` on core-server. */
 const STATUS_FALLBACK_LABEL: Record<TransactionDisplayStatus, string> = {
@@ -103,7 +141,7 @@ function asStatus(
   status: string | null | undefined,
 ): TransactionDisplayStatus | null {
   const value = status?.trim().toLowerCase();
-  return value && value in STATUS_FALLBACK_TONE
+  return value && value in STATUS_FALLBACK_LABEL
     ? (value as TransactionDisplayStatus)
     : null;
 }
@@ -111,18 +149,16 @@ function asStatus(
 /**
  * The tone to paint a transaction with.
  *
- * The backend's own `tone` when it published one; otherwise the status's tone
- * from the mirrored table. Null only for a status this build has never heard of
- * — which is what keeps an unknown status neutral rather than mis-coloured.
+ * The three fixed families first — see {@link fixedStatusTone} — then the
+ * backend's own `tone` for anything outside them. Null only for a status this
+ * build has never heard of *and* that arrived without a tone, which is what
+ * keeps such a row neutral rather than mis-coloured.
  */
 export function transactionTone(
   tone: string | null | undefined,
   status: string | null | undefined,
 ): TransactionTone | null {
-  const published = asTone(tone);
-  if (published) return published;
-  const resolved = asStatus(status);
-  return resolved ? STATUS_FALLBACK_TONE[resolved] : null;
+  return fixedStatusTone(status) ?? asTone(tone);
 }
 
 /**

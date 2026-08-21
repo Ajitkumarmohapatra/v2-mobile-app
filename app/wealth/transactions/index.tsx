@@ -1,4 +1,4 @@
-import { activityTransactionsRouteFromSearchParams } from '@/lib/routes';
+import { historyRouteFromSearchParams } from '@/lib/routes';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
 export default function WealthTransactionsRedirect() {
@@ -7,5 +7,5 @@ export default function WealthTransactionsRedirect() {
     type?: string | string[];
   }>();
 
-  return <Redirect href={activityTransactionsRouteFromSearchParams(params)} />;
+  return <Redirect href={historyRouteFromSearchParams(params)} />;
 }

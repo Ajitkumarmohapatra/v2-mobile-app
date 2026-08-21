@@ -1,28 +1,45 @@
-import { useTransactionsQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  useTransactionsQuery,
+  useWealthOrdersQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import type { WealthTransactionItem } from '@/api/types/wealth';
+import { logWarn } from '@/lib/observability';
 import {
   belongsToOrder,
   getTransactionFundLabel,
   getTransactionIdentity,
-  getTransactionOrderId,
 } from '@/lib/wealth/transaction-identity';
+import {
+  buildFrequencyOptions,
+  buildOrderOptions,
+  EMPTY_ORDER_INDEX,
+  indexOrders,
+  orderFrequency,
+  resolveOrder,
+  type OrderIndex,
+  type WealthTransactionFrequencyFilter,
+} from '@/lib/wealth/transaction-orders';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export type WealthTransactionTypeFilter = 'all' | 'sip' | 'withdrawal';
 
 export interface WealthTransactionFilters {
   type: WealthTransactionTypeFilter;
+  /**
+   * The cadence of the SIP a row was debited for.
+   *
+   * Read from the *order*, not the row: `GET /wealth/transactions` publishes no
+   * frequency, so this is resolved by joining each row to its investment order.
+   * Selecting one implies `type: 'sip'` — a withdrawal has no cadence to be
+   * daily or monthly, so the two filters would otherwise intersect to nothing.
+   * See {@link withFrequencyFilter}.
+   */
+  frequency: WealthTransactionFrequencyFilter;
   fund: string;
   orderId: string;
 }
 
 export interface WealthTransactionFundOption {
-  value: string;
-  label: string;
-  count: number;
-}
-
-export interface WealthTransactionOrderOption {
   value: string;
   label: string;
   count: number;
@@ -36,9 +53,40 @@ export interface WealthTransactionSection {
 
 export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
   type: 'all',
+  frequency: '',
   fund: '',
   orderId: '',
 };
+
+/**
+ * Set the cadence, and the movement type it implies.
+ *
+ * Picking a cadence is picking SIP instalments — nothing else has one — so the
+ * type moves with it rather than leaving the user to discover that
+ * `Withdrawals + Daily` lists nothing. Clearing the cadence leaves the type
+ * alone: they asked for SIPs, and they are still on SIPs.
+ */
+export function withFrequencyFilter(
+  filters: WealthTransactionFilters,
+  frequency: WealthTransactionFrequencyFilter,
+): WealthTransactionFilters {
+  return {
+    ...filters,
+    frequency,
+    type: frequency ? 'sip' : filters.type,
+  };
+}
+
+export function countActiveTransactionFilters(
+  filters: WealthTransactionFilters,
+): number {
+  return (
+    (filters.type === 'all' ? 0 : 1) +
+    (filters.frequency ? 1 : 0) +
+    (filters.fund ? 1 : 0) +
+    (filters.orderId ? 1 : 0)
+  );
+}
 
 const UNKNOWN_MONTH_KEY = 'undated';
 const UNKNOWN_MONTH_TITLE = 'Undated';
@@ -51,7 +99,15 @@ function normalizeFundName(value: string): string {
   return normalizeText(value).replace(/\s+/g, ' ');
 }
 
-export { getTransactionFundLabel, getTransactionOrderId };
+export {
+  getTransactionFundLabel,
+  getTransactionOrderId,
+} from '@/lib/wealth/transaction-identity';
+export type {
+  WealthTransactionFrequencyFilter,
+  WealthTransactionFrequencyOption,
+  WealthTransactionOrderOption,
+} from '@/lib/wealth/transaction-orders';
 
 export function isSipTransaction(transaction: WealthTransactionItem): boolean {
   const type = normalizeText(transaction.type);
@@ -147,13 +203,39 @@ function matchesOrderFilter(
   return belongsToOrder(transaction, selectedOrderId);
 }
 
+/**
+ * The cadence of the order a row was debited for.
+ *
+ * Resolved through the same join the option labels use, so a row can never be
+ * filtered under a cadence its own label does not print. `''` covers both "not
+ * a SIP" and "we cannot tell" — a row whose order the list omits (a cancelled
+ * one) joins to nothing — and both are excluded, which is the honest outcome:
+ * the alternative is listing a row under a cadence the app is guessing at.
+ */
+function matchesFrequencyFilter(
+  transaction: WealthTransactionItem,
+  frequency: WealthTransactionFrequencyFilter,
+  orders: OrderIndex,
+): boolean {
+  if (!frequency) return true;
+  return (
+    orderFrequency(resolveOrder(transaction, orders)?.frequency) === frequency
+  );
+}
+
 function applyTransactionFilters(
   transactions: WealthTransactionItem[],
   filters: WealthTransactionFilters,
+  orders: OrderIndex,
 ): WealthTransactionItem[] {
+  // A cadence is a SIP-only property, so it carries the type with it even if a
+  // stale `type` survived in state — see `withFrequencyFilter`.
+  const type = filters.frequency ? 'sip' : filters.type;
+
   return transactions.filter(
     (transaction) =>
-      matchesTypeFilter(transaction, filters.type) &&
+      matchesTypeFilter(transaction, type) &&
+      matchesFrequencyFilter(transaction, filters.frequency, orders) &&
       matchesFundFilter(transaction, filters.fund) &&
       matchesOrderFilter(transaction, filters.orderId),
   );
@@ -171,28 +253,6 @@ function buildFundOptions(
     const value = label.trim();
     const current = optionMap.get(normalizeFundName(value));
     optionMap.set(normalizeFundName(value), {
-      value,
-      label: value,
-      count: (current?.count ?? 0) + 1,
-    });
-  }
-
-  return [...optionMap.values()].sort((left, right) =>
-    left.label.localeCompare(right.label, 'en-IN'),
-  );
-}
-
-function buildOrderOptions(
-  transactions: WealthTransactionItem[],
-): WealthTransactionOrderOption[] {
-  const optionMap = new Map<string, WealthTransactionOrderOption>();
-
-  for (const transaction of transactions) {
-    const value = getTransactionOrderId(transaction);
-    if (!value) continue;
-
-    const current = optionMap.get(value);
-    optionMap.set(value, {
       value,
       label: value,
       count: (current?.count ?? 0) + 1,
@@ -263,15 +323,23 @@ function buildInitialFilters(
 /**
  * The transactions list and its filters.
  *
- * Only the *order* and the *type* can be preselected from a route. A fund can
- * only be filtered from the drawer, whose options are built from the rows on
- * screen — the fund filter compares names exactly, so a name sourced from
- * anywhere but these rows matches nothing. See `activityTransactionsRoute`.
+ * Only the *order* and the *type* can be preselected from a route. A fund or a
+ * cadence can only be filtered from the drawer, whose options are built from
+ * the rows on screen — the fund filter compares names exactly, so a name
+ * sourced from anywhere but these rows matches nothing. See `historyRoute`.
+ *
+ * The orders list is read alongside the transactions: it is the only source of
+ * an order's amount and cadence, which is what makes the order filter pickable
+ * and the cadence filter possible at all. It is a shared query key the Invest
+ * and SIP-list screens already hold, so this costs no extra request, and the
+ * screen degrades rather than fails when it is unavailable — every row still
+ * lists, and the cadence filter simply has nothing to offer.
  */
 export function useWealthTransactions(
   initial?: WealthTransactionsInitialFilters,
 ) {
   const query = useTransactionsQuery();
+  const ordersQuery = useWealthOrdersQuery();
   const initialOrderId = initial?.orderId;
   const initialType = initial?.type;
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
@@ -285,7 +353,7 @@ export function useWealthTransactions(
     const routeOwnsFilters = Boolean(
       initialOrderId?.trim() || initialType?.trim(),
     );
-    // Drawer filters are local Activity state. Leave them alone while the URL
+    // Drawer filters are local History state. Leave them alone while the URL
     // has never owned a filter; if a filtered deep link is opened or cleared,
     // however, both route-owned dimensions must move together so a stale
     // withdrawal/order filter cannot intersect the new target.
@@ -319,14 +387,52 @@ export function useWealthTransactions(
     [transactions],
   );
 
+  const orders = useMemo(
+    () =>
+      ordersQuery.data?.data
+        ? indexOrders(ordersQuery.data.data)
+        : EMPTY_ORDER_INDEX,
+    [ordersQuery.data?.data],
+  );
+
   const orderOptions = useMemo(
-    () => buildOrderOptions(transactions),
-    [transactions],
+    () => buildOrderOptions(transactions, orders),
+    [orders, transactions],
+  );
+
+  /**
+   * The join going quiet is otherwise invisible: every label still renders, it
+   * simply loses its amount and cadence, and the cadence filter disables itself
+   * with nothing on screen to say why. The two ways that happens need different
+   * fixes — no orders came back at all, or they came back and nothing matched —
+   * so dev says which, rather than leaving both to look like the same silence.
+   */
+  useEffect(() => {
+    if (!__DEV__ || !ordersQuery.isSuccess || !orderOptions.length) return;
+    if (!orders.count) {
+      logWarn(
+        '[wealth] GET /wealth/investment-order returned no orders while the ' +
+          'history list has rows — order labels lose their amount and cadence, ' +
+          'and the frequency filter has nothing to offer.',
+      );
+      return;
+    }
+    if (orderOptions.some((option) => option.frequency)) return;
+    logWarn(
+      `[wealth] no history row resolved to any of ${orders.count} investment ` +
+        'orders. Check that GET /wealth/transactions publishes ' +
+        'investmentOrderId or isin, and that its isin matches the orders list.',
+    );
+  }, [orderOptions, orders.count, ordersQuery.isSuccess]);
+
+  const frequencyOptions = useMemo(
+    () => buildFrequencyOptions(orderOptions),
+    [orderOptions],
   );
 
   const filteredTransactions = useMemo(
-    () => applyTransactionFilters(transactions, filters),
-    [filters, transactions],
+    () => applyTransactionFilters(transactions, filters, orders),
+    [filters, orders, transactions],
   );
 
   const sections = useMemo(
@@ -349,13 +455,11 @@ export function useWealthTransactions(
     sections,
     fundOptions,
     orderOptions,
+    frequencyOptions,
     filters,
     setFilters,
     resetFilters,
-    activeFilterCount:
-      (filters.type === 'all' ? 0 : 1) +
-      (filters.fund ? 1 : 0) +
-      (filters.orderId ? 1 : 0),
+    activeFilterCount: countActiveTransactionFilters(filters),
     isRefreshing: query.isRefetching,
     fetchNextPage,
     hasNextPage: false,

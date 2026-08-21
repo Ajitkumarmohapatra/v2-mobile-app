@@ -4,8 +4,12 @@ import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
 import { SelectInput } from '@/components/ui-v2/input/select-input';
 import {
+  countActiveTransactionFilters,
   DEFAULT_TRANSACTION_FILTERS,
+  withFrequencyFilter,
   type WealthTransactionFilters,
+  type WealthTransactionFrequencyFilter,
+  type WealthTransactionFrequencyOption,
   type WealthTransactionFundOption,
   type WealthTransactionOrderOption,
   type WealthTransactionTypeFilter,
@@ -16,6 +20,7 @@ import { Text, View } from 'react-native';
 interface TransactionFiltersDrawerProps {
   open: boolean;
   filters: WealthTransactionFilters;
+  frequencyOptions: WealthTransactionFrequencyOption[];
   fundOptions: WealthTransactionFundOption[];
   orderOptions: WealthTransactionOrderOption[];
   onApply: (filters: WealthTransactionFilters) => void;
@@ -28,22 +33,15 @@ const TYPE_OPTIONS: { value: WealthTransactionTypeFilter; label: string }[] = [
   { value: 'withdrawal', label: 'Withdrawals' },
 ];
 
-function countActiveFilters(filters: WealthTransactionFilters): number {
-  return (
-    (filters.type === 'all' ? 0 : 1) +
-    (filters.fund ? 1 : 0) +
-    (filters.orderId ? 1 : 0)
-  );
-}
-
 function withSelectedValue(
   options: { value: string; label: string }[],
   selected: string,
+  missingLabel: (value: string) => string,
 ): { value: string; label: string }[] {
   if (!selected || options.some((option) => option.value === selected)) {
     return options;
   }
-  return [...options, { value: selected, label: `${selected} (0)` }];
+  return [...options, { value: selected, label: missingLabel(selected) }];
 }
 
 function FilterSection({
@@ -54,7 +52,7 @@ function FilterSection({
   children: ReactNode;
 }) {
   return (
-    <View className="gap-1 rounded-xl  border border-border-subtle bg-bg-page p-3">
+    <View className="gap-1">
       <Text className="font-mulish-bold text-mobile-secondary-text uppercase leading-[150%] text-text-secondary">
         {title}
       </Text>
@@ -66,6 +64,7 @@ function FilterSection({
 export function TransactionFiltersDrawer({
   open,
   filters,
+  frequencyOptions,
   fundOptions,
   orderOptions,
   onApply,
@@ -88,33 +87,75 @@ export function TransactionFiltersDrawer({
           })),
         ],
         draft.fund,
+        (value) => `${value} (0)`,
       ),
     [draft.fund, fundOptions],
   );
+
+  const frequencySelectOptions = useMemo(
+    () => [
+      { value: '', label: 'Any frequency' },
+      ...frequencyOptions.map((option) => ({
+        value: option.value,
+        label: `${option.label} (${option.count})`,
+      })),
+    ],
+    [frequencyOptions],
+  );
+
+  /**
+   * Only the orders that run on the chosen cadence.
+   *
+   * The two selects would otherwise contradict each other: picking Daily and
+   * then a monthly order reads as a valid pair of choices and lists nothing.
+   */
   const orderSelectOptions = useMemo(
     () =>
       withSelectedValue(
         [
           { value: '', label: 'All orders' },
-          ...orderOptions.map((option) => ({
-            value: option.value,
-            label: `${option.label} (${option.count})`,
-          })),
+          ...orderOptions
+            .filter(
+              (option) =>
+                !draft.frequency || option.frequency === draft.frequency,
+            )
+            .map((option) => ({
+              value: option.value,
+              label: option.label,
+            })),
         ],
         draft.orderId,
+        (value) => `${value} · No transactions`,
       ),
-    [draft.orderId, orderOptions],
+    [draft.frequency, draft.orderId, orderOptions],
   );
 
+  /**
+   * Picking a cadence also picks SIP instalments, and drops an order that does
+   * not run on it — leaving it selected would filter to an empty list through a
+   * control the user can no longer see.
+   */
+  const selectFrequency = (value: WealthTransactionFrequencyFilter): void => {
+    setDraft((current) => {
+      const next = withFrequencyFilter(current, value);
+      const order = orderOptions.find(
+        (option) => option.value === current.orderId,
+      );
+      const keepsOrder = !value || !order || order.frequency === value;
+      return keepsOrder ? next : { ...next, orderId: '' };
+    });
+  };
+
   return (
-    <Drawer open={open} scrollable onClose={onClose}>
+    <Drawer maxHeight="screen-safe" open={open} scrollable onClose={onClose}>
       <View className="gap-4 pb-2">
         <View className="gap-1">
           <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
-            Filter transactions
+            Filter history
           </Text>
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            Filter by movement type, fund scheme, or investment order.
+            Filter by movement type, SIP frequency, fund scheme, or investment
+            order.
           </Text>
         </View>
 
@@ -127,17 +168,24 @@ export function TransactionFiltersDrawer({
                 setDraft((current) => ({
                   ...current,
                   type: value as WealthTransactionTypeFilter,
+                  frequency: value === 'sip' ? current.frequency : '',
                 }))
               }
             />
           </FilterSection>
 
+          <FilterSection title="SIP frequency">
+            <SelectInput
+              disabled={frequencySelectOptions.length <= 1}
+              options={frequencySelectOptions}
+              value={draft.frequency}
+              onValueChange={(value) =>
+                selectFrequency(value as WealthTransactionFrequencyFilter)
+              }
+            />
+          </FilterSection>
+
           <FilterSection title="Investment order">
-            {/*
-              Disabled on the rendered options, not the raw ones: a filter carried
-              in from a route is the one case where there is something to clear
-              but nothing in the data to have picked it.
-            */}
             <SelectInput
               disabled={orderSelectOptions.length <= 1}
               options={orderSelectOptions}
@@ -165,12 +213,12 @@ export function TransactionFiltersDrawer({
             className="flex-1"
             size="lg"
             onPress={() => {
-              const activeFilterCount = countActiveFilters(draft);
               logEvent(
                 ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_APPLIED,
                 {
-                  active_filter_count: activeFilterCount,
+                  active_filter_count: countActiveTransactionFilters(draft),
                   has_type_filter: draft.type !== 'all',
+                  has_frequency_filter: Boolean(draft.frequency),
                   has_fund_filter: Boolean(draft.fund),
                   has_order_filter: Boolean(draft.orderId),
                 },
@@ -184,7 +232,11 @@ export function TransactionFiltersDrawer({
           <Button
             className="flex-1"
             size="lg"
-            status={countActiveFilters(draft) === 0 ? 'disabled' : 'default'}
+            status={
+              countActiveTransactionFilters(draft) === 0
+                ? 'disabled'
+                : 'default'
+            }
             variant="outline"
             onPress={() => setDraft(DEFAULT_TRANSACTION_FILTERS)}
           >

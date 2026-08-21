@@ -106,7 +106,7 @@ export function FaqHelpButton({ faqPage }: { faqPage: FAQPage }) {
   const config = FAQ_CONTENT[faqPage];
 
   // The context changed under an open drawer — Home swaps between Invest,
-  // Borrow, Activity and Refer behind one header, and answers for the section
+  // Borrow, History and Refer behind one header, and answers for the section
   // the user just left are the wrong answers.
   useEffect(() => setOpen(false), [faqPage]);
 

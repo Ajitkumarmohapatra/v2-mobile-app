@@ -20,9 +20,10 @@ import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 /**
- * The row's glyph: direction for anything still on track, a cross once the
- * backend has toned it as an error. Read from `tone`, never from `status`, so a
- * status this build has not heard of is still drawn the way core-server meant.
+ * The row's glyph: direction for anything still on track, a cross once the row
+ * tones as an error. Read from the resolved `tone` rather than from `status`
+ * directly, so a status this build has not heard of is still drawn from
+ * whatever core-server published for it.
  */
 function TransactionIcon({
   type,
@@ -52,7 +53,7 @@ function TransactionIcon({
   );
 }
 
-/** Status pill. Copy and colour are both core-server's. */
+/** Status pill. Copy is core-server's; the colour is `transactionTone`'s. */
 function StatusChip({
   label,
   tone,
@@ -84,7 +85,7 @@ export interface TransactionRowProps {
   onPress?: () => void;
 }
 
-/** One transaction on the Activity list (`Transactions`, row spec). */
+/** One transaction on the History list (`Transactions`, row spec). */
 export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
   const title = resolveTransactionTitle(transaction);
   const date = formatTransactionDate(transaction.date);

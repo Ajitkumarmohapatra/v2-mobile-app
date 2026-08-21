@@ -27,9 +27,9 @@ import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import {
-  activityTransactionsRoute,
   AppRoute,
   fundDetailsRoute,
+  historyRoute,
   href,
   parseReturnToParam,
   sipCancellationRoute,
@@ -592,7 +592,7 @@ function FundDetailFlow() {
                   ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
                 );
                 router.push(
-                  activityTransactionsRoute({
+                  historyRoute({
                     orderId: details.investmentOrderId || orderId,
                   }),
                 );

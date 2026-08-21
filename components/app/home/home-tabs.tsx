@@ -21,7 +21,7 @@ const MIN_BOTTOM_PADDING = 24;
 const TABS: { id: HomeScreenKey; label: string; Icon: LucideIcon }[] = [
   { id: 'invest', label: 'Grow', Icon: TrendingUp },
   { id: 'borrow', label: 'Borrow', Icon: HandCoins },
-  { id: 'activity', label: 'Activity', Icon: ArrowRightLeft },
+  { id: 'history', label: 'History', Icon: ArrowRightLeft },
   { id: 'refer', label: 'Rewards', Icon: Gift },
 ];
 

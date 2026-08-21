@@ -130,6 +130,7 @@ export function InvestHome() {
           {dashboard.pending.map((item) => (
             <SipBasketCard
               key={item.id}
+              action={{ label: 'Resume', onPress: () => pressSip(item, true) }}
               item={item}
               className=" rounded-xl  border-[0.5px] border-border"
               onPress={() => pressSip(item, true)}

@@ -1,6 +1,9 @@
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { Button } from '@/components/ui-v2/button';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
+import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -46,16 +49,29 @@ const SETUP_TEXT: Record<HomeSipStatusTone, string> = {
   muted: 'text-text-secondary',
 };
 
+/**
+ * The card's own call to action, in place of the status chip.
+ *
+ * A SIP still mid-setup has one thing to do next, so the card says it as a
+ * button rather than as a chip naming the state it is stuck in.
+ */
+export type HomeSipAction = {
+  label: string;
+  onPress: () => void;
+};
+
 function MetaDivider() {
   return <View className="h-5 w-px bg-border" />;
 }
 
 export function SipBasketCard({
   item,
+  action,
   className,
   onPress,
 }: {
   item: HomeSipItem;
+  action?: HomeSipAction;
   className?: string;
   onPress?: () => void;
 }) {
@@ -116,36 +132,57 @@ export function SipBasketCard({
         </View>
       </View>
 
-      {item.value || (chip && chipStyle) ? (
-        <View className="items-end gap-1">
-          {item.value ? (
-            <Text
-              className="text-right font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text"
-              numberOfLines={1}
-            >
-              {item.value}
-            </Text>
-          ) : null}
-          {chip && chipStyle ? (
-            <View
-              className={cn(
-                'shrink-0 rounded-pill border px-3 py-1',
-                chipStyle.box,
-              )}
-            >
-              <Text
-                className={cn(
-                  'text-mobile-chip-text leading-[120%]',
-                  chipStyle.text,
-                )}
-                numberOfLines={1}
-              >
-                {chip.label}
-              </Text>
+      {action ? (
+        <Button
+          textClassName="text-mobile-secondary-text"
+          className="shrink-0 "
+          size="xs"
+          variant="secondary"
+          onPress={action.onPress}
+        >
+          {action.label}
+        </Button>
+      ) : (
+        <View className="shrink-0 flex-row items-center gap-2">
+          {item.value || (chip && chipStyle) ? (
+            <View className="items-end gap-1">
+              {item.value ? (
+                <Text
+                  className="text-right font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text"
+                  numberOfLines={1}
+                >
+                  {item.value}
+                </Text>
+              ) : null}
+              {chip && chipStyle ? (
+                <View
+                  className={cn(
+                    'shrink-0 rounded-pill border px-3 py-1',
+                    chipStyle.box,
+                  )}
+                >
+                  <Text
+                    className={cn(
+                      'text-mobile-chip-text leading-[120%]',
+                      chipStyle.text,
+                    )}
+                    numberOfLines={1}
+                  >
+                    {chip.label}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           ) : null}
+          {onPress ? (
+            <NativeWindLucideIcon
+              className="text-text-secondary"
+              icon={ChevronRight}
+              size={18}
+            />
+          ) : null}
         </View>
-      ) : null}
+      )}
     </Pressable>
   );
 }
