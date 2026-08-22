@@ -31,8 +31,6 @@
     "android:signing": "node scripts/android-signing-report.cjs",
     "android:sha:register": "node scripts/register-android-sha.cjs",
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,css,md}\""
@@ -131,8 +129,7 @@
     "prettier-plugin-tailwindcss": "^0.5.14",
     "react-native-svg-transformer": "^1.5.3",
     "tailwindcss": "^3.4.17",
-    "typescript": "~5.9.2",
-    "vitest": "^4.1.11"
+    "typescript": "~5.9.2"
   },
   "overrides": {
     "rimraf": "^4.0.0",
