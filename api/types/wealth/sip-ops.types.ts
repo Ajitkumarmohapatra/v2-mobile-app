@@ -46,6 +46,15 @@ export interface InvestmentOrderDetailsResponse {
 
 export interface CancelInvestmentOrderPayload {
   cancellationCode?: WealthCancellationCode;
+  /**
+   * Free text the user typed for `custom_reason`.
+   *
+   * Core-server forwards it to the provider only when the code resolves to
+   * `custom_reason`, and sending it without a code makes `custom_reason` the
+   * code. It sanitises and truncates server-side; sending `custom_reason` with
+   * nothing here falls back to `invest_later`.
+   */
+  customReason?: string;
 }
 
 export interface CancelInvestmentOrderResponse {

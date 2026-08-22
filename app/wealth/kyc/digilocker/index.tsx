@@ -60,7 +60,15 @@ function DigilockerFlow() {
 
   if (flow.complete) return <DigilockerVerifiedScreen />;
   if (flow.polling || (flow.loading && authorised)) {
-    return <DigilockerProcessingScreen />;
+    // Coming back from the provider is a different moment from being sent to
+    // it, and must not borrow its copy.
+    return (
+      <DigilockerProcessingScreen
+        stage={
+          flow.verifying || flow.digilockerDone ? 'verifying' : 'redirecting'
+        }
+      />
+    );
   }
   if (flow.loading) {
     return (
@@ -77,7 +85,16 @@ function DigilockerFlow() {
       onBack={sipBack.onBack}
       error={flow.error}
       loading={flow.loading}
-      submitLabel={flow.error ? 'Retry KYC' : 'Continue to DigiLocker'}
+      // Backend says DigiLocker is already behind this user, so the only thing
+      // left is e-sign. Offering "Continue to DigiLocker" here reads as being
+      // asked to do the whole thing twice.
+      submitLabel={
+        flow.error
+          ? 'Retry KYC'
+          : flow.digilockerDone
+            ? 'Continue verification'
+            : 'Continue to DigiLocker'
+      }
       onAuthorisedChange={(value) => {
         setAuthorised(value);
         logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONSENT_CHANGED, {

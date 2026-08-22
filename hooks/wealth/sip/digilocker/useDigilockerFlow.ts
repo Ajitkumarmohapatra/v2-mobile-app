@@ -18,9 +18,11 @@ import {
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
 import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
-import { getKycInitAction, getKycStatusOutcome } from '@/lib/wealth/kyc-flow';
+import { getKycInitAction, resolveKycReturn } from '@/lib/wealth/kyc-flow';
+import { recheckKycStatus } from '@/lib/wealth/kyc-status-recheck';
 import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -49,23 +51,50 @@ export function useDigilockerFlow(investmentOrderId: string) {
     (state) => state.resetKycSession,
   );
 
+  const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
+  const [reconciling, setReconciling] = useState(false);
   const pollFailures = useRef(0);
   const pendingPolls = useRef(0);
   const resuming = useRef(false);
+  // Armed on arrival and re-armed every time this screen loses focus, so one
+  // return from the provider buys exactly one re-check.
+  const reconcileArmed = useRef(true);
 
-  const statusOutcome = getKycStatusOutcome(session.lastStatus);
+  /**
+   * What the backend's last word means for this screen. One rule, shared with
+   * the re-check below, so a status can never mean two things at once here.
+   */
+  const resolution = resolveKycReturn({
+    status: session.lastStatus,
+    completedSteps: session.completedSteps,
+    journeyCompleted: session.journeyCompleted,
+  });
   const complete =
-    evaluation.data?.kycNeeded === false || statusOutcome === 'success';
-  const failed = statusOutcome === 'failure';
+    evaluation.data?.kycNeeded === false || resolution === 'complete';
+  const failed = resolution === 'failed';
+  /** Backend's own record of the hops already behind us. */
+  const digilockerDone =
+    session.completedSteps?.includes('DIGILOCKER_REDIRECT') === true;
 
-  const shouldPoll =
-    screenFocused &&
+  /**
+   * A verification is out there and we are waiting on its verdict.
+   *
+   * Distinct from "a request is in flight": the wait spans the gaps between
+   * polls too. Reading it off `isFetching` made this screen fall back to the
+   * authorize view between ticks, so a user who had just finished DigiLocker
+   * watched "Verify your identity" blink at them while KYC was mid-flight.
+   */
+  const awaitingVerdict =
     hydrated &&
     session.awaitingExternalReturn &&
     !complete &&
     !failed &&
     !error;
+
+  // The re-check owns the route while it runs; two watchers on one throttled
+  // endpoint is how a wait turns into a 429.
+  const shouldPoll = screenFocused && awaitingVerdict && !reconciling;
 
   const status = useWealthKycStatusQuery({
     enabled: shouldPoll,
@@ -78,10 +107,15 @@ export function useDigilockerFlow(investmentOrderId: string) {
   useEffect(() => {
     if (!shouldPoll || !status.data) return;
     pollFailures.current = 0;
-    if (getKycStatusOutcome(status.data.status) === 'pending') {
+    const next = resolveKycReturn({
+      status: status.data.status,
+      completedSteps: status.data.completedSteps,
+      journeyCompleted: session.journeyCompleted,
+    });
+    if (next === 'settling') {
       pendingPolls.current += 1;
       if (pendingPolls.current >= MAX_PENDING_POLLS) {
-        setSession({ awaitingExternalReturn: false });
+        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         setError(
           'Your KYC is taking longer than expected. Retry to check again.',
         );
@@ -91,19 +125,22 @@ export function useDigilockerFlow(investmentOrderId: string) {
     } else {
       pendingPolls.current = 0;
     }
-    const outcome = getKycStatusOutcome(status.data.status);
-    if (session.awaitingExternalReturn && outcome === 'success') {
+    if (session.awaitingExternalReturn && next === 'complete') {
       haptics.success();
-    } else if (session.awaitingExternalReturn && outcome === 'failure') {
+    } else if (session.awaitingExternalReturn && next === 'failed') {
       haptics.error();
     }
     setSession({
       lastStatus: status.data.status,
       completedSteps: status.data.completedSteps,
-      awaitingExternalReturn: outcome === 'pending',
+      // Only a status still on the move keeps the watch — and the completed
+      // journey it belongs to — alive.
+      awaitingExternalReturn: next === 'settling',
+      journeyCompleted: next === 'settling' && session.journeyCompleted,
     });
   }, [
     session.awaitingExternalReturn,
+    session.journeyCompleted,
     setSession,
     shouldPoll,
     status.data,
@@ -121,7 +158,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       safePayload: { consecutive_failures: pollFailures.current },
     });
     if (pollFailures.current >= MAX_POLL_FAILURES) {
-      setSession({ awaitingExternalReturn: false });
+      setSession({ awaitingExternalReturn: false, journeyCompleted: false });
       setError("We couldn't confirm your KYC status. Please retry.");
       haptics.error();
     }
@@ -163,16 +200,16 @@ export function useDigilockerFlow(investmentOrderId: string) {
 
       const action = getKycInitAction(result);
       if (action === 'complete') {
-        setSession({ awaitingExternalReturn: false });
+        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         return;
       }
       if (action === 'details') {
-        setSession({ awaitingExternalReturn: false });
+        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         routeFromMissingFields(result.missingFields, tactile);
         return;
       }
       if (action === 'signature') {
-        setSession({ awaitingExternalReturn: false });
+        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         router.push(
           sipInvestmentOrderRoute(
             AppRoute.WealthKycSignature,
@@ -191,9 +228,13 @@ export function useDigilockerFlow(investmentOrderId: string) {
         if (!redirectUrl || !redirectUrl.startsWith('https://')) {
           throw new Error('KYC redirect URL was unavailable');
         }
+        // A journey we are starting, not one we are coming back from: nothing
+        // to reconcile until the browser hands the user back.
+        reconcileArmed.current = false;
         setSession({
           redirectUrl,
           awaitingExternalReturn: true,
+          journeyCompleted: false,
           lastStatus: null,
         });
         router.push(
@@ -204,7 +245,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
         );
         return;
       }
-      setSession({ awaitingExternalReturn: true });
+      setSession({ awaitingExternalReturn: true, journeyCompleted: false });
     },
     [identity, investmentOrderId, routeFromMissingFields, setSession],
   );
@@ -230,7 +271,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
           action: fresh ? 'start' : 'resume',
           safePayload: { is_fresh: fresh },
         });
-        setSession({ awaitingExternalReturn: false });
+        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         setError(
           errorCopy(cause, {
             api: 'wealth/kyc/initiation',
@@ -261,12 +302,18 @@ export function useDigilockerFlow(investmentOrderId: string) {
     await guardedInitialize(true);
   }, [error, failed, guardedInitialize]);
 
+  // `error` is a guard, not just a display: the status that sends us here is
+  // sticky, so a resume that fails would be retried the moment `isPending`
+  // settles, and again after that — a silent retry loop against a backend that
+  // is already saying no. One attempt per landing; the CTA owns the next one.
   useEffect(() => {
     if (
       !screenFocused ||
-      statusOutcome !== 'resume' ||
+      resolution !== 'resume' ||
+      reconciling ||
       resuming.current ||
-      init.isPending
+      init.isPending ||
+      error
     ) {
       return;
     }
@@ -274,7 +321,14 @@ export function useDigilockerFlow(investmentOrderId: string) {
     void guardedInitialize(false).finally(() => {
       resuming.current = false;
     });
-  }, [guardedInitialize, init.isPending, screenFocused, statusOutcome]);
+  }, [
+    error,
+    guardedInitialize,
+    init.isPending,
+    reconciling,
+    resolution,
+    screenFocused,
+  ]);
 
   useEffect(() => {
     if (
@@ -300,12 +354,76 @@ export function useDigilockerFlow(investmentOrderId: string) {
     setSession,
   ]);
 
+  /**
+   * The one authoritative read that every return from the provider gets.
+   *
+   * This screen cannot answer "does this user still need DigiLocker?" from
+   * what it remembers — the memory is always a step behind core-server, which
+   * writes the outcome across two callbacks. Asking once, before rendering a
+   * decision, is what stops a finished user from being offered the whole run
+   * again. Bounded and armed once per return, so it can never become a poll.
+   */
+  useEffect(() => {
+    if (!screenFocused) {
+      reconcileArmed.current = true;
+      return;
+    }
+    if (
+      !hydrated ||
+      !session.awaitingExternalReturn ||
+      !reconcileArmed.current ||
+      reconciling
+    ) {
+      return;
+    }
+    reconcileArmed.current = false;
+    const journeyCompleted = session.journeyCompleted;
+    setReconciling(true);
+    void recheckKycStatus({ queryClient, journeyCompleted })
+      .then((last) => {
+        if (!screenFocusedRef.current || !last) return;
+        const next = resolveKycReturn({
+          status: last.status,
+          completedSteps: last.completedSteps,
+          journeyCompleted,
+        });
+        if (next === 'complete') haptics.success();
+        if (next === 'failed') haptics.error();
+        pendingPolls.current = 0;
+        pollFailures.current = 0;
+        setSession({
+          lastStatus: last.status,
+          completedSteps: last.completedSteps,
+          // Anything but `settling` is an answer, and an answer ends the wait.
+          awaitingExternalReturn: next === 'settling',
+          journeyCompleted: next === 'settling' && journeyCompleted,
+        });
+      })
+      .catch((cause) => {
+        logApiError(cause, {
+          api: 'wealth/kyc/status',
+          flow: FLOW,
+          screen: 'kyc_authorize',
+          action: 'recheck_on_return',
+        });
+      })
+      .finally(() => setReconciling(false));
+  }, [
+    hydrated,
+    queryClient,
+    reconciling,
+    screenFocused,
+    session.awaitingExternalReturn,
+    session.journeyCompleted,
+    setSession,
+  ]);
+
   useEffect(() => {
     if (!screenFocused || !failed) return;
     const normalized = session.lastStatus?.toLowerCase();
     if (normalized === 'rejected' || normalized === 'expired') {
       setError(FAILURE_COPY[normalized]);
-      setSession({ awaitingExternalReturn: false });
+      setSession({ awaitingExternalReturn: false, journeyCompleted: false });
     }
   }, [failed, screenFocused, session.lastStatus, setSession]);
 
@@ -315,9 +433,20 @@ export function useDigilockerFlow(investmentOrderId: string) {
     // drive that hidden screen's completion navigation until it owns focus.
     complete: screenFocused && complete,
     failed,
+    digilockerDone,
+    /** True while the return from the provider is still being reconciled. */
+    verifying: reconciling,
     loading:
       !hydrated || evaluation.isLoading || init.isPending || identity.isPending,
-    polling: shouldPoll && (status.isFetching || !status.data),
+    // Everything that is not a decision must read as progress, or the user is
+    // offered a DigiLocker run they have already done. Each term here has
+    // something actually driving it — the re-check, the status watch, the
+    // resume effect. A `settling` status with no watch behind it is not listed:
+    // it would spin forever with nothing left to move it.
+    polling:
+      screenFocused &&
+      !error &&
+      (reconciling || awaitingVerdict || resolution === 'resume'),
     error:
       error ??
       (evaluation.isError

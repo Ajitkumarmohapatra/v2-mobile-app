@@ -67,9 +67,11 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_SIP_DETAILS_CANCEL_OPENED: 'wealth_sip_details_cancel_opened',
   WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED:
     'wealth_sip_details_transactions_opened',
-  /** The prefilled cancellation request was handed to WhatsApp. Not a
-   *  cancellation — support still has to process it. */
-  WEALTH_SIP_CANCEL_WHATSAPP_OPENED: 'wealth_sip_cancel_whatsapp_opened',
+  /** The consequences screen was acknowledged and the reason step opened. */
+  WEALTH_SIP_CANCEL_REASON_OPENED: 'wealth_sip_cancel_reason_opened',
+  WEALTH_SIP_CANCEL_SUBMITTED: 'wealth_sip_cancel_submitted',
+  WEALTH_SIP_CANCEL_SUCCEEDED: 'wealth_sip_cancel_succeeded',
+  WEALTH_SIP_CANCEL_FAILED: 'wealth_sip_cancel_failed',
   WEALTH_SIP_CANCEL_RETRY: 'wealth_sip_cancel_retry',
   WEALTH_WITHDRAW_RETRY: 'wealth_withdraw_retry',
   WEALTH_WITHDRAW_MODE_SELECTED: 'wealth_withdraw_mode_selected',

@@ -7,22 +7,48 @@ const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
+export interface DigilockerProcessingScreenProps {
+  /**
+   * `verifying` is the view a user sees on the way *back*. Telling someone who
+   * has just finished DigiLocker that we are redirecting them to DigiLocker is
+   * how a completed verification reads as one about to be done all over again.
+   */
+  stage?: 'redirecting' | 'verifying';
+}
+
+const COPY = {
+  redirecting: {
+    leadingText: 'Redirecting you to',
+    highlightedText: 'Digilocker',
+    label: 'Redirecting you to DigiLocker',
+    body: `Hang on, this takes a few seconds.\nDon't close this screen`,
+  },
+  verifying: {
+    leadingText: 'Confirming your',
+    highlightedText: 'verification',
+    label: 'Confirming your verification',
+    body: `We're checking this with our records.\nDon't close this screen`,
+  },
+} as const;
+
 /** DigiLocker redirect loading view (`4960:25905`). */
-export function DigilockerProcessingScreen() {
+export function DigilockerProcessingScreen({
+  stage = 'redirecting',
+}: DigilockerProcessingScreenProps) {
+  const copy = COPY[stage];
+
   return (
     <Page className="bg-bg-page" contentClassName="gap-6">
       <View className="w-full items-center gap-2 pb-4">
-        <LoadingSpinner accessibilityLabel="Redirecting you to DigiLocker" />
+        <LoadingSpinner accessibilityLabel={copy.label} />
 
         <PageHeading
           className="text-center"
-          highlightedText="Digilocker"
-          leadingText="Redirecting you to"
+          highlightedText={copy.highlightedText}
+          leadingText={copy.leadingText}
         />
 
-        <Text className={`${bodyClass} text-center`}>
-          Hang on, this takes a few seconds.{'\n'}Don&apos;t close this screen
-        </Text>
+        <Text className={`${bodyClass} text-center`}>{copy.body}</Text>
 
         <View
           className="mt-2 w-full  overflow-hidden rounded-xl"

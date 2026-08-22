@@ -22,10 +22,10 @@ const UNKNOWN = '—';
 
 /** Temporary until portfolio allocation is available from the dashboard API. */
 const MOCK_ALLOCATION = [
-  { label: 'Stocks', percent: 36 },
-  { label: 'FD', percent: 29 },
-  { label: 'Gold', percent: 25 },
-  { label: 'Others', percent: 10 },
+  { label: 'Stocks', percent: 65 },
+  { label: 'FD', percent: 24 },
+  { label: 'Gold', percent: 10 },
+  { label: 'Others', percent: 2 },
 ] as const;
 
 function rupees(value: number): string {

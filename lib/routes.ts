@@ -70,6 +70,8 @@ export enum AppRoute {
   WealthSipDetails = '/wealth/sip/details/[sipId]',
   /** Pattern — use {@link sipCancellationRoute}. */
   WealthSipCancel = '/wealth/sip/cancel/[sipId]',
+  /** Pattern — use {@link sipCancellationReasonRoute}. */
+  WealthSipCancelReason = '/wealth/sip/cancel/reason/[sipId]',
   /** Pattern — use {@link fundDetailsRoute}. */
   WealthFundDetails = '/wealth/fund/[isin]',
 
@@ -133,6 +135,7 @@ export enum AppRoute {
 export type AppRoutePattern =
   | AppRoute.WealthSipDetails
   | AppRoute.WealthSipCancel
+  | AppRoute.WealthSipCancelReason
   | AppRoute.WealthFundDetails
   | AppRoute.WealthTransactionDetails;
 
@@ -336,3 +339,14 @@ export const parseReturnToParam = (
  */
 export const sipCancellationRoute = (sipId: string): Href =>
   withParam(AppRoute.WealthSipCancel, 'sipId', sipId);
+
+/**
+ * Reason step of the cancellation, and the screen that actually cancels.
+ *
+ * Only reachable from {@link sipCancellationRoute}, which is where the user
+ * reads what cancelling costs and acknowledges it. The order id is all it
+ * carries: the reason itself is picked on the screen, and nothing about the
+ * plan is restated there.
+ */
+export const sipCancellationReasonRoute = (sipId: string): Href =>
+  withParam(AppRoute.WealthSipCancelReason, 'sipId', sipId);

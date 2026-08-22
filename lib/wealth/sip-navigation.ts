@@ -40,6 +40,7 @@ export function resetSipDraftForNewOrder(): void {
     returnTo: null,
     redirectUrl: null,
     awaitingExternalReturn: false,
+    journeyCompleted: false,
   });
 }
 

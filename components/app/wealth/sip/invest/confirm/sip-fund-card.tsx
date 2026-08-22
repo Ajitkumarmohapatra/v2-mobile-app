@@ -1,7 +1,9 @@
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export interface SipFundCardProps {
+  /** Opens the fund's detail sheet. Omitted, the card is inert, not tappable. */
+  onPress?: () => void;
   /** The fund this order buys. The card is not drawn without one. */
   fundName: string | null;
   /**
@@ -22,6 +24,7 @@ export interface SipFundCardProps {
  * screen reads as an investment into something unspecified.
  */
 export function SipFundCard({
+  onPress,
   fundName,
   category,
   cadenceLabel,
@@ -29,7 +32,11 @@ export function SipFundCard({
   if (!fundName) return null;
 
   return (
-    <View className="w-full flex-row items-center gap-3 rounded-xl bg-bg-card p-4">
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      className="w-full flex-row items-center gap-3 rounded-xl bg-bg-card p-4"
+    >
       <View className="rounded-full border border-text-highlighted-text p-1">
         <FundLogo fundName={fundName} size="lg" />
       </View>
@@ -58,6 +65,6 @@ export function SipFundCard({
           </Text>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }

@@ -2,7 +2,6 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { IconButton } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
-import { CancelRequestSentScreen } from '@/components/app/wealth/sip/cancel/cancel-request-sent-screen';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -14,22 +13,20 @@ import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
-import { supportWhatsAppUrl } from '@/lib/support';
+import {
+  AppRoute,
+  href,
+  sipCancellationReasonRoute,
+  sipDetailsRoute,
+} from '@/lib/routes';
 import { cn, formatRupees } from '@/lib/utils';
 import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
-import { sipCancellationMessage } from '@/lib/wealth/sip-cancellation-request';
 import { formatSipFrequency } from '@/lib/wealth/sip-summary';
-import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_cancel';
-
-/** Stands in for a user id the session could not produce. Support can still
- *  find the account from the chat's phone number — an empty line cannot. */
-const UNKNOWN_USER_ID = 'Not available';
 
 function Divider() {
   return <View className="h-px w-full bg-border-subtle" />;
@@ -67,9 +64,10 @@ function ConsequenceItem({
  *
  * Two things this screen deliberately does not do.
  *
- * It does not call the cancel API. Cancellation is not self-serve — the request
- * goes to support over WhatsApp with the order's identifiers already written
- * out, and the team completes it. So nothing here reports a plan as cancelled.
+ * It does not cancel. It states what cancelling costs and takes the
+ * acknowledgement; the reason step it hands off to is what calls
+ * `POST /wealth/investment-order/:id/cancel`. Splitting them keeps the
+ * irreversible call one screen away from the checkbox that consents to it.
  *
  * It does not take its figures from the route. Every number is read off the
  * order itself, through the same cache the SIP details screen has already
@@ -82,14 +80,8 @@ function CancelPlanFlow() {
   const { sipId } = useLocalSearchParams<{ sipId?: string }>();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
   const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
-  const userId = useUserStore((store) => store.user?.id);
 
   const [acknowledged, setAcknowledged] = useState(false);
-  // `confirm` → `sent` is a state change, not a route change: the user is in
-  // WhatsApp by then, and pushing a screen under them would be waiting for them
-  // on return with no way back to what they were reading.
-  const [step, setStep] = useState<'confirm' | 'sent'>('confirm');
-  const [submitError, setSubmitError] = useState<string>();
 
   // Backing out of a cancellation means keeping the SIP, so it returns to that
   // SIP. With no ID in the route there is no SIP to return to — the screen is
@@ -138,43 +130,16 @@ function CancelPlanFlow() {
       ? formatRupees(Math.round(amount * (isMonthly ? 12 : 365)))
       : null;
 
-  const message = useMemo(
-    () =>
-      sipCancellationMessage({
-        userId: userId?.trim() || UNKNOWN_USER_ID,
-        orderId: order?.investmentOrderId?.trim() || orderId,
-        schemeName,
-        sipAmount: amount ?? 0,
-        frequency: cadence,
-      }),
-    [amount, cadence, order?.investmentOrderId, orderId, schemeName, userId],
-  );
-
-  const runHandoff = useCallback(async () => {
-    setSubmitError(undefined);
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_CANCEL_WHATSAPP_OPENED, {
-      has_user_id: Boolean(userId),
-      step,
+  const openReasonStep = useCallback(() => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_CANCEL_REASON_OPENED, {
+      frequency,
+      has_amount: amount != null,
     });
-    try {
-      await Linking.openURL(supportWhatsAppUrl(message));
-      haptics.success();
-      setStep('sent');
-    } catch (error) {
-      logApiError(error, {
-        api: 'support_whatsapp',
-        flow: FLOW,
-        screen: 'confirm',
-        action: 'cancel_request',
-        safePayload: { acknowledged: true },
-      });
-      setSubmitError(
-        "We couldn't open WhatsApp. Check it's installed, or reach us from Help.",
-      );
-      haptics.error();
-    }
-  }, [message, step, userId]);
-  const openCancellationRequest = useSubmitGuard(runHandoff);
+    haptics.confirm();
+    router.push(
+      sipCancellationReasonRoute(order?.investmentOrderId?.trim() || orderId),
+    );
+  }, [amount, frequency, order?.investmentOrderId, orderId]);
 
   const runRetry = useCallback(async () => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_CANCEL_RETRY);
@@ -190,15 +155,6 @@ function CancelPlanFlow() {
     }
   }, [refetch]);
   const retry = useSubmitGuard(runRetry);
-
-  if (step === 'sent') {
-    return (
-      <CancelRequestSentScreen
-        onGoHome={() => router.replace(href(AppRoute.Home))}
-        onReopenWhatsApp={() => void openCancellationRequest()}
-      />
-    );
-  }
 
   if (!orderId) {
     return (
@@ -303,8 +259,8 @@ function CancelPlanFlow() {
         <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           <Numerals>
             {finalPayment
-              ? `Cancellation is handled by our support team over WhatsApp. One final payment may still be deducted on ${finalPayment} while they process it.`
-              : 'Cancellation is handled by our support team over WhatsApp. One final payment may still be deducted while they process it.'}
+              ? `We'll ask why you're cancelling, then stop this plan. One final payment may still be deducted on ${finalPayment} if it is already in progress.`
+              : "We'll ask why you're cancelling, then stop this plan. One final payment may still be deducted if it is already in progress."}
           </Numerals>
         </Text>
       </View>
@@ -316,8 +272,8 @@ function CancelPlanFlow() {
             checked={acknowledged}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                I understand cancelling is permanent and all future debits will
-                stop once support has processed this request.
+                I understand cancelling is permanent and all future debits for
+                this plan will stop.
               </Text>
             }
             size="md"
@@ -342,18 +298,10 @@ function CancelPlanFlow() {
               }
               variant="custom"
               widthStyle="fill"
-              onPress={() => {
-                haptics.confirm();
-                void openCancellationRequest();
-              }}
+              onPress={openReasonStep}
             >
-              Raise a cancellation request
+              Cancel my SIP
             </Button>
-            {submitError ? (
-              <Text className="text-center text-mobile-secondary-text leading-[150%] text-semantic-error">
-                {submitError}
-              </Text>
-            ) : null}
           </View>
         </View>
       </PageFooter>

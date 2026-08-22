@@ -18,7 +18,7 @@ import {
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
 import { FAQPage } from '@/lib/faq';
-import { homeRoute } from '@/lib/routes';
+import { homeRoute, sipDetailsRoute, sipOrderLiveRoute } from '@/lib/routes';
 import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
 import { type SipLiveEntry } from '@/lib/wealth/sip-live-entry';
 import {
@@ -26,7 +26,8 @@ import {
   buildSipLiveSubtitle,
   buildSipOrderTimeline,
 } from '@/lib/wealth/sip-success-timeline';
-import { type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
 /**
@@ -52,6 +53,19 @@ export function InvestmentSuccessScreen({
   // but going *back* would return into a flow the user has just completed.
   // Opened from the carousel, Back belongs on the tab that carries the card.
   const { onBack: goHome } = useScreenBack(homeRoute('invest'));
+
+  // The fund card opens this order's own detail page. `returnTo` is this
+  // screen's durable address rather than whatever mounted it: reached out of
+  // consent, the mounting route is a flow screen whose store state is cleared
+  // once the order goes live, so Back from details would land on a consent
+  // screen with no order to render.
+  const openSipDetails = useCallback(() => {
+    router.push(
+      sipDetailsRoute(investmentOrderId, {
+        returnTo: sipOrderLiveRoute(investmentOrderId, entry),
+      }),
+    );
+  }, [entry, investmentOrderId]);
 
   const header = (
     <PageHeader
@@ -174,6 +188,7 @@ export function InvestmentSuccessScreen({
         cadenceLabel={summary.frequencyChipLabel}
         category={summary.fundCategory}
         fundName={summary.fundName}
+        onPress={openSipDetails}
       />
       <OrderTimelineCard
         milestones={buildSipOrderTimeline({

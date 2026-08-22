@@ -8,6 +8,18 @@ export interface WealthKycSessionSnapshot {
   completedSteps: WealthKycNextStep[] | null;
   redirectUrl: string | null;
   awaitingExternalReturn: boolean;
+  /**
+   * The in-app browser reached core-server's return URL, so the whole provider
+   * journey — DigiLocker *and* e-sign — is behind us.
+   *
+   * Distinct from `awaitingExternalReturn`, which only says an outcome is
+   * unreconciled. The two differ exactly where it matters: core-server's e-sign
+   * callback marks the KYC submitted, but the very next `fetchKycStatus`
+   * re-reads the provider and can write `esign_required` back over it for a few
+   * seconds. Without this flag that reads as "e-sign still to do", and the user
+   * is sent to re-sign something they already signed.
+   */
+  journeyCompleted: boolean;
   alreadyDone: boolean;
   missingFields: string[];
   errorCode: string | null;
@@ -20,6 +32,7 @@ const createEmptyKycSession = (): WealthKycSessionSnapshot => ({
   completedSteps: null,
   redirectUrl: null,
   awaitingExternalReturn: false,
+  journeyCompleted: false,
   alreadyDone: false,
   missingFields: [],
   errorCode: null,

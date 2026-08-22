@@ -803,14 +803,15 @@ export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
   });
 }
 
-export function useWealthKycStatusQuery(options?: {
-  enabled?: boolean;
-  refetchInterval?: number | false;
-}) {
-  const queryClient = useQueryClient();
-  return useQuery({
+/**
+ * Shared so the bounded re-check that runs when a user comes back from the
+ * provider fetches KYC status exactly the way this screen's poll does —
+ * same analytics, same cache write, same freshness rule.
+ */
+export function kycStatusQueryOptions(queryClient: QueryClient) {
+  return {
     queryKey: WEALTH_QUERY_KEYS.kycStatus,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }: { signal?: AbortSignal }) => {
       const data = await getWealthKycStatusApi({ signal });
       logKycStatus(data);
       // This poll is the only thing that sees KYC reach a verdict, and the
@@ -818,9 +819,19 @@ export function useWealthKycStatusQuery(options?: {
       // a different screen.
       return applyWealthKycStatus(queryClient, data);
     },
+    staleTime: 0,
+  };
+}
+
+export function useWealthKycStatusQuery(options?: {
+  enabled?: boolean;
+  refetchInterval?: number | false;
+}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...kycStatusQueryOptions(queryClient),
     enabled: options?.enabled ?? false,
     refetchInterval: options?.refetchInterval ?? false,
-    staleTime: 0,
   });
 }
 

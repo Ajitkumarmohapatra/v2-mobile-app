@@ -98,6 +98,7 @@ function SignatureFlow() {
         nextStep: 'NONE',
         errorCode: 'SIGNATURE_UPLOADED',
         awaitingExternalReturn: false,
+        journeyCompleted: false,
       });
       router.replace(sipRoute(AppRoute.WealthKycDigilocker));
     } catch (cause) {
