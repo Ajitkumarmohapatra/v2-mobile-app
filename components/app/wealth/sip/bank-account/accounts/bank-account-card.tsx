@@ -41,7 +41,7 @@ function VerifiedTag() {
       shape="pill"
       size="xs"
       variant="success"
-      className="m-0 items-center justify-center py-[2px]"
+      className="m-0 shrink-0 items-center justify-center py-[2px]"
     >
       Verified
     </Badge>
@@ -63,6 +63,7 @@ function UnverifiedTag() {
       shape="pill"
       size="xs"
       variant="warning"
+      className="shrink-0"
     >
       Not verified
     </Badge>
@@ -78,6 +79,7 @@ function VerifyingTag() {
       shape="pill"
       size="xs"
       variant="info"
+      className="shrink-0"
     >
       Verifying
     </Badge>
@@ -95,6 +97,7 @@ function VerificationFailedTag() {
       shape="pill"
       size="xs"
       variant="destructive"
+      className="shrink-0"
     >
       Not verified
     </Badge>
@@ -163,7 +166,7 @@ export function BankAccountCard({
         <View className="min-w-0 flex-1 flex-col gap-1">
           <View className="w-full flex-row items-center justify-start gap-2">
             <Text
-              className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
+              className="min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
               ellipsizeMode="tail"
               numberOfLines={1}
             >
