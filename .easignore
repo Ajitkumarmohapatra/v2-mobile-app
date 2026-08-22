@@ -168,3 +168,7 @@ AGENTS.md
 # NOTE: credentials/firebase/* intentionally NOT ignored here — EAS needs the
 # real google-services / GoogleService-Info files inside the build tarball.
 # They stay git-ignored via .gitignore.
+
+# Android upload keystore — EAS signs with its own managed copy of this key,
+# so the build tarball never needs it. Keep it off the wire.
+credentials/android/

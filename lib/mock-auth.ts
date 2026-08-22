@@ -6,9 +6,6 @@ export const MOCK_OTP = '123456';
 const OTP_LENGTH = MOCK_OTP.length;
 
 export function isMockAuthEnabled(): boolean {
-  const override = process.env.EXPO_PUBLIC_USE_MOCK_AUTH;
-  if (override === 'false') return false;
-  if (override === 'true') return true;
   return getAppEnv() === 'dev';
 }
 

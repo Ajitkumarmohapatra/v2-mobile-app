@@ -117,7 +117,8 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "usesCleartextTraffic": false,
             "enableMinifyInReleaseBuilds": true,
-            "enablePngCrunchInReleaseBuilds": false
+            "enablePngCrunchInReleaseBuilds": false,
+            "networkInspector": false
           }
         }
       ],

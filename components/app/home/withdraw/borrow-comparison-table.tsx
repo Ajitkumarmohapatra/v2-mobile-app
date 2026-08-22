@@ -1,12 +1,12 @@
 import { Numerals } from '@/components/ui-v2/numerals';
 import { loanAgainstFundsAmount } from '@/lib/borrow';
+import { useThemeColors } from '@/lib/theme';
+import { cn, formatRupees } from '@/lib/utils';
 import {
   WITHDRAW_COMPARISON_ROWS,
   type ComparisonCell,
   type ComparisonRow,
-} from '@/lib/mock/withdraw-data';
-import { useThemeColors } from '@/lib/theme';
-import { cn, formatRupees } from '@/lib/utils';
+} from '@/lib/wealth/withdraw-comparison';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 

@@ -148,9 +148,14 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   }
 
   config.metadata = { startTime: Date.now() };
-  logInfo(
-    `[api] → ${reqLabel(config)} body=${forLog(plaintextBody)} (base=${config.baseURL ?? ''})`,
-  );
+
+  if (__DEV__) {
+    logInfo(
+      `[api] → ${reqLabel(config)} body=${forLog(plaintextBody)} (base=${config.baseURL ?? ''})`,
+    );
+  } else {
+    logInfo(`[api] → ${reqLabel(config)}`);
+  }
 
   return config;
 });
@@ -190,8 +195,8 @@ apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     const config = response.config as CustomInternalConfig;
     logInfo(
-      `[api] ← ${response.status} ${reqLabel(config)} (${elapsedMs(config)}ms) ` +
-        `body=${forLog(response.data)}`,
+      `[api] ← ${response.status} ${reqLabel(config)} (${elapsedMs(config)}ms)` +
+        (__DEV__ ? ` body=${forLog(response.data)}` : ''),
     );
     return response;
   },

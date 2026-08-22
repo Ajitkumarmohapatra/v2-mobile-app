@@ -1,3 +1,10 @@
+/**
+ * Static product copy for the Withdraw-vs-Borrow comparison table.
+ *
+ * Fixed facts about the two products, not data — there is no endpoint behind
+ * this and there should not be. The per-user figures the table also shows
+ * come from the redeemable balance; see `BorrowComparisonTable`.
+ */
 export type ComparisonCell = {
   lines: string[];
   tone?: 'primary' | 'secondary' | 'error' | 'brand';
@@ -76,47 +83,3 @@ export const WITHDRAW_COMPARISON_ROWS: ComparisonRow[] = [
     },
   },
 ];
-
-export type WithdrawFolio = {
-  id: string;
-  folioNumber: string;
-  fundName: string;
-  amount: string;
-  returns: string;
-};
-
-export const WITHDRAW_FOLIOS: WithdrawFolio[] = [
-  {
-    id: 'folio-1',
-    folioNumber: '23137709',
-    fundName: 'SnapGrowth Fund Basket',
-    amount: '₹17,000',
-    returns: '₹350 (+2.33)',
-  },
-  {
-    id: 'folio-2',
-    folioNumber: '23137709',
-    fundName: 'SnapGrowth Fund Basket',
-    amount: '₹13,000',
-    returns: '₹350 (+2.33)',
-  },
-  {
-    id: 'folio-3',
-    folioNumber: '23137709',
-    fundName: 'SnapGrowth Fund Basket',
-    amount: '₹10,000',
-    returns: '₹350 (+2.33)',
-  },
-];
-
-export const DEFAULT_SELECTED_FOLIO_IDS = ['folio-1', 'folio-2'];
-
-export const WITHDRAW_TRACK_DETAILS = {
-  fundsRemaining: '₹15,000',
-  fund: 'InstaGrowth',
-  status: 'Order in progress',
-  bank: 'Axis Bank - 1234',
-  transactionId: 'seg 861651g6851g',
-  initiatedDate: '21 Jun 2025',
-  initiatedTime: '5:30PM',
-} as const;
