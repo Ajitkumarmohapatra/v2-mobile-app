@@ -11,7 +11,10 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
 import { useReferralAttribution } from '@/hooks/useReferralAttribution';
-import { reportDeviceAttributionForSession } from '@/lib/attribution';
+import {
+  drainInstallReferrerSync,
+  reportDeviceAttributionForSession,
+} from '@/lib/attribution';
 import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { setCrashUserId } from '@/lib/observability';
@@ -63,6 +66,13 @@ export default function RootLayout() {
     // Joins the ad click to the account: the reporter itself is idempotent per
     // token, so re-running on an unrelated auth-state change costs nothing.
     void reportDeviceAttributionForSession(authToken);
+
+    // Drain the install-referrer outbox on every launch and on every auth
+    // change. A referrer captured while the device was offline, or lost to a
+    // 5xx or an app kill mid-request, is delivered here instead of being
+    // dropped. No-ops when the outbox is empty or the backend already
+    // acknowledged this install, so it is safe to run on any state change.
+    void drainInstallReferrerSync();
   }, [authToken]);
 
   useEffect(() => {

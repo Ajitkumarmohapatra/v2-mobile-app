@@ -1,3 +1,5 @@
+import { DomainEventName } from '@/analytics/domain-events';
+
 export const ANALYTICS_EVENT_NAMES = {
   APP_OPEN: 'app_open',
   SCREEN_VIEW: 'screen_view',
@@ -19,6 +21,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_INVEST_AMOUNT_RETRY: 'signup_invest_amount_retry',
   SIGNUP_INVEST_AMOUNT_CONTINUE: 'signup_invest_amount_continue',
   SIGNUP_BORROW_UNLOCK_RETRY: 'signup_borrow_unlock_retry',
+  SIGNUP_PAN_AUTO_FETCH: 'signup_pan_auto_fetch',
   SIGNUP_PAN_HELP_OPENED: 'signup_pan_help_opened',
   SIGNUP_PAN_RETRY: 'signup_pan_retry',
   SIGNUP_PAN_VERIFY: 'signup_pan_verify',
@@ -128,97 +131,131 @@ export const ANALYTICS_EVENT_NAMES = {
   API_ERROR: 'api_error',
   NETWORK_OFFLINE_BLOCKED: 'network_offline_blocked',
   UI_CRASH: 'ui_crash',
+
+  /**
+   * Auth funnel. These are client-side events — the backend's equivalents
+   * (`onboarding.mobile_verified`, `email_verification_initiated`) describe the
+   * server-side verification, not the user's interaction with the OTP screen.
+   *
+   * The UPPERCASE values are the one deliberate exception to this registry's
+   * lower_snake_case convention: they are already live in Firebase and PostHog,
+   * and Google Ads / dashboard definitions are configured against these exact
+   * strings. Renaming them detaches live reporting, so they are centralised
+   * here verbatim rather than being renamed in the same change that fixed the
+   * duplicates. Renaming them is a separate, deliberate decision.
+   *
+   * The bare `OTP_REQUESTED` / `OTP_VERIFIED` / `OTP_VERIFICATION_FAILED`
+   * aliases that used to fire alongside each of these were removed: the SIP
+   * consent flow emitted the same three names, so their totals were signup and
+   * consent summed together and could not be read as either funnel.
+   */
+  AUTH_OTP_REQUESTED: 'AUTH_OTP_REQUESTED',
+  AUTH_OTP_VERIFIED: 'AUTH_OTP_VERIFIED',
+  AUTH_OTP_VERIFICATION_FAILED: 'AUTH_OTP_VERIFICATION_FAILED',
+  AUTH_LOGIN_COMPLETED: 'AUTH_LOGIN_COMPLETED',
 } as const;
 
 export type AnalyticsEventName =
   (typeof ANALYTICS_EVENT_NAMES)[keyof typeof ANALYTICS_EVENT_NAMES];
 
 /**
- * Marketing conversion events.
+ * Marketing conversion events — the frontend's Google Ads funnel.
  *
  * These go to **Firebase Analytics only**, which is what feeds Google Ads
- * through the Firebase ↔ Google Ads link. Meta, CleverTap and PostHog must
- * never receive them: the ad platforms would double-count conversions the
- * backend also reports server-side, and the names describe regulated financial
- * activity that Meta's policies do not permit as app events.
+ * through the Firebase ↔ Google Ads link. PostHog does not need a second copy,
+ * and Meta receives nothing from this app at all (see
+ * `analytics/tools/meta/meta.analytics.ts`).
  *
- * Names are uppercase and unmapped on purpose — Google Ads conversion actions
- * are configured against these exact strings, so renaming one silently detaches
- * a live conversion.
+ * WHY THE FRONTEND SENDS THESE AT ALL, GIVEN THE BACKEND ALSO EMITS THEM
+ *
+ * The backend's GA4 copy is sent over the Measurement Protocol with
+ * `client_id` set to a backend user id. That can never be joined to a campaign,
+ * a session, or an install — so it is useless for ad attribution. Only the
+ * Firebase SDK copy carries the app instance id Google Ads needs. The two
+ * copies therefore serve different jobs and live on different destinations:
+ * business reporting server-side, ad attribution client-side.
+ *
+ * Names come from `DomainEventName`, never from a literal. The enum VALUE is
+ * what goes on the wire, and for 29 of the 146 backend events that value is not
+ * the same string as the key — `LEAD_CREATED` is really `lead.created`. Google
+ * Ads conversion actions are configured against these exact wire strings, so a
+ * renamed one silently detaches a live conversion.
  */
 export const CONVERSION_EVENT_NAMES = [
   // Lead & onboarding
-  'LEAD_CREATED',
-  'USER_CREATED',
-  'ONBOARDING_MOBILE_VERIFIED',
-  'ONBOARDING_EMAIL_VERIFIED',
+  DomainEventName.LEAD_CREATED,
+  DomainEventName.USER_CREATED,
+  DomainEventName.ONBOARDING_MOBILE_VERIFIED,
+  DomainEventName.ONBOARDING_EMAIL_VERIFIED,
   // User profile
-  'USER_BASIC_DETAILS_SUBMITTED',
-  'USER_PROFILE_UPDATED',
-  'USER_ADDRESS_UPDATED',
-  'USER_ADDITIONAL_DETAIL_UPDATED',
-  'USER_PAN_VERIFICATION_INITIATED',
-  'USER_PAN_VERIFICATION_COMPLETED',
-  'USER_PAN_VERIFICATION_FAILED',
-  'USER_BANK_ACCOUNT_CREATED',
-  'BANK_ACCOUNT_VERIFIED',
+  DomainEventName.USER_BASIC_DETAILS_SUBMITTED,
+  DomainEventName.USER_PROFILE_UPDATED,
+  DomainEventName.USER_ADDRESS_UPDATED,
+  DomainEventName.USER_ADDITIONAL_DETAIL_UPDATED,
+  DomainEventName.USER_PAN_VERIFICATION_INITIATED,
+  // Was 'USER_PAN_VERIFICATION_COMPLETED', which is not a backend event at all.
+  // The real one is USER_PAN_VERIFIED.
+  DomainEventName.USER_PAN_VERIFIED,
+  DomainEventName.USER_PAN_VERIFICATION_FAILED,
+  DomainEventName.USER_BANK_ACCOUNT_CREATED,
+  DomainEventName.BANK_ACCOUNT_VERIFIED,
   // Wealth journey
-  'WEALTH_JOURNEY_STATUS_RESOLVED',
-  'WEALTH_JOURNEY_BLOCKED',
-  'WEALTH_PRE_VERIFICATION_TRIGGERED',
-  'WEALTH_PRE_VERIFICATION_COMPLETED',
-  'WEALTH_PRE_VERIFICATION_FAILED',
-  'WEALTH_READINESS_VERIFIED',
-  'WEALTH_PAN_VERIFICATION_COMPLETED',
-  'WEALTH_NAME_VERIFICATION_COMPLETED',
-  'WEALTH_DOB_VERIFICATION_COMPLETED',
-  'WEALTH_BANK_VERIFICATION_COMPLETED',
+  DomainEventName.WEALTH_JOURNEY_STATUS_RESOLVED,
+  DomainEventName.WEALTH_JOURNEY_BLOCKED,
+  DomainEventName.WEALTH_PRE_VERIFICATION_TRIGGERED,
+  DomainEventName.WEALTH_PRE_VERIFICATION_COMPLETED,
+  DomainEventName.WEALTH_PRE_VERIFICATION_FAILED,
+  DomainEventName.WEALTH_READINESS_VERIFIED,
+  DomainEventName.WEALTH_PAN_VERIFICATION_COMPLETED,
+  DomainEventName.WEALTH_NAME_VERIFICATION_COMPLETED,
+  DomainEventName.WEALTH_DOB_VERIFICATION_COMPLETED,
+  DomainEventName.WEALTH_BANK_VERIFICATION_COMPLETED,
   // Wealth KYC
-  'WEALTH_KYC_INITIATED',
-  'WEALTH_KYC_RESUMED',
-  'WEALTH_KYC_DIGILOCKER_REDIRECT_GENERATED',
-  'WEALTH_KYC_ESIGN_REDIRECT_GENERATED',
-  'WEALTH_KYC_SIGNATURE_UPLOADED',
-  'WEALTH_KYC_EVALUATION_COMPLETED',
-  'WEALTH_KYC_SUBMITTED',
-  'WEALTH_KYC_SUCCESSFUL',
-  'WEALTH_KYC_REJECTED',
+  DomainEventName.WEALTH_KYC_INITIATED,
+  DomainEventName.WEALTH_KYC_RESUMED,
+  DomainEventName.WEALTH_KYC_DIGILOCKER_REDIRECT_GENERATED,
+  DomainEventName.WEALTH_KYC_ESIGN_REDIRECT_GENERATED,
+  DomainEventName.WEALTH_KYC_SIGNATURE_UPLOADED,
+  DomainEventName.WEALTH_KYC_EVALUATION_COMPLETED,
+  DomainEventName.WEALTH_KYC_SUBMITTED,
+  DomainEventName.WEALTH_KYC_SUCCESSFUL,
+  DomainEventName.WEALTH_KYC_REJECTED,
   // Wealth investment
-  'WEALTH_INVESTMENT_AMOUNT_SELECTED',
-  'WEALTH_INVESTMENT_ORDER_CREATED',
-  'WEALTH_INVESTMENT_ORDER_UPDATED',
-  'WEALTH_INVESTMENT_BANK_LINKED',
-  'WEALTH_INVESTMENT_ORDER_PLACED',
-  'WEALTH_INVESTMENT_ORDER_FAILED',
+  DomainEventName.WEALTH_INVESTMENT_AMOUNT_SELECTED,
+  DomainEventName.WEALTH_INVESTMENT_ORDER_CREATED,
+  DomainEventName.WEALTH_INVESTMENT_ORDER_UPDATED,
+  DomainEventName.WEALTH_INVESTMENT_BANK_LINKED,
+  DomainEventName.WEALTH_INVESTMENT_ORDER_PLACED,
+  DomainEventName.WEALTH_INVESTMENT_ORDER_FAILED,
   // Mandate
-  'WEALTH_MANDATE_CREATED',
-  'WEALTH_MANDATE_URL_GENERATED',
-  'WEALTH_MANDATE_SUBMITTED',
-  'WEALTH_MANDATE_APPROVED',
-  'WEALTH_MANDATE_CANCELLED',
+  DomainEventName.WEALTH_MANDATE_CREATED,
+  DomainEventName.WEALTH_MANDATE_URL_GENERATED,
+  DomainEventName.WEALTH_MANDATE_SUBMITTED,
+  DomainEventName.WEALTH_MANDATE_APPROVED,
+  DomainEventName.WEALTH_MANDATE_CANCELLED,
   // Consent
-  'WEALTH_SIP_CONSENT_OTP_TRIGGERED',
-  'WEALTH_SIP_CONSENT_OTP_VERIFIED',
-  'WEALTH_SIP_CONSENT_OTP_FAILED',
-  'WEALTH_REDEMPTION_CONSENT_OTP_TRIGGERED',
-  'WEALTH_REDEMPTION_ORDER_CREATED',
-  'WEALTH_REDEMPTION_CONSENT_VERIFIED',
-  'WEALTH_REDEMPTION_CONSENT_FAILED',
-  // Data reads
-  'WEALTH_FUND_DETAILS_FETCHED',
-  'WEALTH_TRANSACTIONS_FETCHED',
-  'WEALTH_REDEMPTION_INFO_FETCHED',
+  DomainEventName.WEALTH_SIP_CONSENT_OTP_TRIGGERED,
+  DomainEventName.WEALTH_SIP_CONSENT_OTP_VERIFIED,
+  DomainEventName.WEALTH_SIP_CONSENT_OTP_FAILED,
+  DomainEventName.WEALTH_REDEMPTION_CONSENT_OTP_TRIGGERED,
+  DomainEventName.WEALTH_REDEMPTION_ORDER_CREATED,
+  DomainEventName.WEALTH_REDEMPTION_CONSENT_VERIFIED,
+  DomainEventName.WEALTH_REDEMPTION_CONSENT_FAILED,
   // Purchase plan
-  'WEALTH_PURCHASE_PLAN_CREATED',
-  'WEALTH_PURCHASE_PLAN_CONFIRMED',
-  'WEALTH_PURCHASE_PLAN_SUBMITTED',
-  'WEALTH_PURCHASE_PLAN_ACTIVE',
-  'WEALTH_PURCHASE_PLAN_FAILED',
-  'WEALTH_PURCHASE_PLAN_CANCELLED',
+  DomainEventName.WEALTH_PURCHASE_PLAN_CREATED,
+  DomainEventName.WEALTH_PURCHASE_PLAN_CONFIRMED,
+  DomainEventName.WEALTH_PURCHASE_PLAN_SUBMITTED,
+  DomainEventName.WEALTH_PURCHASE_PLAN_ACTIVE,
+  DomainEventName.WEALTH_PURCHASE_PLAN_FAILED,
+  DomainEventName.WEALTH_PURCHASE_PLAN_CANCELLED,
 ] as const;
 
 export type ConversionEventName = (typeof CONVERSION_EVENT_NAMES)[number];
 
-export const FIREBASE_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set(
+/**
+ * Conversions route to Firebase only. Keyed by wire name, which is what
+ * `logEvent` receives.
+ */
+export const FIREBASE_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set<string>(
   CONVERSION_EVENT_NAMES,
 );

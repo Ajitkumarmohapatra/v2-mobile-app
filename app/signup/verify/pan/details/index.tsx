@@ -22,15 +22,17 @@ import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { FAQPage } from '@/lib/faq';
 import { getPanDobRange } from '@/lib/utils';
-import { ArrowRight, ShieldCheck } from 'lucide-react-native';
+import { ShieldCheck } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
-  enter: 'We need a few details to verify your KYC',
   manual:
     "We couldn't fetch your PAN details from your number. Please enter them below to continue.",
   confirm: 'Quick check before we move ahead.',
+  // The callout above the button says what failed; this only says what to do
+  // about it, so the two never repeat each other.
+  recheck: 'Please check the details below and try again.',
 };
 
 const fieldLabelClass =
@@ -55,7 +57,9 @@ function PanDetailsScreenBody() {
   const nameRef = useRef<TextInputHandle>(null);
   const focusName = useCallback(() => nameRef.current?.focus(), []);
 
-  if (pan.step === 'fetching') return <PanFetchingScreen />;
+  if (pan.step === 'fetching') {
+    return <PanFetchingScreen phase={pan.fetchPhase} />;
+  }
   if (pan.step === 'error') {
     return (
       <PanErrorScreen
@@ -153,7 +157,6 @@ function PanDetailsScreenBody() {
               </Text>
             </View>
             <Button
-              icon={pan.variant === 'enter' ? ArrowRight : undefined}
               size="lg"
               widthStyle="fill"
               status={pan.submitting ? 'loading' : 'default'}

@@ -10,14 +10,47 @@ import { Platform } from 'react-native';
 import { toMetaAnalyticsPayload } from './meta.mapper';
 
 /**
- * Meta (Facebook) app events — the provider that makes an install attributable
- * to a Meta ad, and the source of the anonymous ID the backend matches on.
+ * Meta (Facebook) SDK — configured, keyed, and deliberately silent.
+ *
+ * This app sends **zero events to Meta**. The SDK is still initialised because
+ * it is the only source of the anonymous install ID the backend matches on
+ * (`getMetaAnonymousId()` → `POST /users/device` → `metaAnonId`), but every
+ * event path out of this module is disabled.
+ *
+ * The boundary is enforced in four independent places, because any one of them
+ * alone can be undone by an unrelated change:
+ *
+ *  1. `app.config.ts` — `autoLogAppEventsEnabled: false`, `isAutoInitEnabled:
+ *     false`. This is the only layer that runs before JS: the SDK's
+ *     FacebookInitProvider ContentProvider would otherwise start it and log
+ *     install/activate with no application code at all.
+ *  2. `initMetaAnalytics()` below — re-asserts both flags as `false` at
+ *     runtime. Required: this function previously set them back to `true`,
+ *     silently overriding whatever the manifest declared.
+ *  3. `analytics/analytics.ts` — `metaProvider` is not in `providers`.
+ *  4. `META_EVENTS_ENABLED` below — makes the log functions unconditional
+ *     no-ops, so re-registering the provider by accident still sends nothing.
+ *
+ * To turn Meta back on deliberately: flip `META_EVENTS_ENABLED`, flip the two
+ * flags in step 2 and in `app.config.ts`, add `metaProvider` back to
+ * `providers`, and rebuild (steps 1 and 2 are native and do not ship over OTA).
+ * Read `analytics/tools/meta/meta.mapper.ts` before doing so — the backend
+ * already sends the same domain events to the same Meta app id, so re-enabling
+ * without removing the server-side copy double-counts every conversion.
  *
  * Loaded through `require` rather than a static import on purpose: an OTA update
  * can land on a binary built before `react-native-fbsdk-next` was added, and a
  * top-level import of a missing native module takes the whole bundle down at
  * start-up. Every entry point here degrades to a no-op instead.
  */
+
+/**
+ * Master switch for outbound Meta events. `false` means this module will not
+ * call `AppEventsLogger.logEvent` or `setUserID` under any circumstances.
+ * Nothing reads this from config on purpose — an ads pipeline should not be
+ * able to switch itself on from a remote flag.
+ */
+const META_EVENTS_ENABLED = false;
 
 type MetaAnalyticsParams = Record<string, string | number>;
 
@@ -203,8 +236,16 @@ export async function initMetaAnalytics(): Promise<void> {
       Settings.setAppID(appId);
       Settings.setClientToken(clientToken);
       Settings.initializeSDK();
-      Settings.setAutoLogAppEventsEnabled(true);
-      Settings.setAdvertiserIDCollectionEnabled(true);
+      // Both MUST stay false — see the boundary note at the top of this file.
+      // `setAutoLogAppEventsEnabled` is what stops the SDK logging
+      // install/activate on its own; it is asserted here as well as in the
+      // manifest because this call runs *after* native init and would override
+      // it. `setAdvertiserIDCollectionEnabled` matches what `app.config.ts`
+      // already declares: the advertising ID is collected through our own
+      // consented path (`modules/ad-services` + ATT), never by the SDK reading
+      // it at launch before the user has been asked.
+      Settings.setAutoLogAppEventsEnabled(false);
+      Settings.setAdvertiserIDCollectionEnabled(false);
 
       const AppEventsLogger = getFacebookAppEventsLogger();
       if (!AppEventsLogger) {
@@ -242,10 +283,16 @@ export async function getMetaAnonymousId(): Promise<string | null | undefined> {
   return AppEventsLogger.getAnonymousID();
 }
 
+/**
+ * No-op while `META_EVENTS_ENABLED` is false. Kept as a real function rather
+ * than deleted so re-enabling Meta is a one-constant change and the queueing /
+ * init behaviour below is still here to be reviewed when that happens.
+ */
 export function logMetaAnalyticsEvent(
   name: string,
   params: AnalyticsParams,
 ): void {
+  if (!META_EVENTS_ENABLED) return;
   if (isDisabled) return;
   if (getAppEnv() !== 'prod') {
     isDisabled = true;
@@ -264,8 +311,14 @@ export function logMetaAnalyticsEvent(
   void initMetaAnalytics();
 }
 
+/**
+ * No-op while events are disabled. Attaching a user id to the Meta SDK is
+ * itself a signal to Meta, so it is gated on the same switch rather than left
+ * running "harmlessly" alongside a silenced event pipe.
+ */
 export function setMetaAnalyticsUserId(userId: string | null): void {
   currentUserId = userId;
+  if (!META_EVENTS_ENABLED) return;
   if (getAppEnv() !== 'prod') return;
   if (isDisabled || !isReady) return;
   const AppEventsLogger = getFacebookAppEventsLogger();
@@ -273,6 +326,11 @@ export function setMetaAnalyticsUserId(userId: string | null): void {
   setMetaAnalyticsUserIdNow(AppEventsLogger, userId);
 }
 
+/**
+ * Exported for the day Meta is switched back on, and for the test that asserts
+ * it receives nothing. It is deliberately NOT registered in
+ * `analytics/analytics.ts` — see the boundary note at the top of this file.
+ */
 export const metaProvider: AnalyticsProvider = {
   name: 'meta',
   init: initMetaAnalytics,

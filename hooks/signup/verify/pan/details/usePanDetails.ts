@@ -9,6 +9,7 @@ import {
 } from '@/api/queries/user/useUsersQueries';
 import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
+import type { PanFetchPhase } from '@/components/app/signup/verify/pan/details/fetching-screen';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
@@ -47,9 +48,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildPanProfilePayload,
   formatProfileName,
+  getPanAutoFetchError,
   getPanVerificationError,
   isIdentityAlreadySaved,
   splitFullName,
+  type PanVerificationError,
 } from './pan-details.helpers';
 
 const FLOW = 'signup_pan';
@@ -69,6 +72,8 @@ function isValidBirthDate(iso: string): boolean {
 
 export interface UsePanDetails {
   step: PanStep;
+  /** Which automatic call the `fetching` step is waiting on. */
+  fetchPhase: PanFetchPhase;
   variant: PanDetailsHeadingVariant;
   pan: string;
   fullName: string;
@@ -141,10 +146,12 @@ export function usePanDetails(): UsePanDetails {
   const navigated = useRef(false);
 
   const [step, setStep] = useState<PanStep>('fetching');
-  // 'confirm' when auto-population prefilled the identity (user checks it),
-  // 'manual' when nothing came back and they must type it in. Drives the
-  // heading + subtitle copy.
-  const [mode, setMode] = useState<'manual' | 'confirm'>('manual');
+  // Which of the two automatic calls the interstitial is waiting on, so its
+  // copy says what is actually happening rather than one line for both.
+  const [fetchPhase, setFetchPhase] = useState<PanFetchPhase>('lookup');
+  // Set by `openForm` from what the automatic run came back with. Drives the
+  // heading and the subtitle.
+  const [mode, setMode] = useState<PanDetailsHeadingVariant>('manual');
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(
     panDraft?.fullName || aadhaarName || '',
@@ -269,8 +276,15 @@ export function usePanDetails(): UsePanDetails {
     [dobIso, fullName, pan, panDraft?.gender, setPanDetailsDraft, setUser],
   );
 
+  /**
+   * Hand the screen to the user.
+   *
+   * `autoError` is what the automatic run came back with, when it came back
+   * with something nameable. It is applied here rather than by each caller so
+   * the callout above the button and the field it names can never disagree.
+   */
   const openForm = useCallback(
-    (profile?: User | null) => {
+    (profile?: User | null, autoError?: PanVerificationError) => {
       if (profile) hydrateFromProfile(profile);
       // Everything already on file → the user is confirming, not entering.
       const prefilled = Boolean(
@@ -279,58 +293,145 @@ export function usePanDetails(): UsePanDetails {
         formatProfileName(profile) &&
         profile.dateOfBirth,
       );
-      setMode(prefilled ? 'confirm' : 'manual');
+
+      setServerPanError(undefined);
+      setServerNameError(undefined);
+      setServerDobError(undefined);
+      setSubmitError(undefined);
+
+      // A named failure over a full prefill is not a confirmation — the user is
+      // correcting the thing the callout names. With nothing prefilled there is
+      // nothing to correct either, so they are simply entering it by hand.
+      setMode(
+        autoError && prefilled ? 'recheck' : prefilled ? 'confirm' : 'manual',
+      );
+
+      if (autoError) {
+        if (autoError.field === 'pan') {
+          setServerPanError(autoError.fieldMessage ?? autoError.title);
+        } else if (autoError.field === 'name') {
+          setServerNameError(autoError.fieldMessage ?? autoError.title);
+        } else if (autoError.field === 'dob') {
+          setServerDobError(autoError.fieldMessage ?? autoError.title);
+        }
+        setSubmitError({ title: autoError.title, message: autoError.message });
+        if (autoError.kind === 'duplicate') {
+          setLinkedPhone(autoError.linkedPhone ?? null);
+          setPanInUseVisible(true);
+        } else if (autoError.kind === 'pan_not_found') {
+          setPanNotFoundVisible(true);
+        }
+      }
+
       setLoadError(undefined);
       setStep('form');
     },
     [hydrateFromProfile],
   );
 
+  const reconcileQuietly = useCallback(
+    async (
+      ownerId: string,
+      guard: OnboardingOwnerGuard,
+      action: string,
+    ): Promise<User | null> => {
+      try {
+        return await reconcileUserProfile(queryClient, ownerId, guard);
+      } catch (error) {
+        logApiError(error, {
+          api: 'users/:id',
+          flow: FLOW,
+          screen: 'pan_fetching',
+          action,
+          safePayload: { user_id_present: true },
+        });
+        return null;
+      }
+    },
+    [queryClient],
+  );
+
+  /**
+   * The automatic run, in the order core-server can actually serve it.
+   *
+   * `/users/populate-details` pulls a PAN from the name and mobile already on
+   * the user row *and* verifies what it pulled, in one call — so it is only
+   * worth making when there is no PAN on file yet. It also never persists the
+   * PAN it found unless that verification succeeded, which is why a failure
+   * leaves the user typing one in rather than confirming one.
+   *
+   * `/users/pan/verify` with no body verifies the PAN already on the row. That
+   * is the second half of the sequence and covers the case the first call
+   * cannot: a PAN that reached the row through an earlier attempt that never
+   * finished verifying.
+   */
   const runAutoPopulation = useCallback(
-    async (profile: User) => {
+    async (initialProfile: User) => {
+      const userId = initialProfile.id;
       const flowGuard = useOnboardingBootstrapStore
         .getState()
-        .ensureOwnerGuard(profile.id);
+        .ensureOwnerGuard(userId);
       // A guard we cannot establish must not silently abandon the screen on
       // 'fetching' — open the form so the user can type their PAN by hand.
-      if (!panAttemptIsCurrent(flowGuard, profile.id)) {
-        openForm(profile);
+      if (!panAttemptIsCurrent(flowGuard, userId)) {
+        openForm(initialProfile);
         return;
       }
+
+      let profile = initialProfile;
+      const settleVerified = (verified: User) => {
+        hydrateFromProfile(verified, { verified: true });
+        haptics.success();
+        setStep('verified');
+      };
+      const finish = (
+        outcome: string,
+        autoError?: PanVerificationError,
+      ): void => {
+        logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+          outcome,
+          error_kind: autoError?.kind ?? 'none',
+        });
+        openForm(profile, autoError);
+      };
 
       if (profile.isPanVerified) {
-        hydrateFromProfile(profile, { verified: true });
-        setStep('verified');
+        logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+          outcome: 'already_verified',
+          error_kind: 'none',
+        });
+        settleVerified(profile);
         return;
       }
 
+      // Both endpoints read the name off the user row, so a row without one
+      // cannot be looked up at all.
       const profileName = formatProfileName(profile);
       const nameForLookup = profileName || aadhaarName?.trim() || '';
       if (!nameForLookup) {
-        openForm(profile);
+        finish('name_missing');
         return;
       }
 
       if (!profileName) {
         try {
           const updated = await updateUser.mutateAsync({
-            id: profile.id,
+            id: userId,
             data: splitFullName(nameForLookup),
           });
-          if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
-          if (!updated) {
-            const reconciled = await reconcileNullableFullUserResponse(
-              updated,
-              () => reconcileUserProfile(queryClient, profile.id, flowGuard),
-            );
-            if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
-            if (!formatProfileName(reconciled)) {
-              openForm(profile);
-              return;
-            }
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          const reconciled = await reconcileNullableFullUserResponse(
+            updated,
+            () => reconcileUserProfile(queryClient, userId, flowGuard),
+          );
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          if (!formatProfileName(reconciled)) {
+            finish('name_unsaved');
+            return;
           }
+          profile = reconciled;
         } catch (error) {
-          if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
           logApiError(error, {
             api: 'users/:id',
             flow: FLOW,
@@ -338,60 +439,184 @@ export function usePanDetails(): UsePanDetails {
             action: 'persist_name_for_auto_fetch',
             safePayload: { fields_count: 3 },
           });
-          openForm(profile);
+          finish('name_unsaved');
           return;
         }
       }
 
-      try {
-        const result = await populateDetails.mutateAsync();
-        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
-        if (!result.success) {
-          logApiError('pan_auto_population_unsuccessful', {
+      let autoError: PanVerificationError | undefined;
+      let rateLimited = false;
+
+      // 1) No PAN on file → have the backend pull one and verify it.
+      if (!validatePan(profile.panNumber ?? '')) {
+        setFetchPhase('lookup');
+        try {
+          const result = await populateDetails.mutateAsync();
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          // Re-read on both outcomes. The pull writes name, date of birth,
+          // gender and email to the row *before* it verifies, so even a failed
+          // call can have filled in most of the form the user is about to see.
+          const next = await reconcileQuietly(
+            userId,
+            flowGuard,
+            'auto_populate_refresh',
+          );
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          if (next) profile = next;
+          if (profile.isPanVerified) {
+            logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+              outcome: 'verified_by_lookup',
+              error_kind: 'none',
+            });
+            settleVerified(profile);
+            return;
+          }
+          if (!result.success) {
+            autoError = getPanAutoFetchError(result.reason);
+            logApiError('pan_auto_population_unsuccessful', {
+              api: 'users/populate-details',
+              flow: FLOW,
+              screen: 'pan_fetching',
+              action: 'auto_populate',
+              safePayload: {
+                has_saved_name: true,
+                has_reason: Boolean(result.reason),
+                error_kind: autoError.kind,
+              },
+            });
+          }
+        } catch (error) {
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          logApiError(error, {
             api: 'users/populate-details',
             flow: FLOW,
             screen: 'pan_fetching',
             action: 'auto_populate',
-            safePayload: {
-              has_saved_name: true,
-              has_reason: Boolean(result.reason),
-            },
+            safePayload: { has_saved_name: true },
           });
-          openForm(profile);
-          return;
+          const retryAfter = getRetryAfterSeconds(error);
+          if (retryAfter && retryAfter > 0) {
+            // The cooldown callout replaces `submitError` while it counts down,
+            // so a second callout here would only be hidden behind it.
+            setCooldownSeconds(retryAfter);
+            rateLimited = true;
+          } else {
+            autoError = getPanVerificationError(error);
+          }
         }
-        const nextProfile = await reconcileUserProfile(
-          queryClient,
-          profile.id,
-          flowGuard,
-        );
-        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
-        if (nextProfile.isPanVerified) {
-          hydrateFromProfile(nextProfile, { verified: true });
-          setStep('verified');
-          return;
-        }
-        openForm(nextProfile);
-      } catch (error) {
-        if (!panAttemptIsCurrent(flowGuard, profile.id)) return;
-        logApiError(error, {
-          api: 'users/populate-details',
-          flow: FLOW,
-          screen: 'pan_fetching',
-          action: 'auto_populate',
-          safePayload: { has_saved_name: true },
-        });
-        openForm(profile);
       }
+
+      // 2) A PAN is on the row but is not verified → verify that one.
+      //
+      // `panDetails` is what this device last submitted from this screen. A PAN
+      // that already came back rejected must not be re-sent on arrival: the
+      // route is capped per account, the check costs a third-party call, and
+      // the user would meet the same failure without having touched anything.
+      const storedPan = (profile.panNumber ?? '').trim().toUpperCase();
+      const alreadyAttempted =
+        (panDraft?.pan ?? '').trim().toUpperCase() === storedPan;
+      if (
+        !rateLimited &&
+        !profile.isPanVerified &&
+        validatePan(storedPan) &&
+        !alreadyAttempted &&
+        // The backend refuses to verify a row without one before it calls
+        // anyone, so sending this would spend a capped request to be told what
+        // the empty field on the form already says.
+        Boolean(profile.dateOfBirth)
+      ) {
+        setFetchPhase('verify');
+        try {
+          const verification = await verifyPan.mutateAsync({});
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          if (!verification.success) {
+            throw new Error(
+              verification.error?.trim() || 'PAN verification was unsuccessful',
+            );
+          }
+          const next = await reconcileQuietly(
+            userId,
+            flowGuard,
+            'auto_verify_refresh',
+          );
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          if (next) profile = next;
+          if (profile.isPanVerified) {
+            logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+              outcome: 'verified_by_stored_pan',
+              error_kind: 'none',
+            });
+            settleVerified(profile);
+            return;
+          }
+          autoError = getPanVerificationError(
+            new Error('PAN verification did not complete'),
+          );
+        } catch (error) {
+          if (!panAttemptIsCurrent(flowGuard, userId)) return;
+          logApiError(error, {
+            api: 'users/pan/verify',
+            flow: FLOW,
+            screen: 'pan_fetching',
+            action: 'auto_verify',
+            safePayload: { has_stored_pan: true },
+          });
+          const retryAfter = getRetryAfterSeconds(error);
+          if (retryAfter && retryAfter > 0) {
+            setCooldownSeconds(retryAfter);
+            autoError = undefined;
+          } else {
+            const mapped = getPanVerificationError(error);
+            if (mapped.kind === 'already_verified') {
+              // Verified server-side after all — the block was stale state, not
+              // a bad PAN.
+              const next = await reconcileQuietly(
+                userId,
+                flowGuard,
+                'auto_verify_already_verified',
+              );
+              if (!panAttemptIsCurrent(flowGuard, userId)) return;
+              if (next?.isPanVerified) {
+                logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+                  outcome: 'verified_by_stored_pan',
+                  error_kind: 'none',
+                });
+                settleVerified(next);
+                return;
+              }
+              if (next) profile = next;
+              // The server says verified and the row does not. Telling the user
+              // to continue would point at a step this screen has not opened —
+              // the honest instruction is to try the button again.
+              autoError = getPanVerificationError(
+                new Error('PAN verification is taking longer than expected'),
+              );
+              finish('verify_failed', autoError);
+              return;
+            }
+            autoError = mapped;
+          }
+        }
+        finish(autoError ? 'verify_failed' : 'rate_limited', autoError);
+        return;
+      }
+
+      finish(
+        rateLimited ? 'rate_limited' : autoError ? 'lookup_failed' : 'manual',
+        autoError,
+      );
     },
     [
       aadhaarName,
       hydrateFromProfile,
       openForm,
       panAttemptIsCurrent,
+      panDraft?.pan,
       populateDetails,
       queryClient,
+      reconcileQuietly,
       updateUser,
+      verifyPan,
     ],
   );
 
@@ -751,6 +976,8 @@ export function usePanDetails(): UsePanDetails {
     }
     setRetrying(true);
     setLoadError(undefined);
+    setSubmitError(undefined);
+    setFetchPhase('lookup');
     initialRunStarted.current = false;
     try {
       if (gate.error) await gate.retry();
@@ -796,6 +1023,7 @@ export function usePanDetails(): UsePanDetails {
 
   return {
     step,
+    fetchPhase,
     variant: mode,
     pan,
     fullName,
@@ -810,7 +1038,7 @@ export function usePanDetails(): UsePanDetails {
       cooldownSeconds > 0
         ? {
             title: 'Too many attempts',
-            message: `PAN verification is capped per account. Please try again in ${cooldownSeconds}s.`,
+            message: `PAN checks are capped per account. Please try again in ${cooldownSeconds}s.`,
           }
         : submitError,
     loadError,

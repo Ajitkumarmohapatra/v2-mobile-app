@@ -1,3 +1,4 @@
+import { getAnalyticsInstanceId } from '@/analytics/tools/firebase/firebase.analytics';
 import type { UTMParams } from '@/api/types/lead.types';
 import { captureInstallReferralOnce } from '@/lib/rewards/referral-attribution';
 import { getAdServicesAttributionToken } from '@/modules/ad-services';
@@ -22,7 +23,41 @@ export type InstallAttributionForLead = {
   installVersion: string | null;
   googlePlayInstant: boolean | null;
   adServicesToken: string | null;
+  /**
+   * Firebase app instance id. The backend's Google enricher joins on this to
+   * resolve a campaign out of GA4/BigQuery — without it, a Google-sourced
+   * install can be classified as `google` but never enriched with the campaign,
+   * ad group or ad that produced it.
+   */
+  analyticsInstanceId: string | null;
 };
+
+/**
+ * Nothing on the attribution path may hang the OTP request behind it.
+ * `AAAttribution.attributionToken()` in particular is a native call with no
+ * timeout of its own, and `getAppInstanceId` can stall while Firebase starts.
+ */
+const ATTRIBUTION_FIELD_TIMEOUT_MS = 2500;
+
+async function withTimeout<T>(
+  work: Promise<T>,
+  fallback: T,
+  timeoutMs = ATTRIBUTION_FIELD_TIMEOUT_MS,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * Full attribution snapshot for the lead calls.
@@ -37,12 +72,20 @@ export async function getInstallAttributionForLead(): Promise<InstallAttribution
   await captureInstallReferralOnce();
   const state = useInstallAttributionStore.getState();
 
-  const adServicesToken = await getAdServicesAttributionToken();
+  // Fetched together and both time-boxed: neither is worth delaying an OTP for,
+  // and a missing value is handled correctly downstream (the key is simply
+  // omitted) whereas a slow one is not.
+  const [adServicesToken, analyticsInstanceId] = await Promise.all([
+    withTimeout(getAdServicesAttributionToken(), null),
+    withTimeout(getAnalyticsInstanceId(), null),
+  ]);
+
   if (adServicesToken) {
     useInstallAttributionStore.getState().setAdServicesToken(adServicesToken);
   }
 
   return {
+    analyticsInstanceId,
     installReferrer: state.rawReferrer,
     utm: state.utm ?? undefined,
     referrerClickTimestampSeconds: state.referrerClickTimestampSeconds,
@@ -95,6 +138,10 @@ export function buildInstallReferrerUtmRecord(
   put('googlePlayInstant', attribution.googlePlayInstant);
   // The only key that yields APPLE attribution server-side.
   put('adServicesToken', attribution.adServicesToken);
+  // The key the backend's Google enricher joins on to resolve the campaign
+  // behind a gclid/gbraid/wbraid via GA4. v1 sent this; dropping it in v2 left
+  // every Google-sourced install classified but unenrichable.
+  put('analyticsInstanceId', attribution.analyticsInstanceId);
 
   return out;
 }

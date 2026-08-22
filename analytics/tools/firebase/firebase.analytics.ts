@@ -2,6 +2,7 @@ import type { AnalyticsProvider, CleanParams } from '@/analytics/types';
 import { ensureFirebaseWebApp } from '@/config/firebase/web';
 import {
   getAnalytics,
+  getAppInstanceId,
   logEvent,
   setAnalyticsCollectionEnabled,
   setUserId,
@@ -41,6 +42,27 @@ function analyticsInstance() {
   }
   try {
     return getAnalytics();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The Firebase app instance id, or `null` when Firebase is unavailable.
+ *
+ * This is the join key the backend's attribution enricher uses to resolve a
+ * Google Ads campaign out of GA4/BigQuery — it is the only identifier that ties
+ * an install-referrer record to the GA4 session that carries the campaign. It
+ * travels on `POST /leads/install-referrer` as `analyticsInstanceId`.
+ *
+ * Never throws: on a device with no Firebase app it answers `null`, and the
+ * attribution payload simply omits the key rather than sending a placeholder.
+ */
+export async function getAnalyticsInstanceId(): Promise<string | null> {
+  const a = analyticsInstance();
+  if (!a) return null;
+  try {
+    return (await getAppInstanceId(a)) ?? null;
   } catch {
     return null;
   }

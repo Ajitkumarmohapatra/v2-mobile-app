@@ -5,6 +5,7 @@ import { logError } from '@/lib/observability';
 import { getAndroidAdvertisingId } from '@/modules/ad-services';
 import { Platform } from 'react-native';
 import { createDeviceAttributionReporter } from './device-attribution-core';
+import { ensureTrackingConsent } from './tracking-consent';
 
 /**
  * Register this device's ad identifiers once the user is signed in.
@@ -19,25 +20,22 @@ import { createDeviceAttributionReporter } from './device-attribution-core';
  * The advertising ID, but only where the user has actually allowed it.
  *
  * On Android the consent check lives in the native module (limit-ad-tracking).
- * On iOS it is ATT, prompted here rather than by the Meta SDK so the ask lands
- * once, after the user has seen the app, instead of on the splash screen.
+ * On iOS it is ATT — and this function no longer prompts. `ensureTrackingConsent`
+ * owns the prompt and raises it at launch, so by the time a signed-in user
+ * reaches here the answer is already settled and cached. Asking from two places
+ * is what let the prompt fire before the app was active and get silently
+ * denied by iOS.
  */
 async function getConsentedAdvertisingId(): Promise<string | null | undefined> {
   if (Platform.OS === 'android') return getAndroidAdvertisingId();
   if (Platform.OS !== 'ios') return undefined;
 
+  const granted = await ensureTrackingConsent();
+  if (!granted) return undefined;
+
   // Imported lazily so an OTA running on an older binary without this native
   // module still reports the Meta anonymous ID instead of crashing.
   const TrackingTransparency = await import('expo-tracking-transparency');
-  const currentPermission =
-    await TrackingTransparency.getTrackingPermissionsAsync();
-  const permission =
-    currentPermission.status === 'undetermined'
-      ? await TrackingTransparency.requestTrackingPermissionsAsync()
-      : currentPermission;
-
-  if (!permission.granted) return undefined;
-
   return TrackingTransparency.getAdvertisingId();
 }
 

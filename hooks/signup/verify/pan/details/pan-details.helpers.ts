@@ -21,6 +21,8 @@ export type PanVerificationErrorKind =
   | 'pan_invalid'
   | 'pan_not_found'
   | 'pan_missing'
+  | 'pan_lookup_empty'
+  | 'identity_incomplete'
   | 'pan_unverified'
   | 'pan_unconfirmed'
   | 'name_mismatch'
@@ -201,6 +203,29 @@ const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
     message:
       'The PAN records did not confirm this PAN number. Check every character against your PAN card and try again.',
     fieldMessage: 'Check this against your PAN card',
+  },
+  /**
+   * Decentro had no PAN registered against the name and mobile on file. Nothing
+   * the user typed is wrong — they have not typed anything yet — so no input is
+   * marked and the copy sends them to the form.
+   * Backend: `No PAN returned for the user from Decentro`.
+   */
+  pan_lookup_empty: {
+    field: null,
+    title: "We couldn't find your PAN",
+    message:
+      "No PAN is registered against your mobile number. Enter your PAN details below and we'll verify them for you.",
+  },
+  /**
+   * `/users/populate-details` looks a PAN up by the name and mobile already on
+   * the user row, so a row missing either cannot be looked up at all.
+   * Backend: `Name not on file` / `Mobile not on file`.
+   */
+  identity_incomplete: {
+    field: null,
+    title: "We couldn't fetch your PAN",
+    message:
+      "We don't have enough on file to look up your PAN automatically. Enter your PAN details below and we'll verify them.",
   },
   name_mismatch: {
     field: 'name',
@@ -387,4 +412,37 @@ export function getPanVerificationError(error: unknown): PanVerificationError {
       fallback: "We couldn't verify your PAN right now. Please try again.",
     }),
   });
+}
+
+/**
+ * Maps a `/users/populate-details` outcome to a named UI outcome.
+ *
+ * That endpoint answers `200 { success: false, reason }` for every failure it
+ * survives, so the reason string is the only thing that says what happened.
+ * Three reasons are its own precondition checks and mean the auto-fetch never
+ * ran; anything else is a `verifyPan` failure it caught and stringified, which
+ * the manual path's reader already classifies.
+ *
+ * Note the endpoint only ever persists the PAN it pulls once verification
+ * succeeds — on every branch below the user row still has no PAN, so the form
+ * is the next step whatever the reason says.
+ */
+export function getPanAutoFetchError(
+  reason: string | undefined,
+): PanVerificationError {
+  const normalized = (reason ?? '').trim().toLowerCase();
+  if (!normalized) return resolve('identity_incomplete');
+  if (normalized.includes('no pan returned'))
+    return resolve('pan_lookup_empty');
+  if (normalized.includes('not on file')) return resolve('identity_incomplete');
+
+  const mapped = getPanVerificationError(new Error(reason));
+  // `PAN already verified` is this endpoint's own precondition line. It lacks
+  // the `for this user` the verify path emits, so the shared reader files it as
+  // a PAN failure — and it must not steal the duplicate-PAN message, which says
+  // `already verified for another user` and is a different outcome entirely.
+  if (mapped.kind !== 'duplicate' && normalized.includes('already verified')) {
+    return resolve('already_verified');
+  }
+  return mapped;
 }

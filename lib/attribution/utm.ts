@@ -108,6 +108,11 @@ function parseCandidate(candidate: string): UTMParams | null {
   const out: UTMParams = {};
 
   for (const [key, rawValue] of rawQueryPairs(candidate)) {
+    // `hasOwn` rather than a bare lookup: the referrer is attacker-controlled,
+    // and `UTM_KEY_MAP['__proto__']` resolves to `Object.prototype` — truthy,
+    // so a plain lookup accepts it and writes an `[object Object]` key into the
+    // payload. Inherited keys (`constructor`, `toString`) do the same.
+    if (!Object.prototype.hasOwnProperty.call(UTM_KEY_MAP, key)) continue;
     const targetKey = UTM_KEY_MAP[key as keyof typeof UTM_KEY_MAP];
     if (!targetKey) continue;
 

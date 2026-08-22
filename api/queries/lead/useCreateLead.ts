@@ -1,4 +1,5 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { DomainEventName } from '@/analytics/domain-events';
 import { applyLead } from '@/api/queries/lead/lead-cache';
 import { createLeadApi, normalizeSignupLeadMobile } from '@/api/services/lead';
 import {
@@ -27,7 +28,7 @@ export const useCreateLead = () => {
       // campaign detail it would otherwise carry — a click id, a Meta
       // ciphertext — belongs in the attribution call, not in an ad platform's
       // event parameters.
-      logAnalyticsEvent('LEAD_CREATED', {
+      logAnalyticsEvent(DomainEventName.LEAD_CREATED, {
         lead_id: data.id,
         has_referral_code: Boolean(data.referralCode),
         has_utm: Boolean(data.utm && Object.keys(data.utm).length > 0),

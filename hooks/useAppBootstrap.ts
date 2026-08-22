@@ -7,6 +7,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
 import { ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
+import { ensureTrackingConsent } from '@/lib/attribution';
 import { startConnectivityWatch } from '@/lib/device/network';
 import { initNotifications } from '@/lib/notifications';
 import { getErrorMessage, logError } from '@/lib/observability';
@@ -54,6 +55,14 @@ export function useAppBootstrap(): BootstrapState {
         installCleverTapCrashHandler();
 
         logEvent(ANALYTICS_EVENT_NAMES.APP_OPEN);
+
+        // ATT, at launch and unawaited. It must be raised here — not behind
+        // login — so App Review can reach it on a fresh install, and it must
+        // not be awaited because the prompt waits for the app to become active
+        // and would otherwise hold the splash screen open behind it.
+        // `ensureTrackingConsent` is prod-gated and prompts at most once per
+        // install; every other consumer reads its cached answer.
+        void ensureTrackingConsent();
 
         if (!cancelled) setState({ ready: true, error: null, security });
       } catch (err) {

@@ -75,7 +75,10 @@ const META_PARAM_KEY_ALIASES: Record<string, string> = {
   investment_order_id: 'flow_id',
   mandateId: 'm_id',
   mandate_id: 'm_id',
-  panNumber: 'idv_value',
+  // `panNumber` deliberately has no alias. Renaming a PAN to slip it past a
+  // keyword filter is not sanitisation — a PAN must never reach an ads
+  // destination under any key. `analytics/sanitize.ts` drops it by key and by
+  // value shape before this mapper is ever reached.
   paymentStatus: 'p_status',
   requestId: 'request_id',
   sipId: 'flow_id',

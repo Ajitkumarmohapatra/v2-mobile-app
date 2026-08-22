@@ -27,6 +27,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    // `lib/**` is included as well as `tests/**`: `lib/wealth/kyc-status-recheck.test.ts`
+    // sits beside its subject and was silently unmatched by the old glob, so it
+    // never ran.
+    include: ['tests/**/*.test.ts', 'lib/**/*.test.ts'],
   },
 });

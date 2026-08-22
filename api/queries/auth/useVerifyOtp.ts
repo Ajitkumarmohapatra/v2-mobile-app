@@ -1,4 +1,5 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { applyLead } from '@/api/queries/lead/lead-cache';
 import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 import {
@@ -186,24 +187,27 @@ export const useVerifyOtp = () => {
         is_email: variables.channel === 'email',
         generate_auth: variables.generateAuth,
       };
-      logAnalyticsEvent('AUTH_OTP_VERIFIED', params);
-      logAnalyticsEvent('OTP_VERIFIED', params);
+      // `OTP_VERIFIED` deleted: the SIP-consent flow fired the same bare name,
+      // so its volume was signup + consent summed and usable as neither funnel.
+      // `AUTH_OTP_VERIFIED` says which flow this is.
+      logAnalyticsEvent(ANALYTICS_EVENT_NAMES.AUTH_OTP_VERIFIED, params);
       if (variables.generateAuth && data.token) {
-        logAnalyticsEvent('AUTH_LOGIN_COMPLETED', {
+        logAnalyticsEvent(ANALYTICS_EVENT_NAMES.AUTH_LOGIN_COMPLETED, {
           is_email: variables.channel === 'email',
         });
       }
     },
     onError: (_error, variables) => {
       // Structured `api_error` logging lives in the flow hooks (useOtpVerify)
-      // where screen/action context is available; keep the legacy funnel
-      // events here so existing dashboards are unaffected.
+      // where screen/action context is available; this is the funnel event.
       const params = {
         is_email: variables.channel === 'email',
         generate_auth: variables.generateAuth,
       };
-      logAnalyticsEvent('AUTH_OTP_VERIFICATION_FAILED', params);
-      logAnalyticsEvent('OTP_VERIFICATION_FAILED', params);
+      logAnalyticsEvent(
+        ANALYTICS_EVENT_NAMES.AUTH_OTP_VERIFICATION_FAILED,
+        params,
+      );
     },
   });
 };

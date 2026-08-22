@@ -1,4 +1,5 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { requestOtpApi, resolveOtpRequestId } from '@/api/services/auth';
 import type { OnboardingOwnerGuard } from '@/lib/signup/onboarding-bootstrap';
 import { useAuthStore } from '@/store/auth';
@@ -59,8 +60,9 @@ export const useRequestOtp = () => {
           is_email: variables.channel === 'email',
           has_referral: Boolean(variables.referralCode),
         };
-        logAnalyticsEvent('AUTH_OTP_REQUESTED', params);
-        logAnalyticsEvent('OTP_REQUESTED', params);
+        // `OTP_REQUESTED` deleted — the SIP-consent flow used the same bare
+        // name, making the combined count meaningless for either funnel.
+        logAnalyticsEvent(ANALYTICS_EVENT_NAMES.AUTH_OTP_REQUESTED, params);
         setOtpRequest({
           requestId,
           identifier: variables.identifier,

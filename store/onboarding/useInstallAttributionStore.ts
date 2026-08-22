@@ -1,5 +1,9 @@
 import type { UTMParams } from '@/api/types/lead.types';
-import zustandStorage from '@/store/persistence';
+import type { InstallReferrerSyncPayload } from '@/lib/attribution/attribution-sync-core';
+import {
+  attributionStorage,
+  readLegacyInstallAttribution,
+} from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -42,12 +46,35 @@ interface InstallAttributionState {
    * send time — so the referrer read must never clear it.
    */
   adServicesToken: string | null;
+
+  /**
+   * Delivery state for `POST /leads/install-referrer`.
+   *
+   * Capturing a referrer is only half the job — it is not attribution until the
+   * backend has it. These three fields are the outbox: `syncPayload` holds what
+   * still needs delivering, `syncedAt` records that the backend acknowledged
+   * it, and `syncAttempts` bounds the retries. See
+   * `lib/attribution/attribution-sync.ts`.
+   */
+  syncPayload: InstallReferrerSyncPayload | null;
+  syncAttempts: number;
+  syncedAt: string | null;
+  /** Set when the backend rejected the payload as invalid — never retry it. */
+  syncPermanentError: string | null;
+
   setHasHydrated: (hydrated: boolean) => void;
   setInstallAttribution: (capture: InstallAttributionCapture) => void;
   recordInstallReferrerFailure: (errorMessage: string | null) => void;
   setAdServicesToken: (token: string | null) => void;
   /** Fill UTM from a deep link, only when the install carried none. */
   backfillUtm: (utm: UTMParams) => void;
+
+  /** Queue a payload for delivery. No-op once the backend has acknowledged. */
+  enqueueSync: (payload: InstallReferrerSyncPayload) => void;
+  recordSyncAttempt: () => void;
+  markSynced: () => void;
+  markSyncPermanentlyFailed: (reason: string) => void;
+
   clearInstallAttribution: () => void;
 }
 
@@ -66,6 +93,10 @@ const initialState = {
   capturedAt: null,
   errorMessage: null,
   adServicesToken: null,
+  syncPayload: null,
+  syncAttempts: 0,
+  syncedAt: null,
+  syncPermanentError: null,
 };
 
 export const useInstallAttributionStore = create<InstallAttributionState>()(
@@ -102,11 +133,33 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         if (get().utm) return;
         set({ utm });
       },
+
+      enqueueSync: (payload) => {
+        const state = get();
+        // First touch is immutable. Once the backend has acknowledged this
+        // install, nothing the app does later — a re-login, a deep link, a
+        // second signup attempt on the same device — may queue another write.
+        if (state.syncedAt) return;
+        if (state.syncPermanentError) return;
+        set({ syncPayload: payload, syncAttempts: 0 });
+      },
+      recordSyncAttempt: () => set({ syncAttempts: get().syncAttempts + 1 }),
+      markSynced: () =>
+        set({
+          syncedAt: new Date().toISOString(),
+          syncPayload: null,
+          syncPermanentError: null,
+        }),
+      markSyncPermanentlyFailed: (reason) =>
+        set({ syncPayload: null, syncPermanentError: reason }),
+
       clearInstallAttribution: () => set(initialState),
     }),
     {
       name: 'install-attribution-storage-key',
-      storage: createJSONStorage(() => zustandStorage),
+      // Encrypted, dedicated instance — the raw referrer carries Meta
+      // ciphertext and Google click ids. See `attribution-storage.native.ts`.
+      storage: createJSONStorage(() => attributionStorage),
       partialize: (state) => ({
         hasCheckedInstallReferrer: state.hasCheckedInstallReferrer,
         installReferrerAttempts: state.installReferrerAttempts,
@@ -124,8 +177,62 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         capturedAt: state.capturedAt,
         errorMessage: state.errorMessage,
         adServicesToken: state.adServicesToken,
+        syncPayload: state.syncPayload,
+        syncAttempts: state.syncAttempts,
+        syncedAt: state.syncedAt,
+        syncPermanentError: state.syncPermanentError,
       }),
-      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        adoptLegacyInstallAttribution(state);
+        state.setHasHydrated(true);
+      },
     },
   ),
 );
+
+/**
+ * Carry v1's "already read the Play referrer" fact across the upgrade.
+ *
+ * v1 and v2 ship under one package id, so upgrading keeps v1's files. Both use
+ * the persist key `install-attribution-storage-key`, but v1 wrote it to a
+ * different MMKV instance, so v2 rehydrates blank on an upgraded device,
+ * concludes it has never asked Play for the referrer, and asks — and Play
+ * re-serves the original referrer for a further 90 days. A user who installed
+ * from a campaign a year ago and simply updated the app would be re-attributed
+ * as a brand new campaign install, and their referral code re-consumed.
+ *
+ * Runs once, on the rehydrate that finds no v2 state. Only the fields that
+ * decide "has this install already been handled" are adopted; the campaign data
+ * itself is left behind, because v1 already delivered it to the backend and the
+ * backend's first-touch guard owns it from there.
+ */
+function adoptLegacyInstallAttribution(state: InstallAttributionState): void {
+  if (state.hasCheckedInstallReferrer) return;
+  if (state.syncedAt) return;
+
+  const legacy = readLegacyInstallAttribution();
+  if (!legacy) return;
+
+  try {
+    const parsed = JSON.parse(legacy) as {
+      state?: { hasCheckedInstallReferrer?: unknown; status?: unknown };
+    };
+    if (parsed?.state?.hasCheckedInstallReferrer !== true) return;
+
+    useInstallAttributionStore.setState({
+      hasCheckedInstallReferrer: true,
+      status:
+        typeof parsed.state.status === 'string'
+          ? (parsed.state.status as InstallAttributionCaptureStatus)
+          : 'empty',
+      // v1 already POSTed this install's referrer. Marking it synced stops the
+      // outbox re-sending an install that the backend recorded long ago.
+      syncedAt: new Date().toISOString(),
+      errorMessage: 'migrated_from_v1',
+    });
+  } catch {
+    // Unparseable v1 blob: treat as absent. The worst case is a re-read of a
+    // referrer the backend will deduplicate on first-touch anyway.
+  }
+}

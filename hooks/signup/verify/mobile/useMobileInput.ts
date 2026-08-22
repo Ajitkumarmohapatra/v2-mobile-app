@@ -3,16 +3,14 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useCreateLead } from '@/api/queries/lead/useCreateLead';
 import { resolveOtpRequestId } from '@/api/services/auth';
-import {
-  buildSignupLeadPayload,
-  captureInstallReferrerApi,
-} from '@/api/services/lead';
+import { buildSignupLeadPayload } from '@/api/services/lead';
 import { canonicalReferralCode } from '@/api/services/rewards';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
 import {
   buildInstallReferrerUtmRecord,
+  enqueueInstallReferrerSync,
   getInstallAttributionForLead,
 } from '@/lib/attribution';
 import { OTP_ERROR_COPY, otpErrorCopy } from '@/lib/auth/otp-errors';
@@ -203,23 +201,15 @@ export function useMobileInput({
 
       if (!attribution) return;
 
-      // Fire-and-forget: the lead already exists, and attribution must never be
-      // able to fail or delay an OTP.
-      void captureInstallReferrerApi({
+      // Queued, not fired. `enqueueInstallReferrerSync` persists the payload to
+      // encrypted storage first and only clears it once the backend has
+      // acknowledged, so an offline signup, a 5xx, or the app being killed
+      // mid-request no longer loses the acquisition source — the next launch
+      // or login drains it. It returns immediately; delivery never blocks OTP.
+      enqueueInstallReferrerSync({
         mobile: mobileDigits,
         installReferrer: attribution.installReferrer,
         utm: buildInstallReferrerUtmRecord(attribution),
-      }).catch((err) => {
-        logApiError(err, {
-          api: 'leads/install-referrer',
-          flow: FLOW,
-          screen: 'mobile',
-          action: 'capture_install_referrer',
-          safePayload: {
-            has_referrer: Boolean(attribution.installReferrer),
-            has_ad_services_token: Boolean(attribution.adServicesToken),
-          },
-        });
       });
     },
     [createLead],
@@ -321,8 +311,12 @@ export function useMobileInput({
       return;
     }
 
-    // 1) Capture the lead (best-effort), then 2) request the OTP.
-    await captureLead(digits, referralForOtp);
+    // Lead capture runs alongside the OTP request, not in front of it.
+    // Awaiting it used to put the Play referrer read (up to 8s) and an
+    // untimed native AdServices call between the user's tap and their OTP.
+    // `/otp/request` ensures a lead server-side anyway, so nothing here is a
+    // precondition — and the referrer now survives in the outbox regardless.
+    void captureLead(digits, referralForOtp);
 
     try {
       const response = await requestOtp.mutateAsync({

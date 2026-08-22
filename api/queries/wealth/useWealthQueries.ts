@@ -1,4 +1,5 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { DomainEventName } from '@/analytics/domain-events';
 import { logAnalyticsEventOnce } from '@/analytics/once';
 import { ApiError } from '@/api/errors';
 import {
@@ -71,7 +72,6 @@ import type {
   InvestmentOrderListResponse,
   MandateStatusResponse,
   NomineeItem,
-  PaymentStatusResponse,
   TriggerRedemptionPayload,
   TriggerSipConsentOtpPayload,
   UploadSignatureBase64Payload,
@@ -137,29 +137,35 @@ function normalizeStatus(status: string | null | undefined): string {
   return (status ?? '').trim().toLowerCase();
 }
 
+/**
+ * OWNERSHIP NOTE for the three status loggers below.
+ *
+ * These run off polling responses, so everything they report is server state
+ * the client merely *observed*. The backend emits the authoritative copy of
+ * each from the persisted transition or the provider webhook, and sends it to
+ * GA4, CleverTap and Meta — so any event mirrored here is counted twice.
+ *
+ * What survives is only what the backend cannot deliver: the copy that Google
+ * Ads can attribute. The backend's GA4 send uses `client_id = <backend user
+ * id>`, which can never be joined to a campaign or an install, so conversions
+ * must also ride the client's Firebase stream. Those are exactly the names in
+ * `CONVERSION_EVENT_NAMES`, and they route Firebase-only.
+ *
+ * The rule applied here: keep it if it is in `CONVERSION_EVENT_NAMES`, delete
+ * it otherwise. Anything deleted is still fully reported by the backend.
+ */
 function logMandateStatus(
   investmentOrderId: string,
   data: MandateStatusResponse,
 ): void {
   const status = normalizeStatus(data.status);
   if (!status) return;
-  logAnalyticsEventOnce(
-    'WEALTH_MANDATE_STATUS_SYNCED',
-    `mandate:${investmentOrderId}`,
-    status,
-    { investmentOrderId, status },
-  );
+  // Deleted: WEALTH_MANDATE_STATUS_SYNCED (poll telemetry, fired on every read)
+  // and WEALTH_MANDATE_REJECTED (backend owns it off the FP webhook). Both were
+  // reaching Meta under the same obfuscated codes the backend already sends.
   if (status === 'approved' || status === 'success' || status === 'active') {
     logAnalyticsEventOnce(
-      'WEALTH_MANDATE_APPROVED',
-      `mandate:${investmentOrderId}`,
-      status,
-      { investmentOrderId, status },
-    );
-  }
-  if (status === 'rejected' || status === 'failed' || status === 'failure') {
-    logAnalyticsEventOnce(
-      'WEALTH_MANDATE_REJECTED',
+      DomainEventName.WEALTH_MANDATE_APPROVED,
       `mandate:${investmentOrderId}`,
       status,
       { investmentOrderId, status },
@@ -167,45 +173,8 @@ function logMandateStatus(
   }
   if (status === 'cancelled' || status === 'canceled') {
     logAnalyticsEventOnce(
-      'WEALTH_MANDATE_CANCELLED',
+      DomainEventName.WEALTH_MANDATE_CANCELLED,
       `mandate:${investmentOrderId}`,
-      status,
-      { investmentOrderId, status },
-    );
-  }
-}
-
-function logPaymentStatus(
-  investmentOrderId: string,
-  data: PaymentStatusResponse,
-): void {
-  const status = normalizeStatus(data.status);
-  logAnalyticsEventOnce(
-    'WEALTH_PAYMENT_STATUS_CHECKED',
-    `payment:${investmentOrderId}`,
-    status || 'unknown',
-    { investmentOrderId, status: status || 'unknown' },
-  );
-  if (status === 'initiated' || status === 'pending') {
-    logAnalyticsEventOnce(
-      'WEALTH_PAYMENT_INITIATED',
-      `payment:${investmentOrderId}`,
-      status,
-      { investmentOrderId, status },
-    );
-  }
-  if (status === 'success' || status === 'successful') {
-    logAnalyticsEventOnce(
-      'WEALTH_PAYMENT_SUCCESS',
-      `payment:${investmentOrderId}`,
-      status,
-      { investmentOrderId, status },
-    );
-  }
-  if (status === 'failed' || status === 'failure') {
-    logAnalyticsEventOnce(
-      'WEALTH_PAYMENT_FAILED',
-      `payment:${investmentOrderId}`,
       status,
       { investmentOrderId, status },
     );
@@ -215,22 +184,21 @@ function logPaymentStatus(
 function logKycStatus(data: WealthKycStatusResponse): void {
   const status = normalizeStatus(data.status);
   if (!status) return;
+  // WEALTH_KYC_EXPIRED deleted — not a conversion, and the backend emits it
+  // from the FP webhook. The other three are Google Ads conversions.
   const event =
     status === 'submitted'
-      ? 'WEALTH_KYC_SUBMITTED'
+      ? DomainEventName.WEALTH_KYC_SUBMITTED
       : status === 'successful'
-        ? 'WEALTH_KYC_SUCCESSFUL'
+        ? DomainEventName.WEALTH_KYC_SUCCESSFUL
         : status === 'rejected'
-          ? 'WEALTH_KYC_REJECTED'
-          : status === 'expired'
-            ? 'WEALTH_KYC_EXPIRED'
-            : null;
+          ? DomainEventName.WEALTH_KYC_REJECTED
+          : null;
   if (!event) return;
   logAnalyticsEventOnce(event, 'wealth-kyc', status, {
     is_submitted: status === 'submitted',
     is_successful: status === 'successful',
     is_rejected: status === 'rejected',
-    is_expired: status === 'expired',
   });
 }
 
@@ -286,12 +254,8 @@ export function useFundsQuery(options?: {
         { forceSync: options?.forceSync },
         { signal },
       );
-      logAnalyticsEventOnce(
-        'WEALTH_FUND_DETAILS_FETCHED',
-        'wealth-funds',
-        Boolean(options?.forceSync),
-        { funds_count: data.length, force_sync: Boolean(options?.forceSync) },
-      );
+      // No analytics. WEALTH_FUND_DETAILS_FETCHED is a read, not a funnel
+      // step, and the backend already emits it on every fetch.
       // `forceSync` is a different request, not a different catalogue: a screen
       // that forced a sync and one that did not must not disagree about which
       // funds exist.
@@ -454,14 +418,14 @@ export function kycEvaluationQueryOptions(queryClient: QueryClient) {
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
       const data = await evaluateKycApi({ signal });
       logAnalyticsEventOnce(
-        'WEALTH_KYC_EVALUATION_COMPLETED',
+        DomainEventName.WEALTH_KYC_EVALUATION_COMPLETED,
         'kyc-evaluation',
         data.kycNeeded,
         { kyc_needed: data.kycNeeded },
       );
       if (!data.kycNeeded) {
         logAnalyticsEventOnce(
-          'WEALTH_READINESS_VERIFIED',
+          DomainEventName.WEALTH_READINESS_VERIFIED,
           'kyc-evaluation',
           'ready',
           { kyc_needed: false },
@@ -708,17 +672,8 @@ export function usePaymentUrlQuery(
         investmentOrderId,
         signal,
       );
-      logAnalyticsEventOnce(
-        'WEALTH_PAYMENT_URL_GENERATED',
-        `payment-url:${investmentOrderId}`,
-        options?.requestAttempt ?? 'initial',
-        {
-          investmentOrderId,
-          attempt: options?.requestAttempt ?? 'initial',
-          has_checkout_url: Boolean(data.checkoutUrl),
-          has_upi_url: Boolean(data.upiUrl),
-        },
-      );
+      // No analytics. The backend emits WEALTH_PAYMENT_URL_GENERATED when it
+      // generates the URL; it is not a Google Ads conversion.
       return data;
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
@@ -747,7 +702,10 @@ export function usePaymentStatusQuery(
     queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
     queryFn: async ({ signal }) => {
       const data = await getPaymentStatusApi(investmentOrderId, { signal });
-      logPaymentStatus(investmentOrderId, data);
+      // No analytics here. `WEALTH_PAYMENT_STATUS_CHECKED / _INITIATED /
+      // _SUCCESS / _FAILED` are all emitted by the backend from the persisted
+      // payment transition — none is a Google Ads conversion, so the client
+      // copy was pure duplication of a fact the server already reports.
       // A settled payment is what moves the order to `order_placed`, its live
       // state — keys this screen reads through nobody else.
       return applyPaymentStatus(queryClient, investmentOrderId, data);
@@ -846,7 +804,7 @@ export function useUpsertInvestmentOrderMutation() {
       // useAnalyticsOnceStore). Falls back to a normal emit if userId is
       // somehow missing rather than silently dropping the event.
       const userId = useUserStore.getState().user?.id ?? null;
-      const eventName = 'WEALTH_INVESTMENT_AMOUNT_SELECTED';
+      const eventName = DomainEventName.WEALTH_INVESTMENT_AMOUNT_SELECTED;
       const shouldEmit = !userId || !hasFiredOnce(userId, eventName);
       if (shouldEmit) {
         logAnalyticsEvent(eventName, {
@@ -858,18 +816,15 @@ export function useUpsertInvestmentOrderMutation() {
       }
       logAnalyticsEvent(
         payload.investmentOrderId
-          ? 'WEALTH_INVESTMENT_ORDER_UPDATED'
-          : 'WEALTH_INVESTMENT_ORDER_CREATED',
+          ? DomainEventName.WEALTH_INVESTMENT_ORDER_UPDATED
+          : DomainEventName.WEALTH_INVESTMENT_ORDER_CREATED,
         {
           is_monthly: data.frequency === 'monthly',
           has_bank: Boolean(data.bankId ?? payload.bankId),
         },
       );
       if (payload.bankId || data.bankId) {
-        logAnalyticsEvent('WEALTH_INVESTMENT_BANK_LINKED', {
-          has_bank: true,
-        });
-        logAnalyticsEvent('USER_BANK_ACCOUNT_SELECTED', {
+        logAnalyticsEvent(DomainEventName.WEALTH_INVESTMENT_BANK_LINKED, {
           has_bank: true,
         });
       }
@@ -962,7 +917,7 @@ export function useMandateLinkQuery(
     queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
     queryFn: async ({ signal }) => {
       const data = await getMandateUrlApi(investmentOrderId, { signal });
-      logAnalyticsEvent('WEALTH_MANDATE_URL_GENERATED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_MANDATE_URL_GENERATED, {
         investmentOrderId,
         has_url: Boolean(data.link),
         // A body that carried something we could not open is a different
@@ -1006,20 +961,13 @@ export function useTriggerSipConsentOtpMutation() {
       payload: TriggerSipConsentOtpPayload;
     }) => triggerSipConsentOtpApi(investmentOrderId, payload),
     onSuccess: (_data, { investmentOrderId }) => {
-      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_TRIGGERED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_SIP_CONSENT_OTP_TRIGGERED, {
         investmentOrderId,
-      });
-      logAnalyticsEvent('OTP_REQUESTED', {
-        flow: 'wealth_sip_consent',
       });
     },
     onError: (_error, { investmentOrderId }) => {
-      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_FAILED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_SIP_CONSENT_OTP_FAILED, {
         investmentOrderId,
-        stage: 'trigger',
-      });
-      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
-        flow: 'wealth_sip_consent',
         stage: 'trigger',
       });
     },
@@ -1043,21 +991,14 @@ export function useVerifySipConsentOtpMutation() {
     onMutate: ({ investmentOrderId }) =>
       cancelInvestmentOrderReads(queryClient, investmentOrderId),
     onSuccess: (_data, { investmentOrderId }) => {
-      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_VERIFIED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_SIP_CONSENT_OTP_VERIFIED, {
         investmentOrderId,
-      });
-      logAnalyticsEvent('OTP_VERIFIED', {
-        flow: 'wealth_sip_consent',
       });
       invalidateInvestmentOrderState(queryClient, investmentOrderId);
     },
     onError: (_error, { investmentOrderId }) => {
-      logAnalyticsEvent('WEALTH_SIP_CONSENT_OTP_FAILED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_SIP_CONSENT_OTP_FAILED, {
         investmentOrderId,
-        stage: 'verify',
-      });
-      logAnalyticsEvent('OTP_VERIFICATION_FAILED', {
-        flow: 'wealth_sip_consent',
         stage: 'verify',
       });
     },
@@ -1090,7 +1031,9 @@ export function useInitWealthKycMutation() {
     mutationFn: initWealthKycApi,
     onSuccess: (data) => {
       logAnalyticsEvent(
-        data.alreadyDone ? 'WEALTH_KYC_RESUMED' : 'WEALTH_KYC_INITIATED',
+        data.alreadyDone
+          ? DomainEventName.WEALTH_KYC_RESUMED
+          : DomainEventName.WEALTH_KYC_INITIATED,
         {
           already_done: data.alreadyDone,
           needs_signature: data.nextStep === 'SIGNATURE_UPLOAD',
@@ -1100,12 +1043,15 @@ export function useInitWealthKycMutation() {
         },
       );
       if (data.nextStep === 'DIGILOCKER_REDIRECT' && data.redirectUrl) {
-        logAnalyticsEvent('WEALTH_KYC_DIGILOCKER_REDIRECT_GENERATED', {
-          already_done: data.alreadyDone,
-        });
+        logAnalyticsEvent(
+          DomainEventName.WEALTH_KYC_DIGILOCKER_REDIRECT_GENERATED,
+          {
+            already_done: data.alreadyDone,
+          },
+        );
       }
       if (data.nextStep === 'ESIGN_REDIRECT' && data.redirectUrl) {
-        logAnalyticsEvent('WEALTH_KYC_ESIGN_REDIRECT_GENERATED', {
+        logAnalyticsEvent(DomainEventName.WEALTH_KYC_ESIGN_REDIRECT_GENERATED, {
           already_done: data.alreadyDone,
         });
       }
@@ -1121,7 +1067,7 @@ export function useUploadSignatureMutation() {
     mutationFn: (payload: UploadSignatureBase64Payload) =>
       uploadSignatureApi(payload),
     onSuccess: () => {
-      logAnalyticsEvent('WEALTH_KYC_SIGNATURE_UPLOADED');
+      logAnalyticsEvent(DomainEventName.WEALTH_KYC_SIGNATURE_UPLOADED);
       invalidateWealthKycState(queryClient);
     },
   });
@@ -1144,7 +1090,8 @@ export function useCreateNomineesMutation() {
   return useMutation({
     mutationFn: (nominees: NomineeItem[]) => createNomineesApi(nominees),
     onSuccess: () => {
-      logAnalyticsEvent('USER_NOMINEE_CREATED');
+      // USER_NOMINEE_CREATED is emitted by the backend from the persisted
+      // write; a client copy would double-count it.
       invalidateWealthKycState(queryClient);
     },
   });
@@ -1179,14 +1126,14 @@ export function useTriggerWealthPreVerificationMutation() {
 
   return useMutation({
     mutationFn: async (payload?: TriggerWealthPreVerificationPayload) => {
-      logAnalyticsEvent('WEALTH_PRE_VERIFICATION_TRIGGERED');
+      logAnalyticsEvent(DomainEventName.WEALTH_PRE_VERIFICATION_TRIGGERED);
       return triggerWealthPreVerificationApi(payload);
     },
     onSuccess: (data) => {
       logAnalyticsEvent(
         data.panVerified === true
-          ? 'WEALTH_PRE_VERIFICATION_COMPLETED'
-          : 'WEALTH_PRE_VERIFICATION_FAILED',
+          ? DomainEventName.WEALTH_PRE_VERIFICATION_COMPLETED
+          : DomainEventName.WEALTH_PRE_VERIFICATION_FAILED,
         getPreVerificationAnalyticsParams(data),
       );
       queryClient.invalidateQueries({
@@ -1197,7 +1144,7 @@ export function useTriggerWealthPreVerificationMutation() {
       });
     },
     onError: (_error, payload) => {
-      logAnalyticsEvent('WEALTH_PRE_VERIFICATION_FAILED', {
+      logAnalyticsEvent(DomainEventName.WEALTH_PRE_VERIFICATION_FAILED, {
         success: false,
         has_payload: Boolean(payload?.panNumber),
       });

@@ -1,4 +1,5 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
+import { DomainEventName } from '@/analytics/domain-events';
 import {
   applyBankAccounts,
   applyBankVerificationStatus,
@@ -461,7 +462,7 @@ export function useUpdateUserMutation() {
       return { guard };
     },
     onSuccess: (updatedUser, { id, data }, context) => {
-      logAnalyticsEvent('USER_PROFILE_UPDATED', {
+      logAnalyticsEvent(DomainEventName.USER_PROFILE_UPDATED, {
         user_id_present: Boolean(id),
         fields_count: Object.keys(data).length,
       });
@@ -472,7 +473,7 @@ export function useUpdateUserMutation() {
         data.areaLocality ||
         data.landmark
       ) {
-        logAnalyticsEvent('USER_ADDRESS_UPDATED', {
+        logAnalyticsEvent(DomainEventName.USER_ADDRESS_UPDATED, {
           user_id_present: Boolean(id),
         });
       }
@@ -522,7 +523,7 @@ export function useSubmitBasicDetailsMutation(userId?: string) {
   return useMutation({
     mutationFn: (data: BasicDetailsDto) => submitBasicDetailsApi(data),
     onSuccess: () => {
-      logAnalyticsEvent('USER_BASIC_DETAILS_SUBMITTED', {
+      logAnalyticsEvent(DomainEventName.USER_BASIC_DETAILS_SUBMITTED, {
         user_id_present: Boolean(userId),
       });
       if (userId) {
@@ -585,7 +586,7 @@ export function useVerifyPanMutation(userId?: string) {
       if (!context?.guard || !currentOwnerMatches(context.guard)) {
         throw supersededResponse();
       }
-      logAnalyticsEvent('USER_PAN_VERIFIED');
+      logAnalyticsEvent(DomainEventName.USER_PAN_VERIFIED);
     },
   });
 }
@@ -682,7 +683,7 @@ export function useCreateBankAccountMutation(userId?: string) {
       };
     },
     onSuccess: (row, { id }, context) => {
-      logAnalyticsEvent('USER_BANK_ACCOUNT_CREATED', {
+      logAnalyticsEvent(DomainEventName.USER_BANK_ACCOUNT_CREATED, {
         user_id_present: Boolean(id),
       });
       if (context?.guard) {

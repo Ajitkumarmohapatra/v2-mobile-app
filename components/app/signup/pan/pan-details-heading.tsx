@@ -2,7 +2,24 @@ import { PageHeading } from '@/components/ui-v2/page';
 import { cn } from '@/lib/utils';
 import { View } from 'react-native';
 
-export type PanDetailsHeadingVariant = 'enter' | 'manual' | 'confirm';
+/**
+ * Which job the form is doing, decided by what the auto-fetch came back with.
+ *
+ * - `manual` — nothing was prefilled, the user types their PAN in.
+ * - `confirm` — the lookup filled the form and the user checks it.
+ * - `recheck` — the lookup filled the form but the check on it failed, so the
+ *   user is correcting a named error rather than confirming a good prefill.
+ */
+export type PanDetailsHeadingVariant = 'manual' | 'confirm' | 'recheck';
+
+const HEADING: Record<
+  PanDetailsHeadingVariant,
+  { leadingText: string; highlightedText: string }
+> = {
+  manual: { leadingText: 'Enter your', highlightedText: 'PAN details' },
+  confirm: { leadingText: 'Confirm your', highlightedText: 'PAN details' },
+  recheck: { leadingText: 'Check your', highlightedText: 'PAN details' },
+};
 
 export function PanDetailsHeading({
   variant,
@@ -11,9 +28,13 @@ export function PanDetailsHeading({
   variant: PanDetailsHeadingVariant;
   className?: string;
 }) {
+  const heading = HEADING[variant];
   return (
     <View className={cn('gap-2', className)}>
-      <PageHeading highlightedText="PAN details" leadingText="Enter your" />
+      <PageHeading
+        highlightedText={heading.highlightedText}
+        leadingText={heading.leadingText}
+      />
     </View>
   );
 }
