@@ -121,11 +121,31 @@ export const useUserStore = create<UsersState>()(
             }
           : null,
       }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
-        if (state?.user) {
-          state.setUser(state.user);
-        }
+
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as { user?: User | null };
+        return {
+          ...current,
+          user: saved.user ? (sanitizeUserForStore(saved.user) as User) : null,
+          _hasHydrated: true,
+        };
+      },
+      onRehydrateStorage: () => (state, error) => {
+        if (!error && state) return;
+
+        // Deferred, and that is the whole point.
+        //
+        // This storage is synchronous MMKV, so zustand runs hydration inline
+        // inside `create()` — this callback fires *before* the `useUserStore`
+        // binding below exists. Referencing it directly throws a TDZ
+        // `ReferenceError` that zustand's internal try/catch swallows, so the
+        // recovery silently never ran and `_hasHydrated` stayed false forever:
+        // `app/index.tsx` waits on that flag and the splash is already hidden,
+        // which is a blank screen on every launch with no way out. A microtask
+        // is late enough for the binding to be initialised.
+        queueMicrotask(() => {
+          useUserStore.setState({ user: null, _hasHydrated: true });
+        });
       },
     },
   ),

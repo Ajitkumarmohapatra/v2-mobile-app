@@ -2,7 +2,7 @@ import type { UTMParams } from '@/api/types/lead.types';
 import type { InstallReferrerSyncPayload } from '@/lib/attribution/attribution-sync-core';
 import {
   attributionStorage,
-  readLegacyInstallAttribution,
+  readV1InstallAttribution,
 } from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -184,7 +184,7 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
-        adoptLegacyInstallAttribution(state);
+        adoptV1InstallAttribution(state);
         state.setHasHydrated(true);
       },
     },
@@ -207,29 +207,37 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
  * itself is left behind, because v1 already delivered it to the backend and the
  * backend's first-touch guard owns it from there.
  */
-function adoptLegacyInstallAttribution(state: InstallAttributionState): void {
+function adoptV1InstallAttribution(state: InstallAttributionState): void {
   if (state.hasCheckedInstallReferrer) return;
   if (state.syncedAt) return;
 
-  const legacy = readLegacyInstallAttribution();
-  if (!legacy) return;
+  const v1Snapshot = readV1InstallAttribution();
+  if (!v1Snapshot) return;
 
   try {
-    const parsed = JSON.parse(legacy) as {
+    const parsed = JSON.parse(v1Snapshot) as {
       state?: { hasCheckedInstallReferrer?: unknown; status?: unknown };
     };
     if (parsed?.state?.hasCheckedInstallReferrer !== true) return;
 
-    useInstallAttributionStore.setState({
-      hasCheckedInstallReferrer: true,
-      status:
-        typeof parsed.state.status === 'string'
-          ? (parsed.state.status as InstallAttributionCaptureStatus)
-          : 'empty',
-      // v1 already POSTed this install's referrer. Marking it synced stops the
-      // outbox re-sending an install that the backend recorded long ago.
-      syncedAt: new Date().toISOString(),
-      errorMessage: 'migrated_from_v1',
+    // Deferred: `attributionStorage` is synchronous MMKV, so zustand runs this
+    // inline inside `create()` and the `useInstallAttributionStore` binding
+    // does not exist yet. Calling it directly throws a TDZ `ReferenceError`
+    // that zustand's internal try/catch swallows, so the adoption silently
+    // no-opped on exactly the devices it exists for — upgraded installs — and
+    // Play's referrer was re-read and the install re-attributed.
+    queueMicrotask(() => {
+      useInstallAttributionStore.setState({
+        hasCheckedInstallReferrer: true,
+        status:
+          typeof parsed.state?.status === 'string'
+            ? (parsed.state.status as InstallAttributionCaptureStatus)
+            : 'empty',
+        // v1 already POSTed this install's referrer. Marking it synced stops
+        // the outbox re-sending an install the backend recorded long ago.
+        syncedAt: new Date().toISOString(),
+        errorMessage: 'migrated_from_v1',
+      });
     });
   } catch {
     // Unparseable v1 blob: treat as absent. The worst case is a re-read of a

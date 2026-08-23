@@ -1,18 +1,29 @@
+import { logEvent } from '@/analytics/analytics';
+import { syncCleverTapPushToken } from '@/analytics/clevertap';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { isWeb } from '@/config/env';
+import { installFirebaseBackgroundHandler } from '@/lib/notifications/background';
 import {
-  ANDROID_DEFAULT_CHANNEL,
-  ANDROID_DEFAULT_CHANNEL_ID,
-} from '@/lib/notifications/constants';
+  configureNotificationPresentation,
+  ensureNotificationChannels,
+  presentForegroundMessage,
+  routeInitialNotificationResponse,
+  startNotificationResponseListener,
+} from '@/lib/notifications/services/expo-presentation';
+import {
+  getFirebaseToken,
+  initFirebaseMessaging,
+} from '@/lib/notifications/services/firebase-messaging';
 import type { PushRegistration } from '@/lib/notifications/types';
-import { logError, logInfo, logWarn } from '@/lib/observability';
-import messaging from '@react-native-firebase/messaging';
+import { logError, logWarn } from '@/lib/observability';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 
 export type {
   NotificationData,
   PushRegistration,
 } from '@/lib/notifications/types';
+
+export { markNotificationRouterReady } from '@/lib/notifications/routing';
 
 export interface NotificationPermissionStatus {
   granted: boolean;
@@ -24,7 +35,8 @@ function isNotificationPermissionGranted(
 ): boolean {
   return (
     status.granted ||
-    status.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED
+    status.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED ||
+    status.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
   );
 }
 
@@ -40,6 +52,10 @@ export async function getNotificationPermissionStatus(): Promise<NotificationPer
 export async function hasNotificationsPermission(): Promise<boolean> {
   return (await getNotificationPermissionStatus()).granted;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Token                                                                      */
+/* -------------------------------------------------------------------------- */
 
 /**
  * FCM registration failures that are worth another attempt. `SERVICE_NOT_AVAILABLE`
@@ -76,8 +92,10 @@ function delay(ms: number): Promise<void> {
 async function fetchFcmToken(): Promise<string | null> {
   for (let attempt = 0; attempt <= TOKEN_RETRY_DELAYS_MS.length; attempt++) {
     try {
-      await messaging().registerDeviceForRemoteMessages();
-      return await messaging().getToken();
+      const token = await getFirebaseToken();
+      if (token) return token;
+      if (attempt >= TOKEN_RETRY_DELAYS_MS.length) return null;
+      await delay(TOKEN_RETRY_DELAYS_MS[attempt]);
     } catch (err) {
       const canRetry =
         isRetriableFcmError(err) && attempt < TOKEN_RETRY_DELAYS_MS.length;
@@ -91,38 +109,46 @@ async function fetchFcmToken(): Promise<string | null> {
   return null;
 }
 
-export async function requestNotificationsPermission(): Promise<PushRegistration> {
-  if (isWeb) return { fcmToken: null, granted: false };
-  const status = await Notifications.requestPermissionsAsync();
-  const granted = isNotificationPermissionGranted(status);
-  await ensureAndroidChannel();
-  if (!granted) return { fcmToken: null, granted: false };
-  // `granted` reflects the OS permission only. A failed token fetch is a
-  // separate, retriable condition and must not downgrade it.
-  return { fcmToken: await fetchFcmToken(), granted: true };
+function publishToken(token: string | null): string | null {
+  if (!token) return null;
+  syncCleverTapPushToken(token);
+  logEvent(ANALYTICS_EVENT_NAMES.PUSH_TOKEN_REGISTERED, { token_type: 'fcm' });
+  return token;
 }
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+/* -------------------------------------------------------------------------- */
+/* Wiring                                                                     */
+/* -------------------------------------------------------------------------- */
 
+/**
+ * Re-export of the background handler for callers that already pay for this
+ * module's imports.
+ *
+ * `index.js` deliberately does NOT come through here — it requires
+ * `lib/notifications/background` directly, because Android runs the handler in
+ * a headless context and this barrel pulls in analytics, config and the router.
+ */
 export function installNotificationBackgroundHandlers(): void {
   if (isWeb) return;
-  messaging().setBackgroundMessageHandler(async (remoteMessage) => {
-    logInfo('FCM background message', remoteMessage.messageId);
-  });
+  installFirebaseBackgroundHandler();
 }
 
-async function ensureAndroidChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(ANDROID_DEFAULT_CHANNEL_ID, {
-    name: ANDROID_DEFAULT_CHANNEL.name,
-    importance: ANDROID_DEFAULT_CHANNEL.importance,
+let listenersInstalled = false;
+
+async function installListeners(): Promise<void> {
+  if (listenersInstalled) return;
+  listenersInstalled = true;
+
+  configureNotificationPresentation();
+  await ensureNotificationChannels();
+  startNotificationResponseListener();
+  routeInitialNotificationResponse();
+
+  await initFirebaseMessaging({
+    showForegroundMessage: presentForegroundMessage,
+    onToken: (token) => {
+      publishToken(token);
+    },
   });
 }
 
@@ -140,12 +166,25 @@ export async function initNotifications(): Promise<PushRegistration> {
   if (isWeb) return { fcmToken: null, granted: false };
 
   try {
-    await ensureAndroidChannel();
+    await installListeners();
+
     const { granted } = await getNotificationPermissionStatus();
     if (!granted) return { fcmToken: null, granted: false };
-    return { fcmToken: await fetchFcmToken(), granted: true };
+
+    return { fcmToken: publishToken(await fetchFcmToken()), granted: true };
   } catch (err) {
     logError('initNotifications failed', err);
     return { fcmToken: null, granted: false };
   }
+}
+
+export async function requestNotificationsPermission(): Promise<PushRegistration> {
+  if (isWeb) return { fcmToken: null, granted: false };
+
+  const status = await Notifications.requestPermissionsAsync();
+  const granted = isNotificationPermissionGranted(status);
+  await installListeners();
+  if (!granted) return { fcmToken: null, granted: false };
+
+  return { fcmToken: publishToken(await fetchFcmToken()), granted: true };
 }

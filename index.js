@@ -6,11 +6,11 @@ if (Platform.OS !== 'web') {
   // api/crypto. Must run before any API call.
   const { install: installQuickCrypto } = require('react-native-quick-crypto');
   const {
-    installNotificationBackgroundHandlers,
-  } = require('./lib/notifications');
+    installFirebaseBackgroundHandler,
+  } = require('./lib/notifications/background');
 
   installQuickCrypto();
-  installNotificationBackgroundHandlers();
+  installFirebaseBackgroundHandler();
 }
 
 // Expo Router renders the component gallery from app/index.tsx.

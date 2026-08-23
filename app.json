@@ -16,6 +16,7 @@
     },
     "ios": {
       "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "app.blinkmoney.in",
       "buildNumber": "110",
       "associatedDomains": [
@@ -54,6 +55,16 @@
               "scheme": "https",
               "host": "www.blinkmoney.in",
               "pathPrefix": "/invite"
+            },
+            {
+              "scheme": "https",
+              "host": "blinkmoney.in",
+              "pathPrefix": "/open"
+            },
+            {
+              "scheme": "https",
+              "host": "www.blinkmoney.in",
+              "pathPrefix": "/open"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -96,10 +107,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow BlinkMoney to capture your signature for mutual fund KYC."
+          "cameraPermission": "Allow BlinkMoney to capture your signature for mutual fund KYC.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow BlinkMoney to use Face ID to securely unlock your account."
+        }
+      ],
       [
         "expo-image",
         {
@@ -109,9 +127,6 @@
       [
         "expo-build-properties",
         {
-          "ios": {
-            "buildReactNativeFromSource": true
-          },
           "android": {
             "minSdkVersion": 29,
             "compileSdkVersion": 36,
@@ -158,7 +173,12 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow BlinkMoney to use your location to personalize service relevance and communication."
+          "locationWhenInUsePermission": "Allow BlinkMoney to use your location to personalize service relevance and communication.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       "expo-video",
@@ -170,7 +190,8 @@
       "@react-native-firebase/app-check",
       "@react-native-firebase/crashlytics",
       "@react-native-firebase/messaging",
-      "@react-native-firebase/perf"
+      "@react-native-firebase/perf",
+      "./plugins/withAppCheckModuleMap"
     ],
     "experiments": {
       "typedRoutes": true,

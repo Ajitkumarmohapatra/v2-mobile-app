@@ -5,6 +5,7 @@ import {
   useOnboardingBootstrapStore,
   useSignupDraftStore,
 } from '@/store/onboarding';
+import { clearAllStorage, clearV1Session } from '@/store/persistence';
 import { useUserStore } from '@/store/user';
 import { useKycStore } from './lamf/lamf.kyc.store';
 import { useLenderStore } from './lamf/lamf.lender.store';
@@ -98,4 +99,10 @@ export const clearAllStores = (): void => {
 
   persistedStoreClearers.forEach((clear) => clear());
   inMemoryResetters.forEach((reset) => reset());
+};
+
+export const clearAllPersistedData = (): void => {
+  clearAllStores();
+  clearAllStorage();
+  clearV1Session();
 };

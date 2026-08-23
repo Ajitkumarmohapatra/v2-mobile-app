@@ -41,7 +41,9 @@ export const captureInstallReferrerApi = (
   return apiRequest<
     CaptureInstallReferrerResponse,
     CaptureInstallReferrerRequest
-  >(`${LEADS_BASE}/install-referrer`, 'POST', safePayload);
+  >(`${LEADS_BASE}/install-referrer`, 'POST', safePayload, {
+    unauthorizedHandling: 'passthrough',
+  });
 };
 
 export const getLeadApi = (id: string, config?: CustomAxiosRequestConfig) => {

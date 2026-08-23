@@ -17,6 +17,7 @@ import {
 } from '@/lib/attribution';
 import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
+import { markNotificationRouterReady } from '@/lib/notifications';
 import { setCrashUserId } from '@/lib/observability';
 import { useThemeColors } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth';
@@ -27,7 +28,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, useRef } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -56,6 +57,10 @@ export default function RootLayout() {
   const themeColors = useThemeColors();
 
   useEffect(() => {
+    markNotificationRouterReady();
+  }, []);
+
+  useEffect(() => {
     setAnalyticsUserId(userId);
     setCrashUserId(userId);
     if (userId)
@@ -74,6 +79,26 @@ export default function RootLayout() {
     // acknowledged this install, so it is safe to run on any state change.
     void drainInstallReferrerSync();
   }, [authToken]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+
+    // Recover a session the keychain would not yield at launch.
+    //
+    // `WHEN_UNLOCKED_THIS_DEVICE_ONLY` means a locked device cannot be read at
+    // all, and a background push can mount the app in exactly that state. The
+    // auth store treats that as "unknown, changed nothing" rather than as a
+    // logout, so the session is still on disk — it just needs asking again once
+    // the device is unlocked, which is what becoming active implies.
+    const retry = (state: AppStateStatus) => {
+      if (state !== 'active') return;
+      if (!useAuthStore.getState()._storageUnavailable) return;
+      void useAuthStore.persist.rehydrate();
+    };
+    retry(AppState.currentState);
+    const unlockSubscription = AppState.addEventListener('change', retry);
+    return () => unlockSubscription.remove();
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {

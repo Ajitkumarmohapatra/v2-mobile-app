@@ -16,8 +16,15 @@ import { Platform } from 'react-native';
  *    (WhatsApp / SMS / Email / Push).
  *  - Push ONLY the allowed profile attributes: current location, mobile,
  *    hardware device name.
- *  - Track ONLY the allowed system events: `App Installed` (emitted natively by
- *    the SDK on first launch), `Crash Analytics`, `App Errors`.
+ *  - Track ONLY the allowed system events: `App Installed` and `App Launched`
+ *    (both emitted natively by the SDK — see `disableAppLaunchedEvent: false`
+ *    in `app.config.ts`; `App Launched` is what keeps session recency, "last
+ *    seen" filters and session-based push audiences populated),
+ *    `Crash Analytics`, `App Errors`.
+ *
+ * The two native events do not pass through `recordEvent`, so they are not in
+ * the `CLEVERTAP_SYSTEM_EVENTS` union below — that union constrains only what
+ * this module may send itself.
  *
  * This module is deliberately NOT registered in the `analytics/` facade, so it
  * never receives domain events or API errors.
@@ -66,6 +73,7 @@ async function getSdk(): Promise<CleverTapSdk | null> {
 let ready = false;
 let disabled = false;
 let lastIdentity: string | null = null;
+let pendingFcmToken: string | null = null;
 
 function isActive(): boolean {
   if (isWeb || disabled) return false;
@@ -74,8 +82,20 @@ function isActive(): boolean {
   return enabled && Boolean(accountId);
 }
 
+let initPromise: Promise<void> | null = null;
+
 export async function initCleverTap(): Promise<void> {
   if (!isActive() || ready) return;
+  if (initPromise) return initPromise;
+  initPromise = runInit();
+  try {
+    await initPromise;
+  } finally {
+    initPromise = null;
+  }
+}
+
+async function runInit(): Promise<void> {
   const CleverTap = await getSdk();
   if (!CleverTap) {
     disabled = true;
@@ -94,9 +114,72 @@ export async function initCleverTap(): Promise<void> {
       );
     }
     ready = true;
+    startCleverTapPushListeners(CleverTap);
+    if (pendingFcmToken) {
+      const token = pendingFcmToken;
+      pendingFcmToken = null;
+      setPushTokenNow(CleverTap, token);
+    }
   } catch (err) {
     disabled = true;
     if (__DEV__) logWarn('[clevertap] init failed', err);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Push                                                                       */
+/* -------------------------------------------------------------------------- */
+
+function setPushTokenNow(CleverTap: CleverTapSdk, token: string): void {
+  try {
+    CleverTap.setFCMPushToken(token);
+  } catch (err) {
+    if (__DEV__) logWarn('[clevertap] push token sync failed', err);
+  }
+}
+
+export function syncCleverTapPushToken(token: string | null | undefined): void {
+  const cleaned = token?.trim();
+  if (!cleaned || !isActive()) return;
+
+  if (!ready) {
+    pendingFcmToken = cleaned;
+    void initCleverTap();
+    return;
+  }
+
+  void getSdk().then((CleverTap) => {
+    if (CleverTap) setPushTokenNow(CleverTap, cleaned);
+  });
+}
+
+let pushListenersStarted = false;
+
+function startCleverTapPushListeners(CleverTap: CleverTapSdk): void {
+  if (pushListenersStarted || isWeb) return;
+  pushListenersStarted = true;
+
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const {
+      routeNotificationPayload,
+      routeNotificationUrl,
+    } = require('@/lib/notifications/routing');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+
+    CleverTap.addListener(
+      CleverTap.CleverTapPushNotificationClicked,
+      (event: Record<string, unknown> | null) => {
+        routeNotificationPayload(event ?? {}, 'clevertap');
+      },
+    );
+
+    CleverTap.getInitialUrl((err: object, res: object) => {
+      if (err || typeof res !== 'string') return;
+      routeNotificationUrl(res, 'clevertap-initial');
+    });
+  } catch (err) {
+    if (__DEV__) logWarn('[clevertap] push listeners failed', err);
   }
 }
 

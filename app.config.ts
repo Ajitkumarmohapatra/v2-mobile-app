@@ -27,6 +27,13 @@ const APP_ENV: AppEnv = (['dev', 'uat', 'prod'] as string[]).includes(
   ? (RAW_APP_ENV as AppEnv)
   : 'dev';
 
+if (!RAW_APP_ENV) {
+  console.warn(
+    '[app.config] APP_ENV is not set; falling back to "dev". ' +
+      'Use `npm run build:<platform>:<channel>` or `npm run update:<channel>`.',
+  );
+}
+
 const ANDROID_PACKAGE: Record<AppEnv, string> = {
   dev: 'com.mridulmathur.blinkmoney',
   uat: 'com.mridulmathur.blinkmoney',
@@ -85,7 +92,11 @@ function cleverTapPlugin(
     {
       accountId: CLEVERTAP_ACCOUNT_ID,
       accountToken: CLEVERTAP_ACCOUNT_TOKEN,
-      disableAppLaunchedEvent: true,
+      // App Launched drives session recency in CleverTap — "last seen"
+      // filters, session-based segments and every campaign that triggers on
+      // it. v1 had it enabled; v2 had turned it off, which silently emptied
+      // those audiences.
+      disableAppLaunchedEvent: false,
       logLevel: 0,
       encryptionLevel: 1,
       encryptionInTransit: true,
@@ -192,6 +203,48 @@ function trackingTransparencyPlugin(): [string, Record<string, unknown>] {
     { userTrackingPermission: IOS_TRACKING_USAGE_DESCRIPTION },
   ];
 }
+
+/**
+ * iOS privacy manifest.
+ *
+ * App Review rejects a build (ITMS-91064) whose `PrivacyInfo.xcprivacy` says
+ * `NSPrivacyTracking: false` while the binary links an SDK that tracks and the
+ * app presents an ATT prompt. Both are true here: the Meta SDK is linked and
+ * `ensureTrackingConsent` asks for ATT, so the manifest has to declare the
+ * tracking, name the domain the tracking traffic goes to, and list the
+ * identifier that leaves the device.
+ *
+ * `ep1.facebook.com` is the only tracking domain — CleverTap, PostHog and
+ * Firebase all receive first-party analytics, which is not "tracking" in
+ * Apple's sense, and listing them here would have iOS block those requests
+ * whenever ATT is denied.
+ */
+const IOS_META_TRACKING_DOMAIN = 'ep1.facebook.com';
+
+const IOS_PRIVACY_MANIFESTS = {
+  NSPrivacyTracking: true,
+  NSPrivacyTrackingDomains: [IOS_META_TRACKING_DOMAIN],
+  NSPrivacyCollectedDataTypes: [
+    {
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeDeviceID',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: true,
+      NSPrivacyCollectedDataTypePurposes: [
+        'NSPrivacyCollectedDataTypePurposeDeveloperAdvertising',
+        'NSPrivacyCollectedDataTypePurposeAnalytics',
+      ],
+    },
+  ],
+};
+
+/**
+ * App Store identity for `expo-in-app-updates`, which reads both keys off the
+ * main bundle and looks the app up on iTunes to decide whether a newer version
+ * exists. Without them the iOS half of `useAppUpdateGate` is a no-op. The app
+ * is India-only, so the default US lookup would not find it.
+ */
+const IOS_APP_STORE_ID = '6784565367';
+const IOS_APP_STORE_COUNTRY = 'in';
 
 /**
  * Cleartext HTTP, per channel.
@@ -311,6 +364,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       ...base.ios,
       googleServicesFile: warnIfMissing(IOS_PLIST),
+      privacyManifests: IOS_PRIVACY_MANIFESTS,
+      infoPlist: {
+        ...base.ios?.infoPlist,
+        // Certificate Transparency is enforced on the pinned production host
+        // only; dev and uat talk to localhost and staging certs that have no
+        // CT logs, and iOS would refuse those connections outright.
+        NSRequiresCertificateTransparency: APP_ENV === 'prod',
+        ...(APP_ENV === 'prod'
+          ? {
+              AppStoreID: IOS_APP_STORE_ID,
+              AppStoreCountry: IOS_APP_STORE_COUNTRY,
+            }
+          : {}),
+      },
     },
     extra: {
       ...base.extra,

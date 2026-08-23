@@ -1,3 +1,4 @@
+import { readV1Item } from '@/store/persistence/v1-storage';
 import * as SecureStore from 'expo-secure-store';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import type { StateStorage } from 'zustand/middleware';
@@ -116,18 +117,8 @@ export const attributionStorage: StateStorage = {
  * Returns the raw JSON string v1 persisted, or `null` when this is a genuine
  * fresh install (the overwhelmingly common case, and the cheap path).
  */
-const V1_ENCRYPTION_KEY_ID = 'mkv-encryption-key-v1';
-const V1_MMKV_ID = 'auth-storage';
 const V1_PERSIST_KEY = 'install-attribution-storage-key';
 
-export function readLegacyInstallAttribution(): string | null {
-  try {
-    const key = SecureStore.getItem(V1_ENCRYPTION_KEY_ID);
-    if (!key) return null;
-
-    const legacy = createMMKV({ id: V1_MMKV_ID, encryptionKey: key });
-    return legacy.getString(V1_PERSIST_KEY) ?? null;
-  } catch {
-    return null;
-  }
+export function readV1InstallAttribution(): string | null {
+  return readV1Item(V1_PERSIST_KEY);
 }

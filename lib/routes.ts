@@ -39,6 +39,21 @@ export enum AppRoute {
    * ever navigated here from inside the app.
    */
   Invite = '/invite',
+  /**
+   * v1's campaign landing path, kept resolvable. Every push campaign and
+   * marketing link minted against `mobile-app-BM` points at
+   * `https://blinkmoney.in/open?...`, and those links outlive the store update
+   * — dropping the route would turn each one into a 404 on iOS and a browser
+   * tab on Android. It only normalises its parameters and redirects; never
+   * navigate here from inside the app.
+   */
+  Open = '/open',
+  /**
+   * The path-segment form of the same v1 route (`/open/refer`). Pattern — it is
+   * a redirect shim, never a navigation target; build real targets with
+   * {@link homeRoute}.
+   */
+  OpenPath = '/open/[...slug]',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
   /** Number entry is where an unauthenticated launch lands; there is no
@@ -133,6 +148,7 @@ export enum AppRoute {
 
 /** Routes that carry a path parameter and cannot be navigated to directly. */
 export type AppRoutePattern =
+  | AppRoute.OpenPath
   | AppRoute.WealthSipDetails
   | AppRoute.WealthSipCancel
   | AppRoute.WealthSipCancelReason

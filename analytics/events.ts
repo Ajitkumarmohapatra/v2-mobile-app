@@ -3,6 +3,10 @@ import { DomainEventName } from '@/analytics/domain-events';
 export const ANALYTICS_EVENT_NAMES = {
   APP_OPEN: 'app_open',
   SCREEN_VIEW: 'screen_view',
+  /** A push notification was tapped, whatever channel rendered it. */
+  NOTIFICATION_OPENED: 'notification_opened',
+  /** A push token was obtained and handed to the channels that need it. */
+  PUSH_TOKEN_REGISTERED: 'push_token_registered',
   LOGIN: 'login',
   LOGOUT: 'logout',
   SIGNUP_STARTED: 'signup_started',

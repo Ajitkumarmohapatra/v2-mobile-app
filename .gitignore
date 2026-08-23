@@ -180,3 +180,4 @@ credentials/firebase/GoogleService-Info.prod.plist
 credentials/android/
 AGENTS.md
 *.apk
+*.aab

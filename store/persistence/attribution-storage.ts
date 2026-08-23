@@ -3,5 +3,5 @@
 export {
   attributionStorage,
   isAttributionStorageEncrypted,
-  readLegacyInstallAttribution,
+  readV1InstallAttribution,
 } from './attribution-storage.native';

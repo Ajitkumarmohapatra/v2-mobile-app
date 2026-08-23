@@ -5,6 +5,7 @@ export {
   installCleverTapCrashHandler,
   reportAppError,
   reportCrashAnalytics,
+  syncCleverTapPushToken,
   trackCleverTapSystemEvent,
   type CleverTapIdentity,
   type CleverTapSystemEvent,

@@ -1,5 +1,5 @@
 import type { AppEnv, FirebaseWebConfig } from '@/config/env';
-import { getAppEnv } from '@/config/env';
+import { getAppEnv, isManifestEnvUntrusted } from '@/config/env';
 import Constants from 'expo-constants';
 
 export interface AppSecrets {
@@ -169,8 +169,8 @@ const DEFAULTS: Record<AppEnv, AppSecrets> = {
 
 let cache: Readonly<AppSecrets> | null = null;
 
-/** Build-injected overrides from `app.config.ts` (EAS env → extra.secrets). */
 function injectedOverrides(): Partial<AppSecrets> {
+  if (isManifestEnvUntrusted) return {};
   const raw = Constants.expoConfig?.extra?.secrets;
   return (raw && typeof raw === 'object' ? raw : {}) as Partial<AppSecrets>;
 }

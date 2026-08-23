@@ -25,9 +25,22 @@ export const persistStorage: StateStorage = {
   },
 };
 
+/** Mirrors the native adapter's exclusions — see `storage.native.ts`. */
+const INSTALL_SCOPED_KEYS = new Set([
+  'referral-attribution-storage-key',
+  'install-attribution-storage-key',
+  'avatar-storage-key',
+]);
+
+/** Wipe every persisted store except the install-scoped keys above. */
 export function clearAllStorage(): void {
   try {
-    globalThis.localStorage?.clear();
+    const store = globalThis.localStorage;
+    if (!store) return;
+    for (const key of Object.keys(store)) {
+      if (INSTALL_SCOPED_KEYS.has(key)) continue;
+      store.removeItem(key);
+    }
   } catch {
     /* noop */
   }

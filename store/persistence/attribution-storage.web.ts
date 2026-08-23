@@ -13,6 +13,6 @@ export function isAttributionStorageEncrypted(): boolean {
 }
 
 /** No v1 web build persisted attribution, so there is nothing to migrate. */
-export function readLegacyInstallAttribution(): string | null {
+export function readV1InstallAttribution(): string | null {
   return null;
 }
