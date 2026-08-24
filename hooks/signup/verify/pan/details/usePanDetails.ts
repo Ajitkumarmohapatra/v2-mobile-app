@@ -10,11 +10,13 @@ import {
 import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
 import type { PanFetchPhase } from '@/components/app/signup/verify/pan/details/fetching-screen';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
+import { shouldShowPanVerificationDowntime } from '@/lib/kyc';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import {
@@ -57,7 +59,16 @@ import {
 
 const FLOW = 'signup_pan';
 
-export type PanStep = 'fetching' | 'form' | 'verified' | 'error';
+export type PanStep = 'fetching' | 'form' | 'verified' | 'error' | 'downtime';
+
+type PanDowntimeOrigin = 'auto' | 'manual';
+
+function isRemotePanDowntimeEnabled(): boolean {
+  return ConfigService.getBool(
+    CONFIG_KEYS.wealthPanVerificationDowntime,
+    false,
+  );
+}
 
 /** Headline + body of a named failure, rendered as a callout above the CTA. */
 export interface PanErrorCallout {
@@ -101,6 +112,7 @@ export interface UsePanDetails {
   onDobChange: (date: Date | null, formattedValue: string) => void;
   handleContinue: () => Promise<void>;
   retryLoad: () => Promise<void>;
+  retryDowntime: () => Promise<void>;
   dismissPanInUse: () => void;
   dismissPanNotFound: () => void;
 }
@@ -144,6 +156,7 @@ export function usePanDetails(): UsePanDetails {
     '';
   const initialRunStarted = useRef(false);
   const navigated = useRef(false);
+  const downtimeOrigin = useRef<PanDowntimeOrigin>('auto');
 
   const [step, setStep] = useState<PanStep>('fetching');
   // Which of the two automatic calls the interstitial is waiting on, so its
@@ -181,6 +194,13 @@ export function usePanDetails(): UsePanDetails {
   const [panShakeSignal, setPanShakeSignal] = useState(0);
   const [nameShakeSignal, setNameShakeSignal] = useState(0);
   const [dobShakeSignal, setDobShakeSignal] = useState(0);
+
+  const showDowntime = useCallback((origin: PanDowntimeOrigin) => {
+    downtimeOrigin.current = origin;
+    setLoadError(undefined);
+    setSubmitError(undefined);
+    setStep('downtime');
+  }, []);
 
   const panAttemptIsCurrent = useCallback(
     (guard: OnboardingOwnerGuard | null, expectedUserId: string) => {
@@ -450,6 +470,10 @@ export function usePanDetails(): UsePanDetails {
       // 1) No PAN on file → have the backend pull one and verify it.
       if (!validatePan(profile.panNumber ?? '')) {
         setFetchPhase('lookup');
+        if (isRemotePanDowntimeEnabled()) {
+          showDowntime('auto');
+          return;
+        }
         try {
           const result = await populateDetails.mutateAsync();
           if (!panAttemptIsCurrent(flowGuard, userId)) return;
@@ -472,6 +496,15 @@ export function usePanDetails(): UsePanDetails {
             return;
           }
           if (!result.success) {
+            if (
+              shouldShowPanVerificationDowntime({
+                remoteEnabled: isRemotePanDowntimeEnabled(),
+                error: result.reason,
+              })
+            ) {
+              showDowntime('auto');
+              return;
+            }
             autoError = getPanAutoFetchError(result.reason);
             logApiError('pan_auto_population_unsuccessful', {
               api: 'users/populate-details',
@@ -494,6 +527,15 @@ export function usePanDetails(): UsePanDetails {
             action: 'auto_populate',
             safePayload: { has_saved_name: true },
           });
+          if (
+            shouldShowPanVerificationDowntime({
+              remoteEnabled: isRemotePanDowntimeEnabled(),
+              error,
+            })
+          ) {
+            showDowntime('auto');
+            return;
+          }
           const retryAfter = getRetryAfterSeconds(error);
           if (retryAfter && retryAfter > 0) {
             // The cooldown callout replaces `submitError` while it counts down,
@@ -526,6 +568,10 @@ export function usePanDetails(): UsePanDetails {
         Boolean(profile.dateOfBirth)
       ) {
         setFetchPhase('verify');
+        if (isRemotePanDowntimeEnabled()) {
+          showDowntime('auto');
+          return;
+        }
         try {
           const verification = await verifyPan.mutateAsync({});
           if (!panAttemptIsCurrent(flowGuard, userId)) return;
@@ -561,6 +607,15 @@ export function usePanDetails(): UsePanDetails {
             action: 'auto_verify',
             safePayload: { has_stored_pan: true },
           });
+          if (
+            shouldShowPanVerificationDowntime({
+              remoteEnabled: isRemotePanDowntimeEnabled(),
+              error,
+            })
+          ) {
+            showDowntime('auto');
+            return;
+          }
           const retryAfter = getRetryAfterSeconds(error);
           if (retryAfter && retryAfter > 0) {
             setCooldownSeconds(retryAfter);
@@ -615,6 +670,7 @@ export function usePanDetails(): UsePanDetails {
       populateDetails,
       queryClient,
       reconcileQuietly,
+      showDowntime,
       updateUser,
       verifyPan,
     ],
@@ -801,6 +857,15 @@ export function usePanDetails(): UsePanDetails {
       gender: panDraft?.gender ?? '',
     });
 
+    if (
+      shouldShowPanVerificationDowntime({
+        remoteEnabled: isRemotePanDowntimeEnabled(),
+      })
+    ) {
+      showDowntime('manual');
+      return;
+    }
+
     setSubmitting(true);
     let stage: 'update_identity' | 'verify_pan' | 'refresh_profile' =
       'update_identity';
@@ -867,6 +932,17 @@ export function usePanDetails(): UsePanDetails {
           has_dob: true,
         },
       });
+
+      if (
+        stage === 'verify_pan' &&
+        shouldShowPanVerificationDowntime({
+          remoteEnabled: isRemotePanDowntimeEnabled(),
+          error,
+        })
+      ) {
+        showDowntime('manual');
+        return;
+      }
 
       const retryAfter = getRetryAfterSeconds(error);
       if (retryAfter && retryAfter > 0) {
@@ -940,6 +1016,7 @@ export function usePanDetails(): UsePanDetails {
     profile,
     queryClient,
     setPanDetailsDraft,
+    showDowntime,
     updateUser,
     userId,
     verifyPan,
@@ -965,6 +1042,47 @@ export function usePanDetails(): UsePanDetails {
       setSubmitting(false);
     }
   }, [guardedContinue]);
+
+  const runRetryDowntime = useCallback(async () => {
+    setRetrying(true);
+    try {
+      if (isRemotePanDowntimeEnabled()) return;
+
+      if (downtimeOrigin.current === 'auto') {
+        if (!profile) {
+          setLoadError("We couldn't load your PAN details. Please try again.");
+          setStep('error');
+          return;
+        }
+        setFetchPhase('lookup');
+        setStep('fetching');
+        await runAutoPopulation(profile);
+        return;
+      }
+
+      setStep('form');
+      await guardedContinue();
+    } finally {
+      setRetrying(false);
+    }
+  }, [guardedContinue, profile, runAutoPopulation]);
+
+  const guardedRetryDowntime = useSubmitGuard(runRetryDowntime);
+  const retryDowntime = useCallback(async () => {
+    try {
+      await guardedRetryDowntime();
+    } catch (error) {
+      logApiError(error, {
+        api: 'users/pan/verify',
+        flow: FLOW,
+        screen: 'pan_downtime',
+        action: 'retry_unexpected',
+        safePayload: { unexpected: true },
+      });
+      showDowntime(downtimeOrigin.current);
+      setRetrying(false);
+    }
+  }, [guardedRetryDowntime, showDowntime]);
 
   const runRetryLoad = useCallback(async () => {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_RETRY, {
@@ -1072,6 +1190,7 @@ export function usePanDetails(): UsePanDetails {
     },
     handleContinue,
     retryLoad,
+    retryDowntime,
     dismissPanInUse: () => setPanInUseVisible(false),
     dismissPanNotFound: () => setPanNotFoundVisible(false),
   };

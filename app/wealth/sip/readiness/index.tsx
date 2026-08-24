@@ -1,4 +1,5 @@
 import { FeedbackState, IconButton } from '@/components/app/_shared';
+import { PanVerificationDowntimeScreen } from '@/components/app/wealth/pan-verification-downtime-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -11,6 +12,7 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
+import { openSupportEmail } from '@/lib/support';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
@@ -91,6 +93,28 @@ function ReadinessGate() {
   }, [gate.blockedReason, gate.next, gate.status, sipRoute]);
 
   if (missingOrderId) return <SipOrderMissingState />;
+
+  if (gate.status === 'downtime') {
+    return (
+      <PanVerificationDowntimeScreen
+        header={
+          <PageHeader
+            faqPage={FAQPage.SIP_READINESS}
+            pageName="Almost there"
+            leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
+          />
+        }
+        retrying={gate.retrying}
+        onContactSupport={() =>
+          openSupportEmail({
+            flow: FLOW,
+            screen: 'sip_readiness_downtime',
+          })
+        }
+        onRetry={gate.retry}
+      />
+    );
+  }
 
   if (gate.status === 'error') {
     return (

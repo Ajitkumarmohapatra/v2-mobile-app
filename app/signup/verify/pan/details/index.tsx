@@ -9,6 +9,7 @@ import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popu
 import { PanErrorScreen } from '@/components/app/signup/verify/pan/details/error-screen';
 import { PanFetchingScreen } from '@/components/app/signup/verify/pan/details/fetching-screen';
 import { PanVerifiedScreen } from '@/components/app/signup/verify/pan/details/verified-screen';
+import { PanVerificationDowntimeScreen } from '@/components/app/wealth/pan-verification-downtime-screen';
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -21,6 +22,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { FAQPage } from '@/lib/faq';
+import { openSupportEmail } from '@/lib/support';
 import { getPanDobRange } from '@/lib/utils';
 import { ShieldCheck } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
@@ -59,6 +61,18 @@ function PanDetailsScreenBody() {
 
   if (pan.step === 'fetching') {
     return <PanFetchingScreen phase={pan.fetchPhase} />;
+  }
+  if (pan.step === 'downtime') {
+    return (
+      <PanVerificationDowntimeScreen
+        header={<PageHeader faqPage={FAQPage.SIGNUP_PAN} />}
+        retrying={pan.retrying}
+        onContactSupport={() =>
+          openSupportEmail({ flow: 'signup_pan', screen: 'pan_downtime' })
+        }
+        onRetry={() => void pan.retryDowntime()}
+      />
+    );
   }
   if (pan.step === 'error') {
     return (

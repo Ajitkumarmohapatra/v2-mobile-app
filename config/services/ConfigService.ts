@@ -39,6 +39,7 @@ export const CONFIG_KEYS = {
   minVersionRequired: 'min_version_required',
   forceUpdate: 'force_update',
   maintenanceMode: 'maintenance_mode',
+  wealthPanVerificationDowntime: 'wealth_pan_verification_downtime',
   firebaseNotificationsEnabled: 'firebase_push_enabled',
   googleWebClientId: 'GOOGLE_WEB_CLIENT_ID',
   googleIosClientId: 'GOOGLE_IOS_CLIENT_ID',
@@ -56,6 +57,7 @@ const KIND: Record<ConfigKey, ConfigKind> = {
   [CONFIG_KEYS.minVersionRequired]: 'string',
   [CONFIG_KEYS.forceUpdate]: 'bool',
   [CONFIG_KEYS.maintenanceMode]: 'bool',
+  [CONFIG_KEYS.wealthPanVerificationDowntime]: 'bool',
   [CONFIG_KEYS.firebaseNotificationsEnabled]: 'bool',
   [CONFIG_KEYS.googleWebClientId]: 'string',
   [CONFIG_KEYS.googleIosClientId]: 'string',
@@ -79,6 +81,9 @@ function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
     [CONFIG_KEYS.minVersionRequired]: '1.7.0',
     [CONFIG_KEYS.forceUpdate]: false,
     [CONFIG_KEYS.maintenanceMode]: false,
+    // Operational kill switch only. Explicit upstream/server responses still
+    // open the downtime state when this default is false.
+    [CONFIG_KEYS.wealthPanVerificationDowntime]: false,
     [CONFIG_KEYS.firebaseNotificationsEnabled]: true,
     [CONFIG_KEYS.googleWebClientId]: '',
     [CONFIG_KEYS.googleIosClientId]: '',

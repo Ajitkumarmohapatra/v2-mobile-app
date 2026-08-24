@@ -8,6 +8,7 @@ import type {
   AdditionalDetailsEvaluationResponse,
   WealthPreVerificationResponse,
 } from '@/api/types/wealth';
+import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { errorCopy } from '@/lib/errors';
 import { isQueryUnavailable } from '@/lib/http';
 import {
@@ -17,6 +18,7 @@ import {
   isDobMismatch,
   isNameMismatch,
   isPanAlreadyInUse,
+  shouldShowPanVerificationDowntime,
 } from '@/lib/kyc';
 import { logApiError } from '@/lib/observability';
 import {
@@ -41,13 +43,22 @@ const PAN_IN_USE_COPY =
 const GATE_FAILURE_COPY =
   "We couldn't check what's left to complete for this SIP. Please retry.";
 
+function isRemotePanDowntimeEnabled(): boolean {
+  return ConfigService.getBool(
+    CONFIG_KEYS.wealthPanVerificationDowntime,
+    false,
+  );
+}
+
 /**
  * `checking` — nothing decided yet; render a skeleton, never a screen.
  * `ready`    — readiness ran (or was already fresh) and came back verified.
  * `blocked`  — a prerequisite is missing; the caller routes by `blockedReason`.
+ * `downtime` — PAN verification is unavailable; preserve state and retry here.
  * `error`    — readiness could not be established. Retry, never navigate on.
  */
-export type WealthReadinessStatus = 'checking' | 'ready' | 'blocked' | 'error';
+export type WealthReadinessStatus =
+  'checking' | 'ready' | 'blocked' | 'downtime' | 'error';
 
 export type WealthReadinessBlockedReason = 'session' | 'pan';
 
@@ -184,6 +195,12 @@ export function useWealthReadinessGate(
     setStatus('error');
   }, []);
 
+  const showDowntime = useCallback(() => {
+    setTitle(undefined);
+    setMessage(undefined);
+    setStatus('downtime');
+  }, []);
+
   useEffect(() => {
     if (!enabled) return;
     if (!userHydrated || !storeHydrated) return;
@@ -241,8 +258,21 @@ export function useWealthReadinessGate(
           // A genuinely new readiness run can change the required fields, so
           // no gate answer from the prior run is valid beyond this point.
           evaluationCheckpointRef.current = null;
+          if (isRemotePanDowntimeEnabled()) {
+            showDowntime();
+            return;
+          }
           const result = await runPreVerification(undefined);
           setResult(result);
+          if (
+            shouldShowPanVerificationDowntime({
+              remoteEnabled: isRemotePanDowntimeEnabled(),
+              result,
+            })
+          ) {
+            showDowntime();
+            return;
+          }
           if (result.panVerified !== true) {
             logApiError('wealth_pre_verification_rejected', {
               api: PRE_VERIFICATION_API,
@@ -300,6 +330,16 @@ export function useWealthReadinessGate(
             : 'run_pre_verification',
           safePayload: { resolve_next: withNext },
         });
+        if (
+          !readinessEstablished &&
+          shouldShowPanVerificationDowntime({
+            remoteEnabled: isRemotePanDowntimeEnabled(),
+            error: cause,
+          })
+        ) {
+          showDowntime();
+          return;
+        }
         fail(
           readinessEstablished
             ? "Couldn't load the next step"
@@ -326,6 +366,7 @@ export function useWealthReadinessGate(
     queryClient,
     runPreVerification,
     setResult,
+    showDowntime,
     storeHydrated,
     userHydrated,
     userId,
