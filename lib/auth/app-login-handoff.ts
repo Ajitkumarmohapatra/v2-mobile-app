@@ -46,6 +46,28 @@ export function detectWebPlatform(): WebPlatform {
   return isIos ? 'ios' : 'other';
 }
 
+/**
+ * Android browsers that will not resolve an `intent:` URL.
+ *
+ * `; wv)` is the marker every Android WebView stamps on its user agent, and the
+ * apps below embed one to open links in place. A WebView hands an unknown
+ * scheme back as `ERR_UNKNOWN_URL_SCHEME`, which replaces our screen with the
+ * browser's own error page — so somebody who opened the link from a chat or a
+ * feed would be left staring at a dead end instead of being signed in.
+ *
+ * Signing in on the web works everywhere, so an embedded browser simply skips
+ * the offer rather than gambling on it.
+ */
+const ANDROID_EMBEDDED_BROWSER =
+  /;\s*wv[);]|\bfb(?:an|av|_iab)\b|instagram|micromessenger|line\/|snapchat|linkedinapp|gsa\//;
+
+function isEmbeddedAndroidBrowser(): boolean {
+  const ua = (
+    typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? '')
+  ).toLowerCase();
+  return ANDROID_EMBEDDED_BROWSER.test(ua);
+}
+
 export type AppLoginHandoff =
   /** Nothing to offer — sign in here. */
   | { kind: 'none' }
@@ -94,9 +116,12 @@ export function resolveAppLoginHandoff(
 ): AppLoginHandoff {
   if (options.settled) return { kind: 'none' };
   if (detectWebPlatform() !== 'android') return { kind: 'none' };
+  if (isEmbeddedAndroidBrowser()) return { kind: 'none' };
 
   const origin = globalThis.location?.origin;
-  if (!origin) return { kind: 'none' };
+  if (!origin || typeof globalThis.location?.assign !== 'function') {
+    return { kind: 'none' };
+  }
 
   const fallbackUrl = appLoginWebFallbackUrl(params, origin);
   return {
@@ -140,14 +165,26 @@ export function startAppLoginHandoff(handoff: AppLoginHandoff): boolean {
 export function scrubAppLoginUrl(): void {
   if (Platform.OS !== 'web') return;
 
-  const history = globalThis.history;
-  const pathname = globalThis.location?.pathname;
-  if (!history?.replaceState || !pathname) return;
+  const apply = () => {
+    const history = globalThis.history;
+    const pathname = globalThis.location?.pathname;
+    if (!history?.replaceState || !pathname) return;
+    if (!globalThis.location?.search) return;
 
-  try {
-    history.replaceState(history.state, '', pathname);
-  } catch {
-    // A sandboxed or cross-origin frame refuses this. Nothing else here
-    // depends on it, and the post-login redirect replaces the URL anyway.
-  }
+    try {
+      history.replaceState(history.state, '', pathname);
+    } catch {
+      // A sandboxed or cross-origin frame refuses this. Nothing else here
+      // depends on it, and the post-login redirect replaces the URL anyway.
+    }
+  };
+
+  // Twice, because React runs a child's effects before its parents'. This is
+  // called from the screen, and the navigation container above it writes the
+  // address bar from its own linking effect — which therefore runs *after* and
+  // puts the credentials straight back. The first call closes the window in
+  // every other case; the timeout lands after the whole commit, container
+  // included. Both are no-ops once the query is gone.
+  apply();
+  globalThis.setTimeout?.(apply, 0);
 }

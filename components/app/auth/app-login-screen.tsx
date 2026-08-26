@@ -3,6 +3,7 @@ import { Button } from '@/components/ui-v2/button';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageFooter, PageHeading } from '@/components/ui-v2/page';
 import { useAppLogin, type UseAppLogin } from '@/hooks/auth/useAppLogin';
+import { Link2Off, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -113,6 +114,10 @@ function AppLoginFailure({
     <Page className="bg-bg-page" contentClassName="justify-center">
       <FeedbackState
         description={error.description}
+        // A broken link when the link is what failed, a general fault when the
+        // call did — the badge says which before the copy is read, and the two
+        // have completely different actions under them.
+        icon={error.retryable ? TriangleAlert : Link2Off}
         title={error.title}
         tone="error"
       />

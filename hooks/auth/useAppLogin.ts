@@ -5,6 +5,7 @@ import { applyUser } from '@/api/queries/user/users-cache';
 import { getUserApi } from '@/api/services/users.service';
 import type { User } from '@/api/types/user.types';
 import {
+  APP_LOGIN_HANDOFF_PARAM,
   APP_SCHEME,
   appLoginKey,
   isHandoffSettled,
@@ -27,7 +28,7 @@ import { useAuthRequiredStore, useAuthStore } from '@/store/auth';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { clearAllStores } from '@/store/reset-stores';
 import { useUserStore } from '@/store/user';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -163,18 +164,24 @@ function commitAppLoginSession(params: AppLoginParams, user: User): void {
   // link just answered it.
   useAuthRequiredStore.getState().setShowAuthDrawer(false);
 
+  // Through the shared write seam, so the query cache and the persisted store
+  // hold the same profile and `/` does not refetch what we just read.
+  applyUser(queryClient, user);
+
   const name = [user.firstName, user.lastName]
     .map((part) => part?.trim() ?? '')
     .filter(Boolean)
     .join(' ');
+  // Read back rather than copied from the response: `GET /users/{id}` can
+  // answer with a masked mobile (`+91******10`), and the user store is what
+  // knows whether a real one is already on file. `AuthUser.phone` is handed
+  // straight to CleverTap as an identity, so a mask must never reach it.
+  const phone = useUserStore.getState().user?.mobile?.trim() ?? '';
   auth.setUser({
     id: user.id,
     ...(name ? { name } : {}),
-    ...(user.mobile ? { phone: user.mobile } : {}),
+    ...(phone ? { phone } : {}),
   });
-  // Through the shared write seam, so the query cache and the persisted store
-  // hold the same profile and `/` does not refetch what we just read.
-  applyUser(queryClient, user);
 
   if (params.refreshToken) auth.setSession(params.token, params.refreshToken);
   else auth.setToken(params.token);
@@ -199,6 +206,33 @@ function captureLinkReferral(params: AppLoginParams): void {
 }
 
 /**
+ * Forget the link, everywhere it is still written down.
+ *
+ * Two writes, because there are two copies. `scrubAppLoginUrl` takes it out of
+ * the address bar now, and `setParams` takes it out of the navigator's own
+ * state — which is the copy that matters, because React Navigation rewrites the
+ * URL from that state whenever it changes. Scrubbing the bar alone is undone by
+ * the very next sync, and on web the navigation container's linking effect runs
+ * after this screen's, so it is undone immediately.
+ *
+ * The hook reads the link from its own latch after this, never from the router.
+ */
+function forgetLinkParams(): void {
+  scrubAppLoginUrl();
+  try {
+    router.setParams({
+      userId: undefined,
+      token: undefined,
+      refreshToken: undefined,
+      referralCode: undefined,
+      [APP_LOGIN_HANDOFF_PARAM]: undefined,
+    });
+  } catch (error) {
+    logWarn('[app-login] could not clear the link params', error);
+  }
+}
+
+/**
  * Leave for `target` with nothing of the old session underneath.
  *
  * A magic link can arrive while the app is already open and several screens
@@ -207,8 +241,12 @@ function captureLinkReferral(params: AppLoginParams): void {
  * swap the top of the stack and leave the rest of it addressable by Back.
  * Flattening first is what makes the swap total.
  */
-function resetTo(target: Parameters<typeof router.replace>[0]): void {
-  if (router.canDismiss()) router.dismissAll();
+function resetTo(target: Href): void {
+  try {
+    if (router.canDismiss()) router.dismissAll();
+  } catch (error) {
+    logWarn('[app-login] could not flatten the stack', error);
+  }
   router.replace(target);
 }
 
@@ -282,9 +320,9 @@ export function useAppLogin(): UseAppLogin {
     if (startedRef.current === runKey) return;
     startedRef.current = runKey;
 
-    // Out of the address bar before anything can await. Everything downstream
-    // reads `link`, which is already in memory.
-    scrubAppLoginUrl();
+    // Out of the URL and out of the navigator before anything can await.
+    // Everything downstream reads `link`, which is already in memory.
+    forgetLinkParams();
     captureLinkReferral(link.params);
 
     if (attempt === 0) {

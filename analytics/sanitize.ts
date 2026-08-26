@@ -68,6 +68,10 @@ const ALLOWED_EXACT: ReadonlySet<string> = new Set([
   'haspan',
   'hasreferral',
   'hasreferrer',
+  // Booleans about a credential, not the credential. Without these the
+  // substring rules below ('refreshtoken', 'authtoken') drop them silently.
+  'hasrefreshtoken',
+  'hasauthtoken',
   'hasclickid',
   'haspayload',
   'haspanreason',
