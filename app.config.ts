@@ -174,22 +174,7 @@ function facebookSdkPlugin(
       clientToken: META_CLIENT_TOKEN,
       displayName: 'BlinkMoney',
       scheme: `fb${META_APP_ID}`,
-      // The advertiser ID is collected through our own consented path
-      // (`modules/ad-services` + ATT), not by the SDK reading it at launch.
       advertiserIDCollectionEnabled: false,
-      // Meta is configured but MUST NOT emit events — see
-      // `analytics/tools/meta/meta.analytics.ts` (META_EVENTS_ENABLED).
-      //
-      // These two flags are the *native* half of that boundary and the only
-      // half that matters before JS runs: `isAutoInitEnabled` controls the
-      // FacebookInitProvider ContentProvider, which starts the SDK ahead of the
-      // bundle, and `autoLogAppEventsEnabled` makes it log install/activate
-      // with no application code at all. Leaving either true means Meta
-      // receives events regardless of what the analytics facade does.
-      //
-      // The SDK itself stays linked and keyed so `getMetaAnonymousId()` can
-      // still answer for device attribution, and so turning Meta back on later
-      // is a flag flip rather than a rebuild of the integration.
       autoLogAppEventsEnabled: false,
       isAutoInitEnabled: false,
       iosUserTrackingPermission: false,

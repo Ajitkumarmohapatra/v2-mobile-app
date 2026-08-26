@@ -19,6 +19,10 @@
           {
             "/": "/open/*",
             "comment": "v1 campaign landing route with a path segment (app/open/[...slug])"
+          },
+          {
+            "/": "/app-login",
+            "comment": "Magic-link login (app/app-login). Opening it in the app rather than the browser is what keeps the token off the web origin."
           }
         ]
       }

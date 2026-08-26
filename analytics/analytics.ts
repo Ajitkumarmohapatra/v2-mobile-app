@@ -1,42 +1,33 @@
 import { shouldDedupe } from '@/analytics/dedupe';
+import { DomainEventName } from '@/analytics/domain-events';
 import { FIREBASE_ONLY_EVENT_NAMES } from '@/analytics/events';
 import {
   sanitizeAnalyticsParams,
   templatizeScreenPath,
 } from '@/analytics/sanitize';
+import { getSessionId } from '@/analytics/session';
 import { firebaseProvider } from '@/analytics/tools/firebase/firebase.analytics';
+import { metaProvider } from '@/analytics/tools/meta/meta.analytics';
 import { posthogProvider } from '@/analytics/tools/posthog/posthog.analytics';
 import type { AnalyticsParams, CleanParams } from '@/analytics/types';
-import { getAppVersion } from '@/config/env';
-import { Platform } from 'react-native';
+import { getDeviceContext } from '@/lib/device/device-info';
+import { getLocationAnalyticsParams } from '@/lib/device/location-context';
+import { getNetworkType } from '@/lib/device/network';
 
-/**
- * Analytics facade — the single entry point the app uses for all event
- * tracking. Fans every call out to each registered provider so callers never
- * import a vendor SDK directly. Add a provider by dropping a module in
- * `tools/<vendor>/` and registering it below.
- *
- * Meta is deliberately NOT a provider. The SDK stays configured — it still
- * answers `getMetaAnonymousId()` for device attribution — but it must receive
- * zero events from this app. Re-registering `metaProvider` here is not enough
- * to undo that on its own: `META_EVENTS_ENABLED` in
- * `tools/meta/meta.analytics.ts` is a second, independent stop.
- */
+const providers = [firebaseProvider, metaProvider, posthogProvider];
 
-const providers = [firebaseProvider, posthogProvider];
-
-/**
- * Marketing conversion events go to Firebase Analytics only — that is what
- * feeds Google Ads through the Firebase ↔ Google Ads link. PostHog does not
- * need a second copy of a conversion the backend already reports server-side.
- * See `CONVERSION_EVENT_NAMES`.
- */
 const firebaseOnlyProviders = [firebaseProvider];
 
+const nonMetaProviders = providers.filter((p) => p !== metaProvider);
+
+const DOMAIN_EVENT_WIRE_NAMES: ReadonlySet<string> = new Set<string>(
+  Object.values(DomainEventName),
+);
+
 function providersForEvent(event: string) {
-  return FIREBASE_ONLY_EVENT_NAMES.has(event)
-    ? firebaseOnlyProviders
-    : providers;
+  if (FIREBASE_ONLY_EVENT_NAMES.has(event)) return firebaseOnlyProviders;
+  if (DOMAIN_EVENT_WIRE_NAMES.has(event)) return nonMetaProviders;
+  return providers;
 }
 
 let initialized = false;
@@ -47,17 +38,16 @@ function cleanParams(params?: AnalyticsParams): CleanParams {
       ([, v]) => v !== undefined && v !== null,
     ),
   ) as CleanParams;
-  // Last line of defence before anything leaves the app. Call sites are typed
-  // to scalars, so a whole response object cannot be spread in — but a single
-  // sensitive scalar still can, and this is the one place every event passes.
   return sanitizeAnalyticsParams(present);
 }
 
 function withBaseParams(params: CleanParams): CleanParams {
   return {
+    ...getDeviceContext(),
+    session_id: getSessionId(),
+    network_type: getNetworkType(),
+    ...getLocationAnalyticsParams(),
     ...params,
-    platform: Platform.OS,
-    app_version: getAppVersion(),
   };
 }
 
@@ -75,10 +65,6 @@ export function logEvent(event: string, params?: AnalyticsParams): void {
 
 export function logScreenView(name: string, params?: AnalyticsParams): void {
   const clean = withBaseParams(cleanParams(params));
-  // Templated here rather than at the call sites so no screen can bypass it.
-  // `usePathname()` hands us the resolved path, so `/wealth/sip/[sipId]`
-  // arrives carrying a real order id — which would make `screen_name` a
-  // high-cardinality dimension holding customer data.
   providers.forEach((p) => p.screen(templatizeScreenPath(name), clean));
 }
 

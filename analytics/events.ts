@@ -3,9 +3,7 @@ import { DomainEventName } from '@/analytics/domain-events';
 export const ANALYTICS_EVENT_NAMES = {
   APP_OPEN: 'app_open',
   SCREEN_VIEW: 'screen_view',
-  /** A push notification was tapped, whatever channel rendered it. */
   NOTIFICATION_OPENED: 'notification_opened',
-  /** A push token was obtained and handed to the channels that need it. */
   PUSH_TOKEN_REGISTERED: 'push_token_registered',
   LOGIN: 'login',
   LOGOUT: 'logout',
@@ -135,56 +133,19 @@ export const ANALYTICS_EVENT_NAMES = {
   API_ERROR: 'api_error',
   NETWORK_OFFLINE_BLOCKED: 'network_offline_blocked',
   UI_CRASH: 'ui_crash',
-
-  /**
-   * Auth funnel. These are client-side events — the backend's equivalents
-   * (`onboarding.mobile_verified`, `email_verification_initiated`) describe the
-   * server-side verification, not the user's interaction with the OTP screen.
-   *
-   * The UPPERCASE values are the one deliberate exception to this registry's
-   * lower_snake_case convention: they are already live in Firebase and PostHog,
-   * and Google Ads / dashboard definitions are configured against these exact
-   * strings. Renaming them detaches live reporting, so they are centralised
-   * here verbatim rather than being renamed in the same change that fixed the
-   * duplicates. Renaming them is a separate, deliberate decision.
-   *
-   * The bare `OTP_REQUESTED` / `OTP_VERIFIED` / `OTP_VERIFICATION_FAILED`
-   * aliases that used to fire alongside each of these were removed: the SIP
-   * consent flow emitted the same three names, so their totals were signup and
-   * consent summed together and could not be read as either funnel.
-   */
   AUTH_OTP_REQUESTED: 'AUTH_OTP_REQUESTED',
   AUTH_OTP_VERIFIED: 'AUTH_OTP_VERIFIED',
   AUTH_OTP_VERIFICATION_FAILED: 'AUTH_OTP_VERIFICATION_FAILED',
   AUTH_LOGIN_COMPLETED: 'AUTH_LOGIN_COMPLETED',
+  AUTH_MAGIC_LINK_OPENED: 'AUTH_MAGIC_LINK_OPENED',
+  AUTH_MAGIC_LINK_HANDED_OFF: 'AUTH_MAGIC_LINK_HANDED_OFF',
+  AUTH_MAGIC_LINK_SUCCEEDED: 'AUTH_MAGIC_LINK_SUCCEEDED',
+  AUTH_MAGIC_LINK_FAILED: 'AUTH_MAGIC_LINK_FAILED',
 } as const;
 
 export type AnalyticsEventName =
   (typeof ANALYTICS_EVENT_NAMES)[keyof typeof ANALYTICS_EVENT_NAMES];
 
-/**
- * Marketing conversion events — the frontend's Google Ads funnel.
- *
- * These go to **Firebase Analytics only**, which is what feeds Google Ads
- * through the Firebase ↔ Google Ads link. PostHog does not need a second copy,
- * and Meta receives nothing from this app at all (see
- * `analytics/tools/meta/meta.analytics.ts`).
- *
- * WHY THE FRONTEND SENDS THESE AT ALL, GIVEN THE BACKEND ALSO EMITS THEM
- *
- * The backend's GA4 copy is sent over the Measurement Protocol with
- * `client_id` set to a backend user id. That can never be joined to a campaign,
- * a session, or an install — so it is useless for ad attribution. Only the
- * Firebase SDK copy carries the app instance id Google Ads needs. The two
- * copies therefore serve different jobs and live on different destinations:
- * business reporting server-side, ad attribution client-side.
- *
- * Names come from `DomainEventName`, never from a literal. The enum VALUE is
- * what goes on the wire, and for 29 of the 146 backend events that value is not
- * the same string as the key — `LEAD_CREATED` is really `lead.created`. Google
- * Ads conversion actions are configured against these exact wire strings, so a
- * renamed one silently detaches a live conversion.
- */
 export const CONVERSION_EVENT_NAMES = [
   // Lead & onboarding
   DomainEventName.LEAD_CREATED,

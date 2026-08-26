@@ -25,7 +25,7 @@ const MOCK_ALLOCATION = [
   { label: 'Stocks', percent: 65 },
   { label: 'FD', percent: 24 },
   { label: 'Gold', percent: 10 },
-  { label: 'Others', percent: 2 },
+  { label: 'Others', percent: 1 },
 ] as const;
 
 function rupees(value: number): string {

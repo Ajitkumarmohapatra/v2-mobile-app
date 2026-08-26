@@ -31,6 +31,20 @@ export interface SyncStatePort {
 export interface InstallReferrerSyncDeps {
   state: SyncStatePort;
   send(payload: InstallReferrerSyncPayload): Promise<unknown>;
+  /**
+   * Last chance to complete the payload before it goes out.
+   *
+   * The identifiers gathered at signup are time-boxed so attribution can never
+   * delay an OTP, which means a slow device can queue a payload with the Apple
+   * AdServices token or the Firebase instance id missing — the two keys that
+   * decide whether the backend can resolve an Apple or Google campaign at all.
+   * Draining happens off the signup path, so the gap is worth closing here.
+   *
+   * Optional, and never fatal: a rejection falls back to the queued payload.
+   */
+  enrich?(
+    payload: InstallReferrerSyncPayload,
+  ): Promise<InstallReferrerSyncPayload>;
   /** Called only for states worth acting on — never for an ordinary retry. */
   logFailure(message: string, error: unknown): void;
   maxAttempts?: number;
@@ -104,7 +118,10 @@ export function createInstallReferrerSync(
         deps.state.recordAttempt();
 
         try {
-          await deps.send(payload);
+          const outgoing = deps.enrich
+            ? await deps.enrich(payload).catch(() => payload)
+            : payload;
+          await deps.send(outgoing);
           deps.state.markSynced();
         } catch (error) {
           const permanent = isPermanentRejection(error);

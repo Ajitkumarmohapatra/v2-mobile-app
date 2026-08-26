@@ -54,6 +54,13 @@ export enum AppRoute {
    * {@link homeRoute}.
    */
   OpenPath = '/open/[...slug]',
+  /**
+   * Magic-link login. Landing target of a link we mint for one person and send
+   * over email, SMS or push — it carries that person's user id and a token and
+   * signs them in with no OTP. Never navigated to from inside the app; the
+   * screen hands straight back to {@link Home} once the session is installed.
+   */
+  AppLogin = '/app-login',
 
   // ── Signup / onboarding ───────────────────────────────────────────────────
   /** Number entry is where an unauthenticated launch lands; there is no

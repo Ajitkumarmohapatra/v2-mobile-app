@@ -1,5 +1,7 @@
+import { getAnalyticsInstanceId } from '@/analytics/tools/firebase/firebase.analytics';
 import { captureInstallReferrerApi } from '@/api/services/lead';
 import { logError } from '@/lib/observability';
+import { getAdServicesAttributionToken } from '@/modules/ad-services';
 import { useInstallAttributionStore } from '@/store/onboarding';
 import {
   createInstallReferrerSync,
@@ -37,6 +39,50 @@ import {
  * The policy itself lives in `attribution-sync-core.ts` so it can be tested
  * without a store, an HTTP client or a native module.
  */
+
+/**
+ * Fill in identifiers the signup-path time-box dropped.
+ *
+ * `getInstallAttributionForLead` gives the AdServices token and the Firebase
+ * instance id 2.5s each, because nothing on the attribution path may hold up an
+ * OTP. On a cold, slow device either can miss that window and the payload is
+ * queued without it — `adServicesToken` is the only key that yields APPLE
+ * attribution server-side, and `analyticsInstanceId` is what the Google
+ * enricher joins on, so a payload missing one is classified but never enriched.
+ *
+ * Draining runs at launch and on auth changes, with no user waiting on it, so
+ * the fetch is simply retried here. Existing values are never overwritten: the
+ * token captured at signup is the one Apple will match, and the AdServices
+ * token is short-lived — a fresh one is only useful when there was none.
+ */
+async function enrichWithMissingIdentifiers(
+  payload: InstallReferrerSyncPayload,
+): Promise<InstallReferrerSyncPayload> {
+  const needsToken = !payload.utm.adServicesToken;
+  const needsInstanceId = !payload.utm.analyticsInstanceId;
+  if (!needsToken && !needsInstanceId) return payload;
+
+  const [adServicesToken, analyticsInstanceId] = await Promise.all([
+    needsToken
+      ? getAdServicesAttributionToken().catch(() => null)
+      : Promise.resolve(null),
+    needsInstanceId
+      ? getAnalyticsInstanceId().catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  if (!adServicesToken && !analyticsInstanceId) return payload;
+
+  return {
+    ...payload,
+    utm: {
+      ...payload.utm,
+      ...(adServicesToken ? { adServicesToken } : {}),
+      ...(analyticsInstanceId ? { analyticsInstanceId } : {}),
+    },
+  };
+}
+
 const sync = createInstallReferrerSync({
   state: {
     getSnapshot: () => {
@@ -56,6 +102,7 @@ const sync = createInstallReferrerSync({
     markPermanentlyFailed: (reason) =>
       useInstallAttributionStore.getState().markSyncPermanentlyFailed(reason),
   },
+  enrich: enrichWithMissingIdentifiers,
   send: (payload) => captureInstallReferrerApi(payload),
   logFailure: (message, error) => logError(message, error),
 });

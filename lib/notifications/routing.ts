@@ -43,8 +43,24 @@ const INTERNAL_HOSTS = new Set([
   'www.blinkmoney.in',
 ]);
 
+/**
+ * Routes a notification may never open, however well-formed the payload is.
+ *
+ * `/app-login` installs a session straight from its query string. A push
+ * payload is authored in a campaign console rather than minted for one
+ * recipient, so letting one carry login credentials would widen "who can sign
+ * this device in" to everyone with console access — and a magic link is
+ * pointless here anyway, since the device already has the app. Magic links
+ * arrive as links.
+ */
+const BLOCKED_ROUTES: ReadonlySet<string> = new Set<string>([
+  AppRoute.AppLogin,
+]);
+
 const STATIC_ROUTES: ReadonlySet<string> = new Set(
-  Object.values(AppRoute).filter((route) => !route.includes('[')),
+  Object.values(AppRoute).filter(
+    (route) => !route.includes('[') && !BLOCKED_ROUTES.has(route),
+  ),
 );
 
 /** `/wealth/sip/details/[sipId]` → `^/wealth/sip/details/[^/]+$`. */
@@ -71,8 +87,40 @@ const ROUTE_PATTERNS: readonly RegExp[] = Object.values(AppRoute)
 function isAllowedInternalPath(path: string): boolean {
   const normalized =
     path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  if (BLOCKED_ROUTES.has(normalized)) return false;
   if (STATIC_ROUTES.has(normalized)) return true;
   return ROUTE_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+/**
+ * Query keys whose values are credentials and must never reach telemetry.
+ *
+ * The routed href is reported to Firebase, PostHog and CleverTap, so anything
+ * in it is effectively published. Redacting by key rather than dropping the
+ * whole query keeps the routing parameters that make the event readable.
+ */
+const SECRET_QUERY_KEYS: ReadonlySet<string> = new Set([
+  'token',
+  'refreshToken',
+]);
+
+function hrefForAnalytics(href: Href): string {
+  const raw = String(href);
+  const queryAt = raw.indexOf('?');
+  if (queryAt === -1) return raw;
+
+  const redacted = raw
+    .slice(queryAt + 1)
+    .split('&')
+    .filter(Boolean)
+    .map((pair) => {
+      const key = pair.split('=')[0] ?? '';
+      return SECRET_QUERY_KEYS.has(key) ? `${key}=[redacted]` : pair;
+    });
+
+  return redacted.length
+    ? `${raw.slice(0, queryAt)}?${redacted.join('&')}`
+    : raw.slice(0, queryAt);
 }
 
 function normalizeNotificationHref(rawValue: string): Href | null {
@@ -236,7 +284,7 @@ export function routeNotificationPayload(
   logEvent(ANALYTICS_EVENT_NAMES.NOTIFICATION_OPENED, {
     source,
     campaign_id: extractCampaignId(payload),
-    deep_link: typeof href === 'string' ? href : undefined,
+    deep_link: href ? hrefForAnalytics(href) : undefined,
     has_deep_link: Boolean(href),
     // Surfaced rather than dropped: a tap that resolved but collapsed into an
     // earlier one is a fact worth seeing in the funnel.

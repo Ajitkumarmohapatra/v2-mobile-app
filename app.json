@@ -21,7 +21,9 @@
       "buildNumber": "110",
       "associatedDomains": [
         "applinks:blinkmoney.in",
-        "applinks:www.blinkmoney.in"
+        "applinks:www.blinkmoney.in",
+        "applinks:app.blinkmoney.in",
+        "applinks:www.app.blinkmoney.in"
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -65,6 +67,23 @@
               "scheme": "https",
               "host": "www.blinkmoney.in",
               "pathPrefix": "/open"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.blinkmoney.in",
+              "pathPrefix": "/app-login"
+            },
+            {
+              "scheme": "https",
+              "host": "www.app.blinkmoney.in",
+              "pathPrefix": "/app-login"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

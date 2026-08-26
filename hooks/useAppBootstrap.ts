@@ -4,10 +4,12 @@ import {
   installCleverTapCrashHandler,
 } from '@/analytics/clevertap';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { startSessionWatch } from '@/analytics/session';
 import { initFirebaseRuntime } from '@/config/firebase/bootstrap';
 import { ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
 import { ensureTrackingConsent } from '@/lib/attribution';
+import { initLocationContext } from '@/lib/device/location-context';
 import { startConnectivityWatch } from '@/lib/device/network';
 import { initNotifications } from '@/lib/notifications';
 import { getErrorMessage, logError } from '@/lib/observability';
@@ -38,6 +40,12 @@ export function useAppBootstrap(): BootstrapState {
     (async () => {
       try {
         startConnectivityWatch();
+        // Both feed the analytics base params attached to every event:
+        // `startSessionWatch` rolls the session id across foregrounds, and
+        // `initLocationContext` warms the position cache. Neither prompts —
+        // location only reads a permission the user has already granted.
+        startSessionWatch();
+        void initLocationContext();
         // 1. Build-time secrets (sync, no network) before anything reads them.
         await SecretsService.load();
         // 2. Firebase (needs firebaseWeb secret on web) — hosts Remote Config.
