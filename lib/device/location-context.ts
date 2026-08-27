@@ -184,3 +184,18 @@ export function getLocationAnalyticsParams(
     location_captured_at: location.capturedAt,
   };
 }
+
+export function getLocationHeaders(
+  location: UserLocationContext | null = currentLocationContext,
+): Record<string, string> {
+  if (!location) return {};
+
+  return {
+    'x-location-latitude': String(location.latitude),
+    'x-location-longitude': String(location.longitude),
+    ...(location.accuracyMeters !== null
+      ? { 'x-location-accuracy-meters': String(location.accuracyMeters) }
+      : {}),
+    'x-location-captured-at': location.capturedAt,
+  };
+}

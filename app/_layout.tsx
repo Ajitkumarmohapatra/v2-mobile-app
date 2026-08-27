@@ -36,7 +36,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
-  useAppBootstrap();
+  const { ready } = useAppBootstrap();
   // Above the router and every auth gate on purpose — an install referrer or a
   // referral link has to be banked before any screen can navigate away from it.
   useReferralAttribution();
@@ -68,6 +68,8 @@ export default function RootLayout() {
   }, [userId, userPhone]);
 
   useEffect(() => {
+    if (!ready) return;
+
     // Joins the ad click to the account: the reporter itself is idempotent per
     // token, so re-running on an unrelated auth-state change costs nothing.
     void reportDeviceAttributionForSession(authToken);
@@ -78,7 +80,7 @@ export default function RootLayout() {
     // dropped. No-ops when the outbox is empty or the backend already
     // acknowledged this install, so it is safe to run on any state change.
     void drainInstallReferrerSync();
-  }, [authToken]);
+  }, [ready, authToken]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

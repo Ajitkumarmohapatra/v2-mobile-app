@@ -23,7 +23,14 @@ export interface DeviceAttributionDependencies {
   registerDevice: (
     payload: DeviceAttributionPayload,
   ) => Promise<DeviceAttributionResponse>;
+  /** Dev visibility on the ID that is about to be registered, as in v1. */
+  logAnonymousId: (anonId: string) => void;
+  logSuccess: (response: DeviceAttributionResponse) => void;
   logFailure: (error: unknown) => void;
+  /** Backoff between attempts. Defaults to 3s / 15s / 60s. */
+  retryDelaysMs?: readonly number[];
+  /** Test seam for the backoff timer. */
+  wait?: (ms: number) => Promise<void>;
 }
 
 export interface DeviceAttributionReporter {
@@ -49,6 +56,62 @@ function logFailureSafely(
   }
 }
 
+const DEFAULT_RETRY_DELAYS_MS: readonly number[] = [3_000, 15_000, 60_000];
+
+function defaultWait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+type AttemptOutcome = 'sent' | 'unavailable' | 'failed';
+
+async function attemptReport(
+  dependencies: DeviceAttributionDependencies,
+  context: DeviceAttributionContext,
+): Promise<AttemptOutcome> {
+  try {
+    const anonymousId = await dependencies.getAnonymousId();
+
+    // `undefined` means "the platform declined to answer" — no SDK, or the
+    // user refused tracking — as opposed to `null`, an answered-but-absent
+    // ID. Only the former is a reason to send nothing at all.
+    if (anonymousId === undefined) return 'unavailable';
+
+    const anonId = trimmedValue(anonymousId);
+    let advertisingId: string | undefined;
+
+    try {
+      advertisingId = trimmedValue(await dependencies.getAdvertisingId());
+    } catch (error) {
+      // Advertising identifiers are optional. A denied or broken native
+      // call must not cost the anonymous-ID registration too.
+      logFailureSafely(dependencies, error);
+    }
+
+    const appVersion = trimmedValue(context.appVersion);
+    const payload: DeviceAttributionPayload = {
+      platform: context.platform,
+      ...(anonId ? { anonId } : {}),
+      ...(advertisingId ? { advertisingId } : {}),
+      ...(appVersion ? { appVersion } : {}),
+    };
+
+    if (anonId) dependencies.logAnonymousId(anonId);
+
+    const response = await dependencies.registerDevice(payload);
+
+    if (response.success !== true) {
+      throw new Error('Device attribution registration was unsuccessful');
+    }
+
+    dependencies.logSuccess(response);
+
+    return 'sent';
+  } catch (error) {
+    logFailureSafely(dependencies, error);
+    return 'failed';
+  }
+}
+
 export function createDeviceAttributionReporter(
   dependencies: DeviceAttributionDependencies,
 ): DeviceAttributionReporter {
@@ -61,40 +124,27 @@ export function createDeviceAttributionReporter(
       if (sessionKey === authToken) return;
       sessionKey = authToken;
 
-      try {
-        const anonymousId = await dependencies.getAnonymousId();
+      const delays = dependencies.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+      const wait = dependencies.wait ?? defaultWait;
 
-        // `undefined` means "the platform declined to answer" — no SDK, or the
-        // user refused tracking — as opposed to `null`, an answered-but-absent
-        // ID. Only the former is a reason to send nothing at all.
-        if (anonymousId === undefined) return;
+      for (let attempt = 0; ; attempt++) {
+        const outcome = await attemptReport(dependencies, context);
+        if (outcome === 'sent') return;
 
-        const anonId = trimmedValue(anonymousId);
-        let advertisingId: string | undefined;
-
-        try {
-          advertisingId = trimmedValue(await dependencies.getAdvertisingId());
-        } catch (error) {
-          // Advertising identifiers are optional. A denied or broken native
-          // call must not cost the anonymous-ID registration too.
-          logFailureSafely(dependencies, error);
+        // Nothing to send, or out of attempts. Release the guard either way:
+        // holding it would make a failed session permanent, and this token's
+        // user would never register a device row at all.
+        if (outcome === 'unavailable' || attempt >= delays.length) {
+          if (sessionKey === authToken) sessionKey = undefined;
+          return;
         }
 
-        const appVersion = trimmedValue(context.appVersion);
-        const payload: DeviceAttributionPayload = {
-          platform: context.platform,
-          ...(anonId ? { anonId } : {}),
-          ...(advertisingId ? { advertisingId } : {}),
-          ...(appVersion ? { appVersion } : {}),
-        };
+        await wait(delays[attempt]);
 
-        const response = await dependencies.registerDevice(payload);
-
-        if (response.success !== true) {
-          throw new Error('Device attribution registration was unsuccessful');
-        }
-      } catch (error) {
-        logFailureSafely(dependencies, error);
+        // Signed out, or a different session took over while we waited. That
+        // token owns the reporter now — retrying would write the previous
+        // user's identifiers against it.
+        if (sessionKey !== authToken) return;
       }
     },
     reset() {

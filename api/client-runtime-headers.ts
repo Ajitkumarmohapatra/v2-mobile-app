@@ -1,4 +1,5 @@
 import { getAppEnv } from '@/config/env';
+import { getLocationHeaders } from '@/lib/device/location-context';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -18,5 +19,6 @@ export function getApiClientHeaders(): Record<string, string> {
     'device-name': norm(Constants.deviceName),
     'app-env': norm(getAppEnv()),
     client: 'blinkmoney-mobile',
+    ...getLocationHeaders(),
   };
 }

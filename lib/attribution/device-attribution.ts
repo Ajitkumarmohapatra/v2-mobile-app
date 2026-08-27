@@ -1,7 +1,7 @@
 import { getMetaAnonymousId } from '@/analytics/tools/meta/meta.analytics';
 import { registerDeviceApi } from '@/api/services/users.service';
 import { getAppEnv, getAppVersion } from '@/config/env';
-import { logError } from '@/lib/observability';
+import { logDebug, logError } from '@/lib/observability';
 import { getAndroidAdvertisingId } from '@/modules/ad-services';
 import { Platform } from 'react-native';
 import { createDeviceAttributionReporter } from './device-attribution-core';
@@ -43,6 +43,10 @@ const deviceAttributionReporter = createDeviceAttributionReporter({
   getAnonymousId: getMetaAnonymousId,
   getAdvertisingId: getConsentedAdvertisingId,
   registerDevice: registerDeviceApi,
+  logAnonymousId: (anonId) =>
+    logDebug('[device-attribution] Meta anonymous ID', anonId),
+  logSuccess: (response) =>
+    logDebug('[device-attribution] registration response', response),
   logFailure: (error) => logError('device attribution reporting failed', error),
 });
 
