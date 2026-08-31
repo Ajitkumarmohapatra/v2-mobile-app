@@ -139,6 +139,13 @@
   "expo": {
     "autolinking": {
       "nativeModulesDir": "./modules"
+    },
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "@react-native-community/blur"
+        ]
+      }
     }
   }
 }
