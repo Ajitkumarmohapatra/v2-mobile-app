@@ -5,10 +5,8 @@ import { ActivityCadenceTabs } from '@/components/app/home/activity-cadence-tabs
 import { ActivitySipCard } from '@/components/app/home/activity-sip-card';
 import { ActivityStatusFilterDrawer } from '@/components/app/home/activity-status-filter-drawer';
 import { ActivityTotalValueCard } from '@/components/app/home/activity-summary-cards';
-import {
-  SipBasketCard,
-  type HomeSipItem,
-} from '@/components/app/home/sip-basket-card';
+import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
+import { SipSetupCard } from '@/components/app/home/sip-setup-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -250,9 +248,8 @@ export function ListInvestments() {
               title="Needs attention"
             />
             {activity.needsAttention.map((item) => (
-              <SipBasketCard
+              <SipSetupCard
                 key={item.id}
-                className=" rounded-xl "
                 item={item}
                 onPress={() => resumeSetup(item)}
               />

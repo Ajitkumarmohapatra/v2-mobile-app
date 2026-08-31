@@ -95,6 +95,7 @@ export function useWealthDashboard() {
             ? {
                 label: setup.label,
                 tone: setup.tone,
+                step: setup.step,
                 onResume: () => openOrder(item),
               }
             : undefined,

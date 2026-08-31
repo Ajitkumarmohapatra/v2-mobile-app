@@ -12,6 +12,11 @@ export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 export type HomeSipSetup = {
   label: string;
   tone: HomeSipStatusTone;
+  /**
+   * Which of the four `SIP_SETUP_STEPS` the order sits on, or null when its
+   * status names no step in that run.
+   */
+  step: number | null;
   onResume?: () => void;
 };
 

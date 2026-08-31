@@ -6,6 +6,13 @@ export type DashboardStatusTone = 'success' | 'warning' | 'danger' | 'muted';
 export interface DashboardListSetup {
   label: string;
   tone: DashboardStatusTone;
+  /**
+   * Which of the four `SIP_SETUP_STEPS` this order is on, or null when the
+   * status names no step in that run. Null is what a card reads to mean "draw
+   * no progress bar" — a step number invented for an unrecognised status would
+   * claim progress this build cannot actually place.
+   */
+  step: number | null;
 }
 
 export interface WealthDashboardSipItem {
@@ -40,27 +47,34 @@ const STATUS_META: Record<
 };
 
 const SETUP_LINE: Record<string, DashboardListSetup> = {
-  amount_selected: { label: 'Add bank account', tone: 'warning' },
-  bank_linked: { label: 'Setup autopay', tone: 'warning' },
-  mandate_pending: { label: 'Confirm autopay', tone: 'warning' },
-  consent_pending: { label: 'Confirm SIP', tone: 'warning' },
-  consent_verified: { label: 'No action needed', tone: 'muted' },
-  payment_pending: { label: 'Complete payment', tone: 'warning' },
-  payment_expired: { label: 'Failed', tone: 'danger' },
-  order_placed: { label: 'No action needed', tone: 'success' },
-  order_active: { label: 'No action needed', tone: 'success' },
-  order_paused: { label: 'No action needed', tone: 'muted' },
-  order_failed: { label: 'Failed', tone: 'danger' },
+  amount_selected: { label: 'Add bank account', tone: 'warning', step: 1 },
+  bank_linked: { label: 'Setup autopay', tone: 'warning', step: 2 },
+  mandate_pending: { label: 'Confirm autopay', tone: 'warning', step: 2 },
+  consent_pending: { label: 'Confirm SIP', tone: 'warning', step: 3 },
+  consent_verified: { label: 'No action needed', tone: 'muted', step: 4 },
+  payment_pending: { label: 'Complete payment', tone: 'warning', step: 4 },
+  payment_expired: { label: 'Failed', tone: 'danger', step: null },
+  order_placed: { label: 'No action needed', tone: 'success', step: null },
+  order_active: { label: 'No action needed', tone: 'success', step: null },
+  order_paused: { label: 'No action needed', tone: 'muted', step: null },
+  order_failed: { label: 'Failed', tone: 'danger', step: null },
 };
 
 const UNKNOWN_SETUP_LINE: DashboardListSetup = {
   label: 'In progress',
   tone: 'muted',
+  step: null,
 };
 
+/**
+ * A one-time order has no mandate, so it leaves the bank step for verification
+ * directly. The step numbers stay the ones `getSipStageModel` hands the resume
+ * screens, so the dashboard's bar and the screen its button opens are counting
+ * the same run rather than two different ladders.
+ */
 const ONE_TIME_SETUP_LINE = new Map<string, DashboardListSetup>([
-  ['bank_linked', { label: 'Add your details', tone: 'warning' }],
-  ['consent_pending', { label: 'Confirm order', tone: 'warning' }],
+  ['bank_linked', { label: 'Add your details', tone: 'warning', step: 3 }],
+  ['consent_pending', { label: 'Confirm order', tone: 'warning', step: 3 }],
 ]);
 
 function getListSetup(

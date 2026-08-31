@@ -9,6 +9,7 @@ import {
   SipBasketCard,
   type HomeSipItem,
 } from '@/components/app/home/sip-basket-card';
+import { SipSetupCard } from '@/components/app/home/sip-setup-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -18,7 +19,6 @@ import { errorCopy } from '@/lib/errors';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
-import { CirclePile } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
 import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -128,11 +128,9 @@ export function InvestHome() {
             Pending SIP
           </Text>
           {dashboard.pending.map((item) => (
-            <SipBasketCard
+            <SipSetupCard
               key={item.id}
-              action={{ label: 'Resume', onPress: () => pressSip(item, true) }}
               item={item}
-              className=" rounded-xl  border-[0.5px] border-border"
               onPress={() => pressSip(item, true)}
             />
           ))}
@@ -173,8 +171,7 @@ export function InvestHome() {
         {dashboard.active.length ? (
           <Button
             size="md"
-            iconPosition="left"
-            icon={CirclePile}
+            variant="outline"
             onPress={() => router.push(href(AppRoute.WealthSipList))}
           >
             {`View all investment orders(${dashboard.active.length})`}
