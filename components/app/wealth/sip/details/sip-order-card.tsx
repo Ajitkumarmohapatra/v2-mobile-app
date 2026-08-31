@@ -6,34 +6,27 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
 import { SIP_SETUP_STEPS, type SipStageModel } from '@/lib/wealth/sip-stage';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { ExternalLink, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 export interface SipOrderCardProps {
-  /** The fund this order buys — the card's own title. */
   fundName: string;
   assetClasses?: string[];
-  /** Free-text goal this SIP is made towards. Chip is dropped when absent. */
   goal?: string | null;
-  /** Per-instalment amount, e.g. ₹20. */
   amount: number;
-  /** `daily` / `monthly`, as the backend words it. */
+  isSip: boolean;
   frequency: string;
-  /** Null until the first instalment has actually been debited. */
   currentValue: number | null;
   investedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
-  /** Backend's next payment date, formatted. Null when it published none. */
   nextPayment: string | null;
-  /** What this order is still waiting on. Null once it is live. */
   setupStage: SipStageModel | null;
-  /** True while this order's own mandate status is still being read. */
   checkingMandate?: boolean;
   onContinueSetup?: () => void;
-  /** Opens the fund's own screen. Name is inert when the fund has no ISIN. */
   onOpenFund?: () => void;
 }
 
@@ -72,6 +65,7 @@ export function SipOrderCard({
   assetClasses,
   goal,
   amount,
+  isSip,
   frequency,
   currentValue,
   investedValue,
@@ -83,9 +77,11 @@ export function SipOrderCard({
   onContinueSetup,
   onOpenFund,
 }: SipOrderCardProps) {
-  const isDaily = frequency.toLowerCase() === 'daily';
-  const cadenceWord = isDaily ? 'day' : 'month';
+  const copy = getOrderDetailsCopy(isSip);
+  const cadenceWord = frequency.toLowerCase() === 'daily' ? 'day' : 'month';
   const gainUp = (gainAmount ?? 0) >= 0;
+  const showSetupProgress =
+    isSip && setupStage?.state !== 'failed' && setupStage?.stage !== 'payment';
   const themeColors = useThemeColors();
 
   return (
@@ -140,16 +136,12 @@ export function SipOrderCard({
           className="shrink-0 border border-border-strong bg-brand-accent/10 px-2 py-1"
           textClassName="text-center font-mulish-bold text-mobile-eyebrow-text uppercase leading-[120%] text-text-link"
         >
-          {frequency}
+          {copy.cadenceChipLabel ?? frequency}
         </Chip>
       </View>
       {setupStage ? (
         <View className="w-full gap-3 px-4">
-          {/* A stopped order is not on step 1 of 4 — it is not on the journey
-              at all. The counter belongs to an order still working through it;
-              printing it over "SIP cancelled" reads as an instruction to
-              continue something that cannot be continued. */}
-          {setupStage.state === 'failed' ? null : (
+          {showSetupProgress ? (
             <View className="flex-row items-center justify-between">
               <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
                 Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
@@ -161,7 +153,7 @@ export function SipOrderCard({
                 </Text>
               ) : null}
             </View>
-          )}
+          ) : null}
           <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
             {setupStage.label}
           </Text>
@@ -182,7 +174,7 @@ export function SipOrderCard({
             </Text>
             {currentValue == null ? (
               <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
-                Awaiting first instalment
+                {copy.awaitingFirstValue}
               </Text>
             ) : (
               <View className="flex-row items-baseline gap-1">
@@ -242,19 +234,21 @@ export function SipOrderCard({
         <View className="w-full gap-2 border-t border-border-subtle pt-2">
           <View className="w-full flex-row items-center justify-between px-4">
             <StatColumn
-              label="Invested value"
+              label={copy.investedStatLabel}
               value={formatSipAmount(investedValue)}
             />
             <StatColumn
-              align="center"
-              label={`${frequency} amount`}
+              align={copy.nextPaymentStatLabel ? 'center' : 'end'}
+              label={copy.amountStatLabel ?? `${frequency} amount`}
               value={formatSipAmount(amount)}
             />
-            <StatColumn
-              align="end"
-              label="Next payment"
-              value={nextPayment ?? 'Not scheduled'}
-            />
+            {copy.nextPaymentStatLabel ? (
+              <StatColumn
+                align="end"
+                label={copy.nextPaymentStatLabel}
+                value={nextPayment ?? 'Not scheduled'}
+              />
+            ) : null}
           </View>
         </View>
       )}
@@ -262,8 +256,8 @@ export function SipOrderCard({
         <Text className="w-full py-2 text-center font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>
             {setupStage
-              ? `Will auto-invest ${formatSipAmount(amount)} every ${cadenceWord} once set up`
-              : `Auto-investing ${formatSipAmount(amount)} every ${cadenceWord}`}
+              ? copy.summarySetup(formatSipAmount(amount), cadenceWord)
+              : copy.summaryLive(formatSipAmount(amount), cadenceWord)}
           </Numerals>
         </Text>
       </CardExtension>

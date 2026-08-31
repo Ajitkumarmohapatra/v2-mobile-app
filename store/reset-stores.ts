@@ -26,25 +26,7 @@ import {
   useWealthSipContextStore,
 } from './wealth';
 
-/**
- * Wipes the React Query cache, all persisted MMKV stores, and resets in-memory state.
- * Called on logout and 401-driven session expiry to prevent cross-user / shared-device leaks.
- *
- * `useAvatarStore` is deliberately excluded: it holds opaque random avatar seeds
- * keyed by a hash of the user id, so it carries no PII and leaks nothing across
- * users, and clearing it would hand the same person a new face on every login.
- *
- * `useReferralAttributionStore` and `useInstallAttributionStore` are excluded
- * for a different reason: they describe the *install*, not the session. Their
- * `consumedAt` / `hasCheckedInstallReferrer` marks are what stop an install
- * referrer from being re-read and re-attributed, so wiping them on logout would
- * let the next signup on the device inherit the first user's referral — the
- * exact mis-attribution the flow is built to prevent. Nothing in either store
- * is user data; the worst it holds is a referrer's display name, which the
- * beneficiary was shown anyway.
- */
 export const clearAllStores = (): void => {
-  // Drop cached server data first so no in-flight or stale query can repopulate a wiped store.
   queryClient.clear();
 
   const persistedStoreClearers = [
@@ -59,9 +41,6 @@ export const clearAllStores = (): void => {
     () => useWealthMandateSessionStore.persist.clearStorage(),
     () => useWealthConsentPaymentStore.persist.clearStorage(),
     () => useWealthRedemptionFlowStore.persist.clearStorage(),
-    // Both name one user's in-flight work: the SIP they were setting up, and
-    // the ₹1 verification attempt running against their bank. On a shared
-    // device the next person to sign in must inherit neither.
     () => useWealthSipContextStore.persist.clearStorage(),
     () => useWealthBankFetchStore.persist.clearStorage(),
     () => useLenderStore.persist.clearStorage(),

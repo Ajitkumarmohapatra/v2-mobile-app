@@ -3,17 +3,19 @@ export interface AmountRange {
   maxAmount: number;
 }
 
+export interface InvestmentAmountRange extends AmountRange {
+  amountOptions: number[];
+  recommendedAmount: number;
+}
+
 /** SIP limits for one frequency (daily / monthly). */
-export interface SipFrequencyLimits extends AmountRange {
+export interface SipFrequencyLimits extends InvestmentAmountRange {
   allowed?: boolean;
   allowedDates?: number[];
-  amountOptions?: number[];
 }
 
 export interface InvestmentLimits {
-  lumpsum?: {
-    minAmount: number;
-    maxAmount: number;
+  lumpsum?: InvestmentAmountRange & {
     additionalInvestment?: AmountRange;
   };
   sip?: {

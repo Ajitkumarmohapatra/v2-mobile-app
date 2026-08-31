@@ -16,12 +16,10 @@ export interface GoalsPickerProps {
   selectedId?: string;
   onSelect?: (id: string) => void;
   onAddGoalPress?: () => void;
-  /** Show the leading “Add goal” placeholder chip. Default `true`. */
   showAddGoal?: boolean;
   className?: string;
 }
 
-/** BM Design `Goals` — horizontal goal chips with add-goal pill. */
 export function GoalsPicker({
   goals,
   selectedId,

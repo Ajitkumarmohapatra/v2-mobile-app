@@ -4,15 +4,12 @@ import { DISTRIBUTOR_ARN } from '@/lib/wealth/distributor';
 import { ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
-/**
- * The two registrations behind the order. `AMFI` names who distributed it and
- * under which ARN; `UPI Autopay • NPCI` names the rail the debit runs on — the
- * same one `Mode of payment` states on the confirmation card.
- */
 const CUSTODY_CREDENTIALS = [
   `AMFI • ${DISTRIBUTOR_ARN}`,
   'UPI Autopay • NPCI',
 ] as const;
+
+const LUMPSUM_CUSTODY_CREDENTIALS = [`AMFI • ${DISTRIBUTOR_ARN}`] as const;
 
 function CredentialChip({ label }: { label: string }) {
   return (
@@ -26,19 +23,17 @@ function CredentialChip({ label }: { label: string }) {
 
 export interface CustodyNoteCardProps {
   title?: string;
+  isSip?: boolean;
 }
 
-/**
- * Where the money actually sits, said plainly on the screen that confirms it
- * left the user's bank.
- *
- * Shown when the screen is reopened rather than reached from consent: by then
- * the question is no longer "did it work" but "who is holding this", and the
- * honest answer — the fund house, not us — is also the reassuring one.
- */
 export function CustodyNoteCard({
   title = 'Held with the fund house, not BlinkMoney',
+  isSip = true,
 }: CustodyNoteCardProps) {
+  const credentials: readonly string[] = isSip
+    ? CUSTODY_CREDENTIALS
+    : LUMPSUM_CUSTODY_CREDENTIALS;
+
   return (
     <Card
       contentClassName="w-full gap-2"
@@ -60,7 +55,7 @@ export function CustodyNoteCard({
         </View>
       </View>
       <View className="w-full flex-row flex-wrap items-center gap-2">
-        {CUSTODY_CREDENTIALS.map((label) => (
+        {credentials.map((label) => (
           <CredentialChip key={label} label={label} />
         ))}
       </View>

@@ -18,21 +18,20 @@ import { Pressable, Text, View } from 'react-native';
 
 const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager-avatar.png');
 
-const TAGS = ['Withdraw Anytime', 'No Lock-In', 'No SIP missed penalty'];
+const SIP_FUND_TAGS = [
+  'Withdraw Anytime',
+  'No Lock-In',
+  'No SIP missed penalty',
+];
 
 export interface FundBasketCardProps {
   fundName: string;
   subtitle?: string;
   returnsLabel: string;
   allocation: AllocationItem[] | null | undefined;
-  /** Null when there is no truthful amount to split across the allocation. */
   amount: number | null;
-  /**
-   * Heading over the split. Defaults to the instalment wording used while a SIP
-   * is being set up; a live SIP passes what has actually been invested, and the
-   * two must never read as the same thing.
-   */
   amountLabel?: string;
+  tags?: string[];
   manager?: FundManager | null;
   recommended?: boolean;
   onPress?: () => void;
@@ -64,7 +63,6 @@ function HoldingRow({
   );
 }
 
-/** The single recommended fund, shown as a basket-style card (`5126:29916`). */
 export function FundBasketCard({
   fundName,
   subtitle = 'A SEBI Regulated Fund',
@@ -72,6 +70,7 @@ export function FundBasketCard({
   allocation,
   amount,
   amountLabel,
+  tags = SIP_FUND_TAGS,
   manager,
   recommended = false,
   onPress,
@@ -126,18 +125,10 @@ export function FundBasketCard({
         </View>
 
         <View className="w-full flex-row items-center justify-between rounded-input bg-bg-page px-3 py-4">
-          <Text
-            className={cn(
-              'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
-            )}
-          >
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Historical Returns
           </Text>
-          <Text
-            className={cn(
-              'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
-            )}
-          >
+          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
             {returnsLabel}
           </Text>
         </View>
@@ -188,7 +179,7 @@ export function FundBasketCard({
         ) : null}
 
         <View className="w-full flex-row flex-wrap items-center justify-start gap-x-1 gap-y-1">
-          {TAGS.map((tag) => (
+          {tags.map((tag) => (
             <Chip
               key={tag}
               accessibilityRole="text"

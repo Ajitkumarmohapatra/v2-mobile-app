@@ -192,6 +192,17 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
   [AppRoute.SipConsent]: sipCreate(SIP_CREATE_STEP.consent),
 
   /*
+    Payment shares the consent rung rather than adding a sixth. One rung per
+    *logical* step, and "pay for and confirm this order" is one step from the
+    user's side — consent and the charge that places the order are the same
+    question asked twice, in the same sitting. It is also the only reading that
+    works for both order kinds: a monthly SIP never sees this screen, so a rung
+    of its own would leave every SIP reporting 5 of 6 at the end of a finished
+    journey.
+  */
+  [AppRoute.SipPayment]: sipCreate(SIP_CREATE_STEP.consent),
+
+  /*
     Setup is over: one past the last rung, so every segment reads as completed.
     The celebration screen currently renders `StoryVideo`, which owns its own
     chrome and no `PageHeader`, so nothing draws this today — it is here so the
@@ -220,6 +231,7 @@ const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /* Redirect endpoints and chrome-free takeovers, not screens. */
   AppRoute.SipBankAccountMandateVerify,
   AppRoute.SipBankAccountMandateCallback,
+  AppRoute.SipPaymentStatus,
   AppRoute.WealthKycVerifyWebView,
   /* The flow ended rather than completed; a full bar would misreport it. */
   AppRoute.SipOrderFailed,

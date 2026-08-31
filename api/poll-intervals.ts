@@ -51,5 +51,7 @@ export const WEALTH_STATUS_POLL_MS = 4_000;
  */
 export const WEALTH_KYC_REDIRECT_POLL_MS = 20_000;
 
+export const WEALTH_PAYMENT_REDIRECT_POLL_MS = 20_000;
+
 /** `bank/verification/status` — throttled at 30/min, so 2s is the floor. */
 export const BANK_STATUS_POLL_MS = 2_500;

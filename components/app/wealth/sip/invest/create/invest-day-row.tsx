@@ -15,34 +15,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 const DAYS_IN_PICKER = 31;
-/** Calendar grid is capped at a week's worth of columns. */
 const COLUMNS = 7;
 
 export interface InvestDayRowProps {
   selectedDay: number;
-  /** Days this fund allows. Empty means any day of the month. */
   allowedDates: number[];
-  /** Where the first instalment lands for `selectedDay`. */
   firstInstallmentDate: Date;
   onSelectDay: (day: number) => void;
 }
 
-/**
- * Monthly SIP debit day.
- *
- * Exists because the date has to be the user's choice: it is the day money
- * leaves their account every month, and the screen used to pick it silently —
- * sometimes for the same day the SIP was created, before the mandate could
- * possibly be registered.
- *
- * The date shown here is the only one in the app the device works out, and it
- * has to be: this runs *before* an order exists, so there is nothing for
- * core-server to have scheduled yet. It is the `startDate` being composed for
- * the upsert, not a report of one — every screen past this point reads the
- * backend's own date through `next-payment-date`. It renders through that
- * module's formatter so the day the user picks here is worded exactly as the
- * day the consent screen confirms back to them.
- */
 export function InvestDayRow({
   selectedDay,
   allowedDates,

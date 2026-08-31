@@ -28,7 +28,8 @@ export interface InvestmentOrderListItem {
   status: WealthOrderStatus | string;
   fundName: string;
   sipAmount: number;
-  frequency: WealthFrequency | string;
+  frequency: WealthFrequency | string | null;
+  systematic: boolean;
   createdAt: string | null;
   /**
    * Free-text goal this SIP is being made towards — the chip label the create

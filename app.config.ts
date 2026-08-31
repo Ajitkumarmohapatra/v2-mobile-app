@@ -113,7 +113,7 @@ function cleverTapPlugin(
           enableGoogleAdId: false,
           enablePlayReview: false,
         },
-        notificationIcon: './assets/images/adaptive-icon.png',
+        notificationIcon: './assets/images/app-mark.png',
         defaultNotificationChannelId: 'blinkmoney_updates',
         registerActivityLifecycleCallbacks: true,
       },

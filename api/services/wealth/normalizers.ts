@@ -28,7 +28,8 @@ export interface RawInvestmentOrder {
   schemeName?: string;
   amount?: number | string;
   sipAmount?: number | string;
-  frequency?: string;
+  frequency?: string | null;
+  systematic?: boolean;
   status?: string;
   startDate?: string;
   nextInstallmentDate?: string;
@@ -68,6 +69,21 @@ export function pickNullableString(
 ): string | null {
   const v = raw[key];
   return typeof v === 'string' ? v : null;
+}
+
+function pickBoolean(
+  raw: Record<string, unknown>,
+  key: string,
+  fallback: boolean,
+): boolean {
+  const value = raw[key];
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true') return true;
+    if (normalized === 'false') return false;
+  }
+  return fallback;
 }
 
 export function pickNumber(
@@ -159,6 +175,21 @@ const NEXT_INSTALLMENT_DATE_KEYS = [
   'next_payment_date',
 ] as const;
 
+/**
+ * The allotment date, read through the same alias chain treatment.
+ *
+ * Documented name first. The singular spellings are here for the same reason
+ * the instalment chain carries its variants: a date that arrives under a name
+ * this file does not read is indistinguishable from one the backend never sent,
+ * and both render as "once the fund house processes this order".
+ */
+const UNITS_ALLOCATION_DATE_KEYS = [
+  'unitsAllocationDate',
+  'units_allocation_date',
+  'unitAllocationDate',
+  'unit_allocation_date',
+] as const;
+
 /** Order id: API may use investmentOrderId, sipId, or id. */
 export function pickInvestmentOrderId(raw: Record<string, unknown>): string {
   return pickIdFromKeys(raw, ['investmentOrderId', 'sipId', 'id']);
@@ -213,13 +244,19 @@ export function normalizeInvestmentOrderDetailsResponse(
         };
 
   const status = pickString(r, ['status'], '');
+  const systematic = pickBoolean(r, 'systematic', true);
   const nextInstallmentDate = pickDateValue(r, NEXT_INSTALLMENT_DATE_KEYS);
   // A live SIP always has a next debit scheduled, and every screen that cannot
   // read one quietly falls back to date-free copy — which looks like ordinary
   // copy, so the field going missing (or arriving under a name not listed
   // above) shows up nowhere. Name it in dev, with the fields the body did
   // arrive with. Never the values behind them.
-  if (__DEV__ && !nextInstallmentDate && isLiveSipStatus(status)) {
+  if (
+    __DEV__ &&
+    systematic &&
+    !nextInstallmentDate &&
+    isLiveSipStatus(status)
+  ) {
     logWarn(
       `[wealth] order ${investmentOrderId} is ${status} but carries no next instalment date (response fields: ${describeShape(raw)})`,
     );
@@ -232,8 +269,10 @@ export function normalizeInvestmentOrderDetailsResponse(
     fundName: pickString(r, ['fundName', 'schemeName'], ''),
     startDate: pickDateValue(r, START_DATE_KEYS),
     amount: pickRequiredNumber(r, ['amount'], describeShape(raw)),
-    frequency: pickString(r, ['frequency'], ''),
+    frequency: pickNullableString(r, 'frequency'),
+    systematic,
     nextInstallmentDate,
+    unitsAllocationDate: pickDateValue(r, UNITS_ALLOCATION_DATE_KEYS),
     status,
     holdings: {
       totalMarketValue: Number(holdings.totalMarketValue ?? 0),
@@ -256,7 +295,8 @@ export function normalizeInvestmentOrderListItem(
     status: pickString(raw, ['status'], ''),
     fundName: pickString(raw, ['fundName', 'fund_name', 'schemeName'], ''),
     sipAmount: pickNumber(raw, ['sipAmount', 'sip_amount', 'amount'], 0),
-    frequency: pickString(raw, ['frequency'], ''),
+    frequency: pickNullableString(raw, 'frequency'),
+    systematic: pickBoolean(raw, 'systematic', true),
     createdAt:
       pickNullableString(raw, 'createdAt') ??
       pickNullableString(raw, 'created_at'),
@@ -328,7 +368,8 @@ export function normalizeUpsertInvestmentOrderResponse(
     investmentOrderId: pickUpsertInvestmentOrderId(raw),
     fundId: typeof raw.fundId === 'string' ? raw.fundId : null,
     amount: pickNumber(raw, ['amount'], 0),
-    frequency: pickString(raw, ['frequency'], ''),
+    frequency: pickNullableString(raw, 'frequency'),
+    systematic: pickBoolean(raw, 'systematic', true),
     startDate: pickDateValue(raw, START_DATE_KEYS),
     bankId: pickNullableString(raw, 'bankId'),
     goal: pickNullableString(raw, 'goal'),
@@ -362,7 +403,17 @@ export function normalizeInvestmentLimits(raw: unknown): InvestmentLimits {
     const minAmount = numField(L.minAmount);
     const maxAmount = numField(L.maxAmount);
     if (minAmount || maxAmount) {
-      out.lumpsum = { minAmount, maxAmount };
+      const amountOptions = Array.isArray(L.amountOptions)
+        ? (L.amountOptions as unknown[])
+            .map((amount) => numField(amount, NaN))
+            .filter((amount) => Number.isFinite(amount))
+        : [];
+      out.lumpsum = {
+        minAmount,
+        maxAmount,
+        amountOptions,
+        recommendedAmount: numField(L.recommendedAmount),
+      };
       const addRaw = L.additionalInvestment;
       if (addRaw && typeof addRaw === 'object') {
         const A = asRecord(addRaw);
@@ -399,12 +450,11 @@ export function normalizeInvestmentLimits(raw: unknown): InvestmentLimits {
         sip[key] = {
           minAmount: numField(F.minAmount),
           maxAmount: numField(F.maxAmount),
+          amountOptions: amountOptions ?? [],
+          recommendedAmount: numField(F.recommendedAmount),
         };
         if (allowedDates) {
           sip[key].allowedDates = allowedDates;
-        }
-        if (amountOptions) {
-          sip[key].amountOptions = amountOptions;
         }
       }
     }

@@ -4,6 +4,10 @@ import { FAQPage, type FaqItem } from '@/lib/faq/faq-page';
 import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
 import { REWARDS_FAQ_ITEMS } from '@/lib/rewards';
 import { MANDATE_FAQ_ITEMS } from '@/lib/wealth/mandate-copy';
+import {
+  PAYMENT_FAQ_ITEMS,
+  PAYMENT_STUCK_FAQ_ITEMS,
+} from '@/lib/wealth/payment-screen-model';
 
 type AnalyticsEventName =
   (typeof ANALYTICS_EVENT_NAMES)[keyof typeof ANALYTICS_EVENT_NAMES];
@@ -31,6 +35,7 @@ export interface FaqPageConfig {
 /* -------------------------------------------------------------------------- */
 
 const SIP_SUBTITLE = 'Everything about your SIP, in plain words';
+const ORDER_SUBTITLE = 'Everything about this investment, in plain words';
 const WITHDRAW_SUBTITLE =
   'Everything about withdrawing your money, in plain words';
 const SIGNUP_SUBTITLE =
@@ -61,6 +66,52 @@ export const SIP_FAQ_ITEMS: readonly FaqItem[] = [
     question: 'Can I borrow against an old portfolio?',
     answer:
       'Yes, bring holdings you already own elsewhere and get a loan against them instantly. No need to switch apps.',
+  },
+  {
+    question: 'Is my money safe?',
+    answer:
+      'You invest in SEBI-regulated mutual funds via an AMFI-registered, ISO 27001-certified platform. Your units stay in your name.',
+  },
+];
+
+/**
+ * FAQ copy for a one-time order's details screen.
+ *
+ * Not a variant of {@link SIP_FAQ_ITEMS} with words swapped: two of those
+ * answers are about a schedule ("Can I pause or stop anytime?", "What if I miss
+ * a day?") and have no one-time reading at all — a payment taken once cannot be
+ * paused and cannot miss a day. They are replaced by the two questions a
+ * one-time investor actually asks, about cancelling and about when units land.
+ *
+ * The last three are shared verbatim with the SIP set. They are about the
+ * platform, not the product, so they must not drift apart from it — if one of
+ * them changes there, change it here too.
+ */
+export const ONE_TIME_FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    question: 'Can I take this money out?',
+    answer:
+      "Yes, there's zero lock-in. Withdraw whenever you want, once your units are allotted.",
+  },
+  {
+    question: 'Can I cancel this order?',
+    answer:
+      'Not once it is placed with the fund house. You can withdraw the units after they are allotted.',
+  },
+  {
+    question: 'When will I get my units?',
+    answer:
+      "The fund house allots units at its next cut-off, so they appear a working day or so after your payment. You'll see them on this order.",
+  },
+  {
+    question: 'How are the returns calculated?',
+    answer:
+      'Projections use an illustrative 15% p.a* historical returns. Actual returns vary with the market and are never guaranteed.',
+  },
+  {
+    question: 'How does borrowing against funds work?',
+    answer:
+      'Once your holdings reach ₹25K, you can borrow up to 70% of their value at 9.99% p.a.*, no credit check, and without selling your units.',
   },
   {
     question: 'Is my money safe?',
@@ -219,6 +270,21 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
     items: MANDATE_FAQ_ITEMS,
     support: { flow: 'wealth_mandate', screen: 'mandate_failed' },
   },
+  [FAQPage.SIP_PAYMENT]: {
+    subtitle: 'Everything about paying for this order, in plain words',
+    items: PAYMENT_FAQ_ITEMS,
+    support: { flow: 'wealth_sip_payment', screen: 'sip_payment' },
+  },
+  /**
+   * Its own context because the questions are not the ones a user has before
+   * paying: money has already left the account and the order has not moved, so
+   * the drawer has to answer that and hand them to support fast.
+   */
+  [FAQPage.SIP_PAYMENT_STUCK]: {
+    subtitle: 'Money debited but the order has not moved',
+    items: PAYMENT_STUCK_FAQ_ITEMS,
+    support: { flow: 'wealth_sip_payment', screen: 'sip_payment_stuck' },
+  },
   [FAQPage.SIP_CONSENT_OTP]: {
     subtitle: SIP_SUBTITLE,
     items: SIP_FAQ_ITEMS,
@@ -245,6 +311,11 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
   [FAQPage.SIP_DETAILS]: {
     subtitle: SIP_SUBTITLE,
     items: SIP_FAQ_ITEMS,
+    support: { flow: 'wealth_sip_details', screen: 'details' },
+  },
+  [FAQPage.ORDER_DETAILS]: {
+    subtitle: ORDER_SUBTITLE,
+    items: ONE_TIME_FAQ_ITEMS,
     support: { flow: 'wealth_sip_details', screen: 'details' },
   },
   [FAQPage.SIP_CANCEL]: {

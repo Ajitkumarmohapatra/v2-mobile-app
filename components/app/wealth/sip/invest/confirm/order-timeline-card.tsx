@@ -1,7 +1,7 @@
 import { CollapsibleCard } from '@/components/app/wealth/sip/invest/confirm/collapsible-card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import type { SipTimelineMilestone } from '@/lib/wealth/sip-success-timeline';
+import type { InvestmentTimelineMilestone } from '@/lib/wealth/sip-success-timeline';
 import { CalendarDays, Check, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
@@ -45,7 +45,7 @@ function TimelineRow({
   milestone,
   last,
 }: {
-  milestone: SipTimelineMilestone;
+  milestone: InvestmentTimelineMilestone;
   last: boolean;
 }) {
   const done = milestone.state === 'done';
@@ -68,7 +68,7 @@ function TimelineRow({
       </View>
 
       <View className={`min-w-0 flex-1 ${last ? '' : 'pb-5'}`}>
-        <View className="w-full flex-row items-center gap-2">
+        <View className="w-full flex-row flex-wrap items-center gap-2">
           <Text className="min-w-0 shrink font-mulish-medium text-mobile-body-text leading-[150%] text-text-primary">
             <Numerals>{milestone.title}</Numerals>
           </Text>
@@ -83,16 +83,23 @@ function TimelineRow({
 }
 
 export interface OrderTimelineCardProps {
-  milestones: SipTimelineMilestone[];
-  /** The one action left to the user — keeping the first debit funded. */
-  reminder: string;
+  milestones: InvestmentTimelineMilestone[];
+  /**
+   * The one action left to the user — keeping the first debit funded.
+   *
+   * Omitted when there is no debit ahead of the order. A one-time purchase has
+   * already been paid for, so asking the user to keep the amount available
+   * names money that has left their account.
+   */
+  reminder?: string;
   title?: string;
 }
 
 /**
  * What happens next to the order that just went live: the mandate the bank has
  * approved, the first debit, and when the units land — followed by the balance
- * reminder that is the only thing the user still has to do.
+ * reminder that is the only thing the user still has to do, on the orders that
+ * still have one.
  *
  * The reminder sits inside the collapsible body with the steps it refers to: a
  * warning left stranded under a folded card would name a date the user can no
@@ -119,17 +126,19 @@ export function OrderTimelineCard({
         ))}
       </View>
 
-      <View className="w-full flex-row items-center gap-3 rounded-lg border border-semantic-warning bg-semantic-warn-bg p-2">
-        <NativeWindLucideIcon
-          className="text-semantic-warning"
-          icon={ShieldCheck}
-          size={16}
-          strokeWidth={1.6}
-        />
-        <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-semantic-warning">
-          <Numerals>{reminder}</Numerals>
-        </Text>
-      </View>
+      {reminder ? (
+        <View className="w-full flex-row items-center gap-3 rounded-lg border border-semantic-warning bg-semantic-warn-bg p-2">
+          <NativeWindLucideIcon
+            className="text-semantic-warning"
+            icon={ShieldCheck}
+            size={16}
+            strokeWidth={1.6}
+          />
+          <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-semantic-warning">
+            <Numerals>{reminder}</Numerals>
+          </Text>
+        </View>
+      ) : null}
     </CollapsibleCard>
   );
 }

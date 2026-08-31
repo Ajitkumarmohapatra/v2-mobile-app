@@ -21,11 +21,28 @@ export interface VerifySipConsentOtpResponse {
   alreadyVerified?: boolean;
 }
 
+/**
+ * `GET /investment-order/:id/payment-url` — get-or-create, not create.
+ *
+ * The same shape the old `POST .../payment` returned, and deliberately still
+ * just the URL: core-server mints the link with a 15-minute TTL but publishes
+ * neither `expiresAt` nor `createdAt`, so the only clock the client can keep is
+ * its own — see `lib/wealth/payment-link.ts`.
+ */
 export interface PaymentUrlResponse {
   checkoutUrl: string | null;
-  upiUrl: string | null;
+}
+
+/** Mirrors the persisted FP payment states returned by core-server. */
+export enum WealthPaymentStatus {
+  CREATED = 'CREATED',
+  PENDING = 'PENDING',
+  INITIATED = 'INITIATED',
+  APPROVED = 'APPROVED',
+  SUCCESS = 'SUCCESS',
+  FAILED = 'FAILED',
 }
 
 export interface PaymentStatusResponse {
-  status: string | null;
+  status: WealthPaymentStatus | null;
 }

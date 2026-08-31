@@ -15,6 +15,7 @@ export interface WealthDashboardSipItem {
   isin: string | null;
   sipAmount: number;
   frequency: string;
+  isSip: boolean;
   status: string;
   statusLabel: string;
   statusTone: DashboardStatusTone;
@@ -30,8 +31,9 @@ const STATUS_META: Record<
   mandate_pending: { label: 'Pending', tone: 'warning' },
   consent_pending: { label: 'Pending', tone: 'warning' },
   consent_verified: { label: 'Pending', tone: 'muted' },
+  payment_pending: { label: 'Payment pending', tone: 'warning' },
+  payment_expired: { label: 'Payment expired', tone: 'danger' },
   order_placed: { label: 'Active', tone: 'success' },
-  // Legacy spellings of the same live state — see `isLiveSipStatus`.
   order_active: { label: 'Active', tone: 'success' },
   order_paused: { label: 'Paused', tone: 'muted' },
   order_failed: { label: 'Failed', tone: 'danger' },
@@ -43,27 +45,30 @@ const SETUP_LINE: Record<string, DashboardListSetup> = {
   mandate_pending: { label: 'Confirm autopay', tone: 'warning' },
   consent_pending: { label: 'Confirm SIP', tone: 'warning' },
   consent_verified: { label: 'No action needed', tone: 'muted' },
-  // One live state, three spellings — so one line. `order_active` used to read
-  // "Active", which restated the badge beside it instead of answering the
-  // question this line asks, which is what the user has to do about it.
+  payment_pending: { label: 'Complete payment', tone: 'warning' },
+  payment_expired: { label: 'Failed', tone: 'danger' },
   order_placed: { label: 'No action needed', tone: 'success' },
   order_active: { label: 'No action needed', tone: 'success' },
   order_paused: { label: 'No action needed', tone: 'muted' },
   order_failed: { label: 'Failed', tone: 'danger' },
 };
 
-/**
- * A status this build does not know still gets a line, and a neutral one: the
- * card is the user's only route to the order, and one with no second line reads
- * as a rendering fault rather than as a SIP mid-journey.
- */
 const UNKNOWN_SETUP_LINE: DashboardListSetup = {
   label: 'In progress',
   tone: 'muted',
 };
 
-function getListSetup(status: string): DashboardListSetup | null {
-  return SETUP_LINE[status] ?? UNKNOWN_SETUP_LINE;
+const ONE_TIME_SETUP_LINE = new Map<string, DashboardListSetup>([
+  ['bank_linked', { label: 'Add your details', tone: 'warning' }],
+  ['consent_pending', { label: 'Confirm order', tone: 'warning' }],
+]);
+
+function getListSetup(
+  status: string,
+  isSip: boolean,
+): DashboardListSetup | null {
+  const oneTimeSetup = isSip ? undefined : ONE_TIME_SETUP_LINE.get(status);
+  return oneTimeSetup ?? SETUP_LINE[status] ?? UNKNOWN_SETUP_LINE;
 }
 
 function normalizeToken(value: string | null | undefined): string {
@@ -105,18 +110,20 @@ export function buildDashboardSipItems(
       const status = normalizeToken(order.status);
 
       const statusMeta = getStatusMeta(status);
+      const isSip = order.systematic !== false;
 
       return {
         id: order.id,
-        name: order.fundName || 'Your SIP',
+        name: order.fundName || (isSip ? 'Your SIP' : 'Your investment'),
         fundId: order.fundId ?? null,
         isin: order.isin ?? null,
         sipAmount: order.sipAmount,
-        frequency: order.frequency,
+        frequency: order.frequency ?? '',
+        isSip,
         status,
         statusLabel: statusMeta.label,
         statusTone: statusMeta.tone,
-        listSetup: getListSetup(status),
+        listSetup: getListSetup(status, isSip),
       };
     });
 }

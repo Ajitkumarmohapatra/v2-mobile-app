@@ -6,14 +6,11 @@ export interface ChipProps extends Omit<PressableProps, 'children'> {
   children: string;
   selected?: boolean;
   icon?: ReactNode;
-  /** Placeholder style for “Add goal” etc. */
   placeholder?: boolean;
   className?: string;
-  /** Extra classes for the label `<Text>`. */
   textClassName?: string;
 }
 
-/** BM Design `Chip` / goal pill — selectable rounded chip. */
 export function Chip({
   children,
   selected = false,

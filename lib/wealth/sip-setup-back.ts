@@ -83,6 +83,7 @@ const SIP_SETUP_PREVIOUS_ROUTE: Record<SipSetupBackStep, StaticAppRoute> = {
   identityKyc: AppRoute.WealthAdditionalDetailsCompliance,
   signature: AppRoute.WealthKycDigilocker,
   consent: AppRoute.WealthKycDigilocker,
+  payment: AppRoute.SipConsent,
 };
 
 export type SipSetupBackStep =
@@ -92,7 +93,8 @@ export type SipSetupBackStep =
   | 'compliance'
   | 'identityKyc'
   | 'signature'
-  | 'consent';
+  | 'consent'
+  | 'payment';
 
 /**
  * Marks a setup screen as having been *returned to* rather than advanced into.

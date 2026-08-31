@@ -29,11 +29,14 @@ import { useCallback, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
-  manual:
-    "We couldn't fetch your PAN details from your number. Please enter them below to continue.",
+  // The automatic lookup is a convenience, not a promise: it runs off the name
+  // and mobile already on file and often has nothing to return. Reporting that
+  // as a failure blames the user for a backdoor check they never asked for, so
+  // this reads as the normal way in — which, for most people, it is.
+  manual: "Enter your PAN details below and we'll verify them for you.",
   confirm: 'Quick check before we move ahead.',
-  // The callout above the button says what failed; this only says what to do
-  // about it, so the two never repeat each other.
+  // The marked field says what failed; this only says what to do about it, so
+  // the two never repeat each other.
   recheck: 'Please check the details below and try again.',
 };
 
@@ -149,9 +152,10 @@ function PanDetailsScreenBody() {
 
         <PageFooter>
           <View className="w-full gap-2">
-            {/* Named callout, not one shared line: the title says which of PAN,
-                name or date of birth failed, and the field it names is marked
-                red at the same time. */}
+            {/* Only for failures no input owns — an expired session, a slow
+                third party, a rate-limit cooldown. Anything the user can fix is
+                stated under the PAN, name or date of birth it belongs to, and
+                never here as well. */}
             {pan.submitError ? (
               <Toast
                 description={pan.submitError.message}

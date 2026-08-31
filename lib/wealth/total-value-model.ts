@@ -4,7 +4,7 @@ import { isLiveSipStatus } from './sip-order-status';
 export interface OrderFacts {
   id: string;
   sipAmount: number;
-  frequency: string;
+  frequency: string | null;
   status: string;
 }
 
@@ -36,8 +36,6 @@ export interface TotalValueModel {
 
 const PROJECTION_DAYS = 365;
 const PROJECTION_MONTHS = 12;
-const PROJECTION_RATE_PERCENT = 12;
-
 function token(value: string | null | undefined): string {
   return String(value ?? '')
     .trim()
@@ -79,7 +77,8 @@ function buildProjection(
 ): PortfolioProjection | null {
   if (!Number.isFinite(summary.currentMarketValue)) return null;
 
-  const ratePercent = PROJECTION_RATE_PERCENT;
+  const ratePercent = summary.xirr;
+  if (!Number.isFinite(ratePercent) || ratePercent <= -100) return null;
   const dailyAmount = sumActiveSipAmount(orders, 'daily');
   const monthlyAmount = sumActiveSipAmount(orders, 'monthly');
   const annualFactor = 1 + ratePercent / 100;

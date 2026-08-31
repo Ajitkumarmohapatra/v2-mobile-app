@@ -135,11 +135,6 @@ function DebitedFrom({ bank }: { bank: MandateBankSummary }) {
             <Numerals>{bank.accountLabel}</Numerals>
           </Text>
         </View>
-        {/*
-          Stated, not offered. Core-server refuses to move an order's bank once
-          a mandate exists on it, so a control here would fail — the badge says
-          why the account cannot be swapped from this step.
-        */}
         <Badge
           className="shrink-0"
           icon={<Lock color={colors.semantic.success} size={12} />}
@@ -147,7 +142,7 @@ function DebitedFrom({ bank }: { bank: MandateBankSummary }) {
           size="xs"
           variant="success"
         >
-          Locked
+          Verified
         </Badge>
       </Card>
     </View>

@@ -1,21 +1,9 @@
 import { formatRupees } from '@/lib/utils/currency';
 
-/**
- * Formatting + projection helpers for the SIP confirmation/success cards.
- *
- * Amount / frequency / fund are REAL (from the investment order). Every date
- * belongs to `next-payment-date` — the instalment date core-server sets, and
- * the unit allocation date derived from it — so no screen has two places to
- * ask. The projection is an illustrative estimate — there is no returns figure
- * in the fund API — computed from a single documented assumption, never
- * presented as a guarantee (the copy reads "could grow to").
- */
-
 export function formatSipAmount(amount: number | null | undefined): string {
   return formatRupees(Math.max(0, Math.round(amount ?? 0)));
 }
 
-/** `daily` → `Daily`, `monthly` → `Monthly`; passthrough for anything else. */
 export function formatSipFrequency(
   frequency: string | null | undefined,
 ): string {
@@ -26,28 +14,28 @@ export function formatSipFrequency(
   return frequency.charAt(0).toUpperCase() + frequency.slice(1);
 }
 
-/** `₹50` + `Daily` → `₹50/day`. */
 export function formatSipContribution(
   amount: number | null | undefined,
   frequency: string | null | undefined,
+  isSip = true,
 ): string {
+  if (!isSip) return formatSipAmount(amount);
   const suffix = frequency?.toLowerCase() === 'monthly' ? '/mo' : '/day';
   return `${formatSipAmount(amount)}${suffix}`;
 }
 
-// --- Illustrative projection (NOT advice, NOT a guarantee) --------------------
-
-/** Illustration horizon. */
 const PROJECTION_YEARS = 10;
 
-export interface RecurringInvestmentProjectionInput {
+export type InvestmentProjectionMode = 'daily' | 'monthly' | 'lumpsum';
+
+export interface InvestmentProjectionInput {
   amount: number | null | undefined;
-  frequency: string | null | undefined;
+  mode: InvestmentProjectionMode;
   years: number;
   annualReturn: number;
 }
 
-export interface RecurringInvestmentProjection {
+export interface InvestmentProjection {
   futureValue: number;
   investedAmount: number;
   years: number;
@@ -69,24 +57,31 @@ export function formatCompactSipAmount(value: number): string {
   return formatSipAmount(amount);
 }
 
-/**
- * Future value of equal recurring contributions paid at the beginning of each
- * period. `annualReturn` is an effective annual rate (for example, `0.14`).
- */
-export function projectRecurringInvestment({
+export function projectInvestment({
   amount,
-  frequency,
+  mode,
   years,
   annualReturn,
-}: RecurringInvestmentProjectionInput): RecurringInvestmentProjection {
+}: InvestmentProjectionInput): InvestmentProjection {
   const contribution = Number.isFinite(amount)
     ? Math.max(0, Number(amount))
     : 0;
-  const periodsPerYear = frequency?.toLowerCase() === 'monthly' ? 12 : 365;
+  const periodsPerYear = mode === 'monthly' ? 12 : 365;
   const projectionYears = Number.isFinite(years) ? Math.max(0, years) : 0;
-  const periods = Math.round(periodsPerYear * projectionYears);
   const normalizedAnnualReturn =
     Number.isFinite(annualReturn) && annualReturn > -1 ? annualReturn : 0;
+
+  if (mode === 'lumpsum') {
+    return {
+      futureValue: Math.round(
+        contribution * Math.pow(1 + normalizedAnnualReturn, projectionYears),
+      ),
+      investedAmount: Math.round(contribution),
+      years: projectionYears,
+    };
+  }
+
+  const periods = Math.round(periodsPerYear * projectionYears);
   const ratePerPeriod =
     Math.pow(1 + normalizedAnnualReturn, 1 / periodsPerYear) - 1;
   const investedAmount = contribution * periods;
@@ -105,23 +100,15 @@ export function projectRecurringInvestment({
   };
 }
 
-/**
- * Future value of a recurring SIP contribution, for the "could grow to" figure.
- *
- * Illustrative only. The rate is passed in rather than fixed here: it belongs
- * to the fund the user actually picked (see `lib/wealth/fund-returns`), and
- * baking one in is how the amount screen ended up projecting at 14% while the
- * confirmation screen labelled the same number 12%.
- */
-export function projectSipGrowth(
+export function projectInvestmentGrowth(
   amount: number | null | undefined,
-  frequency: string | null | undefined,
+  mode: InvestmentProjectionMode,
   annualReturn: number,
   years = PROJECTION_YEARS,
 ): { futureValue: number; years: number } {
-  const projection = projectRecurringInvestment({
+  const projection = projectInvestment({
     amount,
-    frequency,
+    mode,
     years,
     annualReturn,
   });

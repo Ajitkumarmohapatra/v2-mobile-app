@@ -25,10 +25,8 @@
  *
  * This is a hand-maintained copy, deliberately — it is committed, reviewable,
  * and diffable, and it does not make the mobile build depend on the backend
- * repo being checked out next to it. `tests/analytics/domain-events.test.ts`
- * reads the backend enum when core-server is present beside this repo and fails
- * on any divergence, so the copy cannot silently rot. When the backend adds an
- * event, copy the member across verbatim — key AND value, unchanged.
+ * repo being checked out next to it. When the backend adds an event, copy the
+ * member across verbatim — key AND value, unchanged.
  *
  * Members below are byte-identical to the backend enum, in its order.
  */

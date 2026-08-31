@@ -101,7 +101,8 @@ function orderListRow(
     isin: order.isin ?? existing.isin,
     fundName: order.fundName || existing.fundName,
     sipAmount: order.amount,
-    frequency: order.frequency || existing.frequency,
+    frequency: order.frequency,
+    systematic: order.systematic,
     goal: order.goal ?? existing.goal,
   };
 }
@@ -269,13 +270,9 @@ export function invalidateInvestmentOrderState(
     WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
     WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
   ]);
-  const effectfulUrlKeys = ids.map((investmentOrderId) =>
-    WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
-  );
-
   markStaleThenRecoverActive(
     queryClient,
-    [...commonKeys, ...readableOrderKeys, ...effectfulUrlKeys],
+    [...commonKeys, ...readableOrderKeys],
     {
       refetchKeys: [...commonKeys, ...readableOrderKeys],
       context: RECOVERY_CONTEXT,
@@ -307,6 +304,23 @@ export function cancelInvestmentOrderReads(
   return queryClient.cancelQueries({
     queryKey: WEALTH_QUERY_KEYS.order(id),
     exact: true,
+  });
+}
+
+export function invalidateInvestmentOrderPaymentReads(
+  queryClient: QueryClient,
+  investmentOrderId: string,
+): void {
+  const id = investmentOrderId?.trim();
+  if (!id) return;
+
+  const keys: QueryKey[] = [
+    WEALTH_QUERY_KEYS.order(id),
+    WEALTH_QUERY_KEYS.paymentStatus(id),
+  ];
+  markStaleThenRecoverActive(queryClient, keys, {
+    refetchKeys: keys,
+    context: RECOVERY_CONTEXT,
   });
 }
 
@@ -377,13 +391,15 @@ export function applyMandateStatus(
 // ── Payment status ───────────────────────────────────────────────────────────
 
 const PAYMENT_RANKS: Record<string, number> = {
-  initiated: 0,
-  pending: 0,
-  processing: 0,
-  success: 1,
-  successful: 1,
-  failed: 1,
-  failure: 1,
+  created: 0,
+  pending: 1,
+  initiated: 2,
+  approved: 2,
+  processing: 2,
+  success: 3,
+  successful: 3,
+  failed: 3,
+  failure: 3,
 };
 
 const paymentIsFresher = orderByStatusRank<PaymentStatusResponse>((payment) => {
@@ -392,11 +408,25 @@ const paymentIsFresher = orderByStatusRank<PaymentStatusResponse>((payment) => {
   return PAYMENT_RANKS[status] ?? null;
 });
 
+function isTerminalPaymentStatus(status: string | null | undefined): boolean {
+  const value = (status ?? '').trim().toLowerCase();
+  return (
+    value === 'success' ||
+    value === 'successful' ||
+    value === 'failed' ||
+    value === 'failure'
+  );
+}
+
 /**
- * Publish one order's payment status.
+ * Publish the latest payment attempt's status for one order.
  *
- * A settled payment is what moves the order to `order_placed`, the live state;
- * that belongs to keys this poll does not own.
+ * Unlike an investment order, payment attempts can legitimately move from a
+ * terminal status to a new CREATED/PENDING attempt. The response carries no
+ * payment id or timestamp, so initiation clears this key before a new attempt.
+ * Inside that attempt, the rank still rejects a late response that would move
+ * the same payment backwards. INITIATED and APPROVED deliberately tie because
+ * FP has not confirmed their relative ordering.
  */
 export function applyPaymentStatus(
   queryClient: QueryClient,
@@ -417,10 +447,10 @@ export function applyPaymentStatus(
   );
   if (effective !== payment) return effective;
 
-  const settled = (payment.status ?? '').trim().toLowerCase();
-  const wasSettled = (previous?.status ?? '').trim().toLowerCase();
-  const isTerminal = PAYMENT_RANKS[settled] === 1;
-  if (isTerminal && PAYMENT_RANKS[wasSettled] !== 1) {
+  const becameTerminal =
+    isTerminalPaymentStatus(payment.status) &&
+    !isTerminalPaymentStatus(previous?.status);
+  if (becameTerminal) {
     markStaleThenRecoverActive(
       queryClient,
       [WEALTH_QUERY_KEYS.order(id), WEALTH_QUERY_KEYS.orders, ...moneyKeys()],

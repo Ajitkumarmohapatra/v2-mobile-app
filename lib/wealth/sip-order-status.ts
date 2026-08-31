@@ -10,10 +10,15 @@ const PENDING_STATUSES = new Set([
   'mandate_pending',
   'consent_pending',
   'consent_verified',
+  'payment_pending',
 ]);
 
 /** Order is done (won't count as active or pending). */
-const TERMINAL_STATUSES = new Set(['order_cancelled', 'order_failed']);
+const TERMINAL_STATUSES = new Set([
+  'payment_expired',
+  'order_cancelled',
+  'order_failed',
+]);
 
 /**
  * The SIP is live: the user owns it, it debits on schedule, it has holdings.
@@ -59,10 +64,13 @@ export function isCancelledSipStatus(
 /**
  * Setup started but never reached a live SIP — pending, or failed outright.
  *
- * A failed order is still returned by the list endpoint (core-server filters
- * only `order_cancelled`), but counts as neither pending nor active, so it
- * used to disappear from the dashboard with no explanation. It belongs with
- * the orders that still need the user's attention.
+ * The scope of the *setup run*, not a to-do list: `order_failed` is in it
+ * because the screens that own an unfinished order — the route's remembered
+ * order context, the step resolver, the order-failed screen it hands off to —
+ * still have to recognise a run that ended in failure as theirs. What the user
+ * is asked to resume is a narrower question, and `isTerminalSipStatus` answers
+ * it: the Invest dashboard keeps a failed order out of its pending bucket
+ * entirely, because a dead order has no next step to offer.
  */
 export function isSetupIncompleteSipStatus(
   status: string | null | undefined,
@@ -108,11 +116,13 @@ const ORDER_STATUS_RANKS: Record<string, number> = {
   mandate_pending: 2,
   consent_pending: 3,
   consent_verified: 4,
+  payment_pending: 5,
   order_placed: 6,
   order_active: 6,
   order_paused: 6,
   order_failed: 7,
   order_cancelled: 7,
+  payment_expired: 7,
 };
 
 export function sipOrderStatusRank(

@@ -29,6 +29,8 @@ export enum FAQPage {
   MANDATE_AUTHORIZE = 'mandate_authorize',
   MANDATE_SUCCESS = 'mandate_success',
   MANDATE_FAILED = 'mandate_failed',
+  SIP_PAYMENT = 'sip_payment',
+  SIP_PAYMENT_STUCK = 'sip_payment_stuck',
   SIP_CONSENT_OTP = 'sip_consent_otp',
   SIP_ORDER_SUCCESS = 'sip_order_success',
   SIP_ORDER_FAILED = 'sip_order_failed',
@@ -36,6 +38,8 @@ export enum FAQPage {
   /* Wealth ---------------------------------------------------------------- */
   SIP_LIST = 'sip_list',
   SIP_DETAILS = 'sip_details',
+  /** The same details screen, read for a one-time order. */
+  ORDER_DETAILS = 'order_details',
   SIP_CANCEL = 'sip_cancel',
   FUND_DETAILS = 'fund_details',
   TRANSACTION_DETAILS = 'transaction_details',

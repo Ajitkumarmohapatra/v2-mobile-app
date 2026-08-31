@@ -34,6 +34,7 @@ import {
 } from '@/lib/wealth/mandate-status';
 import {
   isSipBankSelectionOrderFailure,
+  resolvePostBankSelectionRoute,
   resolveSipBankSelectionCtaLabel,
   resolveSipBankSelectionCtaState,
 } from '@/lib/wealth/sip-bank-selection-cta';
@@ -68,14 +69,7 @@ import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_bank_setup';
 
-/**
- * The one state this screen is in.
- *
- * Named rather than decided inline twice, so the card and the footer button can
- * never describe different problems — a card about an abandoned ₹1 check above
- * a button offering to continue a verification is how these screens read today.
- */
-const FEEDBACK: Record<
+const BANK_SELECTION_FEEDBACK: Record<
   Exclude<BankSelectState, 'loading' | 'accounts'>,
   Pick<FeedbackStateProps, 'title' | 'description' | 'icon' | 'tone'>
 > = {
@@ -136,36 +130,37 @@ const FEEDBACK: Record<
   },
 };
 
-/** The way out of a state, always rendered in the footer where CTAs live. */
-interface RecoveryCta {
+interface RecoveryAction {
   label: string;
   onPress: () => void;
   loading?: boolean;
-  /** Second, lesser way out. */
   linkLabel?: string;
   onLink?: () => void;
   linkLoading?: boolean;
 }
 
-function SelectLinkedBankAccounts() {
-  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
+function BankAccountSelectionFlow() {
+  const investmentOrder = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
   const screenFocused = useIsFocused();
-  const orderRequired = Boolean(sipOrder.investmentOrderId);
+  const orderRequired = Boolean(investmentOrder.investmentOrderId);
   const orderLoading =
     orderRequired &&
-    (sipOrder.orderQuery.isLoading ||
-      (sipOrder.orderQuery.isFetching && !sipOrder.order));
+    (investmentOrder.orderQuery.isLoading ||
+      (investmentOrder.orderQuery.isFetching && !investmentOrder.order));
   const orderFailed = isSipBankSelectionOrderFailure({
     orderRequired,
-    orderError: sipOrder.orderQuery.isError,
-    orderLoaded: Boolean(sipOrder.order),
+    orderError: investmentOrder.orderQuery.isError,
+    orderLoaded: Boolean(investmentOrder.order),
   });
-  const orderError = sipOrder.orderQuery.error;
+  const orderError = investmentOrder.orderQuery.error;
+  const postBankSelectionRoute = resolvePostBankSelectionRoute(
+    investmentOrder.order?.systematic,
+  );
+  const mandateRequired =
+    postBankSelectionRoute === AppRoute.SipBankAccountMandate;
 
-  // The one state here that ends the flow outright, and the only one that
-  // reported nothing. The read's own failure is logged where it happens; this
-  // records the separate fact that a user was shown a dead end because of it,
-  // which is what makes the state countable against the users who hit it.
   useEffect(() => {
     if (!orderFailed || !orderError) return;
     logApiError(orderError, {
@@ -177,77 +172,42 @@ function SelectLinkedBankAccounts() {
     });
   }, [orderError, orderFailed]);
 
-  /**
-   * Does this order already have a mandate?
-   *
-   * A 404 from this endpoint is the documented "no mandate yet" answer, so an
-   * error is not a failure here — it is the common case on the way in.
-   */
-  const mandateStatusQuery = useMandateStatusQuery(sipOrder.investmentOrderId, {
-    enabled: Boolean(sipOrder.investmentOrderId),
-    retry: false,
-  });
+  const mandateStatusQuery = useMandateStatusQuery(
+    investmentOrder.investmentOrderId,
+    {
+      enabled: Boolean(investmentOrder.investmentOrderId) && mandateRequired,
+      retry: false,
+    },
+  );
   const mandateLookup = classifyMandateLookup({
-    enabled: Boolean(sipOrder.investmentOrderId),
+    enabled: Boolean(investmentOrder.investmentOrderId) && mandateRequired,
     loading:
       mandateStatusQuery.isLoading ||
       (mandateStatusQuery.isFetching && !mandateStatusQuery.data),
-    // A refresh error is not a new mandate outcome. TanStack retains the last
-    // successful body, so cached APPROVED truth must keep the bank pinned; only
-    // a cold error with no body can classify this exact-order read as missing
-    // or unreadable.
     errorStatus:
       mandateStatusQuery.isError && mandateStatusQuery.data === undefined
         ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
         : undefined,
     status: mandateStatusQuery.data?.status,
   });
-  /**
-   * Only an *approved* mandate pins the order's bank.
-   *
-   * A CREATED or SUBMITTED one used to lock it too, which meant a user whose
-   * authorisation was still in flight — or had just been declined and re-issued
-   * — could not pick a different account, the single recovery that reliably
-   * works. See `canChangeBankForMandate`.
-   */
   const mandateLocked = !canChangeBankForMandate(mandateLookup);
-  /**
-   * The order itself, not the mandate on it, is what ends a SIP.
-   *
-   * A declined mandate leaves the bank unlocked and the order open, so this
-   * screen stays usable: keeping the same account or picking another are both
-   * valid ways to get to a second mandate attempt.
-   */
-  const orderTerminal = isTerminalSipStatus(sipOrder.order?.status);
+  const orderTerminal = isTerminalSipStatus(investmentOrder.order?.status);
   const mandateDeclined = mandateLookup === 'failed';
-  /**
-   * The mandate status could not be read. Worth saying, never worth blocking on:
-   * this screen's job is picking an account, and the account list has nothing to
-   * do with the mandate endpoint that failed.
-   */
   const mandateUnreadable = mandateLookup === 'error';
 
   const flow = useBankAccounts({
-    investmentOrderId: sipOrder.investmentOrderId,
-    order: sipOrder.order,
+    investmentOrderId: investmentOrder.investmentOrderId,
+    order: investmentOrder.order,
     orderLoading,
-    orderError: sipOrder.orderQuery.isError,
-    retryOrder: sipOrder.orderQuery.refetch,
+    orderError: investmentOrder.orderQuery.isError,
+    retryOrder: investmentOrder.orderQuery.refetch,
     mandateLocked,
     screenFocused,
   });
-  /*
-    Both of these once fired on reads that had simply not come back.
-
-    `lockedBankMissing` used to be true whenever `order.bankId` was empty — which
-    it is while the order is still loading — so an approved mandate plus a slow
-    order read announced "Linked bank unavailable" over an empty screen. The
-    resolver now requires every read it depends on to have finished.
-  */
   const accountsLoaded = !flow.loading && !flow.error;
   const lockedBankMissing = resolveLockedBankMissing({
     mandateApproved: mandateLocked,
-    orderLoaded: Boolean(sipOrder.order),
+    orderLoaded: Boolean(investmentOrder.order),
     accountsLoaded,
     lockedBankId: flow.lockedBankId,
     accountIds: flow.accounts.map((account) => account.id),
@@ -256,22 +216,7 @@ function SelectLinkedBankAccounts() {
     orderTerminal,
     lockedBankMissing,
   });
-  /*
-    The mandate lookup is deliberately absent from this list.
-
-    Gating the skeleton on it meant a slow — or never-settling — status read
-    held the account list off screen indefinitely, which is what "no banks were
-    loading" was: the accounts had arrived, and an unrelated query was keeping
-    them hidden.
-  */
   const screenLoading = flow.loading || flow.awaitingRow || orderLoading;
-  /**
-   * The bank check is still running, as opposed to having ended badly.
-   *
-   * Mirrors the "Verification in progress" label exactly: every terminal
-   * verification state below has its own copy and its own way out, and a
-   * spinner on any of them would keep promising an answer that is not coming.
-   */
   const verificationPending =
     Boolean(flow.selectedId) &&
     !flow.isVerified &&
@@ -283,23 +228,19 @@ function SelectLinkedBankAccounts() {
   const productInterest = useOnboardingBootstrapStore((state) =>
     selectOnboardingProductInterest(state, ownerUserId),
   );
-  /*
-    No order and no known interest: the mandate and the borrow hand-off are the
-    only two destinations, and nothing on hand chooses between them. It reaches
-    the CTA so the button reads as disabled — letting it accept a tap and return
-    silently is indistinguishable from a broken app.
-  */
-  const destinationUnresolvable = !canResolvePostBankAction(
-    productInterest,
-    sipOrder.investmentOrderId,
-  );
+  const destinationUnresolvable =
+    !canResolvePostBankAction(
+      productInterest,
+      investmentOrder.investmentOrderId,
+    ) ||
+    (orderRequired && !postBankSelectionRoute);
 
   const ctaState = resolveSipBankSelectionCtaState({
     selectedId: flow.selectedId,
     selectedVerified: flow.isVerified,
     orderRequired,
     initialOrderLoading: orderLoading,
-    orderLoaded: Boolean(sipOrder.order),
+    orderLoaded: Boolean(investmentOrder.order),
     selectionBlocked,
     upsertPending: flow.selectionSubmitting,
     verificationPending,
@@ -311,42 +252,40 @@ function SelectLinkedBankAccounts() {
     useCallback(async () => {
       if (!flow.isVerified || selectionBlocked || destinationUnresolvable)
         return;
-      // The borrow hand-off belongs to bank setup entered *without* an order.
-      // Carrying an investment order here means the user is mid-SIP, and a
-      // stale `lamf` lead must not abandon it one step before the mandate.
       if (
-        !sipOrder.investmentOrderId &&
+        !investmentOrder.investmentOrderId &&
         productInterest &&
         getPostBankAction(productInterest) === 'unlock-credit'
       ) {
-        // Pops to the Home already below when there is one and replaces this
-        // step when there is not — either way bank setup, which is finished,
-        // does not stay in the stack and no second Home is created.
         openHomeScreen('borrow');
         return;
       }
       if (!(await flow.selectForOrder())) return;
-      router.replace(sipOrder.route(AppRoute.SipBankAccountMandate));
+      if (!postBankSelectionRoute) return;
+      router.replace(investmentOrder.route(postBankSelectionRoute));
     }, [
       destinationUnresolvable,
       flow,
+      postBankSelectionRoute,
       productInterest,
       selectionBlocked,
-      sipOrder,
+      investmentOrder,
     ]),
   );
 
   const editSelectedAccount = useCallback(() => {
     if (!flow.selectedId) return;
     router.push(
-      routeWithSearchParams(sipOrder.route(AppRoute.WealthBankAccountAdd), {
-        bankAccountId: flow.selectedId,
-        [BANK_ADD_ENTRY_PARAM]: 'select',
-      }),
+      routeWithSearchParams(
+        investmentOrder.route(AppRoute.WealthBankAccountAdd),
+        {
+          bankAccountId: flow.selectedId,
+          [BANK_ADD_ENTRY_PARAM]: 'select',
+        },
+      ),
     );
-  }, [flow.selectedId, sipOrder]);
+  }, [flow.selectedId, investmentOrder]);
 
-  /** The account could not be verified, so waiting longer changes nothing. */
   const showRecovery =
     !flow.loading &&
     !flow.empty &&
@@ -356,23 +295,9 @@ function SelectLinkedBankAccounts() {
       flow.verificationUnreadable ||
       flow.verificationUnavailable);
 
-  /*
-    Back is the previous *step*, not the order's status hub.
-
-    While an order is still at `amount_selected` its details page has nothing to
-    show — no ISIN mapping to render, no instalments — so Back landed users on
-    "Fund unavailable" for a SIP that was perfectly healthy and mid-setup. The
-    amount screen is where they actually came from in both flows, and it carries
-    this order's id. Past the edit lock, the details page is the only valid
-    target and `resolveSipSetupBackHref` returns it.
-
-    `orderUnreadable` is what keeps Back out of both when the order's own read
-    has failed: every target reads it back by the same id, so any of them would
-    just repeat this screen's error one step further along.
-  */
   const backRoute = resolveSipSetupBackHref({
-    investmentOrderId: sipOrder.investmentOrderId,
-    status: sipOrder.order?.status,
+    investmentOrderId: investmentOrder.investmentOrderId,
+    status: investmentOrder.order?.status,
     orderUnreadable: orderFailed,
   });
 
@@ -382,10 +307,8 @@ function SelectLinkedBankAccounts() {
 
   useScreenBackHandler(goBackToOrder);
 
-  // Marked as coming from this list, so Back there returns here rather than
-  // stepping the user out of bank selection entirely.
   const addBankRoute = routeWithSearchParams(
-    sipOrder.route(AppRoute.WealthBankAccountAdd),
+    investmentOrder.route(AppRoute.WealthBankAccountAdd),
     { [BANK_ADD_ENTRY_PARAM]: 'select' },
   );
 
@@ -393,27 +316,13 @@ function SelectLinkedBankAccounts() {
     router.push(addBankRoute);
   }, [addBankRoute]);
 
-  // Says why the user is back on this screen. Not a takeover state: the list
-  // below it is the way forward, whichever account they end up on.
   const mandateDeclinedNotice =
     mandateDeclined && !orderTerminal
       ? 'Your bank did not approve AutoPay. Continue with this account, or pick another, to try AutoPay again.'
       : undefined;
-  /*
-    Said, not enforced. Whether we could read the mandate has no bearing on
-    whether an account can be picked, and turning this into a blocking state is
-    what left users staring at "Couldn't confirm AutoPay" with no list, no
-    accounts and no way to change the bank that had just been declined.
-  */
   const mandateUnreadableNotice = mandateUnreadable
     ? "We couldn't confirm this SIP's AutoPay status. You can still pick an account — we'll check again when you continue."
     : undefined;
-  /*
-    Says why Continue is disabled. Without it the button is simply dead: the
-    label still reads "Continue" because the account really is verified — what
-    is missing is the step after this one, which only the order or the user's
-    product interest can name.
-  */
   const destinationUnresolvableNotice = destinationUnresolvable
     ? "We couldn't work out the next step for this account. Please reopen this screen from your SIP or from Home."
     : undefined;
@@ -424,13 +333,11 @@ function SelectLinkedBankAccounts() {
     mandateDeclinedNotice ??
     mandateUnreadableNotice;
   const noAccounts = flow.accounts.length === 0;
-  const leaveLabel = sipSetupBackLabel(sipOrder.investmentOrderId, orderFailed);
+  const leaveLabel = sipSetupBackLabel(
+    investmentOrder.investmentOrderId,
+    orderFailed,
+  );
 
-  /*
-    Decided by `resolveBankSelectState`, whose input has no field for the mandate
-    lookup — so no edit to this screen can make an unreadable, slow or
-    unrecognised AutoPay status hide the account list again.
-  */
   const screenState = resolveBankSelectState({
     screenLoading,
     orderUnreadable: orderFailed,
@@ -444,16 +351,8 @@ function SelectLinkedBankAccounts() {
     hasAccounts: !noAccounts,
   });
 
-  /**
-   * What actually went wrong, rather than what usually goes wrong.
-   *
-   * The static copy blames the connection, which is a guess this screen does
-   * not have to make: the error object says whether it was the network, a rate
-   * limit, or the server, and telling a user to check a connection that is
-   * working is how a backend failure turns into a support ticket about wifi.
-   */
   const orderUnreadableFeedback = {
-    ...FEEDBACK.order_unreadable,
+    ...BANK_SELECTION_FEEDBACK.order_unreadable,
     icon: isInfraError(orderError) ? WifiOff : TriangleAlert,
     description: `We need the current investment order before a bank can be linked. ${errorCopy(
       orderError,
@@ -461,17 +360,13 @@ function SelectLinkedBankAccounts() {
     )}`,
   };
 
-  // Every state that is not the list itself carries its own way out, in the
-  // footer. A small outline button inside a card does not read as the way
-  // forward, and pairing one with a permanently disabled CTA below it reads as
-  // no way forward at all.
-  let recovery: RecoveryCta | null = null;
+  let recovery: RecoveryAction | null = null;
   switch (screenState) {
     case 'order_unreadable':
       recovery = {
         label: 'Retry',
-        loading: sipOrder.orderQuery.isFetching,
-        onPress: () => void sipOrder.orderQuery.refetch(),
+        loading: investmentOrder.orderQuery.isFetching,
+        onPress: () => void investmentOrder.orderQuery.refetch(),
         linkLabel: leaveLabel,
         onLink: goBackToOrder,
       };
@@ -562,14 +457,11 @@ function SelectLinkedBankAccounts() {
           <CardSkeleton height={7} />
         </View>
       ) : screenState !== 'accounts' ? (
-        // Centred rather than parked under the heading: a lone card at the top
-        // of an otherwise empty screen reads as a page that failed to finish
-        // loading, which is exactly the wrong thing for a state to say.
         <View className="flex-1 justify-center">
           <FeedbackState
             {...(screenState === 'order_unreadable'
               ? orderUnreadableFeedback
-              : FEEDBACK[screenState])}
+              : BANK_SELECTION_FEEDBACK[screenState])}
           />
         </View>
       ) : (
@@ -595,7 +487,6 @@ function SelectLinkedBankAccounts() {
                 (mandateLocked && account.id !== flow.lockedBankId)
               }
               onPress={() => {
-                // Re-tapping the row already chosen changes nothing.
                 if (flow.selectedId !== account.id) haptics.selection();
                 flow.setSelectedId(account.id);
               }}
@@ -682,10 +573,10 @@ function SelectLinkedBankAccounts() {
   );
 }
 
-export default function SelectLinkedBankAccountsScreen() {
+export default function BankAccountSelectionScreen() {
   return (
     <ErrorBoundary flow={FLOW} screen="bank_accounts">
-      <SelectLinkedBankAccounts />
+      <BankAccountSelectionFlow />
     </ErrorBoundary>
   );
 }

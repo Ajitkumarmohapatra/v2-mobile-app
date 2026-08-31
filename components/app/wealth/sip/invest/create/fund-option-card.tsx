@@ -10,18 +10,11 @@ export interface FundOptionCardProps {
   minimum: number;
   supported: boolean;
   selected: boolean;
-  /**
-   * Category · risk · return, straight from the fund's fact sheet.
-   *
-   * Empty for a fund that publishes none — the card then shows what it always
-   * showed rather than a gap or a guess.
-   */
   facts?: string[];
   onSelect: () => void;
   onDetails: () => void;
 }
 
-/** Accessible fund selector: list fields plus the fund's own published facts. */
 export function FundOptionCard({
   title,
   subtitle,
@@ -79,7 +72,7 @@ export function FundOptionCard({
             {supported ? (
               <Numerals>{`${planType} · Minimum ₹${minimum.toLocaleString('en-IN')}`}</Numerals>
             ) : (
-              'Not available for this frequency'
+              'Not available for this investment option'
             )}
           </Text>
           {facts.length ? (

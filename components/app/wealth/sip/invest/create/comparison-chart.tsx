@@ -33,7 +33,7 @@ export interface ComparisonChartProps {
   onYearsChange?: (years: number) => void;
 }
 
-const DEFAULT_YEAR_OPTIONS = [1, 3, 5];
+const DEFAULT_YEAR_OPTIONS = [1, 3, 7, 15];
 
 function formatYears(years: number): string {
   return `${years} ${years === 1 ? 'year' : 'years'}`;

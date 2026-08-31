@@ -126,7 +126,11 @@ export enum AppRoute {
   SipBankAccountMandateAuthorize = '/wealth/sip/bank-account/mandate/authorize',
   SipBankAccountMandateSuccess = '/wealth/sip/bank-account/mandate/success',
   SipBankAccountMandateFailed = '/wealth/sip/bank-account/mandate/failed',
-  /** The *order* ended — never reached because a mandate was declined. */
+  /**
+   * The *order* ended — `order_failed` or `order_cancelled`, never a declined
+   * mandate, which has its own screen. Reached from the mandate step and, for a
+   * one-time order, from the payment step.
+   */
   SipOrderFailed = '/wealth/sip/order-failed',
   /**
    * The *order* is live. The consent flow renders this screen inline as its
@@ -149,6 +153,20 @@ export enum AppRoute {
    */
   SipReadiness = '/wealth/sip/readiness',
   SipConsent = '/wealth/sip/consent',
+  /**
+   * Payment for a one-time order — the hub that requests the checkout link,
+   * hands off to it and reads the verdict back. Only lumpsum orders reach it:
+   * a monthly SIP is debited by the mandate, and core-server refuses to mint a
+   * link for one.
+   */
+  SipPayment = '/wealth/sip/payment',
+  /**
+   * Where the payment provider's postback lands. Existing core-server contract
+   * — it is `@Redirect()`ed to `${frontendDomain}/wealth/sip/payment-status`,
+   * as HTTPS rather than a custom scheme — so keep this exact path routable for
+   * the same reason {@link SipBankAccountMandateCallback} is kept.
+   */
+  SipPaymentStatus = '/wealth/sip/payment-status',
   SipFirstSipCongrats = '/wealth/sip/first-sip-congrats',
   WealthKycVerifyWebView = '/webview/wealth/kyc/verify',
 }

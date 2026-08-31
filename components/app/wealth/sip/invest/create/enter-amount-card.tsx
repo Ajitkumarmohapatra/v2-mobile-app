@@ -9,14 +9,14 @@ import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 export interface AmountPreset {
   value: number;
   label: string;
-  popular?: boolean;
+  recommended?: boolean;
 }
 
 export interface ProjectionHorizon {
@@ -27,17 +27,13 @@ export interface ProjectionHorizon {
 export interface EnterAmountCardProps {
   amount: number;
   onAmountChange: (amount: number) => void;
-  /** How much the −/+ buttons move the amount by. */
   step?: number;
-  /** Lowest amount the fund accepts. The stepper never goes below it. */
   min?: number;
-  /** Highest amount the fund accepts. */
   max?: number;
   presets?: AmountPreset[];
-  /** Range message for the typed amount, shown under the field. */
   error?: string;
   shakeSignal?: number;
-  dailyAmountLabel: string;
+  investmentAmountLabel: string;
   projectionTotal: string;
   projectionYears: number;
   horizons: ProjectionHorizon[];
@@ -46,26 +42,18 @@ export interface EnterAmountCardProps {
   className?: string;
 }
 
-const defaultPresets: AmountPreset[] = [
-  { value: 51, label: '₹51' },
-  { value: 151, label: '₹151', popular: true },
-  { value: 250, label: '₹250' },
-];
-
-/** Longest amount we let someone type, so the field can never overflow. */
 const MAX_AMOUNT_DIGITS = 9;
 
-/** App component — SIP enter amount (`5170:24356`), built on library `Card`. */
 export function EnterAmountCard({
   amount,
   onAmountChange,
   step = 10,
   min = 1,
   max = Number.POSITIVE_INFINITY,
-  presets = defaultPresets,
+  presets = [],
   error,
   shakeSignal,
-  dailyAmountLabel,
+  investmentAmountLabel,
   projectionTotal,
   projectionYears,
   horizons,
@@ -73,24 +61,17 @@ export function EnterAmountCard({
   onExpandedChange,
   className,
 }: EnterAmountCardProps) {
-  // Mid-grey reads as a drop shadow in light and as depth in dark; a fixed
-  // one would glow against the dark canvas.
   const themeColors = useThemeColors();
-  const shadowColour = themeColors.border.strong;
   const shakeStyle = useShakeOnSignal(shakeSignal);
 
   const [expandedInternal, setExpandedInternal] = useState(false);
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
 
-  // Typing is left free — the field must accept a half-entered "1" — but the
-  // stepper is a set of offered values, so it stays inside the fund's range
-  // rather than walking the user under the stated minimum.
   const stepBy = useCallback(
     (delta: number) => {
       const floor = Math.max(1, min);
       const next = Math.min(Math.max(floor, amount + delta), max);
-      // Silent at the ends of the range, where the press changes nothing.
       if (next !== amount) haptics.selection();
       onAmountChange(next);
     },
@@ -107,20 +88,11 @@ export function EnterAmountCard({
 
   const atMin = amount <= Math.max(1, min);
   const atMax = amount >= max;
-
-  const displayLabel = dailyAmountLabel;
-  const showPopularBadge = presets.some((preset) => preset.popular);
-
-  const selectedPresetValue = useMemo(() => {
-    const match = presets.find((preset) => preset.value === amount);
-    return match?.value;
-  }, [amount, presets]);
-
   return (
     <View
       className={cn('w-full', className)}
       style={{
-        shadowColor: shadowColour,
+        shadowColor: themeColors.border.strong,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.5,
         shadowRadius: 4,
@@ -192,23 +164,25 @@ export function EnterAmountCard({
                 presets.length === 0 && 'hidden',
               )}
             >
-              {showPopularBadge ? (
-                <View
-                  className="absolute left-0 right-0 top-1 z-10 items-center"
-                  pointerEvents="none"
-                >
-                  <BestForYouTag height={16} width={96} />
-                </View>
-              ) : null}
               {presets.map((preset) => (
-                <McqButton
-                  key={preset.value}
-                  selected={selectedPresetValue === preset.value}
-                  size="compact"
-                  onPress={() => selectPreset(preset.value)}
-                >
-                  {preset.label}
-                </McqButton>
+                <View key={preset.value} className="relative min-w-0 flex-1">
+                  {preset.recommended ? (
+                    <View
+                      className="absolute -top-1 left-0 right-0 z-10 items-center"
+                      pointerEvents="none"
+                    >
+                      <BestForYouTag height={16} width={71} />
+                    </View>
+                  ) : null}
+                  <McqButton
+                    className="w-full"
+                    selected={amount === preset.value}
+                    size="compact"
+                    onPress={() => selectPreset(preset.value)}
+                  >
+                    {preset.label}
+                  </McqButton>
+                </View>
               ))}
             </View>
           </View>
@@ -229,7 +203,7 @@ export function EnterAmountCard({
                 )}
               >
                 <Numerals className="gap-0 font-mulish-bold">
-                  {displayLabel}
+                  {investmentAmountLabel}
                 </Numerals>
               </Text>
               <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">

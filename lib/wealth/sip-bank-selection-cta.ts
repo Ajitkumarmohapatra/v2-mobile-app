@@ -1,3 +1,17 @@
+import { AppRoute } from '@/lib/routes';
+
+export function resolvePostBankSelectionRoute(
+  isSip: boolean | null | undefined,
+):
+  | AppRoute.SipBankAccountMandate
+  | AppRoute.WealthAdditionalDetailsAddress
+  | null {
+  if (typeof isSip !== 'boolean') return null;
+  return isSip
+    ? AppRoute.SipBankAccountMandate
+    : AppRoute.WealthAdditionalDetailsAddress;
+}
+
 export interface SipBankSelectionCtaInput {
   selectedId: string;
   selectedVerified: boolean;

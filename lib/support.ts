@@ -28,8 +28,13 @@ export function openSupportEmail(context: {
 export function openSupportWhatsApp(context: {
   flow: string;
   screen: string;
+  reference?: string | null;
 }): void {
-  void Linking.openURL(supportWhatsAppUrl()).catch((error) => {
+  const reference = context.reference?.trim();
+  const message = reference
+    ? `${SUPPORT_MESSAGE} (Order ID: ${reference})`
+    : SUPPORT_MESSAGE;
+  void Linking.openURL(supportWhatsAppUrl(message)).catch((error) => {
     logApiError(error, {
       api: 'support_whatsapp',
       flow: context.flow,

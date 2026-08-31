@@ -113,6 +113,11 @@ export function getSipLifecyclePhase(
       return 'live';
     case WealthOrderStatus.ORDER_CANCELLED:
     case WealthOrderStatus.ORDER_FAILED:
+    // An order whose payment window ran out is closed for good — core-server
+    // will not accept a payment for it and there is no status it moves on to.
+    // Reading it as `processing` kept it in every "still being set up" bucket
+    // the UI has, waiting on something that was never going to arrive.
+    case WealthOrderStatus.PAYMENT_EXPIRED:
       return 'terminal';
     default:
       // amount_selected, bank_linked, mandate_pending, consent_pending, and any
@@ -163,9 +168,26 @@ export function getSipOrderOutcome(
   }
 }
 
+/**
+ * `systematic` defaults to `true` — the SIP reading — for the same reason
+ * `normalizers.ts` defaults the field that way: an order that arrives without
+ * it is far more likely to be a SIP from an older payload than a lumpsum, and
+ * defaulting the other way would silently strip Cancel from a real running SIP.
+ * Every existing caller that passes only a status therefore keeps its current
+ * answer.
+ */
 export function getSipCapabilities(
   status: WealthOrderStatus | string,
+  systematic: boolean = true,
 ): SipCapabilities {
+  // A one-time order can never be cancelled, whatever its status says.
+  // core-server refuses the call outright — `cancelInvestmentOrder` 400s with
+  // "A lumpsum investment order cannot be cancelled" — so the CTA would be a
+  // button whose only possible outcome is an error dialog. There is nothing
+  // recurring to stop either: the money was taken once and is already with the
+  // fund house.
+  const cancellable = systematic;
+
   switch (normalizeStatus(status)) {
     case WealthOrderStatus.AMOUNT_SELECTED:
       return { ...EMPTY_CAPS, canEditAmount: true };
@@ -174,7 +196,7 @@ export function getSipCapabilities(
     // been taken against it — so raising it is a new SIP, not an edit.
     case WealthOrderStatus.ORDER_PLACED:
     case WealthOrderStatus.ORDER_ACTIVE:
-      return { ...EMPTY_CAPS, canCancelSip: true };
+      return { ...EMPTY_CAPS, canCancelSip: cancellable };
     // Everything else offers nothing: setup in flight, a legacy paused row with
     // no schedule left to stop, a terminal order, or a status this build does
     // not know. The last of those is why the default must stay empty — an

@@ -14,7 +14,7 @@ import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-b
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
 import { GoalsPicker } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
-import { CreateSipLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
+import { CreateInvestmentLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -23,8 +23,8 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import {
-  SIP_FREQUENCY_OPTIONS,
-  useCreateSip,
+  INVESTMENT_MODE_OPTIONS,
+  useCreateInvestmentOrder,
 } from '@/hooks/wealth/sip/invest/create';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
@@ -46,8 +46,8 @@ import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import { SIP_GOALS } from '@/lib/wealth/sip-goals';
 import {
   formatCompactSipAmount,
-  projectRecurringInvestment,
-  projectSipGrowth,
+  projectInvestment,
+  projectInvestmentGrowth,
 } from '@/lib/wealth/sip-summary';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, ChevronRight } from 'lucide-react-native';
@@ -56,40 +56,59 @@ import { Pressable, Text, View } from 'react-native';
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
-/** Horizon the comparison chart opens on; the chart's picker can change it. */
 const COMPARISON_YEARS = 3;
-/** Long enough for the push to commit, short enough to feel unblocked. */
 const DETAILS_PUSH_COOLDOWN_MS = 700;
 
-/**
- * App screen — amount + active-fund selection (`5170:23538`).
- *
- * Mounts immediately. It used to wait on the persisted draft to hydrate, because
- * it seeded the amount and fund from it; now those come from the routed order
- * (or from nothing, for a new SIP). Waiting was actively harmful: while the gate
- * was up, `useCreateSip` had not run, so a routed order that turns out to be
- * locked was not yet redirecting and back was unguarded.
- */
-export default function CreateSipScreen() {
+const RECURRING_COPY = {
+  unavailableFund:
+    "We couldn't load the fund this SIP was set up with, so it can't be edited here. Cancel it from the SIP details screen and start a fresh one.",
+  fundSectionTitle: 'Saving in',
+  fundTags: undefined,
+  fundPickerSubtitle:
+    'Your SIP amount, goal and projections follow whichever fund you pick.',
+  duplicateTitle: 'Start another SIP?',
+  duplicateSubtitle:
+    'You already started a SIP today. Creating another one sets up a separate investment with its own AutoPay.',
+  duplicateConfirm: 'Yes, create another SIP',
+  duplicateFooter: 'Your existing SIP is unaffected either way.',
+};
+
+const ONE_TIME_COPY = {
+  unavailableFund:
+    "We couldn't load the fund this one-time investment was created with, so it can't be edited here.",
+  fundSectionTitle: 'Investing in',
+  fundTags: ['Withdraw Anytime', 'No Lock-In'],
+  fundPickerSubtitle:
+    'Your investment amount, goal and projections follow whichever fund you pick.',
+  duplicateTitle: 'Invest again?',
+  duplicateSubtitle:
+    'You already started a one-time investment today. Creating another one places a separate investment order.',
+  duplicateConfirm: 'Yes, invest again',
+  duplicateFooter: 'Your existing investment is unaffected either way.',
+};
+
+export default function CreateInvestmentScreen() {
   return (
     <ErrorBoundary flow="sip_create" screen="create">
-      <CreateSipScreenBody />
+      <CreateInvestmentForm />
     </ErrorBoundary>
   );
 }
 
-function CreateSipScreenBody() {
+function CreateInvestmentForm() {
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const [comparisonYears, setComparisonYears] = useState(COMPARISON_YEARS);
-  const { investmentOrderId, route: sipRoute } = useSipInvestmentOrderRoute();
-  const sip = useCreateSip(investmentOrderId);
+  const { investmentOrderId, route: investmentRoute } =
+    useSipInvestmentOrderRoute();
+  const investment = useCreateInvestmentOrder(investmentOrderId);
+  const isOneTime = investment.investmentMode === 'lumpsum';
+  const copy = isOneTime ? ONE_TIME_COPY : RECURRING_COPY;
+  const amountLabel = `₹${investment.amount.toLocaleString('en-IN')}${
+    isOneTime
+      ? ''
+      : `/${investment.investmentMode === 'monthly' ? 'month' : 'day'}`
+  }`;
   const routeParams = useLocalSearchParams();
-  // The amount screen is where a SIP begins, so its Back is the dashboard —
-  // except in onboarding, where intent is the step behind it. Two routes say so:
-  // the entry marker intent itself writes (these screens `replace`, so there is
-  // no stack to read), and the requirement flag the gate carries when it resumes
-  // a user mid-run — a relaunch lands here with the flag but no marker, and Back
-  // still belongs on intent.
   const productInterestNeeded = parseProductInterestNeededParam(
     routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as string | string[] | undefined,
   );
@@ -97,12 +116,6 @@ function CreateSipScreenBody() {
     parseSignupEntryParam(
       routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
     ) === 'intent';
-  /**
-   * Editing an existing SIP's amount is the third way in, and the only one the
-   * two markers above cannot describe: the order's own details page pushes here
-   * to change the instalment, so Back belongs on that page rather than the
-   * dashboard it was reached from.
-   */
   const editingBackHref = investmentOrderId.trim()
     ? sipDetailsRoute(investmentOrderId.trim())
     : null;
@@ -111,7 +124,6 @@ function CreateSipScreenBody() {
       ? intentRouteFromAmount(productInterestNeeded)
       : (editingBackHref ?? href(AppRoute.Home)),
   );
-  // Router pushes are async; two quick taps would stack two detail screens.
   const detailsNavigating = useRef(false);
 
   const openFundDetails = useCallback(
@@ -125,42 +137,41 @@ function CreateSipScreenBody() {
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED, {
         is_supported: supported,
       });
-      router.push(sipRoute(String(fundDetailsRoute(isin))));
+      router.push(investmentRoute(String(fundDetailsRoute(isin))));
     },
-    [sipRoute],
+    [investmentRoute],
   );
 
-  // Every figure below is illustrated at the *selected fund's* rate, so picking
-  // a different fund moves all of them together.
-  const returnRate = sip.annualReturn.rate;
+  const returnRate = investment.annualReturn.rate;
 
-  // The fact sheet's own wording wins when it publishes one — it is rendered
-  // verbatim everywhere else in the app. Otherwise the resolved rate is stated
-  // plainly, with the assumption disclosed under the amount field.
-  const returnsLabel = sip.selectedFundDetails?.summary.returns
-    ? `${sip.selectedFundDetails.summary.returns} p.a.*`
-    : `~${sip.annualReturn.percent.toFixed(0)}% p.a.*`;
+  const returnsLabel = investment.selectedFundDetails?.summary.returns
+    ? `${investment.selectedFundDetails.summary.returns} p.a.*`
+    : `~${investment.annualReturn.percent.toFixed(0)}% p.a.*`;
 
   const projectionHorizons = PROJECTION_YEARS.map((years) => ({
     label: `${years} Year`,
     value: formatCompactSipAmount(
-      projectSipGrowth(sip.amount, sip.frequency, returnRate, years)
-        .futureValue,
+      projectInvestmentGrowth(
+        investment.amount,
+        investment.investmentMode,
+        returnRate,
+        years,
+      ).futureValue,
     ),
   }));
   const projectionTotal = formatCompactSipAmount(
-    projectSipGrowth(
-      sip.amount,
-      sip.frequency,
+    projectInvestmentGrowth(
+      investment.amount,
+      investment.investmentMode,
       returnRate,
       FEATURED_PROJECTION_YEARS,
     ).futureValue,
   ).replace(/(Cr|L|K)$/, ' $1');
   const { comparisonBars, inflationValue } = useMemo(() => {
     const project = (annualReturn: number) =>
-      projectRecurringInvestment({
-        amount: sip.amount,
-        frequency: sip.frequency,
+      projectInvestment({
+        amount: investment.amount,
+        mode: investment.investmentMode,
         years: comparisonYears,
         annualReturn,
       });
@@ -187,9 +198,16 @@ function CreateSipScreenBody() {
       comparisonBars: nextBars,
       inflationValue: project(INFLATION_RATE).futureValue,
     };
-  }, [comparisonYears, returnRate, sip.amount, sip.frequency]);
+  }, [
+    comparisonYears,
+    returnRate,
+    investment.amount,
+    investment.investmentMode,
+  ]);
 
-  if (sip.loading) return <CreateSipLoadingScreen onBack={onBack} />;
+  if (investment.loading) {
+    return <CreateInvestmentLoadingScreen onBack={onBack} />;
+  }
 
   return (
     <>
@@ -199,41 +217,42 @@ function CreateSipScreenBody() {
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 
-        {sip.resumeFundUnavailable ? (
+        {investment.resumeFundUnavailable ? (
           <FeedbackState
-            description="We couldn't load the fund this SIP was set up with, so it can't be edited here. Cancel it from the SIP details screen and start a fresh one."
+            description={copy.unavailableFund}
             title="Original scheme unavailable"
           />
         ) : null}
 
         <View className="gap-2">
           <TopSelection
-            options={SIP_FREQUENCY_OPTIONS}
-            value={sip.frequency}
-            onValueChange={sip.setFrequency}
+            options={INVESTMENT_MODE_OPTIONS}
+            value={investment.investmentMode}
+            onValueChange={investment.setInvestmentMode}
           />
           <EnterAmountCard
-            amount={sip.amount}
-            dailyAmountLabel={`₹${sip.amount.toLocaleString('en-IN')}/${sip.frequency === 'monthly' ? 'month' : 'day'}`}
-            error={sip.amountError}
-            shakeSignal={sip.amountShakeSignal}
-            expanded={sip.amountExpanded}
+            amount={investment.amount}
+            investmentAmountLabel={amountLabel}
+            error={investment.amountError}
+            shakeSignal={investment.amountShakeSignal}
+            expanded={investment.amountExpanded}
             horizons={projectionHorizons}
-            max={sip.amountMax}
-            min={sip.amountMin}
-            onAmountChange={sip.setAmount}
-            onExpandedChange={sip.setAmountExpanded}
-            presets={sip.amountPresets}
+            max={investment.amountMax}
+            min={investment.amountMin}
+            onAmountChange={investment.setAmount}
+            onExpandedChange={investment.setAmountExpanded}
+            presets={investment.amountPresets}
             projectionTotal={projectionTotal}
             projectionYears={FEATURED_PROJECTION_YEARS}
-            step={sip.amountStep}
+            step={investment.amountStep}
           />
-          {sip.frequency === 'monthly' && sip.amountMin > 0 ? (
+          {investment.investmentMode === 'monthly' &&
+          investment.amountMin > 0 ? (
             <InvestDayRow
-              allowedDates={sip.allowedSipDates}
-              firstInstallmentDate={sip.firstInstallmentDate}
-              selectedDay={sip.sipDay}
-              onSelectDay={sip.setSipDay}
+              allowedDates={investment.allowedSipDates}
+              firstInstallmentDate={investment.firstInstallmentDate}
+              selectedDay={investment.sipDay}
+              onSelectDay={investment.setSipDay}
             />
           ) : null}
         </View>
@@ -244,22 +263,22 @@ function CreateSipScreenBody() {
           </Text>
           <GoalsPicker
             goals={SIP_GOALS}
-            selectedId={sip.goal}
+            selectedId={investment.goal}
             showAddGoal={false}
-            onSelect={sip.setGoal}
+            onSelect={investment.setGoal}
           />
         </View>
 
         <View className="gap-2">
           <View className="flex-row items-center justify-between">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
-              Saving in
+              {copy.fundSectionTitle}
             </Text>
-            {sip.refreshing ? (
+            {investment.refreshing ? (
               <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
                 Refreshing…
               </Text>
-            ) : sip.funds.length > 1 ? (
+            ) : investment.funds.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
                 className="flex-row items-center gap-1"
@@ -282,28 +301,37 @@ function CreateSipScreenBody() {
             ) : null}
           </View>
 
-          {sip.fetchError || sip.empty || !sip.selectedFund ? (
+          {investment.fetchError ||
+          investment.empty ||
+          !investment.selectedFund ? (
             <FeedbackState
-              actionLabel={sip.fetchError ? 'Retry' : 'Refresh'}
+              actionLabel={investment.fetchError ? 'Retry' : 'Refresh'}
               description={
-                sip.fetchError
-                  ? sip.fetchErrorMessage
+                investment.fetchError
+                  ? investment.fetchErrorMessage
                   : 'No funds are available right now.'
               }
-              loading={sip.refreshing}
-              title={sip.fetchError ? sip.fetchErrorTitle : 'No funds yet'}
-              onAction={sip.refetch}
+              loading={investment.refreshing}
+              title={
+                investment.fetchError
+                  ? investment.fetchErrorTitle
+                  : 'No funds yet'
+              }
+              onAction={investment.refetch}
             />
           ) : (
             <FundBasketCard
-              allocation={sip.selectedFund.allocation}
-              amount={sip.amount}
-              fundName={sip.selectedFund.schemeName}
-              manager={sip.selectedFundDetails?.manager}
-              recommended={sip.selectedFund.fundId === sip.funds[0]?.fundId}
+              allocation={investment.selectedFund.allocation}
+              amount={investment.amount}
+              fundName={investment.selectedFund.schemeName}
+              manager={investment.selectedFundDetails?.manager}
+              recommended={
+                investment.selectedFund.fundId === investment.funds[0]?.fundId
+              }
               returnsLabel={returnsLabel}
+              tags={copy.fundTags}
               onPress={() =>
-                openFundDetails(sip.selectedFund?.isin ?? '', true)
+                openFundDetails(investment.selectedFund?.isin ?? '', true)
               }
             />
           )}
@@ -324,39 +352,39 @@ function CreateSipScreenBody() {
             className="m-0"
             size="lg"
             status={
-              sip.submitting
+              investment.submitting
                 ? 'loading'
-                : sip.canSubmit
+                : investment.canSubmit
                   ? 'default'
                   : 'disabled'
             }
             widthStyle="fill"
-            onPress={sip.submit}
+            onPress={investment.submit}
           >
-            {sip.ctaLabel}
+            {investment.ctaLabel}
           </Button>
-          {sip.submitError ? (
+          {investment.submitError ? (
             <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
-              <Numerals>{sip.submitError}</Numerals>
+              <Numerals>{investment.submitError}</Numerals>
             </Text>
           ) : null}
         </PageFooter>
       </Page>
 
       <DrawerSheet
-        subtitle="Your SIP amount, goal and projections follow whichever fund you pick."
+        subtitle={copy.fundPickerSubtitle}
         title="Explore funds"
         visible={fundPickerOpen}
         onClose={() => setFundPickerOpen(false)}
       >
         <View accessibilityRole="radiogroup" className="gap-2">
-          {sip.fundOptions.map(({ fund, minimum, supported, facts }) => (
+          {investment.fundOptions.map(({ fund, minimum, supported, facts }) => (
             <FundOptionCard
               key={fund.fundId}
               facts={facts}
               minimum={minimum}
               planType={fund.planType}
-              selected={sip.selectedFundId === fund.fundId}
+              selected={investment.selectedFundId === fund.fundId}
               subtitle={fund.fundName}
               supported={supported}
               title={fund.schemeName}
@@ -365,7 +393,7 @@ function CreateSipScreenBody() {
                 openFundDetails(fund.isin, supported);
               }}
               onSelect={() => {
-                sip.selectFund(fund.fundId);
+                investment.selectFund(fund.fundId);
                 setFundPickerOpen(false);
               }}
             />
@@ -373,25 +401,25 @@ function CreateSipScreenBody() {
         </View>
       </DrawerSheet>
       <DrawerSheet
-        subtitle="You already started a SIP today. Creating another one sets up a separate investment with its own AutoPay."
-        title="Start another SIP?"
-        visible={sip.duplicateWarningOpen}
-        onClose={sip.dismissDuplicateWarning}
+        subtitle={copy.duplicateSubtitle}
+        title={copy.duplicateTitle}
+        visible={investment.duplicateWarningOpen}
+        onClose={investment.dismissDuplicateWarning}
         footer={
           <View className="w-full gap-2">
             <Button
               size="lg"
-              status={sip.submitting ? 'loading' : 'default'}
+              status={investment.submitting ? 'loading' : 'default'}
               widthStyle="fill"
-              onPress={() => void sip.confirmDuplicate()}
+              onPress={() => void investment.confirmDuplicate()}
             >
-              Yes, create another SIP
+              {copy.duplicateConfirm}
             </Button>
             <Button
               size="lg"
               variant="secondary"
               widthStyle="fill"
-              onPress={sip.dismissDuplicateWarning}
+              onPress={investment.dismissDuplicateWarning}
             >
               Cancel
             </Button>
@@ -399,7 +427,7 @@ function CreateSipScreenBody() {
         }
       >
         <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-          Your existing SIP is unaffected either way.
+          {copy.duplicateFooter}
         </Text>
       </DrawerSheet>
     </>

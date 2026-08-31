@@ -10,6 +10,10 @@ export {
   type WealthBankFetchSession,
 } from './wealth.bank-fetch.store';
 export {
+  clearPaymentHandoff,
+  readConsentPaymentSession,
+  rememberPaymentHandoff,
+  rememberPaymentLinkSeen,
   useWealthConsentPaymentStore,
   type WealthConsentPaymentSnapshot,
 } from './wealth.consent-payment.store';

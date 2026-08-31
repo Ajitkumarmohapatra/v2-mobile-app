@@ -1,3 +1,4 @@
+import { WealthOrderStatus } from '@/api/types/wealth';
 import { FeedbackState } from '@/components/app/_shared';
 import { InvestmentOtpScreen } from '@/components/app/wealth/sip/consent/otp-screen';
 import { InvestmentSuccessScreen } from '@/components/app/wealth/sip/consent/success-screen';
@@ -6,112 +7,114 @@ import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
-import { useSipConsentOtp } from '@/hooks/wealth/sip/invest/confirm';
+import {
+  useSipConsentOtp,
+  useSipOrderOutcome,
+} from '@/hooks/wealth/sip/invest/confirm';
 import { useWealthReadinessGate } from '@/hooks/wealth/sip/readiness';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { AppRoute, href } from '@/lib/routes';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
+import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
 import { sipSetupStepBackHref } from '@/lib/wealth/sip-setup-back';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 
-function ConfirmInvestment() {
-  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
-  const missingOrder = sipOrder.missingOrderId;
-  /**
-   * The order is not known *yet* — the setup context is still being read back.
-   *
-   * `missingOrderId` is deliberately false here, so without this the screen
-   * would read "an order exists" and start the readiness gate and the consent
-   * OTP against an empty id. Neither is a read: the gate posts pre-verification
-   * and the OTP is sent to the user's phone.
-   */
-  const resolving = sipOrder.resolving;
+function ConsentSkeleton() {
+  return (
+    <Page contentClassName="gap-6">
+      <CardSkeleton height={5} />
+      <CardSkeleton height={12} />
+    </Page>
+  );
+}
 
-  /**
-   * Last line of defence before the order is placed.
-   *
-   * Verifying this OTP is what triggers core-server's purchase-plan creation,
-   * and that throws "Investment account not found" — permanently failing the
-   * order — when the FP account was never provisioned. Every normal path
-   * reaches this screen through the readiness step, so on the happy path the
-   * stored run is still fresh and this costs no request at all; it only does
-   * real work for a deep link, a restored route, or a stale resume that came
-   * in around the step.
-   */
+function ConsentOutcome({ investmentOrderId }: { investmentOrderId: string }) {
+  const outcome = useSipOrderOutcome(investmentOrderId);
+
+  if (outcome.loading) return <ConsentSkeleton />;
+
+  if (
+    outcome.status?.trim().toLowerCase() === WealthOrderStatus.PAYMENT_PENDING
+  ) {
+    return (
+      <Redirect
+        href={sipInvestmentOrderRoute(AppRoute.SipPayment, investmentOrderId)}
+      />
+    );
+  }
+
+  return <InvestmentSuccessScreen investmentOrderId={investmentOrderId} />;
+}
+
+function InvestmentConsentFlow() {
+  const investmentOrder = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
+  const missingOrderId = investmentOrder.missingOrderId;
+  const resolving = investmentOrder.resolving;
+
   const readiness = useWealthReadinessGate({
-    enabled: !missingOrder && !resolving,
+    enabled: !missingOrderId && !resolving,
   });
   const readinessBlocked = readiness.status === 'blocked';
   const readinessFailed = readiness.status === 'error';
   const ready = readiness.status === 'ready' && !resolving;
 
-  const flow = useSipConsentOtp(sipOrder.investmentOrderId, { ready });
+  const otp = useSipConsentOtp(investmentOrder.investmentOrderId, { ready });
 
-  // Sending the consent OTP, or still confirming readiness before it can be
-  // sent — both are "nothing for the user to do yet". So is waiting for the
-  // context to come back, which is why `resolving` shows the same skeleton.
-  const sending =
+  const loading =
     resolving ||
-    (!missingOrder &&
-      !flow.success &&
+    (!missingOrderId &&
+      !otp.success &&
       !readinessFailed &&
       !readinessBlocked &&
-      (!ready || (!flow.requestId && flow.loading)));
-  const investmentOrderId = sipOrder.investmentOrderId;
+      (!ready || (!otp.requestId && otp.loading)));
+  const investmentOrderId = investmentOrder.investmentOrderId;
 
   const toOrder = useCallback(
     () => returnToScreen(sipLockedBackHref(investmentOrderId)),
     [investmentOrderId],
   );
 
-  /**
-   * With the OTP on screen there is a real step behind this one — identity KYC
-   * — and this screen used to name none, so Back fell through to a pop. The
-   * setup chain `replace`s, so the only thing left under it is Home: one press
-   * on the last screen of the flow and the whole run was gone.
-   */
   const toPreviousStep = useCallback(
     () =>
       returnToScreen(
         sipSetupStepBackHref({
           step: 'consent',
           investmentOrderId,
-          status: sipOrder.order?.status,
+          status: investmentOrder.order?.status,
         }),
       ),
-    [investmentOrderId, sipOrder.order?.status],
+    [investmentOrder.order?.status, investmentOrderId],
   );
 
-  useScreenBackHandler(
-    missingOrder || flow.success
-      ? undefined
-      : sending || readinessFailed
-        ? toOrder
-        : toPreviousStep,
-  );
+  let onBack: (() => void) | undefined;
+  if (!missingOrderId && !otp.success) {
+    onBack = loading || readinessFailed ? toOrder : toPreviousStep;
+  }
+  useScreenBackHandler(onBack);
 
-  // A missing session or an unverified PAN is not something this screen can
-  // resolve — hand the user back to the step that can.
-  const navigated = useRef(false);
+  const redirected = useRef(false);
   useEffect(() => {
-    if (!readinessBlocked || navigated.current) return;
-    navigated.current = true;
+    if (!readinessBlocked || redirected.current) return;
+    redirected.current = true;
     router.replace(
       readiness.blockedReason === 'session'
         ? href(AppRoute.SignupVerifyMobile)
-        : sipOrder.route(AppRoute.SignupPanDetails),
+        : investmentOrder.route(AppRoute.SignupPanDetails),
     );
-  }, [readiness.blockedReason, readinessBlocked, sipOrder]);
+  }, [investmentOrder, readiness.blockedReason, readinessBlocked]);
 
-  if (missingOrder) return <SipOrderMissingState />;
-  if (flow.success)
+  if (missingOrderId) return <SipOrderMissingState />;
+  if (otp.success) {
     return (
-      <InvestmentSuccessScreen investmentOrderId={sipOrder.investmentOrderId} />
+      <ConsentOutcome investmentOrderId={investmentOrder.investmentOrderId} />
     );
+  }
   if (readinessFailed)
     return (
       <Page contentClassName="gap-6">
@@ -125,36 +128,30 @@ function ConfirmInvestment() {
         />
       </Page>
     );
-  if (sending)
-    return (
-      <Page contentClassName="gap-6">
-        <CardSkeleton height={5} />
-        <CardSkeleton height={12} />
-      </Page>
-    );
+  if (loading) return <ConsentSkeleton />;
   return (
     <InvestmentOtpScreen
-      otp={flow.otp}
-      onOtpChange={flow.setOtp}
-      canVerify={flow.canVerify}
-      onVerify={() => void flow.submit()}
-      onResend={() => void flow.resend()}
-      canResend={flow.canResend}
-      secondsRemaining={flow.seconds}
-      loading={flow.loading}
-      error={flow.error}
-      errorNonce={flow.errorNonce}
-      locked={flow.locked}
-      mobileDisplay={flow.maskedMobile}
-      investmentOrderId={sipOrder.investmentOrderId}
+      otp={otp.otp}
+      onOtpChange={otp.setOtp}
+      canVerify={otp.canVerify}
+      onVerify={() => void otp.submit()}
+      onResend={() => void otp.resend()}
+      canResend={otp.canResend}
+      secondsRemaining={otp.seconds}
+      loading={otp.loading}
+      error={otp.error}
+      errorNonce={otp.errorNonce}
+      locked={otp.locked}
+      mobileDisplay={otp.maskedMobile}
+      investmentOrderId={investmentOrder.investmentOrderId}
     />
   );
 }
 
-export default function ConfirmInvestmentScreen() {
+export default function InvestmentConsentScreen() {
   return (
     <ErrorBoundary flow={FLOW} screen="sip_otp">
-      <ConfirmInvestment />
+      <InvestmentConsentFlow />
     </ErrorBoundary>
   );
 }

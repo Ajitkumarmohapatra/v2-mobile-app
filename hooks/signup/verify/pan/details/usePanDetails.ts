@@ -76,6 +76,29 @@ export interface PanErrorCallout {
   message: string;
 }
 
+/**
+ * The callout for a failure no input owns.
+ *
+ * A field failure is stated once, under the field it belongs to; repeating it
+ * above the button would have the user read the same sentence twice and leave
+ * them hunting for which of the three inputs it meant. So only a screen-level
+ * failure gets a callout — and a silent outcome (our own lookup coming back
+ * empty) gets nothing at all.
+ */
+function panCallout(error: PanVerificationError): PanErrorCallout | undefined {
+  if (error.field || !error.message || !error.title) return undefined;
+  return { title: error.title, message: error.message };
+}
+
+/** A failure with something to say to the user; see `PanVerificationError`. */
+type ShownPanError = PanVerificationError & { message: string };
+
+function isShown(
+  error: PanVerificationError | undefined,
+): error is ShownPanError {
+  return Boolean(error?.message);
+}
+
 function isValidBirthDate(iso: string): boolean {
   const birth = parseIsoDate(iso);
   return Boolean(birth && birth.getTime() <= Date.now());
@@ -95,7 +118,11 @@ export interface UsePanDetails {
   panShakeSignal: number;
   nameShakeSignal: number;
   dobShakeSignal: number;
-  /** Named failure callout shown above the CTA; undefined when there is none. */
+  /**
+   * Callout above the CTA, for failures no single input owns. Undefined when a
+   * field is carrying the message instead, and for the rate-limit cooldown it
+   * is replaced by its own countdown line.
+   */
   submitError: PanErrorCallout | undefined;
   loadError: string | undefined;
   retrying: boolean;
@@ -319,26 +346,30 @@ export function usePanDetails(): UsePanDetails {
       setServerDobError(undefined);
       setSubmitError(undefined);
 
+      // A silent outcome is the automatic lookup coming back with nothing — no
+      // PAN registered against the mobile, or too little on file to look one up
+      // with. The user has not typed anything yet and the form below is the
+      // next step either way, so it is not an error to them and nothing is
+      // shown. It is already logged where the call is made.
+      const shown = isShown(autoError) ? autoError : undefined;
+
       // A named failure over a full prefill is not a confirmation — the user is
-      // correcting the thing the callout names. With nothing prefilled there is
+      // correcting the thing that failed. With nothing prefilled there is
       // nothing to correct either, so they are simply entering it by hand.
       setMode(
-        autoError && prefilled ? 'recheck' : prefilled ? 'confirm' : 'manual',
+        shown && prefilled ? 'recheck' : prefilled ? 'confirm' : 'manual',
       );
 
-      if (autoError) {
-        if (autoError.field === 'pan') {
-          setServerPanError(autoError.fieldMessage ?? autoError.title);
-        } else if (autoError.field === 'name') {
-          setServerNameError(autoError.fieldMessage ?? autoError.title);
-        } else if (autoError.field === 'dob') {
-          setServerDobError(autoError.fieldMessage ?? autoError.title);
-        }
-        setSubmitError({ title: autoError.title, message: autoError.message });
-        if (autoError.kind === 'duplicate') {
-          setLinkedPhone(autoError.linkedPhone ?? null);
+      if (shown) {
+        if (shown.field === 'pan') setServerPanError(shown.message);
+        else if (shown.field === 'name') setServerNameError(shown.message);
+        else if (shown.field === 'dob') setServerDobError(shown.message);
+        setSubmitError(panCallout(shown));
+
+        if (shown.kind === 'duplicate') {
+          setLinkedPhone(shown.linkedPhone ?? null);
           setPanInUseVisible(true);
-        } else if (autoError.kind === 'pan_not_found') {
+        } else if (shown.kind === 'pan_not_found') {
           setPanNotFoundVisible(true);
         }
       }
@@ -958,16 +989,17 @@ export function usePanDetails(): UsePanDetails {
         stage,
       });
 
-      // The offending input is marked and shaken whatever else happens, so the
-      // callout above the button and the field it names always agree.
+      // A named failure lands on the input it belongs to and nowhere else: the
+      // field is marked, shaken and carries the whole message, so a PAN problem
+      // never appears under the name and the user is not told twice.
       if (mapped.field === 'pan') {
-        setServerPanError(mapped.fieldMessage ?? mapped.title);
+        setServerPanError(mapped.message ?? undefined);
         setPanShakeSignal((signal) => signal + 1);
       } else if (mapped.field === 'name') {
-        setServerNameError(mapped.fieldMessage ?? mapped.title);
+        setServerNameError(mapped.message ?? undefined);
         setNameShakeSignal((signal) => signal + 1);
       } else if (mapped.field === 'dob') {
-        setServerDobError(mapped.fieldMessage ?? mapped.title);
+        setServerDobError(mapped.message ?? undefined);
         setDobShakeSignal((signal) => signal + 1);
       }
 
@@ -988,10 +1020,10 @@ export function usePanDetails(): UsePanDetails {
         }
       }
 
-      // Set before the popups, and for the popup cases too: a popup is
-      // dismissed by its own button, and without the callout behind it the
-      // screen would go back to looking like nothing had failed.
-      setSubmitError({ title: mapped.title, message: mapped.message });
+      // Undefined for anything a field already states — the marked input is
+      // what the user is left with once a popup is dismissed, so the screen
+      // never goes back to looking like nothing had failed.
+      setSubmitError(panCallout(mapped));
 
       if (mapped.kind === 'duplicate') {
         setLinkedPhone(mapped.linkedPhone ?? null);

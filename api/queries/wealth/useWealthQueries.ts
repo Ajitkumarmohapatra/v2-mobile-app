@@ -16,6 +16,7 @@ import {
   applyWealthKycStatus,
   applyWealthTransactions,
   cancelInvestmentOrderReads,
+  invalidateInvestmentOrderPaymentReads,
   invalidateInvestmentOrderState,
   invalidateRedemptionState,
   invalidateWealthKycState,
@@ -107,31 +108,7 @@ export {
 } from '@/api/queries/wealth/wealth-cache';
 export { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/wealth-query-keys';
 
-const PAYMENT_URL_FETCH_DELAY_MS = 2_000;
 const WEALTH_QUERY_STALE_TIME_MS = 30_000;
-
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      const error = new Error('Request canceled');
-      error.name = 'AbortError';
-      reject(error);
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', abort);
-      resolve();
-    }, ms);
-    const abort = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
-      const error = new Error('Request canceled');
-      error.name = 'AbortError';
-      reject(error);
-    };
-    signal?.addEventListener('abort', abort, { once: true });
-  });
-}
 
 function normalizeStatus(status: string | null | undefined): string {
   return (status ?? '').trim().toLowerCase();
@@ -541,8 +518,6 @@ export function useMandateStatuses(
     })),
   });
 
-  // A joined string, not the results array: `useQueries` returns a new array
-  // every render, and a spread dep list would change size as orders load.
   const statusKey = results
     .map(
       (result) =>
@@ -588,20 +563,6 @@ export interface InvestmentOrderMoney {
   gainPercent: number | null;
 }
 
-/**
- * Per-order invested and market value for several orders at once.
- *
- * The only truthful source for "how much has this SIP put in". The
- * transactions list cannot answer it — `GET /wealth/transactions` is paginated
- * and returns one page, so summing it understates any order older than that
- * page and, for a long-running daily SIP, collapses to roughly one instalment.
- * The holdings list cannot answer it either: a holding is keyed by ISIN, and
- * several orders can feed the same fund, so its figures belong to all of them
- * together and to none of them individually.
- *
- * Keyed exactly like `useInvestmentOrderQuery`, so a card the user taps through
- * to its detail screen finds the read already in cache.
- */
 export function useInvestmentOrderMoney(
   investmentOrderIds: readonly string[],
 ): Record<string, InvestmentOrderMoney> {
@@ -640,10 +601,6 @@ export function useInvestmentOrderMoney(
         .split('~')
         .map(Number);
 
-      // Zero invested is reported as "nothing yet", not as ₹0: the normalizer
-      // substitutes a zeroed holdings block when the response omits one, so a
-      // zero here cannot be told apart from a missing figure — and a ₹0 next to
-      // a live SIP reads as a failed payment.
       const hasInvested = Number.isFinite(invested) && invested > 0;
       map[id] = {
         invested: hasInvested ? invested : null,
@@ -658,39 +615,16 @@ export function useInvestmentOrderMoney(
   }, [ids, moneyKey]);
 }
 
-export function usePaymentUrlQuery(
-  investmentOrderId: string,
-  options?: {
-    enabled?: boolean;
-    requestAttempt?: 'initial' | 'user_retry';
-  },
-) {
-  return useQuery({
-    queryKey: WEALTH_QUERY_KEYS.paymentUrl(investmentOrderId),
-    queryFn: async ({ signal }) => {
-      const data = await getPaymentUrlAfterFetchDelay(
-        investmentOrderId,
-        signal,
-      );
-      // No analytics. The backend emits WEALTH_PAYMENT_URL_GENERATED when it
-      // generates the URL; it is not a Google Ads conversion.
-      return data;
-    },
-    enabled: (options?.enabled ?? true) && !!investmentOrderId,
-    staleTime: Infinity,
-    retry: false,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-}
+export function usePaymentUrlMutation() {
+  const queryClient = useQueryClient();
 
-export async function getPaymentUrlAfterFetchDelay(
-  investmentOrderId: string,
-  signal?: AbortSignal,
-) {
-  await wait(PAYMENT_URL_FETCH_DELAY_MS, signal);
-  return getPaymentUrlApi(investmentOrderId, { signal });
+  return useMutation({
+    mutationFn: ({ investmentOrderId }: { investmentOrderId: string }) =>
+      getPaymentUrlApi(investmentOrderId),
+    onSettled: (_data, _error, { investmentOrderId }) => {
+      invalidateInvestmentOrderPaymentReads(queryClient, investmentOrderId);
+    },
+  });
 }
 
 export function usePaymentStatusQuery(
@@ -702,12 +636,6 @@ export function usePaymentStatusQuery(
     queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
     queryFn: async ({ signal }) => {
       const data = await getPaymentStatusApi(investmentOrderId, { signal });
-      // No analytics here. `WEALTH_PAYMENT_STATUS_CHECKED / _INITIATED /
-      // _SUCCESS / _FAILED` are all emitted by the backend from the persisted
-      // payment transition — none is a Google Ads conversion, so the client
-      // copy was pure duplication of a fact the server already reports.
-      // A settled payment is what moves the order to `order_placed`, its live
-      // state — keys this screen reads through nobody else.
       return applyPaymentStatus(queryClient, investmentOrderId, data);
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
@@ -857,6 +785,7 @@ export function useUpsertInvestmentOrderMutation() {
         fundName: existingRow?.fundName ?? '',
         sipAmount: data.amount,
         frequency: data.frequency,
+        systematic: data.systematic,
         createdAt: existingRow?.createdAt ?? new Date().toISOString(),
         // The upsert echoes the goal back, so the chip is right from the moment
         // the order is created rather than only after a refetch.

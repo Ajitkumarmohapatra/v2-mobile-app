@@ -27,6 +27,8 @@ export enum WealthOrderStatus {
   MANDATE_PENDING = 'mandate_pending',
   CONSENT_PENDING = 'consent_pending',
   CONSENT_VERIFIED = 'consent_verified',
+  PAYMENT_PENDING = 'payment_pending',
+  PAYMENT_EXPIRED = 'payment_expired',
   ORDER_PLACED = 'order_placed',
   ORDER_ACTIVE = 'order_active',
   ORDER_PAUSED = 'order_paused',

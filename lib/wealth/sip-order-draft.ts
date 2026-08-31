@@ -21,6 +21,6 @@ export function investmentOrderDraftFromDetails(
     startDate: order.startDate?.trim() || '',
     endDate: null,
     bankId: order.bankId?.trim() || null,
-    systematic: true,
+    systematic: order.systematic,
   };
 }

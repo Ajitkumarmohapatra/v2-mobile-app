@@ -28,15 +28,12 @@ function DetailRow({
   children?: ReactNode;
 }) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-6 py-3">
-      <Text className="shrink-0 font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+    <View className="w-full flex-row items-start justify-between gap-4 py-3">
+      <Text className="max-w-[42%] shrink font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
         {label}
       </Text>
       {children ?? (
-        <Text
-          className="min-w-0 flex-1 text-right font-mulish text-mobile-body-text leading-[150%] text-text-primary"
-          numberOfLines={1}
-        >
+        <Text className="min-w-0 flex-1 text-right font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>{value ?? ''}</Numerals>
         </Text>
       )}
@@ -175,13 +172,15 @@ export function SipDetailsCard({
       key: 'goal',
       node: (
         <DetailRow label="Goal">
-          <View className="min-w-0 shrink rounded-pill border border-border-input bg-bg-input-field px-3 py-1">
-            <Text
-              className="font-mulish-medium text-mobile-secondary-text leading-[150%] text-text-primary"
-              numberOfLines={1}
-            >
-              {goalLabel}
-            </Text>
+          <View className="min-w-0 flex-1 items-end">
+            <View className="max-w-full rounded-pill border border-border-input bg-bg-input-field px-3 py-1">
+              <Text
+                className="shrink text-right font-mulish-medium text-mobile-secondary-text leading-[150%] text-text-primary"
+                numberOfLines={2}
+              >
+                {goalLabel}
+              </Text>
+            </View>
           </View>
         </DetailRow>
       ),

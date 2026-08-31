@@ -1,6 +1,7 @@
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import {
   FailureReasonsCard,
+  LUMPSUM_ORDER_FAILED_REASONS,
   ORDER_CANCELLED_REASONS,
   ORDER_FAILED_REASONS,
 } from '@/components/app/wealth/sip/invest/confirm/failure-reasons-card';
@@ -25,7 +26,9 @@ export interface InvestmentFailedScreenProps {
 
 /**
  * Terminal-order view (`5723:20336`, failure variant) — shown when the polled
- * order comes back `order_failed` or `order_cancelled`.
+ * order comes back `order_failed` or `order_cancelled`, whether that verdict
+ * arrives on the consent screen, at the mandate step, or on the payment screen
+ * of a one-time order.
  *
  * The order is dead either way, so the primary action starts a fresh SIP rather
  * than retrying a request that would read the same verdict. Support stays one
@@ -37,6 +40,10 @@ export function InvestmentFailedScreen({
 }: InvestmentFailedScreenProps) {
   const summary = useSipOrderSummary(investmentOrderId);
   const { onBack: goHome } = useScreenBack(href(AppRoute.Home));
+  // Reached by one-time orders too, from the payment screen. `isSip` reads true
+  // until the order lands, so the SIP wording is what a still-loading screen
+  // shows — the wrong half of the guess to correct after the fact.
+  const { isSip } = summary;
 
   const header = (
     <PageHeader
@@ -55,7 +62,7 @@ export function InvestmentFailedScreen({
   const footer = (
     <PageFooter>
       <Button size="lg" widthStyle="fill" onPress={startNewSip}>
-        Start a new SIP
+        {isSip ? 'Start a new SIP' : 'Start a new investment'}
       </Button>
     </PageFooter>
   );
@@ -81,7 +88,9 @@ export function InvestmentFailedScreen({
   }
 
   const title = cancelled ? 'Order cancelled' : 'Oops! Order failed';
-  const reasons = cancelled ? ORDER_CANCELLED_REASONS : ORDER_FAILED_REASONS;
+  let reasons: readonly string[] = ORDER_FAILED_REASONS;
+  if (cancelled) reasons = ORDER_CANCELLED_REASONS;
+  else if (!isSip) reasons = LUMPSUM_ORDER_FAILED_REASONS;
 
   if (summary.error) {
     return shell(
@@ -89,7 +98,11 @@ export function InvestmentFailedScreen({
         <FeedbackState
           icon={CircleX}
           tone="error"
-          description="This order didn't go through, so no SIP was set up. We couldn't load its details — our team can tell you why."
+          description={
+            isSip
+              ? "This order didn't go through, so no SIP was set up. We couldn't load its details — our team can tell you why."
+              : "This order didn't go through, so nothing was invested. We couldn't load its details — our team can tell you why."
+          }
           title={title}
         />
         <FailureReasonsCard reasons={reasons} />
@@ -101,7 +114,9 @@ export function InvestmentFailedScreen({
     <>
       <OrderFailedCard
         amount={summary.amountLabel}
-        frequency={summary.frequencyLabel}
+        /* A one-time order has no cadence to print, and the card's separator
+           would otherwise sit beside an empty string. */
+        frequency={isSip ? summary.frequencyLabel : 'One-time'}
         fundName={summary.fundName}
         title={title}
       />

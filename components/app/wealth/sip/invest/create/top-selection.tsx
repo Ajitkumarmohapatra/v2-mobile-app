@@ -14,7 +14,6 @@ export interface TopSelectionProps<T extends string> {
   className?: string;
 }
 
-/** BM Design `Top selection` — pill segmented control (Daily / Monthly / One time). */
 export function TopSelection<T extends string>({
   options,
   value,

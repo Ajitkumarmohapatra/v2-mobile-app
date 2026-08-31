@@ -14,6 +14,17 @@ export const ORDER_FAILED_REASONS = [
   'There might be a network issue',
 ] as const;
 
+/**
+ * The one-time variant. A lumpsum order carries no mandate — it is collected by
+ * a single payment — so the mandate lines above would name a thing this order
+ * never had.
+ */
+export const LUMPSUM_ORDER_FAILED_REASONS = [
+  'Your payment did not go through',
+  'The fund house could not accept this order',
+  'There might be a network issue',
+] as const;
+
 export const ORDER_CANCELLED_REASONS = [
   'The order was cancelled before it went live',
   'Your mandate was not approved in time',

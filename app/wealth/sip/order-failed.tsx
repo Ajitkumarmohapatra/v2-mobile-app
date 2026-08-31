@@ -5,27 +5,29 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 
 const FLOW = 'wealth_sip_order';
 
-function SipOrderFailed() {
-  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
+function InvestmentOrderFailed() {
+  const investmentOrder = useSipInvestmentOrderRoute({
+    fallbackToContext: true,
+  });
 
-  if (sipOrder.missingOrderId) return <SipOrderMissingState />;
+  if (investmentOrder.missingOrderId) return <SipOrderMissingState />;
 
   return (
     <InvestmentFailedScreen
       cancelled={
-        String(sipOrder.order?.status ?? '')
+        String(investmentOrder.order?.status ?? '')
           .trim()
           .toLowerCase() === 'order_cancelled'
       }
-      investmentOrderId={sipOrder.investmentOrderId}
+      investmentOrderId={investmentOrder.investmentOrderId}
     />
   );
 }
 
-export default function SipOrderFailedScreen() {
+export default function InvestmentOrderFailedScreen() {
   return (
     <ErrorBoundary flow={FLOW} screen="sip_order_failed">
-      <SipOrderFailed />
+      <InvestmentOrderFailed />
     </ErrorBoundary>
   );
 }

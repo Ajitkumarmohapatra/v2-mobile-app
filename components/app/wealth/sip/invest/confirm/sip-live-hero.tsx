@@ -30,24 +30,24 @@ export function SipLiveHero({
         style={{ height: 128, width: 128 }}
       />
 
-      <View className="w-full items-center gap-1">
-        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-highlighted-text">
+      <View className="w-full min-w-0 items-center gap-1 px-2">
+        <Text className="w-full text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-highlighted-text">
           {title}
         </Text>
-        <Text className="text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+        <Text className="w-full text-center font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           <Numerals>{subtitle}</Numerals>
         </Text>
       </View>
 
       {note ? (
-        <View className="flex-row items-center gap-1.5 rounded-pill bg-brand-decorative px-3 py-1.5">
+        <View className="max-w-full flex-row items-center gap-1.5 rounded-pill bg-brand-decorative px-3 py-1.5">
           <NativeWindLucideIcon
             className="text-neutrals-white"
             icon={CircleCheck}
             size={16}
             strokeWidth={2}
           />
-          <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-neutrals-white">
+          <Text className="min-w-0 shrink text-center font-mulish-bold text-mobile-secondary-text leading-[150%] text-neutrals-white">
             {note}
           </Text>
         </View>

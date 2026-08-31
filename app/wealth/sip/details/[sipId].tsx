@@ -39,6 +39,7 @@ import { toAllocationSlices } from '@/lib/wealth/fund-allocation';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
 import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
+import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
 import {
   continueSip,
   sipInvestmentOrderRoute,
@@ -63,7 +64,6 @@ import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_details';
 
-/** Shown when the fund publishes no return of its own. */
 const GENERIC_RATE_NOTE =
   'This fund publishes no return figure, so a generic rate is shown.';
 
@@ -113,54 +113,35 @@ function ActionRow({
   );
 }
 
-function FundDetailFlow() {
+function InvestmentOrderDetails() {
   const { sipId, returnTo } = useLocalSearchParams<{
     sipId?: string;
     returnTo?: string;
   }>();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
   const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
+  const isSip = order?.systematic !== false;
+  const isLumpsum = !isSip;
+  const copy = getOrderDetailsCopy(isSip);
   const [cancelOpen, setCancelOpen] = useState(false);
-  /**
-   * Where the cancel drawer is sending the user, held until it has closed.
-   *
-   * Navigating from the buttons' own handlers is what left the user on a black
-   * screen: the drawer is a React Native `Modal`, so it is still presented over
-   * its own native window while the sheet plays its exit, and a native-stack
-   * push underneath one attaches to a view controller that is being torn down.
-   * The drawer reports when it is genuinely gone, and the move happens then.
-   */
   const pendingExit = useRef<'cancel' | 'home' | null>(null);
   const runPendingExit = useCallback(() => {
     const exit = pendingExit.current;
     pendingExit.current = null;
-    if (exit === 'cancel') router.push(sipCancellationRoute(orderId));
-    else if (exit === 'home') router.replace(href(AppRoute.Home));
+    if (exit === 'cancel') {
+      router.push(sipCancellationRoute(orderId));
+      return;
+    }
+    if (exit === 'home') router.replace(href(AppRoute.Home));
   }, [orderId]);
-  /**
-   * The dashboard is this page's default parent — it is pushed from the home
-   * SIP cards and replaced into from fund details, and every setup step that
-   * sits "behind" it in the stack is one this order has already moved past.
-   *
-   * The full SIP list is the exception, and says so in the route: it pushes
-   * this page from a screen the user genuinely came from, so sending them to
-   * the dashboard skipped the list they were reading.
-   */
   const { onBack } = useScreenBack(
     parseReturnToParam(returnTo) ?? href(AppRoute.Home),
   );
 
-  // This order's own mandate, by its own ID. `mandate_pending` is the one status
-  // that cannot say whether the bank has answered yet, so it is the only one
-  // worth the extra call.
-  //
-  // Read from the order rather than from `state === 'ready'`: whether this SIP
-  // has a mandate has nothing to do with whether its *fund* could be looked up,
-  // and tying the two meant a failed funds read also took away the answer to
-  // "what is this SIP waiting on" — the one thing the user came here for.
   const orderStatus = order?.status ?? null;
   const needsMandateLookup =
-    orderStatus === 'bank_linked' || orderStatus === 'mandate_pending';
+    isSip &&
+    (orderStatus === 'bank_linked' || orderStatus === 'mandate_pending');
   const mandateStatusQuery = useMandateStatusQuery(orderId, {
     enabled: Boolean(orderId) && needsMandateLookup,
     retry: false,
@@ -175,15 +156,15 @@ function FundDetailFlow() {
       : undefined,
     status: mandateStatusQuery.data?.status,
   });
-  const needsPostMandateReadiness =
-    orderStatus === 'consent_pending' || mandateLookup === 'approved';
+  const needsInvestmentReadiness =
+    orderStatus === 'consent_pending' ||
+    mandateLookup === 'approved' ||
+    (isLumpsum && orderStatus === 'bank_linked');
   const additionalDetailsQuery = useAdditionalDetailsEvaluationQuery({
-    enabled: needsPostMandateReadiness,
+    enabled: needsInvestmentReadiness,
   });
-  // Read on its own condition, never derived from the details gate: a user can
-  // owe details with KYC already done, or the reverse.
   const kycQuery = useWealthKycEvaluationQuery({
-    enabled: needsPostMandateReadiness,
+    enabled: needsInvestmentReadiness,
   });
   const mandateResolutionError =
     mandateStatusQuery.isError &&
@@ -214,8 +195,6 @@ function FundDetailFlow() {
     additionalDetailsQuery.isFetching ||
     kycQuery.isFetching;
 
-  // The fund's own fact sheet — its published return and who runs it. Shared
-  // cache with the fund-details screen, so opening it from here is warm.
   const fundIsin = state.kind === 'ready' ? state.data.isin : null;
   const fundSheet = useFundInDepth(fundIsin);
 
@@ -232,10 +211,6 @@ function FundDetailFlow() {
       flow: FLOW,
       screen: 'details',
       action: 'load',
-      // `detail`, not `safePayload`: the payload sanitiser keeps only booleans
-      // and counts, so the state kind — the single fact that separates a failed
-      // read from an unresolvable fund — was dropped before it ever left the
-      // device, and every one of these arrived in PostHog indistinguishable.
       detail: state.kind,
       safePayload: { has_order: Boolean(order) },
     });
@@ -256,24 +231,6 @@ function FundDetailFlow() {
   }, [refetch]);
   const retry = useSubmitGuard(runRetry);
 
-  /**
-   * What this order is waiting on and where it resumes.
-   *
-   * `getSipStageModel` is the single status → next-action policy in the app,
-   * and this is the only screen that can feed it: the mandate, details and KYC
-   * reads above are what turn a status into an exact step. There is no backend
-   * `nextAction`, so this is the authority — and it is fed the order's *own*
-   * mandate status, never a user-level one.
-   *
-   * The dashboard cards deliberately do not call it. Without these reads it
-   * answers "Resolving next step", so a list card names the milestone its
-   * status proves and sends the user here for the step itself.
-   *
-   * Resolved above the fund gates on purpose. Continuing a SIP needs the order
-   * and nothing else; hiding the CTA behind a fund lookup turned "we could not
-   * reach the funds list" into "this SIP can no longer be continued", which is
-   * the one thing this screen exists to make possible.
-   */
   const setupStage =
     order &&
     (isSetupIncompleteSipStatus(order.status) ||
@@ -284,6 +241,7 @@ function FundDetailFlow() {
           additionalDetailsComplete:
             additionalDetailsQuery.data?.complete ?? null,
           kycNeeded: kycQuery.data?.kycNeeded ?? null,
+          isSip,
         })
       : null;
 
@@ -292,16 +250,6 @@ function FundDetailFlow() {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
       stage: setupStage.stage,
     });
-    /**
-     * A failed order's CTA starts a *new* SIP, not a return to this one.
-     *
-     * The stage model points at the amount screen, which is right about the
-     * destination and wrong about the identity: that screen refuses to edit an
-     * order past `amount_selected` and bounces straight back here, so carrying
-     * this order's id made the button do nothing at all. `startNewSip` is what
-     * the copy already promises, and it clears the previous order's state on
-     * the way so the fresh flow cannot inherit it.
-     */
     if (setupStage.route === AppRoute.SipCreate) {
       startNewSip();
       return;
@@ -309,7 +257,6 @@ function FundDetailFlow() {
     continueSip(order?.investmentOrderId || orderId, setupStage.route);
   }, [order?.investmentOrderId, orderId, setupStage]);
 
-  /** The resume action, for the states that can offer nothing else. */
   const resumeAction = setupStage?.route
     ? { label: setupStage.ctaLabel ?? 'Continue setup', onPress: continueSetup }
     : undefined;
@@ -319,16 +266,14 @@ function FundDetailFlow() {
       <Page className="bg-bg-page">
         <FeedbackState
           actionLabel="Go back"
-          description="Open this SIP again from your dashboard."
-          title="SIP details unavailable"
+          description={copy.invalidDescription}
+          title={copy.invalidTitle}
           onAction={onBack}
         />
       </Page>
     );
   }
 
-  // Nothing below renders until every dependency has resolved: a partially
-  // loaded screen would have to invent the numbers it is missing.
   if (state.kind === 'loading') {
     return (
       <Page className="bg-bg-page" contentClassName="gap-6">
@@ -344,32 +289,16 @@ function FundDetailFlow() {
       <Page className="bg-bg-page">
         <FeedbackState
           actionLabel="Retry"
-          description="Check your connection and try again."
+          description={copy.orderUnreadableDescription}
           loading={refreshing}
-          title="Could not load SIP details"
+          title={copy.orderUnreadableTitle}
           onAction={() => void retry()}
         />
       </Page>
     );
   }
 
-  /*
-    A read this screen depends on failed, or the fund is genuinely unmapped.
-    Either way the *order* is readable, so this is a fund problem and not a SIP
-    problem — and if that SIP is mid-setup, the step it is waiting on is still
-    the most useful thing on the screen. Withholding it was how a rate-limited
-    funds list, or an order whose ISIN had not been written back yet, turned
-    into a SIP the user could look at but not continue.
-  */
   if (state.kind === 'lookup-error' || state.kind === 'fund-unavailable') {
-    /*
-      "No longer offered" is a claim about a live SIP's fund, and it is only
-      ever true of one. An order still in setup has not been mapped *yet* —
-      core-server writes the ISIN onto the list row, which a freshly created
-      order has not been read back with — so telling that user their fund was
-      withdrawn describes the wrong thing entirely, right at the moment they
-      were trying to finish setting it up.
-    */
     const unmapped = state.kind === 'fund-unavailable' && !setupStage;
     return (
       <Page className="bg-bg-page" contentClassName="gap-6">
@@ -377,13 +306,11 @@ function FundDetailFlow() {
           actionLabel="Retry"
           description={
             unmapped
-              ? 'This fund is no longer offered or is not mapped to your SIP. Your investment is unaffected — contact support if this persists.'
-              : `We couldn't load this SIP's fund details just now. Your investment is unaffected${
-                  resumeAction ? ', and you can carry on setting it up' : ''
-                }.`
+              ? copy.fundUnmappedDescription
+              : copy.fundUnreadableDescription(Boolean(resumeAction))
           }
           loading={refreshing}
-          title={unmapped ? 'Fund unavailable' : "Couldn't load fund details"}
+          title={unmapped ? copy.fundUnmappedTitle : copy.fundUnreadableTitle}
           onAction={() => void retry()}
         />
         {resumeAction ? (
@@ -405,64 +332,52 @@ function FundDetailFlow() {
   const investedValue = data.investedValue;
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
-  const frequency = details.frequency?.trim() || 'daily';
-  const nextPayment = formatNextPaymentDate(details);
+  const frequency =
+    copy.cadenceChipLabel ?? (details.frequency?.trim() || 'daily');
+  const nextPayment = isSip ? formatNextPaymentDate(details) : null;
   const annualReturn = resolveFundAnnualReturn(fundSheet.data);
-  // The line under the fund's name on the order card: the buckets it actually
-  // holds, largest first — the same order the split below it is drawn in.
   const assetClasses = toAllocationSlices(data.fund.allocation)
     .sort((a, b) => b.percent - a.percent)
     .map((slice) => slice.label);
 
-  // Editing this order's amount is only possible while it is still in setup.
-  // Past that, a mandate has been taken against the current amount, so raising
-  // it is a *new* SIP — not a rewrite of this one. Seeding this order's ID into
-  // a fresh flow is what turned "start another SIP at ₹22" into "move the
-  // approved order to ₹22".
-  const canEditThisOrdersAmount = getSipCapabilities(
-    details.status,
-  ).canEditAmount;
-
-  // Only a live SIP has anything to act on: an order still in setup has no
-  // instalments to increase, no plan to cancel and no transactions to list.
-  // Those surfaces are replaced by the setup card above and the fund overview.
+  const capabilities = getSipCapabilities(details.status, isSip);
+  const canEditAmount = capabilities.canEditAmount;
+  const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
-  // Stopping a live SIP is a support hand-off, so this only asks the policy
-  // whether there is a schedule left to stop — a legacy paused row has none.
-  const canCancelThisSip = getSipCapabilities(details.status).canCancelSip;
 
   const openFundDetails = (): void => {
     if (!data.isin) return;
-    // The order travels in the query string so the fund screen's back button
-    // returns here even when it was opened without history.
     router.push(fundDetailsRoute(data.isin, { sipId: orderId }));
   };
 
   const increaseAmount = (): void => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_INCREASE_AMOUNT, {
       has_backend_order: Boolean(details.investmentOrderId),
-      is_edit: canEditThisOrdersAmount,
+      is_edit: canEditAmount,
     });
 
-    if (!canEditThisOrdersAmount) {
+    if (!canEditAmount) {
       startNewSip();
       return;
     }
 
     const editingOrderId = details.investmentOrderId || orderId;
+    let draftFrequency: 'daily' | 'monthly' | null = null;
+    if (isSip) {
+      draftFrequency =
+        frequency.toLowerCase() === 'monthly' ? 'monthly' : 'daily';
+    }
     useInvestmentOrderFlowStore.getState().replaceDraft({
       investmentOrderId: editingOrderId,
       fundId: details.fundId ?? data.fund.fundId ?? null,
       isin: data.isin,
       amount,
-      frequency: frequency.toLowerCase() === 'monthly' ? 'monthly' : 'daily',
-      startDate: details.startDate ?? '',
+      frequency: draftFrequency,
+      startDate: isSip ? (details.startDate ?? '') : '',
       endDate: null,
       bankId: details.bankId ?? null,
-      systematic: true,
+      systematic: isSip,
     });
-    // The ID travels in the route, not only in the draft: the amount screen
-    // refuses to edit an order it was not explicitly handed.
     router.push(sipInvestmentOrderRoute(AppRoute.SipCreate, editingOrderId));
   };
 
@@ -470,8 +385,8 @@ function FundDetailFlow() {
     <>
       <Page className="bg-bg-page" contentClassName="gap-6 py-2">
         <PageHeader
-          faqPage={FAQPage.SIP_DETAILS}
-          pageName="SIP details"
+          faqPage={isSip ? FAQPage.SIP_DETAILS : FAQPage.ORDER_DETAILS}
+          pageName={copy.pageTitle}
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 
@@ -488,14 +403,14 @@ function FundDetailFlow() {
           investedValue={investedValue}
           nextPayment={nextPayment}
           setupStage={setupStage}
+          isSip={isSip}
           onContinueSetup={continueSetup}
           onOpenFund={data.isin ? openFundDetails : undefined}
         />
         {setupResolutionError ? (
           <View className="w-full gap-2  rounded-xl bg-semantic-error-bg p-4">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-              We couldn&apos;t resolve the current setup step. Your SIP is
-              unaffected; check your connection and retry.
+              {copy.setupResolutionError}
             </Text>
             <Button
               status={setupResolutionFetching ? 'loading' : 'default'}
@@ -535,16 +450,16 @@ function FundDetailFlow() {
             <View className="w-full flex-row gap-2">
               {[
                 {
-                  label: canEditThisOrdersAmount
-                    ? 'Increase\namount'
-                    : 'Invest\nmore',
+                  label: canEditAmount
+                    ? copy.editAmountAction
+                    : copy.investAgainAction,
                   Icon: MoveUpRight,
                   onPress: increaseAmount,
                 },
-                ...(canCancelThisSip
+                ...(canCancelSip && copy.cancelPlanAction
                   ? [
                       {
-                        label: 'Cancel plan',
+                        label: copy.cancelPlanAction,
                         Icon: X,
                         onPress: () => {
                           logEvent(
@@ -560,18 +475,18 @@ function FundDetailFlow() {
                 <Pressable
                   key={action.label}
                   accessibilityRole="button"
-                  className="h-20 flex-1  justify-center rounded-xl border-[0.5px] border-border bg-bg-card p-4"
+                  className="min-h-20 flex-1 justify-center rounded-xl border-[0.5px] border-border bg-bg-card p-4"
                   onPress={action.onPress}
                 >
-                  <View className="flex-row items-center gap-2">
-                    <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+                  <View className="min-w-0 flex-row items-center gap-2">
+                    <View className="size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
                       <NativeWindLucideIcon
                         className="text-brand-icons"
                         icon={action.Icon}
                         size={16}
                       />
                     </View>
-                    <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+                    <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
                       {action.label}
                     </Text>
                   </View>
@@ -627,10 +542,10 @@ function FundDetailFlow() {
   );
 }
 
-export default function FundDetailScreen() {
+export default function InvestmentOrderDetailsScreen() {
   return (
     <ErrorBoundary flow={FLOW} screen="details">
-      <FundDetailFlow />
+      <InvestmentOrderDetails />
     </ErrorBoundary>
   );
 }

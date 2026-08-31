@@ -63,6 +63,7 @@ export interface InAppWebViewProps {
   onDismiss: () => void;
   onFatalError?: (error: Error) => void;
   onContinueInBrowser?: () => void | Promise<void>;
+  onExternalAppOpened?: (url: string) => void;
   /** Non-fatal provider-status notice; does not alter WebView navigation. */
   notice?: string;
   /** Accepted for parity with V1's web implementation. */
@@ -83,10 +84,13 @@ export function InAppWebView({
   onDismiss,
   onFatalError,
   onContinueInBrowser,
+  onExternalAppOpened,
   notice,
 }: InAppWebViewProps) {
   const completionRef = useRef(false);
   const externalTargetsInFlight = useRef(new Set<string>());
+  const onExternalAppOpenedRef = useRef(onExternalAppOpened);
+  onExternalAppOpenedRef.current = onExternalAppOpened;
   const [displayUrl, setDisplayUrl] = useState(() => withHideDownloadCta(url));
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [fatalMessage, setFatalMessage] = useState<string | null>(null);
@@ -155,6 +159,7 @@ export function InAppWebView({
               page: title,
               platform: Platform.OS,
             });
+            onExternalAppOpenedRef.current?.(targetUrl);
           }
         })
         .finally(() => {

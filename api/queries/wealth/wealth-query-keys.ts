@@ -25,8 +25,6 @@ export const WEALTH_QUERY_KEYS = {
     ['wealth', 'mandate-status', investmentOrderId] as const,
   mandateLink: (investmentOrderId: string) =>
     ['wealth', 'mandate-link', investmentOrderId] as const,
-  paymentUrl: (investmentOrderId: string) =>
-    ['wealth', 'payment-url', investmentOrderId] as const,
   paymentStatus: (investmentOrderId: string) =>
     ['wealth', 'payment-status', investmentOrderId] as const,
   transactions: ['wealth', 'transactions'] as const,

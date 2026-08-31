@@ -3,7 +3,6 @@ import zustandStorage from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-/** Persisted wizard state for create / edit SIP (investment order). */
 export interface WealthInvestmentOrderDraft {
   investmentOrderId: string | null;
   fundId: string | null;
@@ -31,6 +30,21 @@ function coerceWealthFrequency(
   return null;
 }
 
+function normalizeDraft(
+  draft: WealthInvestmentOrderDraft,
+): WealthInvestmentOrderDraft {
+  const isSip = draft.systematic !== false;
+  return {
+    ...draft,
+    investmentOrderId:
+      draft.investmentOrderId === '' ? null : draft.investmentOrderId,
+    systematic: isSip,
+    frequency: isSip ? coerceWealthFrequency(draft.frequency) : null,
+    startDate: isSip ? draft.startDate : '',
+    endDate: isSip ? draft.endDate : null,
+  };
+}
+
 const createEmptyDraft = (): WealthInvestmentOrderDraft => ({
   investmentOrderId: null,
   fundId: null,
@@ -45,11 +59,6 @@ const createEmptyDraft = (): WealthInvestmentOrderDraft => ({
 
 interface InvestmentOrderFlowState {
   draft: WealthInvestmentOrderDraftData;
-  /**
-   * False until the persisted draft has been read back. Screens that seed local
-   * state from `draft` must wait for this, else a cold start reads `null` and
-   * silently discards the user's saved amount/fund.
-   */
   _hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
 
@@ -66,36 +75,13 @@ export const useInvestmentOrderFlowStore = create<InvestmentOrderFlowState>()(
       _hasHydrated: false,
       setHasHydrated: (value) => set({ _hasHydrated: value }),
       setDraft: (draft) =>
-        set({
-          draft:
-            draft == null
-              ? null
-              : {
-                  ...draft,
-                  investmentOrderId:
-                    draft.investmentOrderId === ''
-                      ? null
-                      : draft.investmentOrderId,
-                  frequency: coerceWealthFrequency(draft.frequency),
-                },
-        }),
+        set({ draft: draft == null ? null : normalizeDraft(draft) }),
       patchDraft: (patch) =>
         set((state) => {
           const base = state.draft ?? createEmptyDraft();
-          const merged: WealthInvestmentOrderDraft = { ...base, ...patch };
-          if (merged.investmentOrderId === '') merged.investmentOrderId = null;
-          merged.frequency = coerceWealthFrequency(merged.frequency);
-          return { draft: merged };
+          return { draft: normalizeDraft({ ...base, ...patch }) };
         }),
-      replaceDraft: (draft) =>
-        set({
-          draft: {
-            ...draft,
-            investmentOrderId:
-              draft.investmentOrderId === '' ? null : draft.investmentOrderId,
-            frequency: coerceWealthFrequency(draft.frequency),
-          },
-        }),
+      replaceDraft: (draft) => set({ draft: normalizeDraft(draft) }),
       clearInvestmentOrderFlow: () => set({ draft: null }),
     }),
     {
@@ -113,14 +99,15 @@ export const useInvestmentOrderFlowStore = create<InvestmentOrderFlowState>()(
         };
         return {
           ...merged,
-          draft: {
+          draft: normalizeDraft({
+            ...createEmptyDraft(),
             ...d,
             investmentOrderId:
               d.investmentOrderId === '' || d.investmentOrderId == null
                 ? null
                 : d.investmentOrderId,
             frequency: coerceWealthFrequency(d.frequency ?? null),
-          },
+          }),
         };
       },
       onRehydrateStorage: () => (state) => {

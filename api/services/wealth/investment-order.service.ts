@@ -21,12 +21,7 @@ import {
   normalizeInvestmentOrderListResponse,
   normalizeUpsertInvestmentOrderResponse,
 } from './normalizers';
-import {
-  investmentOrderPath,
-  wealthGet,
-  wealthPath,
-  wealthPost,
-} from './wealth-http';
+import { investmentOrderPath, wealthGet, wealthPost } from './wealth-http';
 
 export async function getAllSipsApi(
   config?: CustomAxiosRequestConfig,
@@ -77,19 +72,6 @@ export function verifySipConsentOtpApi(
   );
 }
 
-/**
- * Ask core-server for this order's AutoPay authorization link.
- *
- * `upsertMandate` returns the *existing* mandate while it is CREATED or
- * SUBMITTED and only re-authorises it, so re-asking never creates a second
- * mandate — but the token it hands back is single-use, so every open needs its
- * own call.
- *
- * The body is read through {@link readMandateLink} rather than off a single
- * `url` key: the link has arrived under several names and one level of envelope
- * across providers, and reading only `url` turned a link that was delivered into
- * a link the UI reported as missing.
- */
 export async function getMandateUrlApi(
   investmentOrderId: string,
   config?: CustomAxiosRequestConfig,
@@ -126,7 +108,7 @@ export function getPaymentUrlApi(
   config?: CustomAxiosRequestConfig,
 ): Promise<PaymentUrlResponse> {
   return wealthGet<PaymentUrlResponse>(
-    wealthPath(`/payment-url/${investmentOrderId}`),
+    investmentOrderPath(`/${investmentOrderId}/payment-url`),
     { ...config, rateLimitReplay: 'never' },
   );
 }

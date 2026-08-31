@@ -11,16 +11,20 @@ import { logApiError } from '@/lib/observability';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
-import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
+import {
+  isLiveSipStatus,
+  isTerminalSipStatus,
+} from '@/lib/wealth/sip-order-status';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_dashboard';
 
-function money(value: number): string {
+function formatDashboardAmount(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
 }
 
-function cadence(value: string): string {
+function formatInvestmentCadence(value: string, isSip: boolean): string {
+  if (!isSip) return 'One-time';
   const normalized = value.trim().toLowerCase();
   if (!normalized) return 'Daily';
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
@@ -31,20 +35,9 @@ export function useWealthDashboard() {
   const orders = useWealthOrdersQuery();
   const [retrying, setRetrying] = useState(false);
 
-  // Order statuses move server-side, on a webhook or the nightly
-  // reconciliation, so the list a returning user is shown has to be re-read
-  // rather than replayed from cache.
   useRefetchOnRefocus(orders.refetch);
 
-  /**
-   * Every pending SIP opens its own details page — never a bare wizard screen.
-   *
-   * The card used to jump straight to the step it guessed the order was on,
-   * which is how a resume could land on a screen that had no idea which order it
-   * was for. Details is the one place that reads the exact order back, shows its
-   * real mandate state, and owns the "Continue SIP" decision.
-   */
-  const resumeSip = useCallback((item: WealthDashboardSipItem) => {
+  const openOrder = useCallback((item: WealthDashboardSipItem) => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
       status: item.status,
     });
@@ -87,20 +80,13 @@ export function useWealthDashboard() {
   const items = useMemo(
     () =>
       dashboardItems.map<HomeSipItem>((item) => {
-        // `getSipStageModel` is the details screen's answer: it resolves the
-        // exact step from the per-order mandate status and the details/KYC
-        // gates. This list reads none of those, and the model called without
-        // them returns "Checking AutoPay" / "Resolving next step" — grey
-        // non-answers. The list model owns the list's line instead.
         const setup = item.listSetup;
 
         return {
           id: item.id,
           name: item.name || 'Fund Basket',
-          amount: money(item.sipAmount),
-          cadence: cadence(item.frequency),
-          // Aggregate transactions are paginated and holdings are fund-scoped.
-          // Without exact order truth, list cards omit value and returns.
+          amount: formatDashboardAmount(item.sipAmount),
+          cadence: formatInvestmentCadence(item.frequency, item.isSip),
           status: {
             label: item.statusLabel,
             tone: item.statusTone,
@@ -109,33 +95,33 @@ export function useWealthDashboard() {
             ? {
                 label: setup.label,
                 tone: setup.tone,
-                // Always available: opening the order's own page is valid even
-                // for a stage with no user action, and it is where the next step
-                // is decided.
-                onResume: () => resumeSip(item),
+                onResume: () => openOrder(item),
               }
             : undefined,
         };
       }),
-    [dashboardItems, resumeSip],
+    [dashboardItems, openOrder],
   );
 
   /**
-   * Everything listed that is not live — the complement of `active`, not a
-   * second allow-list.
+   * Setups the user can still finish — never the ones that are over.
    *
-   * The two buckets are the whole screen, so a status in neither is an order
-   * the user cannot see at all. Asking `isSetupIncompleteSipStatus` here left
-   * exactly that hole for a status this build does not know: not live by the
-   * allow-list, not setup-incomplete by name, and so on no section. Unknown
-   * belongs with the orders still working towards something — it claims
-   * nothing, and its card still opens the order's own page.
+   * A terminal order (`order_failed`, `payment_expired`; `order_cancelled` is
+   * dropped upstream) has nothing left to resume: the only way forward is a new
+   * order, which the empty state and the invest CTA already offer. Listing one
+   * under "Pending SIP" behind a **Resume** button offers a continuation that
+   * does not exist. The record of it is not lost — the investment list still
+   * carries it, under its own Failed filter.
+   *
+   * A status this build does not recognise stays here rather than vanishing
+   * from both buckets: unknown is not the same claim as finished.
    */
   const pending = useMemo(
     () =>
-      items.filter(
-        (_, index) => !isLiveSipStatus(dashboardItems[index]?.status),
-      ),
+      items.filter((_, index) => {
+        const status = dashboardItems[index]?.status;
+        return !isLiveSipStatus(status) && !isTerminalSipStatus(status);
+      }),
     [dashboardItems, items],
   );
   const active = useMemo(

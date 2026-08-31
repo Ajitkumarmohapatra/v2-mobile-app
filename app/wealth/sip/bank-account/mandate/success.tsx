@@ -14,7 +14,7 @@ import { AppRoute } from '@/lib/routes';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
-import { resolvePostMandateRoute } from '@/lib/wealth/sip-stage';
+import { resolveVerificationRoute } from '@/lib/wealth/sip-stage';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -99,7 +99,7 @@ function MandateSuccess() {
 
   const nextRoute =
     approved && nextStepResolved
-      ? resolvePostMandateRoute({
+      ? resolveVerificationRoute({
           additionalDetailsComplete: detailsQuery.data?.complete ?? null,
         })
       : null;

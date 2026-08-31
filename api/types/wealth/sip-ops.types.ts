@@ -21,7 +21,8 @@ export interface UpsertInvestmentOrderResponse {
   investmentOrderId: string;
   fundId?: string | null;
   amount: number;
-  frequency: WealthFrequency | string;
+  frequency: WealthFrequency | string | null;
+  systematic: boolean;
   startDate: string | null;
   bankId: string | null;
   goal: string | null;
@@ -35,8 +36,10 @@ export interface InvestmentOrderDetailsResponse {
   fundName: string;
   startDate: string | null;
   amount: number;
-  frequency: WealthFrequency | string;
+  frequency: WealthFrequency | string | null;
+  systematic: boolean;
   nextInstallmentDate: string | null;
+  unitsAllocationDate: string | null;
   status: WealthOrderStatus | string;
   holdings: HoldingsSummary;
   bankId: string | null;

@@ -87,10 +87,37 @@
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "blinkmoney.in",
+              "pathPrefix": "/wealth/sip/payment-status"
+            },
+            {
+              "scheme": "https",
+              "host": "www.blinkmoney.in",
+              "pathPrefix": "/wealth/sip/payment-status"
+            },
+            {
+              "scheme": "https",
+              "host": "app.blinkmoney.in",
+              "pathPrefix": "/wealth/sip/payment-status"
+            },
+            {
+              "scheme": "https",
+              "host": "www.app.blinkmoney.in",
+              "pathPrefix": "/wealth/sip/payment-status"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#A8E063"
       },
       "permissions": [
@@ -163,29 +190,18 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#EFF5EB",
+          "image": "./assets/images/app-mark.png",
+          "imageWidth": 250,
           "dark": {
+            "image": "./assets/images/app-mark.png",
             "backgroundColor": "#060D07"
-          },
-          "ios": {
-            "image": "./assets/images/splash_icon_light.png",
-            "dark": {
-              "image": "./assets/images/splash_icon_dark.png"
-            },
-            "imageWidth": 250
-          },
-          "android": {
-            "image": "./assets/images/splash_icon_android_light.png",
-            "dark": {
-              "image": "./assets/images/splash_icon_android_dark.png"
-            },
-            "imageWidth": 288
           }
         }
       ],
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/adaptive-icon.png",
+          "icon": "./assets/images/app-mark.png",
           "color": "#FFFFFF"
         }
       ],

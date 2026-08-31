@@ -3,13 +3,11 @@ import { CardSkeleton } from '@/components/ui-v2/card/card-skeleton';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { FAQPage } from '@/lib/faq';
 
-/**
- * Full initial skeleton while the active-fund list is loading.
- *
- * `onBack` is required and comes from the loaded screen, so the skeleton and
- * the screen it stands in for can never send Back to different places.
- */
-export function CreateSipLoadingScreen({ onBack }: { onBack: () => void }) {
+export function CreateInvestmentLoadingScreen({
+  onBack,
+}: {
+  onBack: () => void;
+}) {
   return (
     <Page contentClassName="gap-6">
       <PageHeader

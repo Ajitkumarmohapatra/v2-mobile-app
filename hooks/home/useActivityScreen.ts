@@ -38,8 +38,8 @@ export interface UseActivityScreen {
   /**
    * Unfinished setups, already carrying their stage label and resume handler.
    * Borrowed from the Invest dashboard so both screens describe a half-finished
-   * SIP in exactly the same words — minus the failed orders, which this screen
-   * lists in the cadence tabs instead.
+   * SIP in exactly the same words. Terminal orders are not among them — the
+   * dashboard drops them, and this screen lists them in the cadence tabs.
    */
   needsAttention: ReturnType<typeof useWealthDashboard>['pending'];
   /** The `≈x% p.a. · vs FD` line for one SIP, or null when its ISIN is unknown. */
@@ -99,25 +99,7 @@ export function useActivityScreen(): UseActivityScreen {
 
   const cadences = useMemo(() => buildCadenceBuckets(items), [items]);
 
-  /**
-   * Failed orders are listed once, in the cadence tabs — not twice.
-   *
-   * The dashboard's pending bucket covers unfinished setup *and* failure,
-   * which is right on Invest home where nothing else lists a failed order. Here
-   * the cadence list carries it under its own Failed filter, so leaving it in
-   * the section above too would print one SIP as two.
-   */
-  const failedIds = useMemo(
-    () =>
-      new Set(
-        items.filter((item) => item.statusKey === 'failed').map((i) => i.id),
-      ),
-    [items],
-  );
-  const needsAttention = useMemo(
-    () => dashboard.pending.filter((item) => !failedIds.has(item.id)),
-    [dashboard.pending, failedIds],
-  );
+  const needsAttention = dashboard.pending;
 
   // Fact sheets are only ever read for SIPs the screen actually lists, and a
   // cancelled order's trailing return is not a figure anyone acts on.

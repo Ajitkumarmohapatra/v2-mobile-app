@@ -1,6 +1,9 @@
 import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
+import { DEFAULT_INVESTMENT_RETURN_RATE } from '@/lib/wealth/benchmarks';
 import { Text, View } from 'react-native';
+
+const DEFAULT_RETURN_PERCENT = DEFAULT_INVESTMENT_RETURN_RATE * 100;
 
 const titleClass = cn(
   'min-w-0 flex-1 font-mulish-bold',
@@ -37,7 +40,7 @@ export function ProjectionCard({
   contributionLabel,
   futureValueLabel,
   years,
-  assumedReturnPercent = 15,
+  assumedReturnPercent = DEFAULT_RETURN_PERCENT,
   disclosure,
 }: ProjectionCardProps) {
   return (

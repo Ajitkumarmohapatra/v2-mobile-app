@@ -39,14 +39,19 @@ export type PanVerificationErrorKind =
 
 export interface PanVerificationError {
   kind: PanVerificationErrorKind;
-  /** Field to mark and shake, or null for a screen-level failure. */
+  /** Input the failure belongs to; null when nothing the user typed is at fault. */
   field: PanErrorField | null;
-  /** Callout headline — names the thing that is wrong. */
-  title: string;
-  /** Callout body — says what to do about it. */
-  message: string;
-  /** Short line under the offending input. */
-  fieldMessage?: string;
+  /**
+   * The one line the user reads.
+   *
+   * It renders under `field` when there is one and as the callout body when
+   * there is not — never both, so a named field failure is stated once, beside
+   * the input it belongs to. Null when the outcome is not the user's to act on
+   * and nothing is shown at all.
+   */
+  message: string | null;
+  /** Callout headline. Only a screen-level failure (`field: null`) has one. */
+  title?: string;
   /** Masked mobile owning a duplicate PAN, when the backend supplies it. */
   linkedPhone?: string | null;
 }
@@ -123,19 +128,22 @@ type PanErrorCopy = Omit<PanVerificationError, 'kind' | 'linkedPhone'>;
 /**
  * One entry per outcome core-server can produce, so every failure names the
  * thing that is actually wrong instead of falling into one shared line.
+ *
+ * A field failure carries no `title`: it is stated once, under the input it
+ * belongs to, so `message` has to be self-sufficient — what is wrong *and* what
+ * to do about it. Only a screen-level failure gets the callout above the CTA,
+ * and only it needs a headline.
  */
 const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
   /**
    * Marks the PAN even though the number itself is fine: the popup is dismissed
    * by "Change PAN", and the field it sends the user to has to still be the one
-   * carrying the error once the popup is gone.
+   * carrying the error once the popup is gone. The popup does the explaining,
+   * so this line only has to survive it.
    */
   duplicate: {
     field: 'pan',
-    title: 'This PAN is already in use',
-    message:
-      'This PAN is already linked to another BlinkMoney account. Log in with that number, or use a different PAN.',
-    fieldMessage: 'Already linked to another BlinkMoney account',
+    message: 'Already linked to another BlinkMoney account',
   },
   session: {
     field: null,
@@ -155,30 +163,23 @@ const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
   },
   pan_mismatch: {
     field: 'pan',
-    title: "This PAN doesn't match your details",
     message:
-      'This PAN is registered to a different name or date of birth. Check the PAN number, or correct the name and date of birth below.',
-    fieldMessage: "Doesn't match the name and date of birth entered",
+      "Doesn't match the name and date of birth entered. Check the PAN, or correct the name and date of birth below.",
   },
   pan_invalid: {
     field: 'pan',
-    title: 'This PAN number is invalid',
     message:
-      'A PAN is 10 characters — five letters, four digits, then one letter (eg. ABCDE1234F). Check it against your PAN card.',
-    fieldMessage: 'Invalid PAN number. eg. ABCDE1234F',
+      'Invalid PAN. Five letters, four digits, then one letter — eg. ABCDE1234F.',
   },
+  /** The popup carries the detail; this is what is left once it is dismissed. */
   pan_not_found: {
     field: 'pan',
-    title: 'PAN not found',
     message:
-      "This PAN number isn't in the NSDL records. Even one wrong character fails the lookup — check every character and try again.",
-    fieldMessage: 'PAN not found in NSDL records',
+      'Not found in NSDL records. Even one wrong character fails the lookup — check every character.',
   },
   pan_missing: {
     field: 'pan',
-    title: 'Enter your PAN',
-    message: 'We need your PAN number to run the KYC check.',
-    fieldMessage: 'Enter your PAN',
+    message: 'Enter your PAN to run the KYC check.',
   },
   /**
    * The users-service catch-all: pre-verification came back with nothing to
@@ -194,105 +195,83 @@ const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
   },
   /**
    * The backend's *per-field* PAN fallback — pre-verification named the PAN as
-   * the field that failed, it just had no code for why.
+   * the field that failed, it just had no code for why. Its wording reads
+   * almost exactly like the users-service catch-all above, and the two must not
+   * be collapsed: one is a field the user can fix and belongs under the input,
+   * the other is our lookup failing and belongs on the screen.
    * Backend: `We couldn't verify your pan. Please check the details and try again.`
    */
   pan_unconfirmed: {
     field: 'pan',
-    title: "We couldn't verify this PAN",
     message:
-      'The PAN records did not confirm this PAN number. Check every character against your PAN card and try again.',
-    fieldMessage: 'Check this against your PAN card',
+      "The PAN records didn't confirm this number. Check every character against your PAN card.",
   },
   /**
-   * Decentro had no PAN registered against the name and mobile on file. Nothing
-   * the user typed is wrong — they have not typed anything yet — so no input is
-   * marked and the copy sends them to the form.
-   * Backend: `No PAN returned for the user from Decentro`.
+   * Decentro had no PAN registered against the name and mobile on file. That is
+   * our own lookup coming back empty, not something the user did — they have
+   * not typed anything yet — and the form below is the next step either way, so
+   * nothing is shown. The miss is logged where the call is made.
    */
   pan_lookup_empty: {
     field: null,
-    title: "We couldn't find your PAN",
-    message:
-      "No PAN is registered against your mobile number. Enter your PAN details below and we'll verify them for you.",
+    message: null,
   },
   /**
    * `/users/populate-details` looks a PAN up by the name and mobile already on
-   * the user row, so a row missing either cannot be looked up at all.
+   * the user row, so a row missing either cannot be looked up at all. Same as
+   * above: a backdoor lookup we could not run, silent to the user.
    * Backend: `Name not on file` / `Mobile not on file`.
    */
   identity_incomplete: {
     field: null,
-    title: "We couldn't fetch your PAN",
-    message:
-      "We don't have enough on file to look up your PAN automatically. Enter your PAN details below and we'll verify them.",
+    message: null,
   },
   name_mismatch: {
     field: 'name',
-    title: "This name doesn't match your PAN",
     message:
-      'Enter your name exactly as printed on your PAN card — same spelling, and the middle name if it is on the card.',
-    fieldMessage: "Doesn't match the name on this PAN",
+      "Doesn't match the name on this PAN. Enter it exactly as printed — same spelling, and the middle name if it is on the card.",
   },
   name_invalid: {
     field: 'name',
-    title: 'This name is invalid',
     message:
-      'Use the name as printed on your PAN card — letters only, no initials, digits or extra punctuation.',
-    fieldMessage: 'Enter your name as printed on PAN',
+      'Enter your name as printed on your PAN card — letters only, no initials, digits or extra punctuation.',
   },
   name_not_found: {
     field: 'name',
-    title: 'No PAN record for this name',
     message:
-      "We couldn't find a PAN record under this name. Check the spelling against your PAN card and try again.",
-    fieldMessage: 'No PAN record found for this name',
+      'No PAN record under this name. Check the spelling against your PAN card.',
   },
   name_missing: {
     field: 'name',
-    title: 'Enter your full name',
-    message: 'We need your name as printed on your PAN card to verify it.',
-    fieldMessage: 'Enter your full name as shown on PAN',
+    message: 'Enter your name as printed on your PAN card.',
   },
   name_unverified: {
     field: 'name',
-    title: "We couldn't verify this name",
     message:
-      'The PAN records did not confirm this name. Check it against your PAN card and try again.',
-    fieldMessage: 'Check this against your PAN card',
+      "The PAN records didn't confirm this name. Check it against your PAN card.",
   },
   dob_mismatch: {
     field: 'dob',
-    title: "This date of birth doesn't match your PAN",
     message:
-      'Enter the date of birth registered against this PAN, exactly as printed on your PAN card.',
-    fieldMessage: "Doesn't match the date of birth on this PAN",
+      "Doesn't match the date of birth on this PAN. Enter it exactly as printed on your PAN card.",
   },
   dob_invalid: {
     field: 'dob',
-    title: 'This date of birth is invalid',
     message: 'Enter your date of birth as DD-MM-YYYY.',
-    fieldMessage: 'Enter a valid date of birth',
   },
   dob_not_found: {
     field: 'dob',
-    title: 'No PAN record for this date of birth',
     message:
-      "We couldn't find a PAN record with this date of birth. Check it against your PAN card and try again.",
-    fieldMessage: 'No PAN record for this date of birth',
+      'No PAN record with this date of birth. Check it against your PAN card.',
   },
   dob_missing: {
     field: 'dob',
-    title: 'Enter your date of birth',
-    message: 'We need your date of birth to verify your PAN.',
-    fieldMessage: 'Enter your date of birth',
+    message: 'Enter your date of birth to verify your PAN.',
   },
   dob_unverified: {
     field: 'dob',
-    title: "We couldn't verify this date of birth",
     message:
-      'The PAN records did not confirm this date of birth. Check it against your PAN card and try again.',
-    fieldMessage: 'Check this against your PAN card',
+      "The PAN records didn't confirm this date of birth. Check it against your PAN card.",
   },
   generic: {
     field: null,
@@ -374,7 +353,7 @@ export function getPanVerificationError(error: unknown): PanVerificationError {
       // The owning number is the whole answer when the backend supplies it —
       // "another account" leaves the user guessing which one.
       message: linkedPhone
-        ? `This PAN is already linked to the BlinkMoney account on ${linkedPhone}. Log in with that number, or use a different PAN.`
+        ? `Already linked to the BlinkMoney account on ${linkedPhone}`
         : ERROR_COPY.duplicate.message,
     });
   }
