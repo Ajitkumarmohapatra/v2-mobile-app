@@ -75,7 +75,7 @@ function SetupAction({
     return (
       <View
         className={cn(
-          'shrink-0 flex-row items-center justify-center rounded-full px-2 py-1',
+          'shrink-0 flex-row items-center justify-center rounded-full px-2 py-2.5',
           style.fill,
         )}
       >
@@ -88,7 +88,7 @@ function SetupAction({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'shrink-0 flex-row items-center justify-center rounded-full px-4 py-2',
+        'shrink-0 flex-row items-center justify-center rounded-full px-2 py-2.5',
         style.fill,
         'active:opacity-90',
       )}
@@ -140,7 +140,7 @@ export function SipSetupCard({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'w-full gap-3 rounded-xl border p-4',
+        'w-full gap-2 rounded-xl border p-3',
         SURFACE[tone],
         onPress && 'active:opacity-90',
         className,
@@ -186,7 +186,7 @@ export function SipSetupCard({
           />
           <Text
             className={cn(
-              'shrink-0 font-mulish text-mobile-chip-text leading-[150%]',
+              'shrink-0 font-mulish text-mobile-tertiary-text leading-[150%]',
               progress.text,
             )}
             numberOfLines={1}

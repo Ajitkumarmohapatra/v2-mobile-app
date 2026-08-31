@@ -19,6 +19,7 @@ import { errorCopy } from '@/lib/errors';
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native/icons';
 import { useCallback, useRef } from 'react';
 import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
 
@@ -172,9 +173,12 @@ export function InvestHome() {
           <Button
             size="md"
             variant="outline"
+            iconPosition="right"
+            icon={ChevronRight}
+            className="rounded-full"
             onPress={() => router.push(href(AppRoute.WealthSipList))}
           >
-            {`View all investment orders(${dashboard.active.length})`}
+            {`View all investment orders`}
           </Button>
         ) : null}
       </View>
