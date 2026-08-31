@@ -215,12 +215,7 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
   }, [funds, selectedFundId]);
 
   useEffect(() => {
-    if (
-      !amountTouched.current &&
-      selectedFund &&
-      limits.supported &&
-      defaultAmount > 0
-    ) {
+    if (!amountTouched.current && selectedFund && limits.supported) {
       setAmount(defaultAmount);
     }
   }, [defaultAmount, limits.supported, selectedFund]);
@@ -233,9 +228,7 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
     if (!selectedFund || !limits.supported) return;
 
     setAmount((current) => {
-      if (!amountTouched.current || current <= 0) {
-        return defaultAmount > 0 ? defaultAmount : current;
-      }
+      if (!amountTouched.current || current <= 0) return defaultAmount;
       return Math.min(Math.max(current, limits.min), limits.max);
     });
   }, [
@@ -302,12 +295,7 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
     [funds, investmentMode, patchDraft],
   );
 
-  const showAmountError =
-    Boolean(selectedFund) &&
-    (!limits.supported || amount > 0 || amountTouched.current);
-  const amountError = showAmountError
-    ? getAmountError(amount, limits)
-    : undefined;
+  const amountError = selectedFund ? getAmountError(amount, limits) : undefined;
   const ctaLabel = MODE_CTA[investmentMode](
     `₹${amount.toLocaleString('en-IN')}`,
   );

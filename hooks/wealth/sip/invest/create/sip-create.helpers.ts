@@ -14,6 +14,24 @@ export type InvestmentMode = 'daily' | 'monthly' | 'lumpsum';
 
 const MAX_AMOUNT_OPTIONS = 3;
 
+const FALLBACK_AMOUNT_OPTIONS: Record<InvestmentMode, number[]> = {
+  daily: [51, 100, 501],
+  monthly: [1_000, 5_000, 10_000],
+  lumpsum: [5_000, 25_000, 50_000],
+};
+
+const RECOMMENDED_OPTION_INDEX = 1;
+
+/** The three rungs as the backend defines them, before this fund's own band. */
+function toLadder(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(
+    new Set(raw.map(Number).filter((value) => Number.isFinite(value))),
+  )
+    .sort((a, b) => a - b)
+    .slice(0, MAX_AMOUNT_OPTIONS);
+}
+
 export interface AmountLimits {
   supported: boolean;
   min: number;
@@ -113,22 +131,22 @@ export function getAmountLimits(
 
   const ceiling = max > 0 ? max : Number.POSITIVE_INFINITY;
 
-  const amountOptions = Array.isArray(range.amountOptions)
-    ? Array.from(
-        new Set(
-          range.amountOptions
-            .map(Number)
-            .filter(
-              (value) =>
-                Number.isFinite(value) && value >= min && value <= ceiling,
-            ),
-        ),
-      ).slice(0, MAX_AMOUNT_OPTIONS)
-    : [];
-  const recommended = Number(range.recommendedAmount);
-  const recommendedAmount = amountOptions.includes(recommended)
-    ? recommended
-    : 0;
+  const backendLadder = toLadder(range.amountOptions);
+  const ladder = backendLadder.length
+    ? backendLadder
+    : toLadder(FALLBACK_AMOUNT_OPTIONS[investmentMode]);
+  const amountOptions = ladder.filter(
+    (value) => value >= min && value <= ceiling,
+  );
+  const backendRecommended = Number(range.recommendedAmount);
+  const ladderRecommended =
+    ladder[Math.min(RECOMMENDED_OPTION_INDEX, ladder.length - 1)];
+  const recommendedAmount = amountOptions.includes(backendRecommended)
+    ? backendRecommended
+    : ladderRecommended !== undefined &&
+        amountOptions.includes(ladderRecommended)
+      ? ladderRecommended
+      : min;
 
   return {
     supported: true,

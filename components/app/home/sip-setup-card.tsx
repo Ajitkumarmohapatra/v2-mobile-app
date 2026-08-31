@@ -49,22 +49,6 @@ const PROGRESS: Record<
   },
 };
 
-const ACTION_BOX =
-  'min-h-control-compact shrink-0 flex-row items-center justify-center rounded-pill px-4 py-2';
-
-/**
- * The card's one call to action, wearing the tone's fill.
- *
- * Its own pressable rather than the shared `Button`: that button states
- * `rounded-button` in its base class, and a radius passed beside it survives
- * `cn` — neither name is a radius tailwind-merge recognises, so both reach
- * NativeWind and which one lands is left to stylesheet order. A pill is the
- * shape here, so the shape is stated once.
- *
- * Without an `onPress` of its own it is drawn, not pressed: the card around it
- * already goes to the same place, and a second pressable inside that one buys
- * nothing while nesting a `<button>` in a `<button>` on web.
- */
 function SetupAction({
   label,
   tone,
@@ -78,7 +62,7 @@ function SetupAction({
   const content = (
     <Text
       className={cn(
-        'font-mulish-bold text-mobile-secondary-text leading-[150%]',
+        'font-mulish-bold text-mobile-tertiary-text leading-[100%]',
         style.label,
       )}
       numberOfLines={1}
@@ -88,13 +72,26 @@ function SetupAction({
   );
 
   if (!onPress) {
-    return <View className={cn(ACTION_BOX, style.fill)}>{content}</View>;
+    return (
+      <View
+        className={cn(
+          'shrink-0 flex-row items-center justify-center rounded-full px-2 py-1',
+          style.fill,
+        )}
+      >
+        {content}
+      </View>
+    );
   }
 
   return (
     <Pressable
       accessibilityRole="button"
-      className={cn(ACTION_BOX, style.fill, 'active:opacity-90')}
+      className={cn(
+        'shrink-0 flex-row items-center justify-center rounded-full px-4 py-2',
+        style.fill,
+        'active:opacity-90',
+      )}
       onPress={onPress}
     >
       {content}
@@ -102,14 +99,6 @@ function SetupAction({
   );
 }
 
-/**
- * The same words as the action, when there is no action to take.
- *
- * `consent_verified` and any status this build does not recognise leave the
- * user nothing to do — the order is with the exchange. A button there would
- * offer a step that does not exist, so the state is stated as a chip and the
- * card itself stays the way into the order.
- */
 function SetupStatus({
   label,
   tone,
@@ -131,18 +120,6 @@ function SetupStatus({
   );
 }
 
-/**
- * A SIP still being set up, as the Invest dashboard and the investment list
- * both draw it.
- *
- * The same row as `SipBasketCard` — same mark, same name, same amount line —
- * on the tone's own surface, and with the button saying the one thing left to
- * do in place of a chip naming the state the order is stuck in. A status word
- * tells the user where the order sits; the button tells them how to move it,
- * which on an unfinished setup is the only fact worth a tap target. The bar
- * under it says how much of the setup is already behind them, so a card that
- * asks for a fourth thing does not read like the first.
- */
 export function SipSetupCard({
   item,
   className,
@@ -152,11 +129,6 @@ export function SipSetupCard({
   item: HomeSipItem;
   className?: string;
   onPress?: () => void;
-  /**
-   * Only for a button that must go somewhere the card itself does not. Left
-   * out, the pill is drawn and the card carries the tap — which is the whole
-   * card as one target, rather than a button competing with the row it sits in.
-   */
   onAction?: () => void;
 }) {
   const setup = item.setup ?? null;
@@ -177,7 +149,7 @@ export function SipSetupCard({
       onPress={onPress}
     >
       <View className="w-full flex-row items-center gap-4">
-        <View className="aspect-square h-fit rounded-full border border-text-highlighted-text p-1">
+        <View className="aspect-square h-fit rounded-full border border-semantic-warning p-1">
           <FundLogo fundName={item.name} size="md" />
         </View>
 
@@ -214,7 +186,7 @@ export function SipSetupCard({
           />
           <Text
             className={cn(
-              'shrink-0 font-mulish text-mobile-tertiary-text leading-[150%]',
+              'shrink-0 font-mulish text-mobile-chip-text leading-[150%]',
               progress.text,
             )}
             numberOfLines={1}

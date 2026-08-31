@@ -3,13 +3,6 @@ import { resolveAmcLogoSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 
-/**
- * The sizes a fund mark is drawn at.
- *
- * A closed set rather than a free number: Tailwind only emits the classes it
- * can see in the source, so a size computed at runtime would compile to a class
- * that does not exist. Every call site already asked for one of these.
- */
 export type FundLogoSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const BOX_CLASS: Record<FundLogoSize, string> = {
@@ -27,13 +20,6 @@ const INITIAL_CLASS: Record<FundLogoSize, string> = {
   xl: 'text-mobile-heading-3 leading-[150%]',
 };
 
-/**
- * Single AMC mark for one fund, resolved from the fund name the backend sends.
- *
- * A fund belongs to exactly one fund house, so it gets exactly one logo. When
- * the name matches no known house, a neutral initial stands in — never another
- * house's mark, and never a stack of unrelated ones.
- */
 export function FundLogo({
   fundName,
   size = 'sm',
