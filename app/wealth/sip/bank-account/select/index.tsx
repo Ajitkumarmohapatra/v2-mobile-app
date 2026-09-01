@@ -20,13 +20,8 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
-import { openHomeScreen } from '@/lib/home/home-navigation';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, routeWithSearchParams } from '@/lib/routes';
-import {
-  canResolvePostBankAction,
-  getPostBankAction,
-} from '@/lib/signup/intent';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import {
   canChangeBankForMandate,
@@ -51,11 +46,6 @@ import {
   resolveSipSetupBackHref,
   sipSetupBackLabel,
 } from '@/lib/wealth/sip-setup-back';
-import {
-  selectOnboardingProductInterest,
-  useOnboardingBootstrapStore,
-} from '@/store/onboarding';
-import { useUserStore } from '@/store/user';
 import { router, useIsFocused } from 'expo-router';
 import {
   Hourglass,
@@ -224,16 +214,8 @@ function BankAccountSelectionFlow() {
     !flow.verificationStalled &&
     !flow.verificationUnreadable &&
     !flow.verificationUnavailable;
-  const ownerUserId = useUserStore((state) => state.user?.id);
-  const productInterest = useOnboardingBootstrapStore((state) =>
-    selectOnboardingProductInterest(state, ownerUserId),
-  );
-  const destinationUnresolvable =
-    !canResolvePostBankAction(
-      productInterest,
-      investmentOrder.investmentOrderId,
-    ) ||
-    (orderRequired && !postBankSelectionRoute);
+
+  const destinationUnresolvable = !postBankSelectionRoute;
 
   const ctaState = resolveSipBankSelectionCtaState({
     selectedId: flow.selectedId,
@@ -252,14 +234,6 @@ function BankAccountSelectionFlow() {
     useCallback(async () => {
       if (!flow.isVerified || selectionBlocked || destinationUnresolvable)
         return;
-      if (
-        !investmentOrder.investmentOrderId &&
-        productInterest &&
-        getPostBankAction(productInterest) === 'unlock-credit'
-      ) {
-        openHomeScreen('borrow');
-        return;
-      }
       if (!(await flow.selectForOrder())) return;
       if (!postBankSelectionRoute) return;
       router.replace(investmentOrder.route(postBankSelectionRoute));
@@ -267,7 +241,6 @@ function BankAccountSelectionFlow() {
       destinationUnresolvable,
       flow,
       postBankSelectionRoute,
-      productInterest,
       selectionBlocked,
       investmentOrder,
     ]),
@@ -299,6 +272,7 @@ function BankAccountSelectionFlow() {
     investmentOrderId: investmentOrder.investmentOrderId,
     status: investmentOrder.order?.status,
     orderUnreadable: orderFailed,
+    setupJourney: investmentOrder.setupJourney,
   });
 
   const goBackToOrder = useCallback(() => {

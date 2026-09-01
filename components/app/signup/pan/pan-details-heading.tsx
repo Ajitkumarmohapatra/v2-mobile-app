@@ -9,8 +9,11 @@ import { View } from 'react-native';
  * - `confirm` — the lookup filled the form and the user checks it.
  * - `recheck` — the lookup filled the form but the check on it failed, so the
  *   user is correcting a named error rather than confirming a good prefill.
+ * - `complete` — the PAN is already verified and only the name behind it is
+ *   missing, so the screen is asking for that and nothing else.
  */
-export type PanDetailsHeadingVariant = 'manual' | 'confirm' | 'recheck';
+export type PanDetailsHeadingVariant =
+  'manual' | 'confirm' | 'recheck' | 'complete';
 
 const HEADING: Record<
   PanDetailsHeadingVariant,
@@ -19,6 +22,7 @@ const HEADING: Record<
   manual: { leadingText: 'Enter your', highlightedText: 'PAN details' },
   confirm: { leadingText: 'Confirm your', highlightedText: 'PAN details' },
   recheck: { leadingText: 'Check your', highlightedText: 'PAN details' },
+  complete: { leadingText: 'Confirm your', highlightedText: 'full name' },
 };
 
 export function PanDetailsHeading({

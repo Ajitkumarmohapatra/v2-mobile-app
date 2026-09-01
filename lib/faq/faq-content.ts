@@ -160,17 +160,6 @@ export const WITHDRAW_FAQ_ITEMS = [
  */
 export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
   /* Signup ---------------------------------------------------------------- */
-  [FAQPage.SIGNUP_INTENT]: {
-    subtitle: SIGNUP_SUBTITLE,
-    items: [],
-    support: { flow: 'signup_intent', screen: 'intent' },
-    event: ANALYTICS_EVENT_NAMES.SIGNUP_INTENT_HELP_OPENED,
-  },
-  [FAQPage.SIGNUP_NAME]: {
-    subtitle: SIGNUP_SUBTITLE,
-    items: [],
-    support: { flow: 'signup_name', screen: 'name' },
-  },
   [FAQPage.SIGNUP_MOBILE]: {
     subtitle: SIGNUP_SUBTITLE,
     items: [],

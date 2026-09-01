@@ -15,7 +15,7 @@ export function resolvePostBankSelectionRoute(
 export interface SipBankSelectionCtaInput {
   selectedId: string;
   selectedVerified: boolean;
-  /** False for the valid bank-only LAMF handoff. */
+  /** False only while no order is named at all; see `destinationUnresolvable`. */
   orderRequired: boolean;
   /** Initial hydration only; background refreshes with data are non-blocking. */
   initialOrderLoading: boolean;
@@ -28,9 +28,9 @@ export interface SipBankSelectionCtaInput {
   /** The screen is still reading the order, mandate or account list. */
   screenLoading: boolean;
   /**
-   * Neither an order nor a known product interest, so there is no destination
-   * to continue to. Disabled rather than silently inert: a CTA that accepts a
-   * tap and does nothing reads as a broken app.
+   * No order to read the next screen off, so there is no destination to
+   * continue to. Disabled rather than silently inert: a CTA that accepts a tap
+   * and does nothing reads as a broken app.
    */
   destinationUnresolvable: boolean;
 }

@@ -66,9 +66,20 @@ export enum AppRoute {
   /** Number entry is where an unauthenticated launch lands; there is no
    *  welcome screen in front of it. */
   SignupVerifyMobile = '/signup/verify/mobile',
+  /**
+   * Removed step, kept resolvable for one release. The full name is captured on
+   * {@link SignupPanDetails}; this path only redirects to {@link Home}, which
+   * decides where an unfinished user belongs. Never navigate here.
+   */
   SignupName = '/signup/name',
+  /**
+   * Removed step, kept resolvable for one release. Signup has no product choice
+   * — every incomplete user is investment-first — and this path only redirects
+   * to {@link Home}. Never navigate here.
+   */
   SignupIntent = '/signup/intent',
   SignupVerifyEmail = '/signup/verify/email',
+  /** PAN, the full name it is verified against, and the date of birth. */
   SignupPanDetails = '/signup/verify/pan/details',
 
   // ── Profile / support ─────────────────────────────────────────────────────
@@ -263,10 +274,10 @@ export const historyRouteFromSearchParams = (params: {
 /**
  * Help centre, carrying the screen to return to.
  *
- * It is opened from four unrelated places — the dashboard, the withdraw flow,
- * profile and signup intent — so Back has to land on the caller by name. A pop
- * resolves differently depending on how the caller itself was reached, and a
- * signup user sent to Profile would be bounced straight back out.
+ * It is opened from three unrelated places — the dashboard, the withdraw flow
+ * and profile — so Back has to land on the caller by name. A pop resolves
+ * differently depending on how the caller itself was reached, and a signup user
+ * sent to Profile would be bounced straight back out.
  */
 export const helpCenterRoute = (returnTo: Href): Href =>
   routeWithSearchParams(href(AppRoute.HelpCenter), {

@@ -1,7 +1,11 @@
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
+  parseSipSetupJourneyParam,
+  type SipSetupJourney,
+} from '@/lib/navigation/flow-step-policy';
+import {
   normalizeInvestmentOrderIdParam,
-  sipInvestmentOrderRoute,
+  sipSetupRoute,
 } from '@/lib/wealth/sip-navigation';
 import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { seedSipResumeDraft } from '@/lib/wealth/sip-resume';
@@ -9,6 +13,7 @@ import {
   clearSipOrderContext,
   isSipOrderContextFresh,
   readSipOrderContext,
+  readSipOrderJourney,
   rememberSipOrderContext,
   useWealthSipContextStore,
 } from '@/store/wealth';
@@ -20,10 +25,12 @@ export function useSipInvestmentOrderRoute(
 ) {
   const params = useLocalSearchParams<{
     investmentOrderId?: string | string[];
+    setupJourney?: string | string[];
   }>();
   const routeInvestmentOrderId = normalizeInvestmentOrderIdParam(
     params.investmentOrderId,
   );
+  const routeSetupJourney = parseSipSetupJourneyParam(params.setupJourney);
   const fallbackToContext = options.fallbackToContext ?? false;
 
   const context = useWealthSipContextStore((state) => state.context);
@@ -40,11 +47,30 @@ export function useSipInvestmentOrderRoute(
   if (resolvedOrderId) latchedOrderId.current = resolvedOrderId;
   const investmentOrderId = resolvedOrderId || latchedOrderId.current;
 
+  /**
+   * The journey, from the route first and the remembered context second.
+   *
+   * The fallback is deliberately narrower than the order id's: it is read back
+   * only for *this exact order*, so a mandate or DigiLocker return that carries
+   * `investmentOrderId` and nothing else recovers its own seven-step bar, while
+   * an unrelated order recovers nothing. Latched for the same reason the id is —
+   * a navigator re-render that momentarily drops the query string must not swing
+   * the progress bar to a shorter ladder mid-screen.
+   */
+  const latchedJourney = useRef<SipSetupJourney | undefined>(undefined);
+  const resolvedJourney =
+    routeSetupJourney ??
+    (contextHydrated && investmentOrderId
+      ? readSipOrderJourney(investmentOrderId)
+      : undefined);
+  if (resolvedJourney) latchedJourney.current = resolvedJourney;
+  const setupJourney = resolvedJourney ?? latchedJourney.current;
+
   useEffect(() => {
     if (routeInvestmentOrderId) {
-      rememberSipOrderContext(routeInvestmentOrderId);
+      rememberSipOrderContext(routeInvestmentOrderId, routeSetupJourney);
     }
-  }, [routeInvestmentOrderId]);
+  }, [routeInvestmentOrderId, routeSetupJourney]);
 
   const orderQuery = useInvestmentOrderQuery(investmentOrderId, {
     enabled: Boolean(investmentOrderId),
@@ -63,8 +89,8 @@ export function useSipInvestmentOrderRoute(
 
   const route = useCallback(
     (destination: string) =>
-      sipInvestmentOrderRoute(destination, investmentOrderId),
-    [investmentOrderId],
+      sipSetupRoute(destination, investmentOrderId, setupJourney),
+    [investmentOrderId, setupJourney],
   );
 
   const resolving =
@@ -72,6 +98,7 @@ export function useSipInvestmentOrderRoute(
 
   return {
     investmentOrderId,
+    setupJourney,
     missingOrderId: !resolving && investmentOrderId === '',
     resolving,
     recoveredFromContext: !routeInvestmentOrderId && Boolean(rememberedOrderId),

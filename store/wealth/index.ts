@@ -48,6 +48,7 @@ export {
   clearSipOrderContext,
   isSipOrderContextFresh,
   readSipOrderContext,
+  readSipOrderJourney,
   rememberSipOrderContext,
   useWealthSipContextStore,
   type WealthSipOrderContext,

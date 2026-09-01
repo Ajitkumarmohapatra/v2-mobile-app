@@ -8,8 +8,6 @@
  */
 export enum FAQPage {
   /* Signup ---------------------------------------------------------------- */
-  SIGNUP_INTENT = 'signup_intent',
-  SIGNUP_NAME = 'signup_name',
   SIGNUP_MOBILE = 'signup_mobile',
   SIGNUP_EMAIL = 'signup_email',
   SIGNUP_PAN = 'signup_pan',

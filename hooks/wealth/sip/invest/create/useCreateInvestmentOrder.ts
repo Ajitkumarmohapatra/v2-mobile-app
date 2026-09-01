@@ -13,6 +13,7 @@ import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
+import type { SipSetupJourney } from '@/lib/navigation/flow-step-policy';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -30,12 +31,13 @@ import {
   sipGoalIdFromLabel,
   sipGoalLabel,
 } from '@/lib/wealth/sip-goals';
-import {
-  returnToScreen,
-  sipInvestmentOrderRoute,
-} from '@/lib/wealth/sip-navigation';
+import { returnToScreen, sipSetupRoute } from '@/lib/wealth/sip-navigation';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import {
+  rememberSipOrderContext,
+  useInvestmentOrderFlowStore,
+} from '@/store/wealth';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -75,7 +77,18 @@ const MODE_CTA: Record<InvestmentMode, (amount: string) => string> = {
   lumpsum: (amount) => `Invest ${amount} once`,
 };
 
-export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
+export function useCreateInvestmentOrder(
+  routeInvestmentOrderId = '',
+  /**
+   * Which run of setup this screen is rung 1 of.
+   *
+   * Read off the route rather than derived, so the answer is the same on a cold
+   * start, a resumed navigation state and a browser reload. It is stamped onto
+   * the order the moment one exists, which is what carries the seven-step bar
+   * through the mandate and the external returns that follow.
+   */
+  setupJourney?: SipSetupJourney,
+) {
   const fundsQuery = useFundsQuery();
   const ordersQuery = useWealthOrdersQuery({ enabled: false });
   const upsertOrder = useUpsertInvestmentOrderMutation();
@@ -321,6 +334,18 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
     if (!selectedFund || !submissionReady) return;
 
     setSubmitError(undefined);
+    /**
+     * Captured before the request, checked after it by the store.
+     *
+     * The order this creates is routing evidence, and evidence written for a
+     * user who has since logged out — or for an account that has been replaced
+     * by another — must be dropped rather than applied. `setRuntimeOrderEvidence`
+     * compares this guard against the live owner and generation and refuses if
+     * either moved.
+     */
+    const ownerGuard = userId
+      ? useOnboardingBootstrapStore.getState().ensureOwnerGuard(userId)
+      : null;
     const monthlyStartDate = resolveMonthlyStartDate(
       sipDay,
       limits.allowedDates,
@@ -371,11 +396,31 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
         is_default_goal: goal === DEFAULT_SIP_GOAL_ID,
       });
       navigated.current = true;
+      // Bind the journey to the order the instant the order exists. Every later
+      // screen reads it back by this exact id, including the ones a payment or
+      // DigiLocker provider hands back with nothing else in the route.
+      rememberSipOrderContext(response.investmentOrderId, setupJourney);
+      /**
+       * Publish the order to the routing checkpoint, not just to the draft.
+       *
+       * The onboarding gate answers "does this user still owe us the amount
+       * step?" purely from `runtimeOrderEvidence`, and the only other writer is
+       * the bootstrap coordinator's order fetch — which does not run again just
+       * because this screen navigated. Without this line the checkpoint still
+       * says "no orders" a moment after one was created, so the very next screen
+       * resolves back to `amount` and replaces the user onto it: an endless
+       * amount -> PAN -> amount bounce for every first-time signup. The screen
+       * that creates the evidence is the one that has to record it.
+       */
+      useOnboardingBootstrapStore
+        .getState()
+        .setRuntimeOrderEvidence(ownerGuard, response.investmentOrderId);
       const overrides = { investmentOrderId: response.investmentOrderId };
       const nextStep = gate.resolveStepWith(overrides);
-      const bankSelection = sipInvestmentOrderRoute(
+      const bankSelection = sipSetupRoute(
         AppRoute.SipBankAccountSelect,
         response.investmentOrderId,
+        setupJourney,
       );
       const next =
         nextStep && nextStep !== 'done'
@@ -414,8 +459,10 @@ export function useCreateInvestmentOrder(routeInvestmentOrderId = '') {
     limits.allowedDates,
     patchDraft,
     selectedFund,
+    setupJourney,
     sipDay,
     upsertOrder,
+    userId,
   ]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);

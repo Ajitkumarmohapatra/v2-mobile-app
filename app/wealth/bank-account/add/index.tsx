@@ -17,7 +17,6 @@ import {
   PageHeading,
 } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
-import { useSignupProductInterest } from '@/hooks/signup/useSignupProductInterest';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
@@ -34,25 +33,11 @@ import { Text, View } from 'react-native';
 const FLOW = 'wealth_bank_setup';
 
 function AddBankForm() {
-  /**
-   * The borrow flow shares this screen and has no SIP at all.
-   *
-   * Its hand-off arrives with no order parameter — which is exactly the shape
-   * the setup-context fallback exists to repair — so without this a LAMF user
-   * with a half-finished SIP from earlier in the day would finish bank setup
-   * inside that SIP's flow instead of on Home. The fallback is for a *dropped*
-   * order id, never for a flow that never had one.
-   */
-  const productInterest = useSignupProductInterest();
-  const sipOrder = useSipInvestmentOrderRoute({
-    fallbackToContext: productInterest === 'invest',
-  });
+  const sipOrder = useSipInvestmentOrderRoute({ fallbackToContext: true });
   const { bankAccountId, from } = useLocalSearchParams<{
     bankAccountId?: string;
     from?: string;
   }>();
-  // The order is named but unreadable. Nothing scoped to it can be trusted as a
-  // destination, including the account list this screen normally continues to.
   const orderUnreadable =
     Boolean(sipOrder.investmentOrderId) &&
     sipOrder.orderQuery.isError &&
@@ -61,24 +46,12 @@ function AddBankForm() {
     sipOrder.investmentOrderId && !orderUnreadable
       ? sipOrder.route(AppRoute.SipBankAccountSelect)
       : href(AppRoute.Home);
-  /*
-    Back depends on how this screen was reached, and it can only know because
-    the caller says so.
-
-    Pushed from the account list, Back is that list — it is really behind the
-    user. Onboarding, though, arrives here with `replace`: the list has never
-    been on the stack, so sending Back there did not go back at all, it replaced
-    this screen with one the user had not reached yet. There, Back is the flow's
-    previous step, the amount screen, which carries this order's id.
-
-    Both of those read the order back by id, so a failed read overrides the
-    entry marker and Back leaves the order's screens entirely.
-  */
   const backRoute = resolveAddBankBackHref({
     entry: parseBankAddEntryParam(from),
     investmentOrderId: sipOrder.investmentOrderId,
     status: sipOrder.order?.status,
     orderUnreadable,
+    setupJourney: sipOrder.setupJourney,
     selectHref: nextRoute,
   });
   const { onBack } = useScreenBack(backRoute);
@@ -89,29 +62,16 @@ function AddBankForm() {
   });
   const [showBankChoice, setShowBankChoice] = useState(!flow.isEditing);
 
-  // Return on the name field moves to the account number rather than dismissing
-  // the keyboard. `submitBehavior="submit"` inside the field keeps the keyboard
-  // up across the hand-off, so it never closes and reopens between two fields.
-  // The chain stops there on purpose: the number fields use a number pad, which
-  // has no return key to press.
   const accountNumberRef = useRef<TextInputHandle>(null);
   const focusAccountNumber = useCallback(
     () => accountNumberRef.current?.focus(),
     [],
   );
 
-  // An abandoned ₹1 attempt has to be answered before anything else — the
-  // choice drawer over it would only offer to start the same thing again.
   useEffect(() => {
     if (flow.fetchUnconfirmed || flow.fetchDegraded) setShowBankChoice(false);
   }, [flow.fetchDegraded, flow.fetchUnconfirmed]);
 
-  /*
-    The setup context has not been read back yet, so this screen does not know
-    which order it belongs to. Every destination it computes — Back, the next
-    step, the drawer's own copy — would be resolved against an empty id, so it
-    waits rather than answering from a blank.
-  */
   if (sipOrder.resolving) {
     return (
       <Page contentClassName="gap-6">
@@ -121,24 +81,7 @@ function AddBankForm() {
       </Page>
     );
   }
-
-  // The ₹1 check owns the whole screen while it is unresolved: one thing is
-  // happening, and the way out of it belongs in the footer with every other
-  // primary action in this flow — not as a small button inside a card.
   if (flow.fetching || flow.fetchUnconfirmed || flow.fetchDegraded) {
-    /*
-      Three different things, and the difference is the whole point.
-
-      `waiting`     — the request is out and the user is expected to be in their
-                      UPI app. The only state that may promise an answer.
-      `unconfirmed` — they are back and nothing was confirmed. Wrong PIN, a
-                      cancel, or a back press all land here: the payment page
-                      tells us nothing, so this screen states what it knows
-                      rather than inventing a reason.
-      `unreadable`  — we cannot read the status. Not a verdict about the ₹1
-                      request, and deliberately not a failure: the attempt is
-                      kept so a retry cannot raise a second one.
-    */
     const phase = flow.fetching
       ? 'waiting'
       : flow.fetchUnconfirmed

@@ -78,6 +78,21 @@ export function buildPanProfilePayload(
 }
 
 /**
+ * Name and date of birth only, for an account whose PAN is already verified.
+ *
+ * Deliberately omits `panNumber`. The screen may not have one to send — the
+ * persisted user row stores `panNumber: null` on purpose — and posting the empty
+ * string would overwrite a verified PAN with nothing. There is also nothing to
+ * gain from resending it: the value on the server is the one that passed.
+ */
+export function buildIdentityRepairPayload(
+  fullName: string,
+  dateOfBirth: string,
+): UpdateUserDto {
+  return { ...splitFullName(fullName), dateOfBirth };
+}
+
+/**
  * True when the profile on file already carries exactly this identity.
  *
  * Submitting persists name/DOB/PAN before it verifies, so a second attempt

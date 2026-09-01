@@ -17,6 +17,7 @@ import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
 import { shouldShowPanVerificationDowntime } from '@/lib/kyc';
+import { parseSipSetupJourneyParam } from '@/lib/navigation/flow-step-policy';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, verifyEmailRoute } from '@/lib/routes';
 import {
@@ -37,7 +38,7 @@ import {
 } from '@/lib/utils';
 import {
   normalizeInvestmentOrderIdParam,
-  sipInvestmentOrderRoute,
+  sipSetupRoute,
 } from '@/lib/wealth/sip-order-route';
 import {
   useOnboardingBootstrapStore,
@@ -48,18 +49,33 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildIdentityRepairPayload,
   buildPanProfilePayload,
   formatProfileName,
   getPanAutoFetchError,
   getPanVerificationError,
   isIdentityAlreadySaved,
-  splitFullName,
   type PanVerificationError,
 } from './pan-details.helpers';
 
 const FLOW = 'signup_pan';
 
 export type PanStep = 'fetching' | 'form' | 'verified' | 'error' | 'downtime';
+
+/**
+ * What the form is being asked to do.
+ *
+ * `verify` is the normal job: take a PAN, a name and a date of birth, save them
+ * and run the third-party check.
+ *
+ * `complete-name` is the anomaly. `panVerified && !hasFirstName` is an account
+ * whose PAN passed but whose name never landed — one that verified before the
+ * standalone name step was removed, or one whose name write failed. The PAN is
+ * already good, so re-running a per-account-capped third-party check against it
+ * would spend a request to be told what we already know. The screen collects
+ * only the missing identity, persists it, and hands back to the gate.
+ */
+export type PanFormMode = 'verify' | 'complete-name';
 
 type PanDowntimeOrigin = 'auto' | 'manual';
 
@@ -104,11 +120,35 @@ function isValidBirthDate(iso: string): boolean {
   return Boolean(birth && birth.getTime() <= Date.now());
 }
 
+/**
+ * The same fact the onboarding gate routes on.
+ *
+ * `formatProfileName` joins first, middle and last, so it reports a name for a
+ * row that has only a surname — while the gate asks specifically for
+ * `firstName` (`normalizeOnboardingProfile`). Where the two disagree the screen
+ * settles a user the gate then sends straight back, so every decision about
+ * whether the *identity* is complete has to use this one.
+ */
+function hasProfileFirstName(profile: User | null | undefined): boolean {
+  return Boolean(profile?.firstName?.trim());
+}
+
 export interface UsePanDetails {
   step: PanStep;
   /** Which automatic call the `fetching` step is waiting on. */
   fetchPhase: PanFetchPhase;
   variant: PanDetailsHeadingVariant;
+  /** Verifying a PAN, or filling in a name behind one already verified. */
+  formMode: PanFormMode;
+  /** False in `complete-name`: the PAN is verified and must not be re-typed. */
+  panEditable: boolean;
+  /**
+   * Whether to render the PAN field at all. False only while repairing a name
+   * behind a PAN this device cannot read back — a locked, empty box there is a
+   * control the user can neither fill nor act on.
+   */
+  panVisible: boolean;
+  ctaLabel: string;
   pan: string;
   fullName: string;
   defaultDob: string | undefined;
@@ -153,13 +193,13 @@ export function usePanDetails(): UsePanDetails {
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{
     investmentOrderId?: string | string[];
+    setupJourney?: string | string[];
   }>();
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
   const setUser = useUserStore((state) => state.setUser);
   const panDraft = useSignupDraftStore((state) => state.panDetails);
-  const aadhaarName = useSignupDraftStore((state) => state.aadhaarName);
   const setPanDetailsDraft = useSignupDraftStore(
     (state) => state.setPanDetailsDraft,
   );
@@ -181,6 +221,17 @@ export function usePanDetails(): UsePanDetails {
     normalizeInvestmentOrderIdParam(params.investmentOrderId) ||
     gate.investmentOrderId?.trim() ||
     '';
+  /**
+   * Reaching this screen at all means a first investment.
+   *
+   * `resolveOnboardingStep` only routes here for an account that is not yet
+   * complete, and completing is exactly what closes the first run — so a route
+   * that arrived without the marker is a route that lost it, not a repeat
+   * investment. Defaulting to `first-investment` keeps the seven-step bar intact
+   * on the screens this one hands off to.
+   */
+  const setupJourney =
+    parseSipSetupJourneyParam(params.setupJourney) ?? 'first-investment';
   const initialRunStarted = useRef(false);
   const navigated = useRef(false);
   const downtimeOrigin = useRef<PanDowntimeOrigin>('auto');
@@ -192,10 +243,11 @@ export function usePanDetails(): UsePanDetails {
   // Set by `openForm` from what the automatic run came back with. Drives the
   // heading and the subtitle.
   const [mode, setMode] = useState<PanDetailsHeadingVariant>('manual');
+  // What the form is for: verifying a PAN, or repairing a name behind one that
+  // is already verified. See {@link PanFormMode}.
+  const [formMode, setFormMode] = useState<PanFormMode>('verify');
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
-  const [fullName, setFullName] = useState(
-    panDraft?.fullName || aadhaarName || '',
-  );
+  const [fullName, setFullName] = useState(panDraft?.fullName || '');
   const [dobIso, setDobIso] = useState<string | null>(panDraft?.dob ?? null);
   const [panTouched, setPanTouched] = useState(false);
   const [dobTouched, setDobTouched] = useState(false);
@@ -245,11 +297,12 @@ export function usePanDetails(): UsePanDetails {
 
   const verifiedRoute =
     gate.route && gate.step && !['pan', 'email'].includes(gate.step)
-      ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
+      ? sipSetupRoute(String(gate.route), investmentOrderId, setupJourney)
       : verifyEmailRoute({
-          redirect: sipInvestmentOrderRoute(
+          redirect: sipSetupRoute(
             AppRoute.WealthBankAccountAdd,
             investmentOrderId,
+            setupJourney,
           ),
         });
 
@@ -282,7 +335,7 @@ export function usePanDetails(): UsePanDetails {
     if (!gate.route) return;
     navigated.current = true;
     router.replace(
-      sipInvestmentOrderRoute(String(gate.route), investmentOrderId),
+      sipSetupRoute(String(gate.route), investmentOrderId, setupJourney),
     );
   }, [
     gate.error,
@@ -290,6 +343,7 @@ export function usePanDetails(): UsePanDetails {
     gate.route,
     gate.step,
     investmentOrderId,
+    setupJourney,
     step,
     submitting,
     userHydrated,
@@ -331,8 +385,13 @@ export function usePanDetails(): UsePanDetails {
    * the callout above the button and the field it names can never disagree.
    */
   const openForm = useCallback(
-    (profile?: User | null, autoError?: PanVerificationError) => {
+    (
+      profile?: User | null,
+      autoError?: PanVerificationError,
+      nextFormMode: PanFormMode = 'verify',
+    ) => {
       if (profile) hydrateFromProfile(profile);
+      setFormMode(nextFormMode);
       // Everything already on file → the user is confirming, not entering.
       const prefilled = Boolean(
         profile &&
@@ -356,8 +415,16 @@ export function usePanDetails(): UsePanDetails {
       // A named failure over a full prefill is not a confirmation — the user is
       // correcting the thing that failed. With nothing prefilled there is
       // nothing to correct either, so they are simply entering it by hand.
+      // A name repair is none of those: the PAN is settled and the heading says
+      // so, rather than asking the user to "enter" something they cannot change.
       setMode(
-        shown && prefilled ? 'recheck' : prefilled ? 'confirm' : 'manual',
+        nextFormMode === 'complete-name'
+          ? 'complete'
+          : shown && prefilled
+            ? 'recheck'
+            : prefilled
+              ? 'confirm'
+              : 'manual',
       );
 
       if (shown) {
@@ -430,7 +497,25 @@ export function usePanDetails(): UsePanDetails {
       }
 
       let profile = initialProfile;
+      /**
+       * A verified PAN is not a finished identity if the name is still missing.
+       *
+       * Every route out of this screen resolves through the gate, and the gate
+       * asks for `firstName` — so settling a nameless row sends the user to the
+       * email screen, which resolves back to PAN, forever. The check lives here
+       * rather than at each call site because all four of them (already
+       * verified on arrival, verified by lookup, verified by stored PAN, and
+       * the stale `already_verified` recovery) can reach it.
+       */
       const settleVerified = (verified: User) => {
+        if (!hasProfileFirstName(verified)) {
+          logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+            outcome: 'name_missing_after_verification',
+            error_kind: 'none',
+          });
+          openForm(verified, undefined, 'complete-name');
+          return;
+        }
         hydrateFromProfile(verified, { verified: true });
         haptics.success();
         setStep('verified');
@@ -446,53 +531,30 @@ export function usePanDetails(): UsePanDetails {
         openForm(profile, autoError);
       };
 
+      // Both endpoints read the name off the user row, so a row without one
+      // cannot be looked up at all — and with the standalone name step gone,
+      // this is the screen that collects it.
+      const profileName = formatProfileName(profile);
+
       if (profile.isPanVerified) {
-        logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
-          outcome: 'already_verified',
-          error_kind: 'none',
-        });
+        // `settleVerified` diverts to the name repair when there is no first
+        // name, so this branch does not have to test for it twice.
+        if (hasProfileFirstName(profile)) {
+          logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
+            outcome: 'already_verified',
+            error_kind: 'none',
+          });
+        }
         settleVerified(profile);
         return;
       }
 
-      // Both endpoints read the name off the user row, so a row without one
-      // cannot be looked up at all.
-      const profileName = formatProfileName(profile);
-      const nameForLookup = profileName || aadhaarName?.trim() || '';
-      if (!nameForLookup) {
+      if (!profileName) {
+        // No name on the row, so neither endpoint has anything to look a PAN up
+        // with. Skip the automatic run entirely rather than spending a call
+        // that cannot succeed, and let the user type all three fields in.
         finish('name_missing');
         return;
-      }
-
-      if (!profileName) {
-        try {
-          const updated = await updateUser.mutateAsync({
-            id: userId,
-            data: splitFullName(nameForLookup),
-          });
-          if (!panAttemptIsCurrent(flowGuard, userId)) return;
-          const reconciled = await reconcileNullableFullUserResponse(
-            updated,
-            () => reconcileUserProfile(queryClient, userId, flowGuard),
-          );
-          if (!panAttemptIsCurrent(flowGuard, userId)) return;
-          if (!formatProfileName(reconciled)) {
-            finish('name_unsaved');
-            return;
-          }
-          profile = reconciled;
-        } catch (error) {
-          if (!panAttemptIsCurrent(flowGuard, userId)) return;
-          logApiError(error, {
-            api: 'users/:id',
-            flow: FLOW,
-            screen: 'pan_fetching',
-            action: 'persist_name_for_auto_fetch',
-            safePayload: { fields_count: 3 },
-          });
-          finish('name_unsaved');
-          return;
-        }
       }
 
       let autoError: PanVerificationError | undefined;
@@ -693,16 +755,13 @@ export function usePanDetails(): UsePanDetails {
       );
     },
     [
-      aadhaarName,
       hydrateFromProfile,
       openForm,
       panAttemptIsCurrent,
       panDraft?.pan,
       populateDetails,
-      queryClient,
       reconcileQuietly,
       showDowntime,
-      updateUser,
       verifyPan,
     ],
   );
@@ -819,11 +878,21 @@ export function usePanDetails(): UsePanDetails {
 
   const markPanTouched = useCallback(() => setPanTouched(true), []);
 
+  /**
+   * The repair does not collect a PAN, so it must not require one.
+   *
+   * The persisted user row stores `panNumber: null` by design, so on a cold
+   * start this screen can be repairing the name behind a verified PAN it cannot
+   * display. Requiring `validatePan(pan)` there left the CTA permanently
+   * disabled under a field the user is not allowed to type in — and with no
+   * Back on this screen, that is a dead end rather than a hurdle.
+   */
+  const panRequired = formMode === 'verify';
   const canSubmit =
     userHydrated &&
     !gate.loading &&
     !gate.error &&
-    validatePan(pan) &&
+    (!panRequired || validatePan(pan)) &&
     fullName.trim().length >= 2 &&
     dobIso !== null &&
     isValidBirthDate(dobIso) &&
@@ -839,11 +908,12 @@ export function usePanDetails(): UsePanDetails {
     setPanTouched(true);
     setDobTouched(true);
     setSubmitError(undefined);
-    const localPanError = !validatePan(pan)
-      ? pan.length === 0
-        ? 'Enter your PAN'
-        : 'Enter all 10 characters of your PAN'
-      : undefined;
+    const localPanError =
+      panRequired && !validatePan(pan)
+        ? pan.length === 0
+          ? 'Enter your PAN'
+          : 'Enter all 10 characters of your PAN'
+        : undefined;
     const localNameError =
       fullName.trim().length < 2 ? 'Enter your full name' : undefined;
     const localDobError =
@@ -879,6 +949,7 @@ export function usePanDetails(): UsePanDetails {
 
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_VERIFY, {
       is_confirm: mode === 'confirm',
+      form_mode: formMode,
     });
 
     setPanDetailsDraft({
@@ -887,6 +958,56 @@ export function usePanDetails(): UsePanDetails {
       dob: dobIso,
       gender: panDraft?.gender ?? '',
     });
+
+    /**
+     * The PAN is already verified; only the identity behind it is missing.
+     *
+     * No `/users/pan/verify` call, and deliberately no downtime check either —
+     * neither has anything to do with saving a name, and the verification
+     * provider being down must not block a repair that never touches it.
+     */
+    if (formMode === 'complete-name') {
+      setSubmitting(true);
+      try {
+        const identity = buildIdentityRepairPayload(fullName, dobIso);
+        const response = await updateUser.mutateAsync({
+          id: userId,
+          data: identity,
+        });
+        if (!panAttemptIsCurrent(flowGuard, userId)) return;
+        const refreshed = await reconcileNullableFullUserResponse(
+          response,
+          () => reconcileUserProfile(queryClient, userId, flowGuard),
+        );
+        if (!panAttemptIsCurrent(flowGuard, userId)) return;
+        if (!formatProfileName(refreshed)) {
+          throw new Error('Updated name could not be confirmed');
+        }
+        hydrateFromProfile(refreshed, { verified: true });
+        haptics.success();
+        setStep('verified');
+      } catch (error) {
+        if (!panAttemptIsCurrent(flowGuard, userId)) return;
+        logApiError(error, {
+          api: 'users/:id',
+          flow: FLOW,
+          screen: 'pan_details',
+          action: 'complete_name',
+          safePayload: { has_name: true, has_dob: Boolean(dobIso) },
+        });
+        setSubmitError({
+          title: "We couldn't save your details",
+          message: errorCopy(error, {
+            api: 'users/:id',
+            fallback: 'Something went wrong on our side. Please try again.',
+          }),
+        });
+        haptics.error();
+      } finally {
+        if (panAttemptIsCurrent(flowGuard, userId)) setSubmitting(false);
+      }
+      return;
+    }
 
     if (
       shouldShowPanVerificationDowntime({
@@ -1039,6 +1160,8 @@ export function usePanDetails(): UsePanDetails {
     canSubmit,
     cooldownSeconds,
     dobIso,
+    formMode,
+    panRequired,
     fullName,
     hydrateFromProfile,
     mode,
@@ -1175,6 +1298,10 @@ export function usePanDetails(): UsePanDetails {
     step,
     fetchPhase,
     variant: mode,
+    formMode,
+    panEditable: formMode === 'verify',
+    panVisible: formMode === 'verify' || validatePan(pan),
+    ctaLabel: formMode === 'complete-name' ? 'Continue' : 'Verify PAN',
     pan,
     fullName,
     defaultDob: dobIso ?? undefined,

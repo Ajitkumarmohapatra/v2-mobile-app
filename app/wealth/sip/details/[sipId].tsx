@@ -42,7 +42,7 @@ import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
 import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
 import {
   continueSip,
-  sipInvestmentOrderRoute,
+  sipOrderScopedRoute,
   startNewSip,
 } from '@/lib/wealth/sip-navigation';
 import {
@@ -378,7 +378,7 @@ function InvestmentOrderDetails() {
       bankId: details.bankId ?? null,
       systematic: isSip,
     });
-    router.push(sipInvestmentOrderRoute(AppRoute.SipCreate, editingOrderId));
+    router.push(sipOrderScopedRoute(AppRoute.SipCreate, editingOrderId));
   };
 
   return (

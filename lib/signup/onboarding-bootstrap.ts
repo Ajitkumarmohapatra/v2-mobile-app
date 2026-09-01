@@ -1,23 +1,25 @@
-import type { LeadResponse } from '@/api/types/lead.types';
 import type { BankAccountResponseDto, User } from '@/api/types/user.types';
 import type { InvestmentOrderListResponse } from '@/api/types/wealth';
-import {
-  isSignupProductInterest,
-  type SignupProductInterest,
-} from '@/lib/signup/intent';
 import {
   resolveOnboardingStep,
   stepToRoute,
   type OnboardingContext,
   type OnboardingStep,
 } from '@/lib/signup/onboarding-flow';
+import type { OnboardingRoutingProfileFacts } from '@/lib/signup/onboarding-step-policy';
 import { resolveActiveSetupOrderId } from '@/lib/wealth/sip-order-selection';
 import type { Href } from 'expo-router';
 
 export const ONBOARDING_CACHE_STALE_MS = 15 * 60 * 1000;
-export const ONBOARDING_BOOTSTRAP_SCHEMA_VERSION = 1;
-
-export type InterestRequirement = 'needed' | 'answered' | 'unknown';
+/**
+ * Bumped from 1 when the lead resource left the checkpoint.
+ *
+ * The old snapshot carried a `lead` slot that decided whether intent and amount
+ * were still owed. Migrating it forward would be migrating an answer to a
+ * question nobody asks any more, so `migrate` deliberately discards it and the
+ * next bootstrap re-reads the profile from the server.
+ */
+export const ONBOARDING_BOOTSTRAP_SCHEMA_VERSION = 2;
 
 export interface SnapshotResource<T> {
   data: T | undefined;
@@ -25,17 +27,7 @@ export interface SnapshotResource<T> {
   revision: number;
 }
 
-export interface OnboardingOtpFacts {
-  mobileVerified: true;
-  hasFirstName: boolean;
-}
-
-export interface OnboardingRoutingProfileFacts {
-  mobileVerified: boolean;
-  hasFirstName: boolean;
-  panVerified?: boolean;
-  emailVerified?: boolean;
-}
+export type { OnboardingRoutingProfileFacts };
 
 export interface OnboardingProfileFacts extends OnboardingRoutingProfileFacts {
   panVerified: boolean;
@@ -52,11 +44,6 @@ export type OnboardingProfileSource = Pick<
   | 'email'
   | 'isEmailVerified'
 >;
-
-export interface OnboardingLeadFacts {
-  productInterest: SignupProductInterest | null;
-  interestRequirement: InterestRequirement;
-}
 
 export interface OnboardingBankFacts {
   /** Present only when a complete list made the exact count authoritative. */
@@ -80,13 +67,11 @@ export function resolveBankAccountEvidence(
 export interface OnboardingBootstrapSnapshot {
   ownerUserId: string | null;
   profile: SnapshotResource<OnboardingProfileFacts>;
-  lead: SnapshotResource<OnboardingLeadFacts>;
   banks: SnapshotResource<OnboardingBankFacts>;
 }
 
 export interface OnboardingSnapshotResources {
   profile: OnboardingProfileFacts;
-  lead: OnboardingLeadFacts;
   banks: OnboardingBankFacts;
 }
 
@@ -116,7 +101,6 @@ export function createEmptyOnboardingBootstrapSnapshot(
   return {
     ownerUserId,
     profile: createEmptyResource<OnboardingProfileFacts>(),
-    lead: createEmptyResource<OnboardingLeadFacts>(),
     banks: createEmptyResource<OnboardingBankFacts>(),
   };
 }
@@ -139,29 +123,6 @@ export function normalizeOnboardingProfile(
     hasFirstName: hasText(user.firstName),
     panVerified: hasText(user.panNumber) && user.isPanVerified === true,
     emailVerified: hasText(user.email) && user.isEmailVerified === true,
-  };
-}
-
-/**
- * A successful lead response with no valid answer means intent is still owed.
- * Only an unavailable response remains unknown.
- */
-export function normalizeOnboardingLead(
-  lead: Pick<LeadResponse, 'productInterest'> | undefined,
-): OnboardingLeadFacts {
-  if (!lead) {
-    return { productInterest: null, interestRequirement: 'unknown' };
-  }
-  if (isSignupProductInterest(lead.productInterest)) {
-    return {
-      productInterest: lead.productInterest,
-      interestRequirement: 'answered',
-    };
-  }
-
-  return {
-    productInterest: null,
-    interestRequirement: 'needed',
   };
 }
 
@@ -327,62 +288,6 @@ export function applyGuardedAuthoritativeSnapshotResource<
   return applyAuthoritativeSnapshotResource(snapshot, resource, data, syncedAt);
 }
 
-/**
- * Patch intent only into the owner/resource that existed before an awaited
- * mutation. It never claims an owner or fabricates missing lead truth.
- */
-export function applyOwnerBoundLeadProductInterest(
-  snapshot: OnboardingBootstrapSnapshot,
-  ownerGeneration: number,
-  guard: OnboardingOwnerGuard | null,
-  productInterest: SignupProductInterest,
-  syncedAt = Date.now(),
-): OnboardingBootstrapSnapshot {
-  const lead = snapshot.lead.data;
-  if (
-    !lead ||
-    !isOnboardingOwnerGuardCurrent(snapshot, ownerGeneration, guard)
-  ) {
-    return snapshot;
-  }
-  return applyGuardedAuthoritativeSnapshotResource(
-    snapshot,
-    ownerGeneration,
-    guard,
-    'lead',
-    { ...lead, productInterest },
-    syncedAt,
-  );
-}
-
-/**
- * A lead answer cannot retire the requirement it satisfies.
- *
- * The lead starts saying `answered` the instant intent is saved, which is one
- * step too early: the run intent opens is intent *and* amount. Letting the
- * response retire the requirement means a user who picks "invest" and reopens
- * the app before creating their order is sent straight to PAN, having never
- * seen the amount screen — the route parameter that carries the requirement
- * does not survive a cold start.
- *
- * So `needed` is retired only by evidence from outside the lead: the investment
- * order the amount step produces, or a verified identity — `resolveOnboardingStep`
- * asks the requirement only of a user whose PAN and email are not yet verified,
- * so a stale `needed` can never reopen a finished signup.
- */
-export function mergeOnboardingLeadFacts(
-  current: OnboardingLeadFacts | undefined,
-  incoming: OnboardingLeadFacts,
-): OnboardingLeadFacts {
-  if (
-    current?.interestRequirement === 'needed' &&
-    incoming.interestRequirement === 'answered'
-  ) {
-    return { ...incoming, interestRequirement: 'needed' };
-  }
-  return incoming;
-}
-
 export type RuntimeOnboardingOrderEvidence = string | null | undefined;
 
 export interface OnboardingOwnerGuard {
@@ -420,20 +325,12 @@ interface MobileOtpResponse {
   };
 }
 
-interface PreOtpLeadEvidence {
-  lead: LeadResponse;
-  dataUpdatedAt: number;
-  queryOwned?: boolean;
-}
-
 export interface AuthenticatedMobileOtpCommitInput {
   variables: MobileOtpVariables;
   otpRequest: MobileOtpRequestSnapshot;
   response: MobileOtpResponse;
-  preOtpLeadEvidence?: PreOtpLeadEvidence;
   currentCheckpointOwnerUserId?: string;
   currentStoredUserId?: string;
-  now?: number;
 }
 
 export interface AuthenticatedMobileOtpCommitDependencies {
@@ -445,11 +342,14 @@ export interface AuthenticatedMobileOtpCommitDependencies {
     user: Partial<User>,
     options: { preserveExisting: boolean },
   ) => void;
-  seedOtpFacts: (
-    guard: OnboardingOwnerGuard,
-    facts: { mobileVerified: true; hasFirstName: boolean },
-  ) => boolean;
-  bindLead: (guard: OnboardingOwnerGuard, lead: LeadResponse) => boolean;
+  /**
+   * Re-checked after the identity writes above and before the tokens below.
+   *
+   * The writes are synchronous, but the owner can still have changed underneath
+   * them — a logout, or another account signing in — and the token is the one
+   * write that must never land for a superseded owner.
+   */
+  isOwnerCurrent: (guard: OnboardingOwnerGuard) => boolean;
   setSession: (accessToken: string, refreshToken: string) => void;
   clearOtpRequest: () => void;
 }
@@ -515,17 +415,6 @@ export function commitAuthenticatedMobileOtpSession(
     return false;
   }
 
-  const evidence = input.preOtpLeadEvidence;
-  const now = input.now ?? Date.now();
-  const safeLead =
-    evidence?.queryOwned === true &&
-    now - evidence.dataUpdatedAt >= 0 &&
-    now - evidence.dataUpdatedAt < ONBOARDING_CACHE_STALE_MS &&
-    normalizedMobileIdentity(evidence.lead.mobile) ===
-      normalizedMobileIdentity(identifier)
-      ? evidence.lead
-      : undefined;
-
   const checkpointOwnerUserId = input.currentCheckpointOwnerUserId?.trim();
   const storedUserId = input.currentStoredUserId?.trim();
   const presentOwnerSignals = [checkpointOwnerUserId, storedUserId].filter(
@@ -563,15 +452,7 @@ export function commitAuthenticatedMobileOtpSession(
     },
     { preserveExisting },
   );
-  if (
-    !dependencies.seedOtpFacts(guard, {
-      mobileVerified: true,
-      hasFirstName: hasNonBlankText(response.user.firstName),
-    })
-  ) {
-    return false;
-  }
-  if (safeLead) dependencies.bindLead(guard, safeLead);
+  if (!dependencies.isOwnerCurrent(guard)) return false;
   dependencies.setSession(accessToken, refreshToken);
   dependencies.clearOtpRequest();
   return true;
@@ -603,31 +484,6 @@ export function commitGuardedFullUserResponse(
   return true;
 }
 
-export function commitGuardedSignupDraftName(
-  input: {
-    guard: OnboardingOwnerGuard | null;
-    userId: string;
-    name: string;
-  },
-  dependencies: {
-    isOwnerCurrent: (guard: OnboardingOwnerGuard) => boolean;
-    setAadhaarName: (name: string) => void;
-  },
-): boolean {
-  const name = input.name.trim();
-  const { guard, userId } = input;
-  if (
-    !guard ||
-    guard.ownerUserId !== userId ||
-    !name ||
-    !dependencies.isOwnerCurrent(guard)
-  ) {
-    return false;
-  }
-  dependencies.setAadhaarName(name);
-  return true;
-}
-
 export function applyAcceptedFullFetch<T>(
   accepted: boolean,
   value: T,
@@ -635,37 +491,6 @@ export function applyAcceptedFullFetch<T>(
 ): boolean {
   if (!accepted) return false;
   setLegacyValue(value);
-  return true;
-}
-
-export interface GuardedFullLeadResponseDependencies {
-  isOwnerCurrent: (guard: OnboardingOwnerGuard) => boolean;
-  applyCheckpoint: (guard: OnboardingOwnerGuard, lead: LeadResponse) => boolean;
-  setExactQuery: (leadId: string, lead: LeadResponse) => void;
-  setLead: (lead: LeadResponse) => void;
-}
-
-export function commitGuardedFullLeadResponse(
-  input: {
-    guard: OnboardingOwnerGuard | null;
-    expectedMobile: string;
-    lead: LeadResponse;
-  },
-  dependencies: GuardedFullLeadResponseDependencies,
-): boolean {
-  const { guard, expectedMobile, lead } = input;
-  if (
-    !guard ||
-    normalizedMobileIdentity(expectedMobile) !==
-      normalizedMobileIdentity(lead.mobile) ||
-    !dependencies.isOwnerCurrent(guard) ||
-    !dependencies.applyCheckpoint(guard, lead) ||
-    !dependencies.isOwnerCurrent(guard)
-  ) {
-    return false;
-  }
-  dependencies.setExactQuery(lead.id, lead);
-  dependencies.setLead(lead);
   return true;
 }
 
@@ -903,7 +728,7 @@ export function applyGuardedRuntimeOrderEvidence(
 
 type PersistedOnboardingBootstrapSnapshot = Pick<
   OnboardingBootstrapSnapshot,
-  'ownerUserId' | 'profile' | 'lead' | 'banks'
+  'ownerUserId' | 'profile' | 'banks'
 >;
 
 export function partializeOnboardingBootstrapSnapshot(
@@ -912,7 +737,6 @@ export function partializeOnboardingBootstrapSnapshot(
   return {
     ownerUserId: state.ownerUserId,
     profile: state.profile,
-    lead: state.lead,
     banks: state.banks,
   };
 }
@@ -968,26 +792,6 @@ const canonicalizeProfileFacts = (
   };
 };
 
-const canonicalizeLeadFacts = (
-  value: unknown,
-): OnboardingLeadFacts | undefined => {
-  if (!isRecord(value)) return undefined;
-  const productInterest = value.productInterest;
-  const interestRequirement = value.interestRequirement;
-  const valid =
-    (interestRequirement === 'needed' &&
-      (productInterest === null || isSignupProductInterest(productInterest))) ||
-    (interestRequirement === 'answered' &&
-      isSignupProductInterest(productInterest)) ||
-    (interestRequirement === 'unknown' && productInterest === null);
-  return valid
-    ? {
-        productInterest,
-        interestRequirement,
-      }
-    : undefined;
-};
-
 const canonicalizeBankFacts = (
   value: unknown,
 ): OnboardingBankFacts | undefined => {
@@ -1018,7 +822,6 @@ export function canonicalizeOnboardingBootstrapSnapshot(
   return {
     ownerUserId,
     profile: canonicalizeResource(persisted.profile, canonicalizeProfileFacts),
-    lead: canonicalizeResource(persisted.lead, canonicalizeLeadFacts),
     banks: canonicalizeResource(persisted.banks, canonicalizeBankFacts),
   };
 }
@@ -1033,8 +836,6 @@ export interface OnboardingBootstrapResult {
   step: OnboardingStep | null;
   error: unknown | undefined;
   failedResource: BootstrapRequiredResource | undefined;
-  productInterest: SignupProductInterest | null | undefined;
-  productInterestNeeded: boolean | undefined;
   bankAccountCount: number | undefined;
   investmentOrderId: string | null;
 }
@@ -1048,10 +849,18 @@ export interface BootstrapOnboardingInput {
 export interface OnboardingCoordinatorState extends OnboardingBootstrapSnapshot {
   ownerGeneration: number;
   runtimeOrderEvidence: RuntimeOnboardingOrderEvidence;
-  otpFacts?: OnboardingOtpFacts;
 }
 
-/** Whether a session/foreground event can change its next onboarding route. */
+/**
+ * Whether a session/foreground event can change its next onboarding route.
+ *
+ * The order list is the thing that moved here. It is runtime-only — never
+ * persisted, because an order's status changes server-side and a remembered
+ * "you have one" is exactly the claim that must not survive a relaunch — so an
+ * incomplete user whose evidence has not been read this session is stale by
+ * definition. Once it *has* been read, a foreground event cannot change the
+ * answer, and refetching on every return from the UPI app would be noise.
+ */
 export function isOnboardingSessionStale(
   state: OnboardingCoordinatorState,
   userId: string,
@@ -1061,7 +870,7 @@ export function isOnboardingSessionStale(
   if (!isSnapshotResourceFresh(state.profile, now)) return true;
 
   const profile = state.profile.data;
-  if (!profile?.mobileVerified || !profile.hasFirstName) return false;
+  if (!profile?.mobileVerified) return false;
 
   if (profile.panVerified && profile.emailVerified) {
     if (!isSnapshotResourceFresh(state.banks, now)) return true;
@@ -1073,17 +882,12 @@ export function isOnboardingSessionStale(
     }
   }
 
-  return !isSnapshotResourceFresh(state.lead, now);
+  return state.runtimeOrderEvidence === undefined;
 }
 
 export interface OnboardingOwnerPreparation {
   guard: OnboardingOwnerGuard;
   ready?: Promise<void>;
-}
-
-export interface SafeOnboardingLeadRead {
-  cachedLead?: LeadResponse;
-  leadId?: string;
 }
 
 export interface OnboardingBootstrapCoordinatorDependencies {
@@ -1097,17 +901,6 @@ export interface OnboardingBootstrapCoordinatorDependencies {
   applyProfileFetch: (
     guard: SnapshotResourceGuard<'profile'> | null,
     profile: User,
-    syncedAt?: number,
-  ) => boolean;
-  readSafeLead: (
-    userId: string,
-    snapshot: OnboardingBootstrapSnapshot,
-    now: number,
-  ) => SafeOnboardingLeadRead;
-  fetchLead: (leadId: string, signal: AbortSignal) => Promise<LeadResponse>;
-  applyLeadFetch: (
-    guard: SnapshotResourceGuard<'lead'> | null,
-    lead: LeadResponse,
     syncedAt?: number,
   ) => boolean;
   fetchBanks: (
@@ -1188,27 +981,23 @@ class SupersededOnboardingBootstrapError extends Error {
 function contextFromCoordinatorState(
   state: OnboardingCoordinatorState,
 ): OnboardingContext {
-  const lead = state.lead.data;
   const runtimeOrderEvidence = state.runtimeOrderEvidence;
   const bankEvidence = resolveBankAccountEvidence(state.banks.data);
-  const profile =
-    state.otpFacts?.hasFirstName === false
-      ? state.otpFacts
-      : state.profile.data;
   return {
-    profile,
+    profile: state.profile.data,
     bankAccountCount: bankEvidence.routingCount,
-    productInterest: lead?.productInterest,
-    productInterestNeeded:
-      lead?.interestRequirement === 'needed'
-        ? true
-        : lead?.interestRequirement === 'answered'
-          ? false
-          : undefined,
     investmentOrderId:
       typeof runtimeOrderEvidence === 'string' ? runtimeOrderEvidence : null,
     investmentOrdersUnknown: runtimeOrderEvidence === undefined,
   };
+}
+
+/** True once nothing about the account can send the user back into setup. */
+function isAccountComplete(state: OnboardingCoordinatorState): boolean {
+  const profile = state.profile.data;
+  if (!profile?.panVerified || !profile.emailVerified) return false;
+  const { routingCount } = resolveBankAccountEvidence(state.banks.data);
+  return (routingCount ?? 0) > 0;
 }
 
 function resultFromState(
@@ -1221,16 +1010,11 @@ function resultFromState(
   return {
     status,
     route: step
-      ? stepToRoute(step, {
-          investmentOrderId: context.investmentOrderId,
-          productInterestNeeded: context.productInterestNeeded,
-        })
+      ? stepToRoute(step, { investmentOrderId: context.investmentOrderId })
       : null,
     step,
     error,
     failedResource: undefined,
-    productInterest: context.productInterest,
-    productInterestNeeded: context.productInterestNeeded,
     bankAccountCount: state.banks.data?.bankAccountCount,
     investmentOrderId: context.investmentOrderId ?? null,
   };
@@ -1245,8 +1029,6 @@ const unavailableResult = (
   step: null,
   error,
   failedResource: resource,
-  productInterest: undefined,
-  productInterestNeeded: undefined,
   bankAccountCount: undefined,
   investmentOrderId: null,
 });
@@ -1382,15 +1164,21 @@ export function createOnboardingBootstrapCoordinator(
     }
     if (record.attemptedResources.has('profile')) return null;
     const before = dependencies.readState();
-    const hasAuthoritativeOtpNameDecision =
-      input.reason !== 'retry' && before.otpFacts?.hasFirstName === false;
     const requiredByRetry =
       input.reason === 'retry' && input.requiredResource === 'profile';
+    /**
+     * A freshly verified mobile always re-reads the profile.
+     *
+     * The OTP response used to be allowed to stand in for it when it said the
+     * user had no first name, which short-circuited straight to the name screen.
+     * With that screen gone the substitution has nothing to serve and would
+     * actively hurt: the amount step needs the authoritative PAN, email and
+     * order facts, and the OTP response carries none of them.
+     */
     const shouldFetch =
-      (forced && !hasAuthoritativeOtpNameDecision) ||
+      forced ||
       requiredByRetry ||
       !isSnapshotResourceFresh(before.profile, dependencies.now());
-    if (hasAuthoritativeOtpNameDecision) return null;
     if (!shouldFetch) return null;
 
     record.attemptedResources.add('profile');
@@ -1417,9 +1205,20 @@ export function createOnboardingBootstrapCoordinator(
     input: BootstrapOnboardingInput,
     record: OnboardingInFlightRecord,
     forced: boolean,
+    /**
+     * The identity sequence has reached the bank decision and cannot answer
+     * without the count, so the read happens whatever resource the retry was
+     * targeting. Without this, retrying a failed *order* read would succeed and
+     * then resolve to no step at all, leaving the screen with nothing to show.
+     */
+    requiredForDecision = false,
   ): Promise<BootstrapPassOutcome | null> => {
     assertRecordCurrent(record);
-    if (input.reason === 'retry' && input.requiredResource !== 'banks') {
+    if (
+      !requiredForDecision &&
+      input.reason === 'retry' &&
+      input.requiredResource !== 'banks'
+    ) {
       return null;
     }
     if (record.attemptedResources.has('banks')) return null;
@@ -1452,61 +1251,36 @@ export function createOnboardingBootstrapCoordinator(
     }
   };
 
-  const refreshLeadIfUseful = async (
-    input: BootstrapOnboardingInput,
-    record: OnboardingInFlightRecord,
-  ): Promise<unknown | undefined> => {
-    assertRecordCurrent(record);
-    if (input.reason === 'retry') return undefined;
-    const state = dependencies.readState();
-    if (isSnapshotResourceFresh(state.lead, dependencies.now())) {
-      return undefined;
-    }
-    const safeRead = dependencies.readSafeLead(
-      input.userId,
-      state,
-      dependencies.now(),
-    );
-    const guard = dependencies.captureFetchGuard('lead');
-    if (safeRead.cachedLead) {
-      dependencies.applyLeadFetch(
-        guard,
-        safeRead.cachedLead,
-        dependencies.now(),
-      );
-      return undefined;
-    }
-    if (!safeRead.leadId) return undefined;
-    if (record.attemptedResources.has('lead')) return undefined;
-    record.attemptedResources.add('lead');
-    try {
-      const lead = await dependencies.fetchLead(
-        safeRead.leadId,
-        record.controller.signal,
-      );
-      assertRecordCurrent(record);
-      dependencies.applyLeadFetch(guard, lead, dependencies.now());
-      return undefined;
-    } catch (error) {
-      if (!isRecordCurrent(record))
-        throw new SupersededOnboardingBootstrapError();
-      return error;
-    }
-  };
-
-  const refreshOrdersIfRequired = async (
+  /**
+   * The order list, for any account that is not already complete.
+   *
+   * This used to be asked only of a user whose lead said `invest` and whose
+   * intent answer was still owed. Both of those inputs are gone, and the
+   * requirement is now the plain one: every incomplete user is investment-first,
+   * so the order the amount step produces is the evidence that decides whether
+   * they still owe us that step. A failure that leaves the evidence unknown is
+   * reported as unavailable rather than read as "no order" — answering that
+   * question from a blank is what created a second order for a user who was
+   * already halfway through setting one up.
+   */
+  const refreshOrders = async (
     input: BootstrapOnboardingInput,
     record: OnboardingInFlightRecord,
   ): Promise<BootstrapPassOutcome | null> => {
     assertRecordCurrent(record);
-    if (input.reason === 'retry' && input.requiredResource !== 'orders') {
-      return null;
-    }
-    const state = dependencies.readState();
-    const lead = state.lead.data;
+    /**
+     * A retry aimed elsewhere still reads the order list when it is unknown.
+     *
+     * Targeting exists so a retry does not re-request what already succeeded —
+     * and an order list that has never been read this session did not succeed.
+     * Skipping it here made a *successful* bank retry fail the pass one line
+     * later on unknown order evidence, so the user was shown a second error
+     * screen, naming a different resource, for one problem.
+     */
     if (
-      lead?.interestRequirement !== 'needed' ||
-      lead.productInterest !== 'invest'
+      input.reason === 'retry' &&
+      input.requiredResource !== 'orders' &&
+      dependencies.readState().runtimeOrderEvidence !== undefined
     ) {
       return null;
     }
@@ -1557,10 +1331,11 @@ export function createOnboardingBootstrapCoordinator(
 
     let diagnosticError = profileOutcome?.diagnosticError;
     let state = dependencies.readState();
-    const profileStep = resolveOnboardingStep(
-      contextFromCoordinatorState(state),
-    );
-    if (profileStep === 'mobile' || profileStep === 'name') {
+    // Nothing below this can be asked of an unauthenticated profile, and the
+    // mobile step needs no resource beyond the one already read.
+    if (
+      resolveOnboardingStep(contextFromCoordinatorState(state)) === 'mobile'
+    ) {
       return readUsableResult(
         diagnosticError ? 'stale' : 'fresh',
         diagnosticError,
@@ -1577,16 +1352,37 @@ export function createOnboardingBootstrapCoordinator(
         diagnosticError,
       );
       if (result.result.step !== null) return result;
-      const error = new RequiredOnboardingResourceError('banks');
+      /**
+       * The profile came back and still does not decide a step, so something
+       * after it is the blocker — and which one has to be named accurately,
+       * because it is what the retry button will ask for next.
+       *
+       * This used to always say `banks`, back when banks were the only late
+       * unknown. The order list is now read for every incomplete user and sits
+       * *before* the bank decision, so an unknown order list is the more likely
+       * answer and naming banks there costs the user an extra failed round trip
+       * under a label that does not match what went wrong.
+       */
+      const resource: BootstrapRequiredResource =
+        state.runtimeOrderEvidence === undefined ? 'orders' : 'banks';
+      const error = new RequiredOnboardingResourceError(resource);
       return {
-        result: unavailableResult('banks', error),
+        result: unavailableResult(resource, error),
         diagnosticError,
       };
     }
 
-    const fullyVerified =
+    /**
+     * Completion is settled before a single order is read.
+     *
+     * A verified identity plus one bank account is the whole definition of
+     * "this user owes us nothing", and it is checked here so that order state —
+     * which moves on its own, and which a cancelled SIP empties entirely —
+     * can never reopen an onboarding the user has already closed.
+     */
+    const identityVerified =
       state.profile.data.panVerified && state.profile.data.emailVerified;
-    if (fullyVerified) {
+    if (identityVerified) {
       const bankOutcome = await fetchBanks(input, record, forcedLogin);
       assertRecordCurrent(record);
       if (bankOutcome?.result.status === 'unavailable') return bankOutcome;
@@ -1596,10 +1392,7 @@ export function createOnboardingBootstrapCoordinator(
         const error = new RequiredOnboardingResourceError('banks');
         return { result: unavailableResult('banks', error) };
       }
-      if (
-        state.banks.data.bankAccountKnownPositive ||
-        (state.banks.data.bankAccountCount ?? 0) > 0
-      ) {
+      if (isAccountComplete(state)) {
         return readUsableResult(
           diagnosticError ? 'stale' : 'fresh',
           diagnosticError,
@@ -1607,20 +1400,35 @@ export function createOnboardingBootstrapCoordinator(
       }
     }
 
-    if (targetedRetry && input.requiredResource === 'banks') {
-      return readUsableResult(
-        diagnosticError ? 'stale' : 'fresh',
-        diagnosticError,
-      );
-    }
-
-    const leadError = await refreshLeadIfUseful(input, record);
-    assertRecordCurrent(record);
-    diagnosticError ??= leadError;
-    const orderOutcome = await refreshOrdersIfRequired(input, record);
+    // Incomplete. Every such user is investment-first, so the order list is
+    // required evidence rather than something only some flows need.
+    const orderOutcome = await refreshOrders(input, record);
     assertRecordCurrent(record);
     if (orderOutcome?.result.status === 'unavailable') return orderOutcome;
     diagnosticError ??= orderOutcome?.diagnosticError;
+
+    state = dependencies.readState();
+    if (state.runtimeOrderEvidence === undefined) {
+      // A pass that could not read orders — a bank-targeted retry, say — must
+      // not report a resolved-but-empty answer. Naming the resource is what
+      // gives the screen a retry to offer.
+      const error = new RequiredOnboardingResourceError('orders');
+      return { result: unavailableResult('orders', error) };
+    }
+
+    // The identity sequence reached the bank decision, which is the only
+    // remaining unknown. Everything before it is already answered.
+    if (resolveOnboardingStep(contextFromCoordinatorState(state)) === null) {
+      const bankOutcome = await fetchBanks(input, record, forcedLogin, true);
+      assertRecordCurrent(record);
+      if (bankOutcome?.result.status === 'unavailable') return bankOutcome;
+      diagnosticError ??= bankOutcome?.diagnosticError;
+      state = dependencies.readState();
+      if (!state.banks.data) {
+        const error = new RequiredOnboardingResourceError('banks');
+        return { result: unavailableResult('banks', error) };
+      }
+    }
 
     return readUsableResult(
       diagnosticError ? 'stale' : 'fresh',
@@ -1692,12 +1500,23 @@ export function createOnboardingBootstrapCoordinator(
               outcome.diagnosticError ?? outcome.result.error;
           }
           if (outcome.result.status === 'unavailable') {
-            const bankRetryCanResolveProfilePass =
+            /**
+             * A profile retry that ends by naming a *later* resource is not the
+             * end of the run when the caller has already asked for that
+             * resource too: the queued pass can still resolve it, and breaking
+             * here would report a failure the very next iteration was about to
+             * fix. Orders joined banks in this set when they became required
+             * evidence for every incomplete user.
+             */
+            const queuedPassCanResolve =
               pass.kind === 'profile-retry' &&
-              outcome.result.failedResource === 'banks' &&
-              record.bankRetryRequested &&
-              !record.bankRetryCompleted;
-            if (!bankRetryCanResolveProfilePass) break;
+              ((outcome.result.failedResource === 'banks' &&
+                record.bankRetryRequested &&
+                !record.bankRetryCompleted) ||
+                (outcome.result.failedResource === 'orders' &&
+                  record.orderRetryRequested &&
+                  !record.orderRetryCompleted));
+            if (!queuedPassCanResolve) break;
           }
         }
         assertRecordCurrent(record);

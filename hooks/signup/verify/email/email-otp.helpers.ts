@@ -1,7 +1,11 @@
+import {
+  SIP_SETUP_JOURNEY_PARAM,
+  parseSipSetupJourneyParam,
+} from '@/lib/navigation/flow-step-policy';
 import { AppRoute } from '@/lib/routes';
 import {
   normalizeInvestmentOrderIdParam,
-  sipInvestmentOrderRoute,
+  sipSetupRoute,
 } from '@/lib/wealth/sip-order-route';
 
 export const DEFAULT_EMAIL_SUCCESS_ROUTE: string =
@@ -70,6 +74,15 @@ export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/**
+ * The bank screen this OTP hands off to, rebuilt from the `redirect` it was
+ * given.
+ *
+ * Rebuilt rather than trusted: `redirect` is a query parameter, so it is
+ * whatever the address bar says. Only the one destination this step is allowed
+ * to continue to is honoured, and only the two parameters that belong to it —
+ * the order identity and the run of setup it is part of — are carried across.
+ */
 export function resolveEmailSuccessRoute(
   redirect: string | string[] | undefined,
 ): string {
@@ -79,12 +92,17 @@ export function resolveEmailSuccessRoute(
   const [path, query = ''] = value.split('?');
   if (path !== DEFAULT_EMAIL_SUCCESS_ROUTE) return DEFAULT_EMAIL_SUCCESS_ROUTE;
 
+  const search = new URLSearchParams(query);
   const orderId = normalizeInvestmentOrderIdParam(
-    new URLSearchParams(query).get('investmentOrderId') ?? undefined,
+    search.get('investmentOrderId') ?? undefined,
   );
-  return sipInvestmentOrderRoute(
+  const setupJourney = parseSipSetupJourneyParam(
+    search.get(SIP_SETUP_JOURNEY_PARAM) ?? undefined,
+  );
+  return sipSetupRoute(
     DEFAULT_EMAIL_SUCCESS_ROUTE,
     orderId,
+    setupJourney,
   ) as string;
 }
 

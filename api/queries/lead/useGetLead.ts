@@ -2,7 +2,6 @@ import { logAnalyticsEventOnce } from '@/analytics/once';
 import { applyLead } from '@/api/queries/lead/lead-cache';
 import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 import { getLeadApi } from '@/api/services/lead';
-import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -32,38 +31,19 @@ export const useGetLead = (leadId: string | null | undefined) => {
   return useQuery({
     queryKey: LEAD_QUERY_KEYS.detail(leadId),
     queryFn: async ({ signal }) => {
-      const checkpoint = useOnboardingBootstrapStore.getState();
-      const ownerGuard = checkpoint.captureOwnerGuard();
-      const fetchGuard = checkpoint.captureFetchGuard('lead');
       const expectedMobile = useUserStore.getState().user?.mobile;
       const data = await getLeadApi(leadId!, { signal });
-      const currentGuard = useOnboardingBootstrapStore
-        .getState()
-        .captureOwnerGuard();
-      const ownerCurrent = Boolean(
-        ownerGuard &&
-        currentGuard &&
-        currentGuard.ownerUserId === ownerGuard.ownerUserId &&
-        currentGuard.ownerGeneration === ownerGuard.ownerGeneration,
+      const mobileMatches = Boolean(
+        expectedMobile &&
+        expectedMobile.replace(/\D/g, '') === data.mobile.replace(/\D/g, ''),
       );
-      const mobileMatches =
-        expectedMobile?.replace(/\D/g, '') === data.mobile.replace(/\D/g, '');
-      if (
-        ownerGuard &&
-        (!ownerCurrent ||
-          !mobileMatches ||
-          !useOnboardingBootstrapStore
-            .getState()
-            .applyLeadFetch(fetchGuard, data))
-      ) {
+      if (expectedMobile && !mobileMatches) {
         const error = new Error('Onboarding lead response was superseded');
         error.name = 'OnboardingResponseSupersededError';
         throw error;
       }
       logLeadStatus(data.id, data.status);
-      // One writer for the lead. The guard above decides whether this response
-      // is still the current owner's; the seam decides where it lands.
-      return applyLead(queryClient, data, { persist: Boolean(ownerGuard) });
+      return applyLead(queryClient, data, { persist: mobileMatches });
     },
     enabled: Boolean(leadId),
     retry: false,

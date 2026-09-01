@@ -1,28 +1,21 @@
-import type { LeadResponse } from '@/api/types/lead.types';
 import type { BankAccountResponseDto } from '@/api/types/user.types';
-import type { SignupProductInterest } from '@/lib/signup/intent';
 import {
   ONBOARDING_BOOTSTRAP_SCHEMA_VERSION,
   applyGuardedAuthoritativeSnapshotResource,
   applyGuardedOnboardingSynchronization,
   applyGuardedRuntimeOrderEvidence,
   applyGuardedSnapshotResource,
-  applyOwnerBoundLeadProductInterest,
   canonicalizeOnboardingBootstrapSnapshot,
   captureSnapshotResourceGuard,
   createEmptyOnboardingBootstrapSnapshot,
   getOnboardingSnapshotForOwner,
-  isOnboardingOwnerGuardCurrent,
-  mergeOnboardingLeadFacts,
   normalizeOnboardingBanks,
-  normalizeOnboardingLead,
   normalizeOnboardingProfile,
   partializeOnboardingBootstrapSnapshot,
   recordKnownPositiveBankExistence,
   type BootstrapRequiredResource,
   type OnboardingBootstrapSnapshot,
   type OnboardingBootstrapSyncState,
-  type OnboardingOtpFacts,
   type OnboardingOwnerGuard,
   type OnboardingProfileSource,
   type OnboardingSnapshotResourceKey,
@@ -43,7 +36,6 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
   syncError: unknown | undefined;
   failedResource: BootstrapRequiredResource | undefined;
   runtimeOrderEvidence: RuntimeOnboardingOrderEvidence;
-  otpFacts: OnboardingOtpFacts | undefined;
 
   setHasHydrated: (value: boolean) => void;
   claimOwner: (ownerUserId: string) => void;
@@ -63,18 +55,9 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
   ensureOwnerGuard: (
     userId: string | null | undefined,
   ) => OnboardingOwnerGuard | null;
-  seedOtpFacts: (
-    guard: OnboardingOwnerGuard | null,
-    facts: OnboardingOtpFacts,
-  ) => boolean;
   applyProfileFetch: (
     guard: SnapshotResourceGuard<'profile'> | null,
     user: OnboardingProfileSource,
-    syncedAt?: number,
-  ) => boolean;
-  applyLeadFetch: (
-    guard: SnapshotResourceGuard<'lead'> | null,
-    lead: Pick<LeadResponse, 'productInterest'>,
     syncedAt?: number,
   ) => boolean;
   applyBanksFetch: (
@@ -87,11 +70,6 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
     user: OnboardingProfileSource,
     syncedAt?: number,
   ) => boolean;
-  applyLeadMutation: (
-    guard: OnboardingOwnerGuard | null,
-    lead: Pick<LeadResponse, 'productInterest'>,
-    syncedAt?: number,
-  ) => boolean;
   applyBanksMutation: (
     guard: OnboardingOwnerGuard | null,
     banks: readonly BankAccountResponseDto[],
@@ -100,10 +78,6 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
   markBankAccountKnownPositive: (
     guard: OnboardingOwnerGuard | null,
     syncedAt?: number,
-  ) => boolean;
-  setProductInterest: (
-    guard: OnboardingOwnerGuard | null,
-    productInterest: SignupProductInterest,
   ) => boolean;
   markEmailVerified: (guard: OnboardingOwnerGuard | null) => boolean;
   markEmailUnverified: (guard: OnboardingOwnerGuard | null) => boolean;
@@ -134,7 +108,6 @@ const createRuntimeState = () => ({
   syncError: undefined,
   failedResource: undefined,
   runtimeOrderEvidence: undefined as RuntimeOnboardingOrderEvidence,
-  otpFacts: undefined,
 });
 
 const snapshotFromState = (
@@ -142,7 +115,6 @@ const snapshotFromState = (
 ): OnboardingBootstrapSnapshot => ({
   ownerUserId: state.ownerUserId,
   profile: state.profile,
-  lead: state.lead,
   banks: state.banks,
 });
 
@@ -152,14 +124,6 @@ export function selectOnboardingSnapshotForOwner(
 ): OnboardingBootstrapSnapshot | null {
   if (!ownerUserId || state.ownerUserId !== ownerUserId) return null;
   return snapshotFromState(state);
-}
-
-export function selectOnboardingProductInterest(
-  state: OnboardingBootstrapSnapshot,
-  ownerUserId: string | null | undefined,
-): SignupProductInterest | undefined {
-  const snapshot = selectOnboardingSnapshotForOwner(state, ownerUserId);
-  return snapshot?.lead.data?.productInterest ?? undefined;
 }
 
 export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
@@ -228,16 +192,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           ? get().captureOwnerGuard()
           : null;
       },
-      seedOtpFacts: (guard, facts) => {
-        const state = get();
-        if (
-          !isOnboardingOwnerGuardCurrent(state, state.ownerGeneration, guard)
-        ) {
-          return false;
-        }
-        set({ otpFacts: facts });
-        return true;
-      },
       applyProfileFetch: (guard, user, syncedAt = Date.now()) => {
         const state = get();
         const updated = applyGuardedSnapshotResource(
@@ -245,22 +199,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           state.ownerGeneration,
           guard,
           normalizeOnboardingProfile(user),
-          syncedAt,
-        );
-        if (updated === state) return false;
-        set({ ...updated, otpFacts: undefined });
-        return true;
-      },
-      applyLeadFetch: (guard, lead, syncedAt = Date.now()) => {
-        const state = get();
-        const updated = applyGuardedSnapshotResource(
-          state,
-          state.ownerGeneration,
-          guard,
-          mergeOnboardingLeadFacts(
-            state.lead.data,
-            normalizeOnboardingLead(lead),
-          ),
           syncedAt,
         );
         if (updated === state) return false;
@@ -293,24 +231,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           syncedAt,
         );
         if (updated === state) return false;
-        set({ ...updated, otpFacts: undefined });
-        return true;
-      },
-      applyLeadMutation: (guard, lead, syncedAt = Date.now()) => {
-        const state = get();
-        const facts = mergeOnboardingLeadFacts(
-          state.lead.data,
-          normalizeOnboardingLead(lead),
-        );
-        const updated = applyGuardedAuthoritativeSnapshotResource(
-          state,
-          state.ownerGeneration,
-          guard,
-          'lead',
-          facts,
-          syncedAt,
-        );
-        if (updated === state) return false;
         set({ ...updated });
         return true;
       },
@@ -340,18 +260,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           'banks',
           facts,
           syncedAt,
-        );
-        if (updated === state) return false;
-        set({ ...updated });
-        return true;
-      },
-      setProductInterest: (guard, productInterest) => {
-        const state = get();
-        const updated = applyOwnerBoundLeadProductInterest(
-          state,
-          state.ownerGeneration,
-          guard,
-          productInterest,
         );
         if (updated === state) return false;
         set({ ...updated });

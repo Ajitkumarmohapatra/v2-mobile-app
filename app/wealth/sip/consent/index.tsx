@@ -16,7 +16,7 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import { AppRoute, href } from '@/lib/routes';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import { sipOrderScopedRoute } from '@/lib/wealth/sip-navigation';
 import { sipSetupStepBackHref } from '@/lib/wealth/sip-setup-back';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
@@ -42,7 +42,7 @@ function ConsentOutcome({ investmentOrderId }: { investmentOrderId: string }) {
   ) {
     return (
       <Redirect
-        href={sipInvestmentOrderRoute(AppRoute.SipPayment, investmentOrderId)}
+        href={sipOrderScopedRoute(AppRoute.SipPayment, investmentOrderId)}
       />
     );
   }

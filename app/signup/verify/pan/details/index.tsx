@@ -29,15 +29,11 @@ import { useCallback, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
-  // The automatic lookup is a convenience, not a promise: it runs off the name
-  // and mobile already on file and often has nothing to return. Reporting that
-  // as a failure blames the user for a backdoor check they never asked for, so
-  // this reads as the normal way in — which, for most people, it is.
   manual: "Enter your PAN details below and we'll verify them for you.",
   confirm: 'Quick check before we move ahead.',
-  // The marked field says what failed; this only says what to do about it, so
-  // the two never repeat each other.
   recheck: 'Please check the details below and try again.',
+  complete:
+    'Your PAN is verified. We just need your name exactly as it appears on it.',
 };
 
 const fieldLabelClass =
@@ -58,7 +54,6 @@ function PanDetailsScreenBody() {
   const dobRange = getPanDobRange();
   useScreenBack(null);
 
-  // Return on the PAN hands over to the name without closing the keyboard.
   const nameRef = useRef<TextInputHandle>(null);
   const focusName = useCallback(() => nameRef.current?.focus(), []);
 
@@ -105,24 +100,26 @@ function PanDetailsScreenBody() {
             {SUBTITLE[pan.variant]}
           </Text>
         </View>
-
-        <TextInput
-          error={pan.panError}
-          label="PAN"
-          required
-          disabled={pan.submitting}
-          validation="external"
-          variant="pan"
-          value={pan.pan}
-          onBlur={pan.onPanBlur}
-          onChangeText={pan.setPanValue}
-          onSubmitEditing={focusName}
-          placeholder="ABCDE1234F"
-          shakeSignal={pan.panShakeSignal}
-        />
+        {pan.panVisible ? (
+          <TextInput
+            error={pan.panError}
+            label="PAN"
+            required
+            disabled={pan.submitting || !pan.panEditable}
+            validation="external"
+            variant="pan"
+            value={pan.pan}
+            onBlur={pan.onPanBlur}
+            onChangeText={pan.setPanValue}
+            onSubmitEditing={focusName}
+            placeholder="ABCDE1234F"
+            shakeSignal={pan.panShakeSignal}
+          />
+        ) : null}
 
         <TextInput
           ref={nameRef}
+          autoFocus={!pan.panEditable}
           error={pan.nameError}
           label="Full name"
           required
@@ -152,10 +149,6 @@ function PanDetailsScreenBody() {
 
         <PageFooter>
           <View className="w-full gap-2">
-            {/* Only for failures no input owns — an expired session, a slow
-                third party, a rate-limit cooldown. Anything the user can fix is
-                stated under the PAN, name or date of birth it belongs to, and
-                never here as well. */}
             {pan.submitError ? (
               <Toast
                 description={pan.submitError.message}
@@ -180,7 +173,7 @@ function PanDetailsScreenBody() {
               status={pan.submitting ? 'loading' : 'default'}
               onPress={pan.handleContinue}
             >
-              Verify PAN
+              {pan.ctaLabel}
             </Button>
           </View>
         </PageFooter>

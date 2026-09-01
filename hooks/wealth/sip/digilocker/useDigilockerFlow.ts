@@ -20,7 +20,7 @@ import {
 import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
 import { getKycInitAction, resolveKycReturn } from '@/lib/wealth/kyc-flow';
 import { recheckKycStatus } from '@/lib/wealth/kyc-status-recheck';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import { sipOrderScopedRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
@@ -176,7 +176,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
         return;
       }
       router.replace(
-        sipInvestmentOrderRoute(
+        sipOrderScopedRoute(
           ADDITIONAL_DETAILS_STEP_ROUTES[stage],
           investmentOrderId,
         ),
@@ -211,10 +211,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       if (action === 'signature') {
         setSession({ awaitingExternalReturn: false, journeyCompleted: false });
         router.push(
-          sipInvestmentOrderRoute(
-            AppRoute.WealthKycSignature,
-            investmentOrderId,
-          ),
+          sipOrderScopedRoute(AppRoute.WealthKycSignature, investmentOrderId),
         );
         return;
       }
@@ -238,7 +235,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
           lastStatus: null,
         });
         router.push(
-          sipInvestmentOrderRoute(
+          sipOrderScopedRoute(
             AppRoute.WealthKycDigilockerRedirect,
             investmentOrderId,
           ),

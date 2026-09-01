@@ -30,6 +30,10 @@ import { getOtpErrorCode, otpErrorCopy } from '@/lib/auth/otp-errors';
 import { errorCopy, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
+import {
+  parseSipSetupJourneyParam,
+  SIP_SETUP_JOURNEY_PARAM,
+} from '@/lib/navigation/flow-step-policy';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import {
@@ -41,7 +45,7 @@ import {
 import { validateEmailAddress } from '@/lib/utils';
 import {
   normalizeInvestmentOrderIdParam,
-  sipInvestmentOrderRoute,
+  sipSetupRoute,
 } from '@/lib/wealth/sip-order-route';
 import { useAuthStore } from '@/store/auth';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
@@ -98,17 +102,35 @@ export interface UseEmailOtp {
 /** Real email OTP flow for the currently authenticated mobile user. */
 export function useEmailOtp(): UseEmailOtp {
   const queryClient = useQueryClient();
-  const { redirect, investmentOrderId: routeOrderId } = useLocalSearchParams<{
+  const {
+    redirect,
+    investmentOrderId: routeOrderId,
+    setupJourney: routeSetupJourney,
+  } = useLocalSearchParams<{
     redirect?: string;
     investmentOrderId?: string | string[];
+    setupJourney?: string | string[];
   }>();
   const fallbackSuccessRoute = resolveEmailSuccessRoute(redirect) as Href;
-  const redirectQuery = String(fallbackSuccessRoute).split('?')[1] ?? '';
+  const redirectSearch = new URLSearchParams(
+    String(fallbackSuccessRoute).split('?')[1] ?? '',
+  );
   const investmentOrderId =
     normalizeInvestmentOrderIdParam(routeOrderId) ||
     normalizeInvestmentOrderIdParam(
-      new URLSearchParams(redirectQuery).get('investmentOrderId') ?? undefined,
+      redirectSearch.get('investmentOrderId') ?? undefined,
     );
+  /**
+   * Same reasoning as the PAN screen: the gate only routes here for an account
+   * that is not yet complete, so this screen is always part of a first
+   * investment and a route without the marker is a route that dropped it.
+   */
+  const setupJourney =
+    parseSipSetupJourneyParam(routeSetupJourney) ??
+    parseSipSetupJourneyParam(
+      redirectSearch.get(SIP_SETUP_JOURNEY_PARAM) ?? undefined,
+    ) ??
+    'first-investment';
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
@@ -118,7 +140,7 @@ export function useEmailOtp(): UseEmailOtp {
   const gate = useOnboardingGate(userHydrated && Boolean(userId));
   const successRoute =
     gate.route && gate.step && gate.step !== 'email'
-      ? sipInvestmentOrderRoute(String(gate.route), investmentOrderId)
+      ? sipSetupRoute(String(gate.route), investmentOrderId, setupJourney)
       : fallbackSuccessRoute;
 
   const profileQuery = useGetUserQuery(userId, {

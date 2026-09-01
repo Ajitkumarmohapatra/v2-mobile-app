@@ -1,22 +1,49 @@
 import { AppRoute, href, sipDetailsRoute } from '@/lib/routes';
 import {
   clearSipOrderContext,
+  readSipOrderJourney,
   useInvestmentOrderFlowStore,
   useWealthConsentPaymentStore,
   useWealthKycSessionStore,
   useWealthMandateSessionStore,
 } from '@/store/wealth';
 import { router, type Href } from 'expo-router';
-import { sipInvestmentOrderRoute } from './sip-order-route';
+import { sipSetupRoute } from './sip-order-route';
 
 /** Re-exported so SIP callers keep one navigation import. */
 export { returnToScreen } from '@/lib/navigation/back-routing';
 
 export {
   normalizeInvestmentOrderIdParam,
+  parseSipSetupJourneyParam,
   SIP_INVESTMENT_ORDER_QUERY_PARAM,
+  SIP_SETUP_JOURNEY_PARAM,
   sipInvestmentOrderRoute,
+  sipSetupRoute,
+  type SipSetupJourney,
 } from './sip-order-route';
+
+/**
+ * An order-scoped route built by a caller that has the order but not the run.
+ *
+ * Most screens carry both, because they resolve them together through
+ * {@link useSipInvestmentOrderRoute} and hand both on. The ones that do not are
+ * the imperative hand-offs — the AutoPay page closing itself, the KYC flow
+ * pushing to DigiLocker or the signature — which are handed an id and nothing
+ * else. Reading the run back off the setup context for *that exact id* keeps
+ * their URLs as complete as everyone else's, so the progress bar does not have
+ * to reconstruct it on arrival.
+ */
+export function sipOrderScopedRoute(
+  route: string,
+  investmentOrderId: string,
+): Href {
+  return sipSetupRoute(
+    route,
+    investmentOrderId,
+    readSipOrderJourney(investmentOrderId),
+  );
+}
 
 /**
  * Drop every scrap of state that belongs to *an* investment order.
@@ -78,5 +105,5 @@ export function continueSip(
   investmentOrderId: string,
   route: string | Href,
 ): void {
-  router.push(sipInvestmentOrderRoute(String(route), investmentOrderId));
+  router.push(sipOrderScopedRoute(String(route), investmentOrderId));
 }

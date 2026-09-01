@@ -26,7 +26,7 @@ import {
 } from '@/lib/routes';
 import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
 import { type SipLiveEntry } from '@/lib/wealth/sip-live-entry';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-navigation';
+import { sipOrderScopedRoute } from '@/lib/wealth/sip-navigation';
 import {
   buildInvestmentLiveSubtitle,
   buildInvestmentOrderTimeline,
@@ -59,9 +59,7 @@ export function InvestmentSuccessScreen({
   }, [entry, investmentOrderId]);
 
   const openPaymentScreen = useCallback(() => {
-    router.push(
-      sipInvestmentOrderRoute(AppRoute.SipPayment, investmentOrderId),
-    );
+    router.push(sipOrderScopedRoute(AppRoute.SipPayment, investmentOrderId));
   }, [investmentOrderId]);
 
   const header = (

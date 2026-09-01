@@ -1,14 +1,11 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { applyLead } from '@/api/queries/lead/lead-cache';
-import { LEAD_QUERY_KEYS } from '@/api/queries/lead/lead-query-keys';
 import {
   applyUserPatch,
   USERS_QUERY_KEYS,
 } from '@/api/queries/user/useUsersQueries';
 import { verifyOtpApi } from '@/api/services/auth';
 import type { OtpVerifyPayload } from '@/api/types/auth.types';
-import type { LeadResponse } from '@/api/types/lead.types';
 import {
   commitAuthenticatedMobileOtpSession,
   commitGuardedVerifiedEmail,
@@ -16,7 +13,7 @@ import {
   type OnboardingOwnerGuard,
 } from '@/lib/signup/onboarding-bootstrap';
 import { useAuthStore } from '@/store/auth';
-import { useLeadStore, useOnboardingBootstrapStore } from '@/store/onboarding';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { clearAllStores } from '@/store/reset-stores';
 import { useUserStore } from '@/store/user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -61,17 +58,6 @@ export const useVerifyOtp = () => {
     },
     onMutate: async (variables) => {
       const otpRequest = { ...useAuthStore.getState().otpRequest };
-      const lead = useLeadStore.getState().currentLead;
-      const queryState = lead
-        ? queryClient.getQueryState<LeadResponse>(
-            LEAD_QUERY_KEYS.detail(lead.id),
-          )
-        : undefined;
-      const cachedLead = lead
-        ? queryClient.getQueryData<LeadResponse>(
-            LEAD_QUERY_KEYS.detail(lead.id),
-          )
-        : undefined;
       const ownerGuard = useOnboardingBootstrapStore
         .getState()
         .captureOwnerGuard();
@@ -87,14 +73,6 @@ export const useVerifyOtp = () => {
       return {
         otpRequest,
         ownerGuard,
-        preOtpLeadEvidence:
-          lead && cachedLead?.id === lead.id && queryState
-            ? {
-                lead: cachedLead,
-                dataUpdatedAt: queryState.dataUpdatedAt,
-                queryOwned: true,
-              }
-            : undefined,
         requestedIdentifier: variables.identifier.trim(),
       };
     },
@@ -121,7 +99,6 @@ export const useVerifyOtp = () => {
               channel: null,
             },
             response: data,
-            preOtpLeadEvidence: context?.preOtpLeadEvidence,
             currentCheckpointOwnerUserId:
               useOnboardingBootstrapStore.getState().ownerUserId ?? undefined,
             currentStoredUserId: useUserStore.getState().user?.id ?? undefined,
@@ -138,16 +115,7 @@ export const useVerifyOtp = () => {
               if (options.preserveExisting) mergeUser(user);
               else setUser(user as User);
             },
-            seedOtpFacts: (guard, facts) =>
-              useOnboardingBootstrapStore.getState().seedOtpFacts(guard, facts),
-            bindLead: (guard, lead) => {
-              const accepted = useOnboardingBootstrapStore
-                .getState()
-                .applyLeadMutation(guard, lead);
-              if (!accepted || !isOwnerCurrent(guard)) return false;
-              applyLead(queryClient, lead);
-              return true;
-            },
+            isOwnerCurrent,
             setSession,
             clearOtpRequest,
           },

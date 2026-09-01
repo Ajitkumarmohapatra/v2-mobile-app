@@ -4,7 +4,7 @@ import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { isKycJourneyTerminal } from '@/lib/wealth/kyc-flow';
-import { sipInvestmentOrderRoute } from '@/lib/wealth/sip-order-route';
+import { sipOrderScopedRoute } from '@/lib/wealth/sip-navigation';
 import { useWealthKycSessionStore } from '@/store/wealth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -38,10 +38,7 @@ export function useKycRedirectFlow(investmentOrderId: string) {
   const exitToDigilocker = useCallback(() => {
     returnToScreen(
       investmentOrderId
-        ? sipInvestmentOrderRoute(
-            AppRoute.WealthKycDigilocker,
-            investmentOrderId,
-          )
+        ? sipOrderScopedRoute(AppRoute.WealthKycDigilocker, investmentOrderId)
         : href(AppRoute.WealthKycDigilocker),
     );
   }, [investmentOrderId]);

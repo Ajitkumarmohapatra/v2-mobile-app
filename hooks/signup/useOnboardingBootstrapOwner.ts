@@ -20,7 +20,6 @@ function currentCoordinatorState(): OnboardingCoordinatorState {
     ownerUserId: state.ownerUserId,
     ownerGeneration: state.ownerGeneration,
     profile: state.profile,
-    lead: state.lead,
     banks: state.banks,
     runtimeOrderEvidence: state.runtimeOrderEvidence,
   };

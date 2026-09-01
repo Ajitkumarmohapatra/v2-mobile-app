@@ -4,6 +4,7 @@ import {
   DrawerSheet,
   FeedbackState,
   IconButton,
+  IconButtonSpacer,
 } from '@/components/app/_shared';
 import {
   ComparisonChart,
@@ -21,7 +22,7 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useScreenBack } from '@/hooks/shared';
+import { useScreenBackHandler } from '@/hooks/shared';
 import {
   INVESTMENT_MODE_OPTIONS,
   useCreateInvestmentOrder,
@@ -29,18 +30,20 @@ import {
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import {
+  APP_ENTRY_PARAM,
+  isLaunchEntryParam,
+} from '@/lib/navigation/app-entry-routes';
+import { returnToScreen } from '@/lib/navigation/back-routing';
+import {
+  parseSipSetupJourneyParam,
+  SIP_SETUP_JOURNEY_PARAM,
+} from '@/lib/navigation/flow-step-policy';
+import {
   AppRoute,
   fundDetailsRoute,
   href,
   sipDetailsRoute,
 } from '@/lib/routes';
-import {
-  intentRouteFromAmount,
-  parseProductInterestNeededParam,
-  parseSignupEntryParam,
-  PRODUCT_INTEREST_NEEDED_PARAM,
-  SIGNUP_ENTRY_PARAM,
-} from '@/lib/signup/onboarding-flow';
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import { SIP_GOALS } from '@/lib/wealth/sip-goals';
@@ -98,9 +101,12 @@ export default function CreateInvestmentScreen() {
 function CreateInvestmentForm() {
   const [fundPickerOpen, setFundPickerOpen] = useState(false);
   const [comparisonYears, setComparisonYears] = useState(COMPARISON_YEARS);
-  const { investmentOrderId, route: investmentRoute } =
-    useSipInvestmentOrderRoute();
-  const investment = useCreateInvestmentOrder(investmentOrderId);
+  const {
+    investmentOrderId,
+    route: investmentRoute,
+    setupJourney,
+  } = useSipInvestmentOrderRoute();
+  const investment = useCreateInvestmentOrder(investmentOrderId, setupJourney);
   const isOneTime = investment.investmentMode === 'lumpsum';
   const copy = isOneTime ? ONE_TIME_COPY : RECURRING_COPY;
   const amountLabel = `₹${investment.amount.toLocaleString('en-IN')}${
@@ -109,21 +115,26 @@ function CreateInvestmentForm() {
       : `/${investment.investmentMode === 'monthly' ? 'month' : 'day'}`
   }`;
   const routeParams = useLocalSearchParams();
-  const productInterestNeeded = parseProductInterestNeededParam(
-    routeParams[PRODUCT_INTEREST_NEEDED_PARAM] as string | string[] | undefined,
+
+  const firstInvestment =
+    parseSipSetupJourneyParam(
+      routeParams[SIP_SETUP_JOURNEY_PARAM] as string | string[] | undefined,
+    ) === 'first-investment';
+
+  const launchEntry = isLaunchEntryParam(
+    routeParams[APP_ENTRY_PARAM] as string | string[] | undefined,
   );
-  const fromIntent =
-    parseSignupEntryParam(
-      routeParams[SIGNUP_ENTRY_PARAM] as string | string[] | undefined,
-    ) === 'intent';
   const editingBackHref = investmentOrderId.trim()
     ? sipDetailsRoute(investmentOrderId.trim())
     : null;
-  const { onBack } = useScreenBack(
-    fromIntent || productInterestNeeded === true
-      ? intentRouteFromAmount(productInterestNeeded)
-      : (editingBackHref ?? href(AppRoute.Home)),
-  );
+  const backHref = firstInvestment
+    ? null
+    : (editingBackHref ?? href(AppRoute.Home));
+  const leave = useCallback(() => {
+    if (backHref) returnToScreen(backHref);
+  }, [backHref]);
+  useScreenBackHandler(backHref ? leave : launchEntry ? undefined : null);
+  const onBack = backHref ? leave : undefined;
   const detailsNavigating = useRef(false);
 
   const openFundDetails = useCallback(
@@ -214,7 +225,13 @@ function CreateInvestmentForm() {
       <Page keyboardAware={false} contentClassName="gap-6">
         <PageHeader
           faqPage={FAQPage.SIP_CREATE}
-          leftContent={<IconButton variant="back" onPress={onBack} />}
+          leftContent={
+            onBack ? (
+              <IconButton variant="back" onPress={onBack} />
+            ) : (
+              <IconButtonSpacer />
+            )
+          }
         />
 
         {investment.resumeFundUnavailable ? (

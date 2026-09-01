@@ -1,20 +1,9 @@
-import { ONBOARDING_CACHE_STALE_MS } from '@/lib/signup/onboarding-bootstrap';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 function onboardingAbortError(): Error {
   const error = new Error('Onboarding bootstrap request was canceled');
   error.name = 'AbortError';
   return error;
-}
-
-export function isOnboardingQueryCacheFresh(
-  dataUpdatedAt: number | undefined,
-  now = Date.now(),
-  staleMs = ONBOARDING_CACHE_STALE_MS,
-): boolean {
-  if (dataUpdatedAt === undefined) return false;
-  const age = now - dataUpdatedAt;
-  return age >= 0 && age < staleMs;
 }
 
 /**
