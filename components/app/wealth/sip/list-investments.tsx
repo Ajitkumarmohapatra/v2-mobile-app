@@ -119,12 +119,14 @@ function SectionEmptyState({
   const copy = activityEmptyCopy(bucket, filter);
   const isFiltered = copy.causedByFilter;
   const canStart = !isFiltered && bucket.key !== 'other';
+  // A one-time bucket asks for an investment, not for a schedule.
+  const startLabel = bucket.key === 'one_time' ? 'Invest now' : 'Start a SIP';
 
   return (
     <FeedbackState
       className="rounded-xl bg-bg-card"
       actionLabel={
-        isFiltered ? 'Clear filter' : canStart ? 'Start a SIP' : undefined
+        isFiltered ? 'Clear filter' : canStart ? startLabel : undefined
       }
       description={copy.description}
       icon={isFiltered ? SlidersHorizontal : FileText}
@@ -177,9 +179,10 @@ export function ListInvestments() {
     );
   }
 
-  // `other` earns a tab only when the backend has actually sent a frequency
-  // this app does not name. Drawing an empty third tab would advertise a kind
-  // of SIP the product does not offer.
+  // Daily, Monthly and One-time are always offered. `other` earns a fourth tab
+  // only when the backend has actually sent a systematic order on a schedule
+  // this app cannot name — drawing it empty would advertise a kind of SIP the
+  // product does not offer, and hiding it outright would lose the order.
   const tabs = activity.cadences.filter(
     (bucket) => bucket.key !== 'other' || bucket.items.length > 0,
   );

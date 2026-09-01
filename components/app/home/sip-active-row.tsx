@@ -1,0 +1,63 @@
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { Numerals } from '@/components/ui-v2/numerals';
+import { cn } from '@/lib/utils';
+import { ChevronRight } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
+import type { HomeSipItem } from './sip-basket-card';
+
+export function SipActiveRow({
+  item,
+  className,
+  onPress,
+}: {
+  item: HomeSipItem;
+  className?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      className={cn(
+        'w-full flex-row items-center gap-4 bg-transparent py-3',
+        onPress && 'active:opacity-70',
+        className,
+      )}
+      disabled={!onPress}
+      onPress={onPress}
+    >
+      <View className="aspect-square h-fit rounded-full border border-text-highlighted-text p-1">
+        <FundLogo fundName={item.name} size="md" />
+      </View>
+
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text
+          className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
+          numberOfLines={1}
+        >
+          {item.name}
+        </Text>
+        <Text
+          className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
+          numberOfLines={1}
+        >
+          <Numerals>{`${item.amount} · ${item.cadence.toLowerCase()}`}</Numerals>
+        </Text>
+      </View>
+
+      <View className="shrink-0 flex-row items-center gap-3">
+        <View className="h-2 w-2 rounded-full bg-semantic-success" />
+        <NativeWindLucideIcon
+          className="text-text-secondary"
+          icon={ChevronRight}
+          size={18}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Hairline between two rows. Never above the first or below the last. */
+export function SipRowDivider() {
+  return <View className="h-px w-full bg-border-subtle" />;
+}

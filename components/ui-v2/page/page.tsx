@@ -4,6 +4,7 @@ import {
 } from '@/components/ui-v2/keyboard';
 import { PageFrame } from '@/components/ui-v2/page/page-frame';
 import { PageScroll } from '@/components/ui-v2/page/page-scroll';
+import { cn } from '@/lib/utils';
 import {
   Children,
   isValidElement,
@@ -98,7 +99,7 @@ export function Page({
       <PageScroll
         bottomClearance={bottomClearance}
         bottomOffset={footerHeight + FOCUSED_INPUT_GAP}
-        contentClassName={contentClassName}
+        contentClassName={cn('pt-4', contentClassName)}
         keyboardAware={keyboardAware}
         scrollRef={scrollRef}
         scrollable={scrollable}

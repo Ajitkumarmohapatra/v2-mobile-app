@@ -42,7 +42,7 @@ export function HomeActionButtons() {
         widthStyle="fill"
         onPress={startNewSip}
       >
-        Grow money
+        Invest More
       </Button>
     </View>
   );

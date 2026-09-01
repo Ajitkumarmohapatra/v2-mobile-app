@@ -27,37 +27,54 @@ const CANCELLED_STATUSES = new Set(['order_cancelled']);
 
 const FAILED_STATUSES = new Set(['order_failed']);
 
-export type ActivityCadence = 'daily' | 'monthly';
+/**
+ * How an order is paid in, as the list screen groups it.
+ *
+ * `one_time` is not a frequency the backend sends — a lumpsum carries
+ * `systematic: false` and whatever frequency string the create flow happened to
+ * post — so it is resolved from `systematic`, not from `frequency`.
+ */
+export type ActivityCadence = 'daily' | 'monthly' | 'one_time';
 
+/** `other` is the residual: a systematic order on a schedule this build cannot name. */
 export type ActivityCadenceKey = ActivityCadence | 'other';
 
 export const ACTIVITY_CADENCE_KEYS: readonly ActivityCadenceKey[] = [
   'daily',
   'monthly',
+  'one_time',
   'other',
 ];
 
 const CADENCE_LABEL: Record<ActivityCadence, string> = {
   daily: 'Daily',
   monthly: 'Monthly',
+  one_time: 'One-time',
 };
 
 const CADENCE_TAB_LABEL: Record<ActivityCadenceKey, string> = {
   daily: 'Daily',
   monthly: 'Monthly',
+  one_time: 'One-time',
   other: 'Other',
 };
 
 const CADENCE_SECTION_LABEL: Record<ActivityCadenceKey, string> = {
   daily: 'Daily SIP',
   monthly: 'Monthly SIP',
+  one_time: 'One-time investments',
   other: 'Other SIPs',
 };
 
+/** Reads after the bucket's live total. A lumpsum has no per-period rate. */
 const CADENCE_TOTAL_SUFFIX: Record<ActivityCadence, string> = {
   daily: '/day total',
   monthly: '/mo',
+  one_time: ' total',
 };
+
+/** Buckets whose items are investments rather than SIPs, for empty-state copy. */
+const LUMPSUM_KEYS = new Set<ActivityCadenceKey>(['one_time']);
 
 export const ASSUMED_DEBITS_PER_MONTH = 30;
 
@@ -81,9 +98,16 @@ export function activityStatusOf(
   return null;
 }
 
+/**
+ * `systematic === false` settles it before the frequency is even read: a
+ * lumpsum still carries whatever frequency the create flow posted, so reading
+ * that first would file one-time investments under Daily.
+ */
 export function activityCadenceOf(
   frequency: string | null | undefined,
+  systematic: boolean | null | undefined,
 ): ActivityCadence | null {
+  if (systematic === false) return 'one_time';
   const value = normalizeToken(frequency);
   if (value === 'daily') return 'daily';
   if (value === 'monthly') return 'monthly';
@@ -226,7 +250,7 @@ export function buildActivitySipItems(
         gainAmount == null || !investedValue
           ? null
           : (gainAmount / investedValue) * 100;
-      const cadence = activityCadenceOf(order.frequency);
+      const cadence = activityCadenceOf(order.frequency, order.systematic);
 
       return {
         id: order.id,
@@ -262,6 +286,10 @@ export function buildCadenceBuckets(
     const bucketItems = listed.filter((item) =>
       key === 'other' ? item.cadence == null : item.cadence === key,
     );
+    // Nothing is dropped on the floor: an order whose cadence this build cannot
+    // name still lands in `other`, which the screen draws only when it holds
+    // something.
+
     const activeTotal = bucketItems
       .filter((item) => item.statusKey === 'active')
       .reduce((sum, item) => sum + item.sipAmount, 0);
@@ -333,11 +361,14 @@ export function activityEmptyCopy(
   filter: ActivityStatusFilter,
 ): ActivityEmptyCopy {
   const cadenceWord = bucket.tabLabel.toLowerCase();
+  // A lumpsum is an investment, not a SIP, and the copy has to say so — this
+  // tab is the one place a user meets their one-time orders by name.
+  const noun = LUMPSUM_KEYS.has(bucket.key) ? 'investment' : 'SIP';
 
   if (filter && bucket.items.length > 0) {
     return {
-      title: `No ${ACTIVITY_STATUS_LABEL[filter].toLowerCase()} ${cadenceWord} SIPs`,
-      description: `This section has ${bucket.items.length} SIP${
+      title: `No ${ACTIVITY_STATUS_LABEL[filter].toLowerCase()} ${cadenceWord} ${noun}s`,
+      description: `This section has ${bucket.items.length} ${noun}${
         bucket.items.length === 1 ? '' : 's'
       } under a different status. Clear the filter to see them.`,
       causedByFilter: true,
@@ -349,6 +380,15 @@ export function activityEmptyCopy(
       title: 'Nothing here',
       description:
         'SIPs on a schedule other than daily or monthly would be listed here.',
+      causedByFilter: false,
+    };
+  }
+
+  if (bucket.key === 'one_time') {
+    return {
+      title: 'No one-time investments yet',
+      description:
+        'Invest a lumpsum once and it will show up here with its progress.',
       causedByFilter: false,
     };
   }

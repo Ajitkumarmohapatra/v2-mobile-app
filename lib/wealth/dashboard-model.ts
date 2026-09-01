@@ -71,10 +71,18 @@ const UNKNOWN_SETUP_LINE: DashboardListSetup = {
  * directly. The step numbers stay the ones `getSipStageModel` hands the resume
  * screens, so the dashboard's bar and the screen its button opens are counting
  * the same run rather than two different ladders.
+ *
+ * `consent_verified` is where the two ladders part company. A SIP at that point
+ * is waiting on nobody — the mandate debits it — so the shared line calls it
+ * "No action needed" and greys it out. A one-time order has no mandate to debit:
+ * the user still has to pay, and `getSipStageModel` routes it straight to
+ * `SipPayment`. Leaving it grey advertised "nothing to do" over the one step
+ * only the user can take.
  */
 const ONE_TIME_SETUP_LINE = new Map<string, DashboardListSetup>([
   ['bank_linked', { label: 'Add your details', tone: 'warning', step: 3 }],
   ['consent_pending', { label: 'Confirm order', tone: 'warning', step: 3 }],
+  ['consent_verified', { label: 'Complete payment', tone: 'warning', step: 4 }],
 ]);
 
 function getListSetup(

@@ -6,7 +6,14 @@ import { SIP_SETUP_STEPS } from '@/lib/wealth/sip-stage';
 import { Pressable, Text, View } from 'react-native';
 import type { HomeSipItem, HomeSipStatusTone } from './sip-basket-card';
 
-/** Card surface per tone. The border is what separates it from a live card. */
+export type SipSetupCardVariant = 'card' | 'row';
+
+const CONTAINER: Record<SipSetupCardVariant, string> = {
+  card: 'rounded-xl border p-3',
+  row: 'py-3',
+};
+
+/** Card surface per tone. Only the `card` variant wears one. */
 const SURFACE: Record<HomeSipStatusTone, string> = {
   success: 'border-semantic-success/40 bg-semantic-succ-bg',
   warning: 'border-semantic-warning/40 bg-semantic-warn-bg',
@@ -122,11 +129,13 @@ function SetupStatus({
 
 export function SipSetupCard({
   item,
+  variant = 'card',
   className,
   onPress,
   onAction,
 }: {
   item: HomeSipItem;
+  variant?: SipSetupCardVariant;
   className?: string;
   onPress?: () => void;
   onAction?: () => void;
@@ -140,8 +149,9 @@ export function SipSetupCard({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'w-full gap-2 rounded-xl border p-3',
-        SURFACE[tone],
+        'w-full gap-2',
+        CONTAINER[variant],
+        variant === 'card' && SURFACE[tone],
         onPress && 'active:opacity-90',
         className,
       )}
