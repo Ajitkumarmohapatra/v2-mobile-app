@@ -28,7 +28,7 @@ export function PanVerifiedScreen({ route }: { route: Href }) {
       heading="PAN"
       accent="Verified"
       description="Your PAN details have been verified"
-      routeSeconds={3000}
+      routeSeconds={2000}
       route={route}
       container={
         <View className="w-full gap-4  rounded-xl bg-bg-card p-4">
