@@ -462,7 +462,7 @@ export function usePanDetails(): UsePanDetails {
             throw error;
           }
         },
-        isVerified: (candidate) => isVerifiedPanProfile(candidate, validatePan),
+        isVerified: isVerifiedPanProfile,
         isCurrent: requestIsCurrent,
         delay: sleep,
       });

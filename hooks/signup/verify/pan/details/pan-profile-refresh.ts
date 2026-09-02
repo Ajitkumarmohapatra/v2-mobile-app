@@ -3,16 +3,12 @@ export const PAN_PROFILE_REFRESH_INTERVAL_MS = 1_000;
 export const PAN_PROFILE_MINIMUM_DISPLAY_MS = 1_000;
 
 export interface PanVerificationProfile {
-  panNumber?: string | null;
   isPanVerified?: boolean;
 }
 
-export function isVerifiedPanProfile(
-  profile: PanVerificationProfile,
-  isValidPan: (value: string) => boolean,
-): boolean {
-  const panNumber = profile.panNumber?.trim().toUpperCase() ?? '';
-  return profile.isPanVerified === true && isValidPan(panNumber);
+/** Core masks PAN in profile responses; its verified flag is authoritative. */
+export function isVerifiedPanProfile(profile: PanVerificationProfile): boolean {
+  return profile.isPanVerified === true;
 }
 
 export interface PanProfileRefreshOptions<TProfile> {
