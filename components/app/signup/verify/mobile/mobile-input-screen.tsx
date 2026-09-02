@@ -17,7 +17,7 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { ArrowRight, CircleCheck } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -69,6 +69,8 @@ export interface MobileInputScreenProps {
   referralInvalid?: boolean;
   /** True when the check itself failed — offer a retry, never call it invalid. */
   referralUnavailable?: boolean;
+  /** Bumped to restore field focus after Android system UI closes. */
+  mobileFocusSignal?: number;
   loading?: boolean;
   onMobileChange: (mobile: string) => void;
   onConsentChange: (checked: boolean) => void;
@@ -91,6 +93,7 @@ export function MobileInputScreen({
   referralResolving = false,
   referralInvalid = false,
   referralUnavailable = false,
+  mobileFocusSignal = 0,
   loading = false,
   onMobileChange,
   onConsentChange,
@@ -110,6 +113,11 @@ export function MobileInputScreen({
   // the footer has a fraction of the room, so the paragraph collapses to a
   // single truncated line and comes back in full the moment the keyboard goes.
   const keyboard = useKeyboardTransition();
+
+  useEffect(() => {
+    if (!mobileFocusSignal) return;
+    mobileRef.current?.focus();
+  }, [mobileFocusSignal]);
 
   // Submit is the moment a required field is allowed to speak up, so the field
   // runs its own submit pass here rather than the screen restating its rules.

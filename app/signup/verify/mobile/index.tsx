@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { QueryRecoveryState } from '@/components/app/_shared';
 import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
 import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
@@ -9,10 +11,14 @@ import {
   useMobileVerifiedRoute,
   useOtpVerify,
 } from '@/hooks/signup/verify/mobile';
+import {
+  getPhoneNumberHint,
+  pickerWasShown,
+} from '@/lib/signup/phone-number-hint';
 import { formatMobileDisplay } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
-import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, View } from 'react-native';
 
 type ScreenType = 'mobile' | 'otp' | 'success';
 
@@ -39,6 +45,8 @@ function SignupVerifyMobileFlow() {
 
   const [screen, setScreen] = useState<ScreenType | null>(null);
   const [mobile, setMobile] = useState('');
+  const phoneNumberHintRequested = useRef(false);
+  const [mobileFocusSignal, setMobileFocusSignal] = useState(0);
 
   useEffect(() => {
     if (!hydrated || screen !== null) return;
@@ -57,6 +65,32 @@ function SignupVerifyMobileFlow() {
       setScreen('otp');
     }, []),
   });
+  const setMobileNumber = input.setMobile;
+  const typedMobile = useRef(input.mobile);
+  typedMobile.current = input.mobile;
+
+  useEffect(() => {
+    if (screen !== 'mobile') return;
+    if (Platform.OS !== 'android') return;
+    if (phoneNumberHintRequested.current) return;
+
+    phoneNumberHintRequested.current = true;
+    void getPhoneNumberHint().then(({ status, digits, errorCode }) => {
+      logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_MOBILE_NUMBER_HINT, {
+        status,
+        error_code: errorCode,
+      });
+
+      if (digits && !typedMobile.current) {
+        setMobileNumber(digits);
+        return;
+      }
+
+      if (pickerWasShown(status)) {
+        setMobileFocusSignal((signal) => signal + 1);
+      }
+    });
+  }, [screen, setMobileNumber]);
 
   const otp = useOtpVerify({
     mobileDigits: mobile,
@@ -161,8 +195,9 @@ function SignupVerifyMobileFlow() {
       referralOpen={input.referralOpen}
       referralResolving={input.referralResolving}
       referralUnavailable={input.referralUnavailable}
+      mobileFocusSignal={mobileFocusSignal}
       onConsentChange={input.setConsent}
-      onMobileChange={input.setMobile}
+      onMobileChange={setMobileNumber}
       onReferralCodeChange={input.setReferralCode}
       onReferralRetry={input.retryReferral}
       onReferralToggle={input.toggleReferral}

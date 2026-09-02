@@ -10,6 +10,7 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_STARTED: 'signup_started',
   SIGNUP_COMPLETED: 'signup_completed',
   SIGNUP_DEVICE_PERMISSIONS_REQUESTED: 'signup_device_permissions_requested',
+  SIGNUP_MOBILE_NUMBER_HINT: 'signup_mobile_number_hint',
   SIGNUP_INVEST_AMOUNT_FREQUENCY_SELECTED:
     'signup_invest_amount_frequency_selected',
   SIGNUP_INVEST_AMOUNT_FUND_SELECTED: 'signup_invest_amount_fund_selected',

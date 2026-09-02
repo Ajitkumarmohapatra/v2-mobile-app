@@ -160,7 +160,7 @@ export function useMobileInput({
   const canSubmit = isValid && consent && !loading;
 
   const setMobile = useCallback((value: string) => {
-    setMobileInput(value);
+    setMobileInput(sanitizeTextInputValue('phone', value));
     setSubmitError(undefined);
   }, []);
 
