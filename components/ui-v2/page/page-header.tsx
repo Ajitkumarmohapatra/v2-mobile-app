@@ -18,6 +18,17 @@ export interface PageHeaderProps {
   pageName?: string;
   /** Explicit centre node. Wins over `logo` and `pageName`. */
   centerContent?: ReactNode;
+  /**
+   * Draw the setup progress bar when the route has a position for it.
+   *
+   * Almost every screen leaves this alone: the route decides, which is what
+   * keeps a screen from disagreeing with itself across its own loading, error
+   * and retry states. The exception is a screen that renders *past the end* of
+   * setup on a route that is still a setup route — the celebration the consent
+   * screen shows inline once its OTP succeeds. The route cannot tell that state
+   * from the OTP before it, so the screen says so here.
+   */
+  stepper?: boolean;
   className?: string;
 }
 export function PageHeader({
@@ -28,6 +39,7 @@ export function PageHeader({
   bottomBorder = true,
   pageName,
   centerContent,
+  stepper = true,
   className,
 }: PageHeaderProps) {
   const wordmark = useWordmarkSource();
@@ -86,7 +98,9 @@ export function PageHeader({
           {right}
         </View>
       </View>
-      <FlowStepper className="px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide" />
+      {stepper ? (
+        <FlowStepper className="px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide" />
+      ) : null}
     </View>
   );
 }

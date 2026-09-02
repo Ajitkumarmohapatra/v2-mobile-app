@@ -23,12 +23,12 @@ function ListLabel({ label }: { label: string }) {
   return (
     <View className="w-full flex-row items-center gap-2">
       <Text
-        className="shrink-0 font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
+        className="shrink-0 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
         numberOfLines={1}
       >
         {label}
       </Text>
-      <View className="h-px flex-1 bg-border-input" />
+      <View className="h-px flex-1 bg-border-strong" />
     </View>
   );
 }
@@ -67,44 +67,46 @@ export function InvestmentsSection({
   onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const activeCount = active.length;
-  // The dashboard is a summary, not the list. The count above still reports
-  // every live SIP, and "View all investment orders" is what reaches the rest.
   const visibleActive = active.slice(0, MAX_ACTIVE_ROWS);
   const isEmpty = !pending.length && !activeCount;
 
   return (
-    <Card className="w-full gap-2 rounded-xl border-[0.5px] border-border bg-bg-card px-4 py-3">
-      <View className="w-full flex-row items-center justify-between gap-3">
-        <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-          Your investments
-        </Text>
-        {activeCount ? (
-          <Text
-            className="shrink-0 font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
-            numberOfLines={1}
-          >
-            <Numerals>{`${activeCount} total`}</Numerals>
+    <Card
+      className="w-full rounded-xl border-[0.5px] border-border bg-bg-card px-4 py-3"
+      contentClassName="w-full gap-4"
+    >
+      <View className="w-full items-center gap-1">
+        <View className="w-full flex-row items-center justify-between gap-2">
+          <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+            Your investments
           </Text>
+          {activeCount ? (
+            <Text
+              className="shrink-0 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+              numberOfLines={1}
+            >
+              <Numerals>{`${activeCount} total`}</Numerals>
+            </Text>
+          ) : null}
+        </View>
+        {pending.length ? (
+          <View className="w-full gap-1">
+            {pending.map((item, index) => (
+              <Fragment key={item.id}>
+                {index ? <SipRowDivider /> : null}
+                <SipSetupCard
+                  item={item}
+                  variant="row"
+                  onPress={() => onPressSip(item, true)}
+                />
+              </Fragment>
+            ))}
+          </View>
         ) : null}
       </View>
 
-      {pending.length ? (
-        <View className="w-full">
-          {pending.map((item, index) => (
-            <Fragment key={item.id}>
-              {index ? <SipRowDivider /> : null}
-              <SipSetupCard
-                item={item}
-                variant="row"
-                onPress={() => onPressSip(item, true)}
-              />
-            </Fragment>
-          ))}
-        </View>
-      ) : null}
-
       {active.length ? (
-        <View className="w-full">
+        <View className="w-full gap-1">
           <ListLabel label="Active SIPs" />
           {visibleActive.map((sip, index) => (
             <Fragment key={sip.id}>

@@ -66,6 +66,10 @@ export function InvestmentSuccessScreen({
     <PageHeader
       faqPage={FAQPage.SIP_ORDER_SUCCESS}
       leftContent={<IconButton variant="back" onPress={goHome} />}
+      // The order is placed. Setup is behind the user, so there is no progress
+      // left to report — and this screen also renders inline on the consent
+      // route, where the route alone would still resolve to a setup step.
+      stepper={false}
     />
   );
 

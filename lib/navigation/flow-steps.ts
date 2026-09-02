@@ -1,10 +1,12 @@
 import {
   DEFAULT_SIP_SETUP_JOURNEY,
+  DEFAULT_SIP_SETUP_ORDER_KIND,
   SIP_SETUP_JOURNEY_PARAM,
   SIP_SETUP_TOTAL_STEPS,
   parseSipSetupJourneyParam,
   resolveSipSetupStepPosition,
   type SipSetupJourney,
+  type SipSetupOrderKind,
   type SipSetupStepGroup,
   type SipSetupStepPosition,
 } from '@/lib/navigation/flow-step-policy';
@@ -12,10 +14,12 @@ import { AppRoute } from '@/lib/routes';
 
 export {
   DEFAULT_SIP_SETUP_JOURNEY,
+  DEFAULT_SIP_SETUP_ORDER_KIND,
   SIP_SETUP_JOURNEY_PARAM,
   SIP_SETUP_TOTAL_STEPS,
   parseSipSetupJourneyParam,
   type SipSetupJourney,
+  type SipSetupOrderKind,
   type SipSetupStepGroup,
 };
 
@@ -54,7 +58,6 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
 
   // ── The investment itself ─────────────────────────────────────────────────
   [AppRoute.SipCreate]: 'amount',
-  [AppRoute.SipBankAccountSelect]: 'bank',
 
   /*
     Adding an account and choosing one are the same rung.
@@ -64,55 +67,30 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
     which bar it was on. With one ladder per journey they are both simply "link
     a bank", and the entry marker — which `resolveAddBankBackHref` still needs
     for Back — no longer decides anything here.
-
-    That also removes a wrinkle worth not re-introducing: saving the account
-    used to flip the onboarding gate to `done` and swing the bar from 6/6 to
-    2/5 while the user was still standing on the screen.
   */
   [AppRoute.WealthBankAccountAdd]: 'bank',
+  [AppRoute.SipBankAccountSelect]: 'bank',
 
+  /* AutoPay, and the states it comes back in. Recurring orders only. */
   [AppRoute.SipBankAccountMandate]: 'mandate',
   [AppRoute.SipBankAccountMandateAuthorize]: 'mandate',
   [AppRoute.SipBankAccountMandateSuccess]: 'mandate',
   [AppRoute.SipBankAccountMandateFailed]: 'mandate',
 
-  [AppRoute.WealthAdditionalDetailsAddress]: 'details',
-  [AppRoute.WealthAdditionalDetailsCompliance]: 'details',
-  [AppRoute.WealthAdditionalDetails]: 'details',
-  [AppRoute.SipReadiness]: 'details',
-  [AppRoute.WealthKycDigilocker]: 'details',
   /*
-    The DigiLocker hand-off itself. A verification surface rather than a step,
-    but still inside the details question — and dropping the bar for the
-    round-trip, then bringing it back on return, reads as progress lost.
-  */
-  [AppRoute.WealthKycDigilockerRedirect]: 'details',
-  [AppRoute.WealthKycSignature]: 'details',
-
-  /*
-    Consent and its OTP, and the success screen that follows on the same route.
-    At the last rung there is no remaining segment left to grey out, so the
-    finished state the flow ends on needs no separate entry.
+    The consent OTP: the last rung of a recurring order, and the second to last
+    of a one-time one, which still has to be paid for. The only rung whose
+    number depends on which kind of order this is.
   */
   [AppRoute.SipConsent]: 'consent',
 
   /*
-    Payment shares the consent rung rather than adding another. One rung per
-    *logical* step, and "pay for and confirm this order" is one step from the
-    user's side — consent and the charge that places the order are the same
-    question asked twice, in the same sitting. It is also the only reading that
-    works for both order kinds: a monthly SIP never sees this screen, so a rung
-    of its own would leave every SIP reporting one short of a finished journey.
+    Paying for a one-time order. A recurring order is debited by its mandate and
+    never sees this screen, which is why it earns a rung of its own rather than
+    sharing consent's — that sharing is what used to leave one-time orders a
+    step short at the end.
   */
-  [AppRoute.SipPayment]: 'consent',
-
-  /*
-    Setup is over: one past the last rung, so every segment reads as completed.
-    The celebration screen currently renders `StoryVideo`, which owns its own
-    chrome and no `PageHeader`, so nothing draws this today — it is here so the
-    finished state is defined rather than accidental.
-  */
-  [AppRoute.SipFirstSipCongrats]: 'done',
+  [AppRoute.SipPayment]: 'payment',
 };
 
 /**
@@ -128,13 +106,43 @@ const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /* Compatibility redirects. They render nothing at all — see their screens. */
   AppRoute.SignupName,
   AppRoute.SignupIntent,
+
+  /*
+    Everything the readiness gate decides screen by screen.
+
+    Address, personal details, compliance answers and identity KYC are shown
+    only while the backend still wants that particular thing, so most orders
+    walk past some or all of them. Numbering them made the bar promise work that
+    usually never came, and left two users on the same screen disagreeing about
+    how far along they were. They are part of setup; they are not a countable
+    step in it.
+  */
+  AppRoute.SipReadiness,
+  AppRoute.WealthAdditionalDetailsAddress,
+  AppRoute.WealthAdditionalDetails,
+  AppRoute.WealthAdditionalDetailsCompliance,
+  AppRoute.WealthKycDigilocker,
+  AppRoute.WealthKycDigilockerRedirect,
+  AppRoute.WealthKycSignature,
+
+  /*
+    Setup is over on all three, so there is no progress left to report — a bar
+    on a receipt answers a question the user has stopped asking.
+
+    `SipConsent` renders the same celebration inline once the OTP succeeds, and
+    a route cannot tell that state from the OTP that preceded it, so the screen
+    opts out of the bar itself — see `InvestmentSuccessScreen`.
+  */
+  AppRoute.SipOrderLive,
+  AppRoute.SipFirstSipCongrats,
+  AppRoute.SipOrderFailed,
+
   /* Redirect endpoints and chrome-free takeovers, not screens. */
   AppRoute.SipBankAccountMandateVerify,
   AppRoute.SipBankAccountMandateCallback,
   AppRoute.SipPaymentStatus,
   AppRoute.WealthKycVerifyWebView,
-  /* The flow ended rather than completed; a full bar would misreport it. */
-  AppRoute.SipOrderFailed,
+
   /* Portfolio screens that live under the same path prefixes as setup. */
   AppRoute.WealthSipList,
   AppRoute.WealthTransactions,
@@ -191,6 +199,16 @@ function warnUnmappedFlowRoute(path: string): void {
 export function resolveStepperPosition(
   pathname: string | null | undefined,
   params: StepperRouteParams = {},
+  /**
+   * Recurring or one-time, when the caller knows.
+   *
+   * Only the consent rung reads it, and only because AutoPay sits before the
+   * consent OTP while a payment sits after it. Every other screen either has the
+   * same number in both ladders or names the kind by existing at all, so a
+   * caller that cannot answer is not blocked — it just leaves consent on the
+   * recurring reading, which can be off by one rung and never backwards.
+   */
+  orderKind: SipSetupOrderKind = DEFAULT_SIP_SETUP_ORDER_KIND,
 ): StepperPosition | null {
   if (!pathname) return null;
   const path = normalizePathname(pathname);
@@ -204,5 +222,5 @@ export function resolveStepperPosition(
   const journey =
     parseSipSetupJourneyParam(params[SIP_SETUP_JOURNEY_PARAM]) ??
     DEFAULT_SIP_SETUP_JOURNEY;
-  return resolveSipSetupStepPosition(group, journey);
+  return resolveSipSetupStepPosition(group, journey, orderKind);
 }

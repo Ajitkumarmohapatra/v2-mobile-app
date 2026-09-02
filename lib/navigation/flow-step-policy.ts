@@ -1,20 +1,21 @@
 /**
- * The progress-bar ladders, as a pure function of a screen group and a journey.
+ * The progress-bar ladders, as a pure function of a screen group, a journey and
+ * the kind of order being set up.
  *
  * Dependency-free for the same reason as `onboarding-step-policy.ts`: it is the
  * rule, not the wiring. `flow-steps.ts` owns the route table that maps an
  * `AppRoute` to one of the groups below, and this file owns what each group is
- * *worth* in each journey.
+ * *worth*.
  */
 
 /**
  * Which run of the setup flow a screen belongs to.
  *
- * A user signing up walks identity work (PAN, email) and their first SIP as one
- * journey — seven steps. Everyone setting up their second SIP and beyond walks
- * five, because the identity rungs are behind them for good. Flattened into one
- * ladder, every standalone SIP would report a step number from a journey that
- * user finished months ago; split by journey, both read correctly.
+ * A user signing up walks identity work (PAN, email) and their first investment
+ * as one journey. Everyone setting up their second investment and beyond skips
+ * the identity rungs for good. Flattened into one ladder, every standalone SIP
+ * would report a step number from a journey that user finished months ago;
+ * split by journey, both read correctly.
  */
 export type SipSetupJourney = 'first-investment' | 'repeat-investment';
 
@@ -45,33 +46,47 @@ export function parseSipSetupJourneyParam(
 }
 
 /**
- * One rung per *logical* step, not per screen.
+ * The two order kinds, which walk different middles.
  *
- * `details` is four screens and a gate — compliance answers, personal details,
- * DigiLocker and the signature capture are one question ("tell us about
- * yourself") and the readiness call between them has no content of its own.
- * `consent` covers the final OTP and the payment that follows it: a monthly SIP
- * never sees the payment screen, so a rung of its own would leave every SIP
- * ending at 6 of 7.
+ * A recurring order authorises AutoPay *before* the consent OTP; a one-time
+ * order pays *after* it. Same number of rungs either way — one authorisation
+ * step each — but they sit on opposite sides of consent, which is why the
+ * consent rung is the only one whose number depends on the kind.
+ */
+export type SipSetupOrderKind = 'systematic' | 'lumpsum';
+
+/**
+ * Assumed when the kind is not known yet.
+ *
+ * A wrong guess can only mis-state the consent rung by one, and never
+ * backwards: guessing recurring shows consent as the last rung, and a one-time
+ * order then moves on to payment at that same last rung rather than reversing.
+ */
+export const DEFAULT_SIP_SETUP_ORDER_KIND: SipSetupOrderKind = 'systematic';
+
+/**
+ * One rung per *logical* step, and only for steps every order actually walks.
+ *
+ * Personal details, compliance answers and identity KYC are deliberately absent:
+ * the readiness gate decides screen by screen whether the backend still wants
+ * any of them, so for most users they never appear at all. Numbering a step
+ * that may not happen makes the bar promise work that is not coming — they are
+ * shown without a bar instead.
+ *
+ * The celebration and failure screens are absent for the opposite reason: setup
+ * is over by the time they render, so there is no progress left to report.
  */
 export type SipSetupStepGroup =
-  | 'amount'
-  | 'pan'
-  | 'email'
-  | 'bank'
-  | 'mandate'
-  | 'details'
-  | 'consent'
-  | 'done';
+  'amount' | 'pan' | 'email' | 'bank' | 'mandate' | 'consent' | 'payment';
 
 /**
  * PAN and email exist only inside a first investment.
  *
  * The onboarding gate is the only thing that routes to them, and it only does
  * so for an account that is not yet complete. Forcing the journey here rather
- * than trusting the marker means those two screens keep the seven-step bar even
- * when the parameter is lost — the one place where falling back to five would
- * shorten the bar *mid-journey* rather than for a whole run.
+ * than trusting the marker means those two screens keep the longer bar even
+ * when the parameter is lost — the one place where falling back would shorten
+ * the bar *mid-journey* rather than for a whole run.
  */
 const FIRST_INVESTMENT_ONLY_GROUPS: readonly SipSetupStepGroup[] = [
   'pan',
@@ -82,62 +97,107 @@ function isFirstInvestmentOnlyGroup(group: SipSetupStepGroup): boolean {
   return FIRST_INVESTMENT_ONLY_GROUPS.includes(group);
 }
 
-const FIRST_INVESTMENT_LADDER: Record<SipSetupStepGroup, number> = {
-  amount: 1,
-  pan: 2,
-  email: 3,
-  bank: 4,
-  mandate: 5,
-  details: 6,
-  consent: 7,
-  done: 8,
-};
-
-const REPEAT_INVESTMENT_LADDER: Record<SipSetupStepGroup, number | null> = {
-  amount: 1,
-  // Never entered on a repeat run; see `isFirstInvestmentOnlyGroup`.
-  pan: null,
-  email: null,
-  bank: 2,
-  mandate: 3,
-  details: 4,
-  consent: 5,
-  done: 6,
+/**
+ * Two groups name the order kind by existing at all.
+ *
+ * Only a recurring order raises an AutoPay mandate, and only a one-time order
+ * reaches a payment screen — core-server refuses to mint a checkout link for a
+ * SIP. So standing on either screen is stronger evidence than anything the
+ * caller could pass in, and it is used in preference to it. Without this, a
+ * one-time order whose kind had not been read yet would fall back to the
+ * recurring ladder and find no rung for payment at all.
+ */
+const ORDER_KIND_BY_GROUP: Partial<
+  Record<SipSetupStepGroup, SipSetupOrderKind>
+> = {
+  mandate: 'systematic',
+  payment: 'lumpsum',
 };
 
 /**
- * Seven and five, and the totals never change inside a run.
+ * Four rungs on a repeat run, six on a first one — for both order kinds.
  *
- * `done` is `total + 1` in each ladder: one past the last rung, so every segment
- * reads as completed and none is current.
+ * Recurring:  amount -> bank -> AutoPay -> confirm
+ * One-time:   amount -> bank -> confirm -> pay
+ *
+ * `null` marks a rung an order kind never walks, which is what keeps the two
+ * totals equal: a recurring order has no payment screen and a one-time order
+ * has no mandate, so each spends exactly one rung on its own authorisation step.
  */
+type Ladder = Record<SipSetupStepGroup, number | null>;
+
+const LADDERS: Record<SipSetupJourney, Record<SipSetupOrderKind, Ladder>> = {
+  'first-investment': {
+    systematic: {
+      amount: 1,
+      pan: 2,
+      email: 3,
+      bank: 4,
+      mandate: 5,
+      consent: 6,
+      payment: null,
+    },
+    lumpsum: {
+      amount: 1,
+      pan: 2,
+      email: 3,
+      bank: 4,
+      mandate: null,
+      consent: 5,
+      payment: 6,
+    },
+  },
+  'repeat-investment': {
+    systematic: {
+      amount: 1,
+      pan: null,
+      email: null,
+      bank: 2,
+      mandate: 3,
+      consent: 4,
+      payment: null,
+    },
+    lumpsum: {
+      amount: 1,
+      pan: null,
+      email: null,
+      bank: 2,
+      mandate: null,
+      consent: 3,
+      payment: 4,
+    },
+  },
+};
+
+/** The totals never change inside a run, whichever order kind it turns out to be. */
 export const SIP_SETUP_TOTAL_STEPS: Record<SipSetupJourney, number> = {
-  'first-investment': 7,
-  'repeat-investment': 5,
+  'first-investment': 6,
+  'repeat-investment': 4,
 };
 
 export interface SipSetupStepPosition {
   journey: SipSetupJourney;
-  /** 1-indexed. `totalSteps + 1` is the finished state. */
   currentStep: number;
   totalSteps: number;
 }
 
 /**
- * Where a group sits in the ladder for the given journey, or null for a screen
- * that shows no bar in that journey.
+ * Where a group sits, or null for a screen that shows no bar in that context.
+ *
+ * A group with no rung in the resolved ladder — payment on a recurring order,
+ * mandate on a one-time one — returns null rather than a number, because the
+ * screen is not part of that order's journey at all.
  */
 export function resolveSipSetupStepPosition(
   group: SipSetupStepGroup,
   journey: SipSetupJourney = DEFAULT_SIP_SETUP_JOURNEY,
+  orderKind: SipSetupOrderKind = DEFAULT_SIP_SETUP_ORDER_KIND,
 ): SipSetupStepPosition | null {
   const resolved: SipSetupJourney = isFirstInvestmentOnlyGroup(group)
     ? 'first-investment'
     : journey;
-  const step =
-    resolved === 'first-investment'
-      ? FIRST_INVESTMENT_LADDER[group]
-      : REPEAT_INVESTMENT_LADDER[group];
+  const kind = ORDER_KIND_BY_GROUP[group] ?? orderKind;
+  const step = LADDERS[resolved][kind][group];
   if (step == null) return null;
   return {
     journey: resolved,

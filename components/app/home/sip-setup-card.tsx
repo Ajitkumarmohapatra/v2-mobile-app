@@ -13,7 +13,6 @@ const CONTAINER: Record<SipSetupCardVariant, string> = {
   row: 'py-3',
 };
 
-/** Card surface per tone. Only the `card` variant wears one. */
 const SURFACE: Record<HomeSipStatusTone, string> = {
   success: 'border-semantic-success/40 bg-semantic-succ-bg',
   warning: 'border-semantic-warning/40 bg-semantic-warn-bg',
@@ -21,15 +20,13 @@ const SURFACE: Record<HomeSipStatusTone, string> = {
   muted: 'border-border bg-bg-card',
 };
 
-/** Fill and label colour of the action pill. Unused by `muted`, which has none. */
 const ACTION: Record<HomeSipStatusTone, { fill: string; label: string }> = {
-  success: { fill: 'bg-semantic-success', label: 'text-neutrals-black' },
-  warning: { fill: 'bg-semantic-warning', label: 'text-neutrals-black' },
-  danger: { fill: 'bg-semantic-error', label: 'text-neutrals-white' },
+  success: { fill: 'bg-semantic-success', label: 'text-bg-card' },
+  warning: { fill: 'bg-semantic-warning', label: 'text-bg-card' },
+  danger: { fill: 'bg-semantic-error', label: 'text-bg-card' },
   muted: { fill: 'bg-bg-chip', label: 'text-text-secondary' },
 };
 
-/** Progress bar and its step count, in the tone of the card they sit on. */
 const PROGRESS: Record<
   HomeSipStatusTone,
   { fill: string; track: string; text: string }
@@ -69,7 +66,7 @@ function SetupAction({
   const content = (
     <Text
       className={cn(
-        'font-mulish-bold text-mobile-tertiary-text leading-[100%]',
+        'font-mulish-bold text-mobile-tertiary-text leading-[100%] text-neutrals-white',
         style.label,
       )}
       numberOfLines={1}
