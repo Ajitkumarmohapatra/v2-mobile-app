@@ -156,6 +156,7 @@ export function useEmailOtp(): UseEmailOtp {
   const profileUnavailable = !profile && isQueryUnavailable(profileQuery);
   const profileErrorLogged = useRef(false);
   const navigated = useRef(false);
+  const googlePickerOpened = useRef(false);
 
   const [step, setStep] = useState<EmailOtpStep>('loading');
   const [email, setEmail] = useState(storedUser?.email?.trim() ?? '');
@@ -821,6 +822,30 @@ export function useEmailOtp(): UseEmailOtp {
     () => runSafely(() => guardedVerifyWithGoogle(), 'verify_email_google'),
     [guardedVerifyWithGoogle, runSafely],
   );
+
+  useEffect(() => {
+    if (
+      googlePickerOpened.current ||
+      step !== 'form' ||
+      otpSent ||
+      !googleAvailable ||
+      !userId ||
+      gate.loading ||
+      gate.error
+    ) {
+      return;
+    }
+    googlePickerOpened.current = true;
+    void verifyWithGoogle();
+  }, [
+    gate.error,
+    gate.loading,
+    googleAvailable,
+    otpSent,
+    step,
+    userId,
+    verifyWithGoogle,
+  ]);
 
   const submit = useCallback(async () => {
     if (otpSent) await verifyOtpCode();
