@@ -20,6 +20,10 @@ import { isMockAuthEnabled } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { requestSignupDevicePermissions } from '@/lib/signup/signup-permissions';
 import { isValidIndianMobile } from '@/lib/utils';
+import {
+  isSmsRetrieverAvailable,
+  prepareSmsRetriever,
+} from '@/modules/sms-retriever';
 import { otpLockoutKey, useAuthStore, useOtpLockoutStore } from '@/store/auth';
 import {
   useInstallAttributionStore,
@@ -98,6 +102,7 @@ export function useMobileInput({
   // request is in flight behind them, so without this the button sits idle and
   // live while the OS owns the screen.
   const [requestingPermissions, setRequestingPermissions] = useState(false);
+  const [preparingSms, setPreparingSms] = useState(false);
   // A submit-time lookup can fail for a code the debounced query never ran
   // (CTA tapped mid-debounce), so that failure is tracked separately.
   const [submitReferralFailed, setSubmitReferralFailed] = useState(false);
@@ -155,6 +160,7 @@ export function useMobileInput({
   const loading =
     resolvingReferral ||
     requestingPermissions ||
+    preparingSms ||
     createLead.isPending ||
     requestOtp.isPending;
   const canSubmit = isValid && consent && !loading;
@@ -319,10 +325,23 @@ export function useMobileInput({
     void captureLead(digits, referralForOtp);
 
     try {
+      // Listen before the SMS is sent — starting on the OTP screen is too late.
+      //
+      // The handshake is bounded inside the module, but it is not free, and
+      // without a loading state the CTA looks live while every tap is silently
+      // swallowed by `useSubmitGuard`. Flag it only where the module actually
+      // exists: on iOS and web `prepareSmsRetriever` returns straight away, and
+      // toggling around a no-op would just flicker the button for users who
+      // gain nothing from it.
+      if (isSmsRetrieverAvailable) setPreparingSms(true);
+      const smsRetriever = await prepareSmsRetriever().finally(() => {
+        if (isSmsRetrieverAvailable) setPreparingSms(false);
+      });
       const response = await requestOtp.mutateAsync({
         channel: ChannelEnum.MOBILE,
         identifier,
         referralCode: referralForOtp,
+        appHash: smsRetriever.appHash,
       });
       if (!response.success || !resolveOtpRequestId(response.requestId)) {
         logApiError(response.error ?? 'otp_request_unsuccessful', {

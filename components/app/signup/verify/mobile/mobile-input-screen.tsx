@@ -102,11 +102,17 @@ export function MobileInputScreen({
   onReferralRetry,
   onSubmit,
 }: MobileInputScreenProps) {
-  // Only the consent tick disables the CTA. A half-typed number leaves it live
-  // on purpose: a greyed-out button is the one state that cannot tell anybody
-  // what is missing, and pressing it is how someone asks. The press answers.
-  const buttonStatus = loading ? 'loading' : consent ? 'default' : 'disabled';
   const digitCount = mobile.replace(/\D/g, '').length;
+  // Consent, plus something in the field. A half-typed number still leaves the
+  // CTA live on purpose: a greyed-out button is the one state that cannot tell
+  // anybody what is missing, and pressing it is how someone asks — the press
+  // shakes the field and says so. An empty field has nothing to explain yet,
+  // so there it greys out rather than inviting a press that does nothing.
+  const buttonStatus = loading
+    ? 'loading'
+    : consent && digitCount > 0
+      ? 'default'
+      : 'disabled';
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const mobileRef = useRef<TextInputHandle>(null);
   // The consent copy is the tallest block in the footer. With the keyboard up

@@ -2,7 +2,11 @@ import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
-import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  useOtpAttemptLimit,
+  useSmsRetrieverOtp,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import {
   isMaxAttemptsError,
   OTP_ERROR_COPY,
@@ -110,6 +114,25 @@ export function useOtpVerify({
 
   const rejectedCodes = useRef<Set<string>>(new Set());
   const verified = useRef(false);
+  const verifyRef = useRef<(code?: string) => Promise<void>>(async () => {});
+  const pendingAutoOtp = useRef<string | null>(null);
+
+  const { startListening } = useSmsRetrieverOtp({
+    enabled: active && !isMockAuthEnabled(),
+    onOtp: (code) => {
+      // Mirrors the `changeOtp` guard. Without it a blocked number has its
+      // lockout message cleared and its boxes filled by a code that can never
+      // be submitted — a screen that looks ready and does nothing.
+      if (attempts.isLocked || verified.current) return;
+      setOtp(code);
+      setError(undefined);
+      if (!useAuthStore.getState().otpRequest.requestId) {
+        pendingAutoOtp.current = code;
+        return;
+      }
+      void verifyRef.current(code);
+    },
+  });
 
   const verifying = verifyOtp.isPending;
   const resending = requestOtp.isPending;
@@ -290,10 +313,12 @@ export function useOtpVerify({
 
     const identifier = otpRequest.identifier ?? `+91${mobileDigits}`;
     try {
+      const smsRetriever = await startListening();
       const response = await requestOtp.mutateAsync({
         channel: ChannelEnum.MOBILE,
         identifier,
         referralCode: otpRequest.referralCode ?? undefined,
+        appHash: smsRetriever.appHash,
       });
       if (!response.success) {
         logApiError(response.error ?? 'otp_resend_unsuccessful', {
@@ -331,6 +356,7 @@ export function useOtpVerify({
     reset,
     secondsRemaining,
     setActionError,
+    startListening,
   ]);
 
   const guardedVerify = useSubmitGuard(runVerify);
@@ -359,6 +385,15 @@ export function useOtpVerify({
     (code?: string) => runSafely(() => guardedVerify(code), 'verify'),
     [guardedVerify, runSafely],
   );
+
+  verifyRef.current = verify;
+
+  useEffect(() => {
+    if (!otpRequest.requestId || !pendingAutoOtp.current) return;
+    const code = pendingAutoOtp.current;
+    pendingAutoOtp.current = null;
+    void verify(code);
+  }, [otpRequest.requestId, verify]);
 
   const resend = useCallback(
     () => runSafely(() => guardedResend(), 'resend'),

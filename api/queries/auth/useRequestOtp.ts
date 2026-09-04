@@ -37,6 +37,7 @@ export const useRequestOtp = () => {
         channel: variables.channel,
         identifier: variables.identifier,
         referralCode: variables.referralCode,
+        ...(variables.appHash ? { appHash: variables.appHash } : {}),
       }),
     onMutate: (variables) => {
       if (

@@ -3,6 +3,12 @@
 // on verify, the entered OTP plus the requestId returned by trigger.
 export interface TriggerSipConsentOtpPayload {
   investmentOrderId: string;
+  /**
+   * Android SMS Retriever app hash for this install. Backend should put it on
+   * the last line of the OTP SMS. Only sent when the module resolved one, so
+   * the field is absent on iOS rather than null.
+   */
+  appHash?: string;
 }
 
 export interface TriggerSipConsentOtpResponse {

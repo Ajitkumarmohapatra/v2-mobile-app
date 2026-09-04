@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'in.blinkmoney.smsretriever'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.smsretriever"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // SMS Retriever lives in auth-api-phone, not the full play-services-auth SDK.
+  implementation "com.google.android.gms:play-services-auth-api-phone:18.0.2"
+}

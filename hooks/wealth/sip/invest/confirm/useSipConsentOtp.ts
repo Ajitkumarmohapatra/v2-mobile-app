@@ -2,7 +2,11 @@ import {
   useTriggerSipConsentOtpMutation,
   useVerifySipConsentOtpMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import { useOtpAttemptLimit, useSubmitGuard } from '@/hooks/shared';
+import {
+  useOtpAttemptLimit,
+  useSmsRetrieverOtp,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import {
   isMaxAttemptsError,
   OTP_ERROR_COPY,
@@ -89,6 +93,31 @@ export function useSipConsentOtp(
   /** Order has not reached `consent_pending` — a resend cannot help. */
   const [awaitingEarlierStep, setAwaitingEarlierStep] = useState(false);
 
+  const submitRef = useRef<(code?: string) => Promise<void>>(async () => {});
+  const pendingAutoOtp = useRef<string | null>(null);
+  // `onOtp` fires from a native broadcast, outside React's render, so it reads
+  // the live requestId here rather than a value captured when it was armed.
+  const requestIdRef = useRef<string | undefined>(undefined);
+  requestIdRef.current = requestId;
+
+  const { startListening } = useSmsRetrieverOtp({
+    enabled: Boolean(investmentOrderId) && !success,
+    onOtp: (code) => {
+      // A locked or already-consented screen must not arm a code: `runSubmit`
+      // bails before it can clear `pendingAutoOtp`, so the next resend's fresh
+      // requestId would replay it and cost another attempt.
+      if (success || attempts.isLocked) return;
+      setOtpState(code);
+      // No live request yet — hold it until the trigger returns one. Arming it
+      // unconditionally is what let a code from a previous round through.
+      if (!requestIdRef.current) {
+        pendingAutoOtp.current = code;
+        return;
+      }
+      void submitRef.current(code);
+    },
+  });
+
   // Consent places the order. Once it has gone through, a late second call must
   // not be able to run it again.
   const consented = useRef(false);
@@ -128,11 +157,21 @@ export function useSipConsentOtp(
         setActionError(ORDER_MISSING_COPY);
         return;
       }
+      // A fresh code is on its way, so anything still armed belongs to the
+      // last round. Leaving it would auto-submit a spent code the moment the
+      // new requestId lands.
+      pendingAutoOtp.current = null;
       setError(undefined);
       try {
+        // Listen before the SMS is sent, and tell the backend which hash to
+        // put on its last line — the same self-correcting path signup uses.
+        const smsRetriever = await startListening();
         const response = await trigger.mutateAsync({
           investmentOrderId,
-          payload: { investmentOrderId },
+          payload: {
+            investmentOrderId,
+            ...(smsRetriever.appHash ? { appHash: smsRetriever.appHash } : {}),
+          },
         });
         if (!response.requestId) throw new Error('OTP request ID was missing');
         setAwaitingEarlierStep(false);
@@ -184,6 +223,7 @@ export function useSipConsentOtp(
       markConsented,
       ready,
       setActionError,
+      startListening,
       trigger,
     ],
   );
@@ -207,67 +247,76 @@ export function useSipConsentOtp(
     return () => clearTimeout(timer);
   }, [requestId, seconds]);
 
-  const runSubmit = useCallback(async () => {
-    if (consented.current || attempts.isLocked) return;
-    if (!investmentOrderId || !requestId || otp.length !== OTP_LENGTH) return;
-    setError(undefined);
-    haptics.confirm();
-    try {
-      await verify.mutateAsync({
-        investmentOrderId,
-        payload: { investmentOrderId, requestId, otpCode: otp },
-      });
-      setOtpState('');
-      setRequestId(undefined);
-      haptics.success();
-      markConsented();
-    } catch (cause) {
-      if (isAlreadyVerified(cause)) {
-        markConsented();
+  const runSubmit = useCallback(
+    async (code?: string) => {
+      if (consented.current || attempts.isLocked) return;
+      // `submit` is public: a bare `onPress={submit}` hands us a
+      // GestureResponderEvent, and `.replace` on that is a hard crash.
+      const source = typeof code === 'string' ? code : otp;
+      const otpDigits = source.replace(/\D/g, '').slice(0, OTP_LENGTH);
+      if (!investmentOrderId || !requestId || otpDigits.length !== OTP_LENGTH)
         return;
+      pendingAutoOtp.current = null;
+      setError(undefined);
+      haptics.confirm();
+      try {
+        await verify.mutateAsync({
+          investmentOrderId,
+          payload: { investmentOrderId, requestId, otpCode: otpDigits },
+        });
+        setOtpState('');
+        setRequestId(undefined);
+        haptics.success();
+        markConsented();
+      } catch (cause) {
+        if (isAlreadyVerified(cause)) {
+          markConsented();
+          return;
+        }
+        logApiError(cause, {
+          api: VERIFY_API,
+          flow: FLOW,
+          screen: 'sip_otp',
+          action: 'verify',
+          safePayload: {
+            investment_order_id: investmentOrderId,
+            request_id_present: true,
+          },
+        });
+
+        applyRetryAfter(cause);
+
+        // Only a genuinely wrong code costs an attempt — network, timeout and
+        // server faults must not push the user toward a lockout.
+        let justLocked = false;
+        if (isMaxAttemptsError(cause)) {
+          attempts.lock();
+          justLocked = true;
+        } else if (getErrorCode(cause) === 'INVALID_OTP') {
+          attempts.recordFailure();
+          justLocked = attempts.attemptsRemaining <= 1;
+        }
+
+        // Pass the real endpoint: the default is `auth/otp/request`, which *is*
+        // opted into showing backend text, so a consent-API message would have
+        // been rendered verbatim.
+        setVerificationError(
+          justLocked ? LOCKED_COPY : otpErrorCopy(cause, undefined, VERIFY_API),
+        );
+        setOtpState('');
       }
-      logApiError(cause, {
-        api: VERIFY_API,
-        flow: FLOW,
-        screen: 'sip_otp',
-        action: 'verify',
-        safePayload: {
-          investment_order_id: investmentOrderId,
-          request_id_present: true,
-        },
-      });
-
-      applyRetryAfter(cause);
-
-      // Only a genuinely wrong code costs an attempt — network, timeout and
-      // server faults must not push the user toward a lockout.
-      let justLocked = false;
-      if (isMaxAttemptsError(cause)) {
-        attempts.lock();
-        justLocked = true;
-      } else if (getErrorCode(cause) === 'INVALID_OTP') {
-        attempts.recordFailure();
-        justLocked = attempts.attemptsRemaining <= 1;
-      }
-
-      // Pass the real endpoint: the default is `auth/otp/request`, which *is*
-      // opted into showing backend text, so a consent-API message would have
-      // been rendered verbatim.
-      setVerificationError(
-        justLocked ? LOCKED_COPY : otpErrorCopy(cause, undefined, VERIFY_API),
-      );
-      setOtpState('');
-    }
-  }, [
-    applyRetryAfter,
-    attempts,
-    investmentOrderId,
-    markConsented,
-    otp,
-    requestId,
-    setVerificationError,
-    verify,
-  ]);
+    },
+    [
+      applyRetryAfter,
+      attempts,
+      investmentOrderId,
+      markConsented,
+      otp,
+      requestId,
+      setVerificationError,
+      verify,
+    ],
+  );
 
   const guardedSubmit = useSubmitGuard(runSubmit);
 
@@ -292,9 +341,17 @@ export function useSipConsentOtp(
   );
 
   const submit = useCallback(
-    () => runSafely(() => guardedSubmit(), 'verify'),
+    (code?: string) => runSafely(() => guardedSubmit(code), 'verify'),
     [guardedSubmit, runSafely],
   );
+  submitRef.current = submit;
+
+  useEffect(() => {
+    if (!requestId || !pendingAutoOtp.current) return;
+    const code = pendingAutoOtp.current;
+    pendingAutoOtp.current = null;
+    void submit(code);
+  }, [requestId, submit]);
 
   const resend = useCallback(() => {
     // With no live request there is nothing to wait for: the first send failed,

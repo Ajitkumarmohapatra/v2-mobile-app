@@ -30,6 +30,12 @@ export interface OtpRequestPayload {
   channel: ChannelEnum;
   identifier: string;
   referralCode?: string | null;
+  /**
+   * Android SMS Retriever app hash for this install. Backend should put it on
+   * the last line of the OTP SMS. Ignored for email. Extra field — safe if
+   * the API does not honour it yet.
+   */
+  appHash?: string | null;
 }
 
 export interface OtpRequestResponse {
