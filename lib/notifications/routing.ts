@@ -1,7 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { resolveInternalHref } from '@/lib/navigation/internal-link-target';
 import { logWarn } from '@/lib/observability/logging';
-import { AppRoute } from '@/lib/routes';
 import { router, type Href } from 'expo-router';
 
 export type NotificationPayload = Record<string, unknown>;
@@ -35,63 +35,6 @@ const CAMPAIGN_ID_KEYS = [
   'notification_id',
 ] as const;
 
-/** Hosts whose https links are ours and may be routed in-app. */
-const INTERNAL_HOSTS = new Set([
-  'app.blinkmoney.in',
-  'www.app.blinkmoney.in',
-  'blinkmoney.in',
-  'www.blinkmoney.in',
-]);
-
-/**
- * Routes a notification may never open, however well-formed the payload is.
- *
- * `/app-login` installs a session straight from its query string. A push
- * payload is authored in a campaign console rather than minted for one
- * recipient, so letting one carry login credentials would widen "who can sign
- * this device in" to everyone with console access — and a magic link is
- * pointless here anyway, since the device already has the app. Magic links
- * arrive as links.
- */
-const BLOCKED_ROUTES: ReadonlySet<string> = new Set<string>([
-  AppRoute.AppLogin,
-]);
-
-const STATIC_ROUTES: ReadonlySet<string> = new Set(
-  Object.values(AppRoute).filter(
-    (route) => !route.includes('[') && !BLOCKED_ROUTES.has(route),
-  ),
-);
-
-/** `/wealth/sip/details/[sipId]` → `^/wealth/sip/details/[^/]+$`. */
-const ROUTE_PATTERNS: readonly RegExp[] = Object.values(AppRoute)
-  .filter((route) => route.includes('['))
-  .map(
-    (route) =>
-      new RegExp(
-        `^${route
-          .split('/')
-          .map((segment) => {
-            if (!segment.startsWith('[') || !segment.endsWith(']')) {
-              return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            }
-            // `[...slug]` is expo-router's catch-all and swallows the rest of
-            // the path, so it cannot compile to a single-segment matcher the
-            // way `[sipId]` does — `/open/a/b` would be rejected.
-            return segment.startsWith('[...') ? '.+' : '[^/]+';
-          })
-          .join('/')}$`,
-      ),
-  );
-
-function isAllowedInternalPath(path: string): boolean {
-  const normalized =
-    path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
-  if (BLOCKED_ROUTES.has(normalized)) return false;
-  if (STATIC_ROUTES.has(normalized)) return true;
-  return ROUTE_PATTERNS.some((pattern) => pattern.test(normalized));
-}
-
 /**
  * Query keys whose values are credentials and must never reach telemetry.
  *
@@ -123,44 +66,6 @@ function hrefForAnalytics(href: Href): string {
     : raw.slice(0, queryAt);
 }
 
-function normalizeNotificationHref(rawValue: string): Href | null {
-  const raw = rawValue.trim();
-  if (!raw) return null;
-
-  // `//host` is protocol-relative, not a path. Reject before it looks like one.
-  if (raw.startsWith('/') && !raw.startsWith('//')) {
-    const path = raw.split('?')[0] ?? '';
-    return isAllowedInternalPath(path) ? (raw as Href) : null;
-  }
-
-  try {
-    const url = new URL(raw);
-
-    if (url.protocol === 'blinkmoney:') {
-      const path = `/${[url.hostname, url.pathname.replace(/^\/+/, '')]
-        .filter(Boolean)
-        .join('/')}`.replace(/\/+/g, '/');
-      return isAllowedInternalPath(path)
-        ? (`${path}${url.search}` as Href)
-        : null;
-    }
-
-    if (
-      (url.protocol === 'https:' || url.protocol === 'http:') &&
-      INTERNAL_HOSTS.has(url.hostname)
-    ) {
-      const path = url.pathname || '/';
-      return isAllowedInternalPath(path)
-        ? (`${path}${url.search}` as Href)
-        : null;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
 function candidatePayloads(
   payload: NotificationPayload,
 ): NotificationPayload[] {
@@ -179,7 +84,7 @@ function extractNotificationDeepLink(
     for (const key of DEEP_LINK_KEYS) {
       const value = candidate[key];
       if (typeof value !== 'string') continue;
-      const href = normalizeNotificationHref(value);
+      const href = resolveInternalHref(value);
       if (href) return href;
     }
   }

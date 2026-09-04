@@ -12,6 +12,7 @@ import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon'
 import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { HELP_CENTER_FAQ_ITEMS } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, parseReturnToParam } from '@/lib/routes';
 import { useThemeColors } from '@/lib/theme';
@@ -26,54 +27,6 @@ const WHATSAPP_URL = `https://wa.me/919004311470?text=${encodeURIComponent(SUPPO
 const EMAIL_URL = `mailto:support@blinkmoney.in?subject=${encodeURIComponent(
   'Support Request - BlinkMoney WebApp',
 )}&body=${encodeURIComponent(SUPPORT_MESSAGE)}`;
-
-const FAQS = [
-  {
-    question: 'What is loan against mutual funds?',
-    answer:
-      'It is a secured credit facility that lets you borrow against eligible mutual fund holdings without selling them.',
-  },
-  {
-    question: 'How is my credit limit calculated?',
-    answer:
-      'The limit is based on your eligible portfolio value, fund type, and the rules applied by the lending partner.',
-  },
-  {
-    question: 'Will it impact credit score?',
-    answer:
-      'A credit check or bureau reporting may be involved, so the loan can affect your score depending on usage and repayment.',
-  },
-  {
-    question: 'Will I lose ownership of my mutual funds if I take loan?',
-    answer:
-      'No. Your mutual funds are pledged as collateral, so you remain the owner while the loan stays active.',
-  },
-  {
-    question: 'Do I have to pay EMIs?',
-    answer:
-      'Repayment depends on the product terms. Most journeys charge interest on the amount you actually use.',
-  },
-  {
-    question: 'What is the tenure?',
-    answer:
-      'The available tenure depends on the credit product and the lending partner shown during the flow.',
-  },
-  {
-    question: 'Can I pledge my mutual funds in Demat account?',
-    answer:
-      'Only eligible funds and account types supported by the pledge flow can be used.',
-  },
-  {
-    question: 'How long does it take to process a MF loan?',
-    answer:
-      'Once checks are complete, the journey is usually completed quickly from the app.',
-  },
-  {
-    question: 'Is BlinkMoney safe?',
-    answer:
-      'BlinkMoney uses secure digital flows and standard pledge workflows to protect your data and transactions.',
-  },
-] as const;
 
 function SupportCard({
   icon,
@@ -210,7 +163,7 @@ function HelpCenterFlow() {
           FAQs
         </Text>
         <Accordion collapsible variant="default">
-          {FAQS.map((item, index) => (
+          {HELP_CENTER_FAQ_ITEMS.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
               <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
                 {item.question}

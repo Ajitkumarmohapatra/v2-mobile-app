@@ -1,0 +1,12 @@
+[
+  {
+    "source": "/.well-known/<*>",
+    "target": "/.well-known/<*>",
+    "status": "200"
+  },
+  {
+    "source": "</^[^.]+$|\\.(?!(css|gif|ico|jpg|jpeg|js|json|map|mp4|png|svg|ttf|txt|webmanifest|webp|woff|woff2|xml)$)([^.]+$)/>",
+    "target": "/index.html",
+    "status": "200"
+  }
+]

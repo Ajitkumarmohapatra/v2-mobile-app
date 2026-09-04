@@ -19,12 +19,22 @@ import { Platform, View } from 'react-native';
  * the two saw the URL first, then hands the user back to the launch route,
  * which already knows whether they are signing up or signed in.
  *
- * On the web this route is a fallback. `public/invite/index.html` is a static
- * page that redirects to the right store without loading the app bundle and is
- * served in preference to this route; anyone who reaches the bundle anyway gets
- * the same redirect a beat later.
+ * The iOS half of that only works because `blinkmoney.in` publishes an
+ * `apple-app-site-association` naming `/invite` (in the `website` repo, under
+ * `public/.well-known/`). Without it iOS treats the link as an ordinary web URL
+ * and this screen is never reached — the referral falls to the browser instead.
+ *
+ * On the web this route is a fallback. The marketing site serves its own
+ * `/invite` page, which forwards to the right store without loading the app
+ * bundle; anyone who reaches the bundle anyway gets the same redirect a beat
+ * later.
  */
-export default function InviteScreen() {
+export function InviteLandingRedirect({
+  pathCode,
+}: {
+  /** Code from the path form of the link, `/invite/ABC123`. */
+  pathCode?: string;
+}) {
   const params = useLocalSearchParams();
 
   useEffect(() => {
@@ -36,7 +46,11 @@ export default function InviteScreen() {
       }
     }
 
-    const code = referralCodeFromParams(flat);
+    // The query form is what we mint, so it wins; the path form is only ever a
+    // hand-written or shortened link.
+    const code =
+      referralCodeFromParams(flat) ||
+      referralCodeFromParams({ ref: pathCode ?? '' });
     if (!code) return;
 
     // Routed back through the shared pipeline rather than written directly, so
@@ -53,7 +67,7 @@ export default function InviteScreen() {
         : appStoreInviteUrl(code);
       globalThis.location?.replace(store);
     }
-  }, [params]);
+  }, [params, pathCode]);
 
   // Consuming the code is the mobile-number screen's job; this route only ever
   // sends the user to the app's normal entry point.
@@ -63,3 +77,5 @@ export default function InviteScreen() {
 
   return <Redirect href={href(AppRoute.Home)} />;
 }
+
+export default InviteLandingRedirect;

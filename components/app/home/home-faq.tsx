@@ -6,7 +6,7 @@ import {
 } from '@/components/ui-v2/accordion/accordion';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { HOME_FAQ_ITEMS } from '@/lib/home/faq-content';
+import { HOME_INVEST_FAQ_ITEMS } from '@/lib/faq';
 import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'expo-router';
@@ -23,8 +23,12 @@ export function HomeFaq() {
       </Text>
 
       <Accordion collapsible variant="default">
-        {HOME_FAQ_ITEMS.map((item) => (
-          <AccordionItem key={item.id} value={item.id} className="py-3">
+        {HOME_INVEST_FAQ_ITEMS.map((item) => (
+          <AccordionItem
+            key={item.question}
+            value={item.question}
+            className="py-3"
+          >
             <AccordionTrigger textClassName="font-mulish-bold text-mobile-body-text leading-[150%]">
               {item.question}
             </AccordionTrigger>

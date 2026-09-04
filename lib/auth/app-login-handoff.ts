@@ -6,15 +6,18 @@
  * session lands on the surface they will actually keep using, and the web copy
  * never holds a credential it does not need.
  *
- * Android is the only platform where a browser can answer "is the app here?"
- * without guessing. Chrome, Firefox and Samsung Internet all resolve an
- * `intent:` URL atomically — the app opens, or the browser navigates to the
- * declared fallback — so there is no timer, no visibility heuristic, and no
- * "page cannot be opened" dialog. iOS gives no equivalent, so an iOS visitor
- * signs in on the web, which works.
- *
- * @see https://developer.chrome.com/docs/android/intents
+ * The handoff itself is Android-only and generic — see
+ * `lib/navigation/android-app-handoff`. What is specific here is the payload:
+ * the link carries a live bearer token, so the fallback URL, the "already
+ * offered" latch and the address-bar scrub all exist to keep that token from
+ * outliving the moment it is read.
  */
+import {
+  androidIntentUrl,
+  detectWebPlatform,
+  isEmbeddedAndroidBrowser,
+  startAndroidIntent,
+} from '@/lib/navigation/android-app-handoff';
 import { Platform } from 'react-native';
 import {
   APP_LOGIN_PATH,
@@ -23,51 +26,6 @@ import {
   type AppLoginParams,
 } from './app-login';
 
-export type WebPlatform = 'android' | 'ios' | 'other';
-
-/**
- * Best-effort mobile-OS read from the user agent. Web only; native is `other`,
- * because native has nothing to hand off to.
- */
-export function detectWebPlatform(): WebPlatform {
-  if (Platform.OS !== 'web') return 'other';
-
-  const nav = typeof navigator === 'undefined' ? undefined : navigator;
-  const ua = (nav?.userAgent ?? '').toLowerCase();
-
-  if (/android/.test(ua)) return 'android';
-
-  // iPadOS 13+ reports itself as desktop Safari; touch points separate a real
-  // Mac from an iPad pretending to be one.
-  const isIos =
-    /iphone|ipad|ipod/.test(ua) ||
-    (/macintosh/.test(ua) && (nav?.maxTouchPoints ?? 0) > 1);
-
-  return isIos ? 'ios' : 'other';
-}
-
-/**
- * Android browsers that will not resolve an `intent:` URL.
- *
- * `; wv)` is the marker every Android WebView stamps on its user agent, and the
- * apps below embed one to open links in place. A WebView hands an unknown
- * scheme back as `ERR_UNKNOWN_URL_SCHEME`, which replaces our screen with the
- * browser's own error page — so somebody who opened the link from a chat or a
- * feed would be left staring at a dead end instead of being signed in.
- *
- * Signing in on the web works everywhere, so an embedded browser simply skips
- * the offer rather than gambling on it.
- */
-const ANDROID_EMBEDDED_BROWSER =
-  /;\s*wv[);]|\bfb(?:an|av|_iab)\b|instagram|micromessenger|line\/|snapchat|linkedinapp|gsa\//;
-
-function isEmbeddedAndroidBrowser(): boolean {
-  const ua = (
-    typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? '')
-  ).toLowerCase();
-  return ANDROID_EMBEDDED_BROWSER.test(ua);
-}
-
 export type AppLoginHandoff =
   /** Nothing to offer — sign in here. */
   | { kind: 'none' }
@@ -75,17 +33,13 @@ export type AppLoginHandoff =
   | { kind: 'android-intent'; url: string; fallbackUrl: string };
 
 /**
- * The Android `intent:` URL for this link.
- *
- * No `package=`: dev, UAT and production install under different application
- * ids and only our apps claim the `blinkmoney` scheme, so resolving by scheme
- * opens whichever build the person actually has. Pinning the store package
- * would make the handoff fail silently on every non-production device.
- *
- * `S.browser_fallback_url` is percent-encoded because the `#Intent;…;end`
- * block is `;`-delimited and a raw URL would end the extra early.
+ * The `intent:` URL for this link — the shared builder, with the login
+ * parameters as the query.
  */
-function androidIntentUrl(params: AppLoginParams, fallbackUrl: string): string {
+function appLoginIntentUrl(
+  params: AppLoginParams,
+  fallbackUrl: string,
+): string {
   const query = new URLSearchParams({
     userId: params.userId,
     token: params.token,
@@ -93,14 +47,12 @@ function androidIntentUrl(params: AppLoginParams, fallbackUrl: string): string {
     ...(params.referralCode ? { referralCode: params.referralCode } : {}),
   }).toString();
 
-  return [
-    `intent:/${APP_LOGIN_PATH}?${query}#Intent`,
-    `scheme=${APP_SCHEME}`,
-    'action=android.intent.action.VIEW',
-    'category=android.intent.category.BROWSABLE',
-    `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)}`,
-    'end',
-  ].join(';');
+  return androidIntentUrl({
+    scheme: APP_SCHEME,
+    path: APP_LOGIN_PATH,
+    query,
+    fallbackUrl,
+  });
 }
 
 /**
@@ -126,7 +78,7 @@ export function resolveAppLoginHandoff(
   const fallbackUrl = appLoginWebFallbackUrl(params, origin);
   return {
     kind: 'android-intent',
-    url: androidIntentUrl(params, fallbackUrl),
+    url: appLoginIntentUrl(params, fallbackUrl),
     fallbackUrl,
   };
 }
@@ -143,13 +95,7 @@ export function resolveAppLoginHandoff(
  */
 export function startAppLoginHandoff(handoff: AppLoginHandoff): boolean {
   if (handoff.kind !== 'android-intent') return false;
-
-  try {
-    globalThis.location?.assign(handoff.url);
-    return true;
-  } catch {
-    return false;
-  }
+  return startAndroidIntent(handoff.url);
 }
 
 /**

@@ -40,6 +40,11 @@ export enum AppRoute {
    */
   Invite = '/invite',
   /**
+   * The path-segment form of the same referral link (`/invite/ABC123`). Pattern
+   * — it is a capture-and-redirect shim, never a navigation target.
+   */
+  InvitePath = '/invite/[code]',
+  /**
    * v1's campaign landing path, kept resolvable. Every push campaign and
    * marketing link minted against `mobile-app-BM` points at
    * `https://blinkmoney.in/open?...`, and those links outlive the store update
@@ -184,6 +189,7 @@ export enum AppRoute {
 
 /** Routes that carry a path parameter and cannot be navigated to directly. */
 export type AppRoutePattern =
+  | AppRoute.InvitePath
   | AppRoute.OpenPath
   | AppRoute.WealthSipDetails
   | AppRoute.WealthSipCancel

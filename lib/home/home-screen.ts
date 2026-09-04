@@ -34,6 +34,21 @@ function isHomeScreenKey(value: string): value is HomeScreenKey {
   return (HOME_SCREEN_KEYS as readonly string[]).includes(value);
 }
 
+/**
+ * Whether a name refers to a home section at all.
+ *
+ * {@link parseHomeScreen} answers "which section", and answers `invest` for
+ * anything it does not recognise — deliberately, so an unknown link lands
+ * somewhere rather than nowhere. A caller that has to tell "this names a
+ * section" from "this names something else entirely" — `/open/refer` versus
+ * `/open/wealth/sip/list` — needs the question asked without that fallback.
+ */
+export function isHomeScreenName(raw: string | undefined): boolean {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return false;
+  return isHomeScreenKey(value) || value in ALIASES;
+}
+
 export function parseHomeScreen(
   raw: string | string[] | undefined,
 ): HomeScreenKey {

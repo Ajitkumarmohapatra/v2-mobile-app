@@ -183,7 +183,16 @@ export const MANDATE_ABOUT = {
 export const MANDATE_FAQ_ITEMS: FaqItem[] = [
   {
     question: `Why am I paying ${MANDATE_SETUP_CHARGE}?`,
-    answer: `It is a one-time authorisation payment your bank needs to set up auto-debit. It is refunded in full within ${MANDATE_REFUND_WINDOW}.`,
+    answer: `It is a one-time authorisation payment your bank needs to set up auto-debit. It is refunded in full within ${MANDATE_REFUND_WINDOW}. If you fetched your bank account through UPI earlier, that raised its own ${MANDATE_SETUP_CHARGE} check — this is a separate one, for AutoPay, and both are refunded automatically.`,
+  },
+  {
+    question: 'What is this AutoPay mandate actually authorising?',
+    answer:
+      'It lets your investment amount be debited automatically on the schedule you chose, and nothing else. It is permission to collect your instalment — it does not let anyone move money out of your account for anything other than this SIP, and you can cancel it whenever you want.',
+  },
+  {
+    question: `Who is ${MANDATE_PAYMENT_PARTNER}?`,
+    answer: `They are BlinkMoney's payment partner, so their name is what your UPI app shows on the ${MANDATE_SETUP_CHARGE} authorisation request rather than ours. Approving it is approving your BlinkMoney SIP.`,
   },
   {
     question: 'Can I approve from a different account?',
@@ -197,13 +206,17 @@ export const MANDATE_FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: 'AutoPay was not approved. What now?',
-    answer:
-      'Your SIP order stays open. You can try the authorisation again on the same account, or pick a different bank account and start it there.',
+    answer: `No money was deducted. Open your UPI app and approve the ${MANDATE_SETUP_CHARGE} mandate request waiting in your notifications, or tap Retry here. Your SIP order stays open — you can try again on the same account, or pick a different bank account and start it there.`,
   },
   {
-    question: 'Can I stop AutoPay later?',
+    question: "What happens if I don't have enough balance on a debit day?",
     answer:
-      'Yes. Pausing or cancelling the SIP stops the auto-debit — there is no lock-in.',
+      'That day’s investment simply does not go through. There is no penalty and it resumes on the next cycle. Three consecutive failed debits will pause your SIP, whether the cause is insufficient balance, a cancelled AutoPay mandate or a failure at your bank — so keeping enough balance and leaving the mandate in place avoids interruptions.',
+  },
+  {
+    question: 'Can I cancel or change AutoPay later?',
+    answer:
+      'Yes. You can change your instalment amount or cancel the SIP at any time, and cancelling the SIP stops the auto-debit — there is no lock-in. Switching between daily and monthly is not an edit: cancel this SIP and start a new one on the frequency you want.',
   },
 ];
 

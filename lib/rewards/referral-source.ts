@@ -137,6 +137,49 @@ export function isTrustedReferralLink(url: string): boolean {
 }
 
 /**
+ * Path of a link, as a list of segments, with the scheme and host removed.
+ *
+ * A custom-scheme link has no real authority — `blinkmoney://invite/ABC123`
+ * puts what would be a host in the first path position — so the two shapes are
+ * unwound separately rather than through a single `new URL()`, which this file
+ * avoids for the reasons in {@link queryStringOf}.
+ */
+function pathSegmentsOf(url: string): string[] {
+  const withoutHash = url.split('#')[0] ?? '';
+  const withoutQuery = withoutHash.split('?')[0] ?? '';
+
+  let rest: string;
+  if (withoutQuery.toLowerCase().startsWith('https://')) {
+    const afterScheme = withoutQuery.slice('https://'.length);
+    const slashAt = afterScheme.indexOf('/');
+    rest = slashAt === -1 ? '' : afterScheme.slice(slashAt);
+  } else {
+    rest = withoutQuery.replace(/^[a-zA-Z][\w+.-]*:(\/\/)?/, '');
+  }
+
+  return rest.split('/').filter(Boolean);
+}
+
+/**
+ * Code carried by the path form of an invite link, `/invite/ABC123`.
+ *
+ * Declared alongside the query form in the association files, so a hand-written
+ * or shortened link in that shape opens the app rather than the browser — and
+ * without this it would open the app onto a route with no code in it.
+ *
+ * Deliberately exact: only `/invite/<code>` with nothing after it is read, so a
+ * code cannot be lifted out of an unrelated path that happens to contain the
+ * word.
+ */
+function referralCodeFromPath(url: string): string {
+  const segments = pathSegmentsOf(url);
+  if (segments.length !== 2) return '';
+  if (segments[0]!.toLowerCase() !== 'invite') return '';
+  if (!isCodeShaped(segments[1])) return '';
+  return canonicalReferralCode(segments[1]!);
+}
+
+/**
  * Referral code and UTM carried by a deep link / universal link.
  *
  * Returns `null` for anything that is not one of our links or carries no code,
@@ -151,7 +194,7 @@ export function parseReferralLink(
 
   const query = queryStringOf(trimmed);
   const params = parseQueryParams(query);
-  const code = referralCodeFromParams(params);
+  const code = referralCodeFromParams(params) || referralCodeFromPath(trimmed);
   if (!code) return null;
 
   return { code, utm: utmFromQuery(query) };

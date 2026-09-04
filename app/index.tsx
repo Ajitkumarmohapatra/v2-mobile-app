@@ -1,5 +1,6 @@
 import { QueryRecoveryState } from '@/components/app/_shared';
 import HomeShell from '@/components/app/home/home-shell';
+import { PendingScreenLinkGate } from '@/components/app/open/pending-screen-link-gate';
 import { Page } from '@/components/ui-v2/page';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
 import { launchEntryHref } from '@/lib/navigation/app-entry-routes';
@@ -78,5 +79,11 @@ export default function Index() {
     return <Redirect href={launchEntryHref(gate.route)} />;
   }
 
-  return <HomeShell />;
+  // Last, on purpose: a screen parked by `/open` is replayed only once the gate
+  // above has decided this user owes nothing — see `PendingScreenLinkGate`.
+  return (
+    <PendingScreenLinkGate>
+      <HomeShell />
+    </PendingScreenLinkGate>
+  );
 }
