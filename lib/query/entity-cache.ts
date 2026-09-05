@@ -73,12 +73,7 @@ export interface ListRowUpdate<TRow> {
   id: string;
   /** Identity of a row already in the list. */
   identify: (row: TRow) => string | null | undefined;
-  /**
-   * The row to store in place of `existing`, or `null` to drop it — for the
-   * case where the server itself stops reporting the row (a cancelled order is
-   * filtered out of its list endpoint, so leaving it would show a record the
-   * server no longer has).
-   */
+  /** Return null only when the row should be removed from the list. */
   update: (existing: TRow) => TRow | null;
   /** Row to append when the list has none. Omit to fall back to `onMissing`. */
   insert?: () => TRow;

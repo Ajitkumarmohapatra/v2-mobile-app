@@ -42,10 +42,7 @@ import {
   isMandateApproved,
   isMandateTerminal,
 } from '@/lib/wealth/mandate-status';
-import {
-  isCancelledSipStatus,
-  sipOrderStatusRank,
-} from '@/lib/wealth/sip-order-status';
+import { sipOrderStatusRank } from '@/lib/wealth/sip-order-status';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 const RECOVERY_CONTEXT = {
@@ -64,32 +61,10 @@ function moneyKeys(): QueryKey[] {
   ];
 }
 
-// ── Investment order ─────────────────────────────────────────────────────────
-
-/**
- * An order is never moved backwards along its own lifecycle.
- *
- * The detail response carries no `updatedAt`, so its status ladder is the only
- * server-issued measure of which of two responses is later — see
- * {@link sipOrderStatusRank}. Never a client-side generation counter: that
- * records which call the *client* started last, which is a different question
- * and the one the owner/revision guards were built to answer.
- */
 const orderIsFresher = orderByStatusRank<InvestmentOrderDetailsResponse>(
   (order) => sipOrderStatusRank(order.status),
 );
 
-/**
- * Project a detail response onto the columns the list endpoint returns.
- *
- * A projection may only overwrite a column its source actually carries.
- * `GET /wealth/investment-order/:id` publishes no `isin` at all — the list is
- * the only response that pairs an order with one — so assigning it straight
- * across erased the ISIN from the row every time a SIP was opened, and the
- * detail screen, which resolves the fund through exactly that row, then called
- * a perfectly live fund "no longer offered". The same holds for every field the
- * detail can omit: keep what the list already knew.
- */
 function orderListRow(
   existing: InvestmentOrderListItem,
   order: InvestmentOrderDetailsResponse,
@@ -104,6 +79,8 @@ function orderListRow(
     frequency: order.frequency,
     systematic: order.systematic,
     goal: order.goal ?? existing.goal,
+    investedAmount: order.investedAmount,
+    currentValue: order.currentValue,
   };
 }
 
@@ -143,12 +120,7 @@ export function applyInvestmentOrder(
     {
       id: investmentOrderId,
       identify: (row) => row.id,
-      // Core-server filters `order_cancelled` out of the list endpoint, so
-      // keeping the row would show a SIP the server no longer reports.
-      update: (existing) =>
-        isCancelledSipStatus(order.status)
-          ? null
-          : orderListRow(existing, order),
+      update: (existing) => orderListRow(existing, order),
       // No `insert`: the detail carries no `createdAt`, and that is the column
       // the list sorts on. A synthesised row would have to invent it.
       onMissing: 'invalidate',
@@ -196,7 +168,10 @@ export function seedInvestmentOrderRow(
       const next = exists
         ? rows.map((existing) => (existing.id === row.id ? row : existing))
         : [row, ...rows];
-      return { ...(previous ?? { total: next.length }), data: next };
+      return {
+        ...(previous ?? { total: next.length, other: null }),
+        data: next,
+      };
     },
   );
 }

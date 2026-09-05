@@ -24,12 +24,14 @@ export function HomeActionButtons() {
   return (
     <View className="w-full flex-[2] flex-row gap-2">
       <Button
-        className="flex-[1]"
+        iconClassName="text-text-primary"
+        textClassName="text-text-primary"
+        className="flex-[1] border border-dashed border-border-strong bg-none"
         iconPosition="left"
         icon={BanknoteArrowDown}
         size="md"
         widthStyle="fill"
-        variant="secondary"
+        variant="custom"
         onPress={openWithdraw}
       >
         Withdraw
@@ -38,11 +40,11 @@ export function HomeActionButtons() {
         className="flex-[1]"
         icon={Plus}
         iconPosition="left"
-        size="md"
+        size="lg"
         widthStyle="fill"
         onPress={startNewSip}
       >
-        Invest More
+        Invest
       </Button>
     </View>
   );

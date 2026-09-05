@@ -82,6 +82,8 @@ export function SipOrderCard({
   const gainUp = (gainAmount ?? 0) >= 0;
   const showSetupProgress =
     isSip && setupStage?.state !== 'failed' && setupStage?.stage !== 'payment';
+  const stopped = setupStage?.state === 'failed';
+  const showMoney = !setupStage || stopped;
   const themeColors = useThemeColors();
 
   return (
@@ -166,13 +168,14 @@ export function SipOrderCard({
             </Button>
           ) : null}
         </View>
-      ) : (
+      ) : null}
+      {showMoney ? (
         <View className="w-full flex-row items-end justify-between gap-2 px-4">
           <View className="min-w-0 flex-1 gap-0.5">
             <Text className="font-mulish-bold text-mobile-chip-text uppercase leading-[120%] text-text-secondary">
               Current value
             </Text>
-            {currentValue == null ? (
+            {currentValue == null && !stopped ? (
               <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-secondary">
                 {copy.awaitingFirstValue}
               </Text>
@@ -228,9 +231,9 @@ export function SipOrderCard({
             </View>
           ) : null}
         </View>
-      )}
+      ) : null}
 
-      {setupStage ? null : (
+      {showMoney ? (
         <View className="w-full gap-2 border-t border-border-subtle pt-2">
           <View className="w-full flex-row items-center justify-between px-4">
             <StatColumn
@@ -251,13 +254,15 @@ export function SipOrderCard({
             ) : null}
           </View>
         </View>
-      )}
+      ) : null}
       <CardExtension bgColor={themeColors.bg.elevated}>
         <Text className="w-full py-2 text-center font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>
-            {setupStage
-              ? copy.summarySetup(formatSipAmount(amount), cadenceWord)
-              : copy.summaryLive(formatSipAmount(amount), cadenceWord)}
+            {stopped
+              ? copy.summaryStopped(formatSipAmount(amount), cadenceWord)
+              : setupStage
+                ? copy.summarySetup(formatSipAmount(amount), cadenceWord)
+                : copy.summaryLive(formatSipAmount(amount), cadenceWord)}
           </Numerals>
         </Text>
       </CardExtension>

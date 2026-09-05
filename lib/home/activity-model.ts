@@ -1,17 +1,20 @@
 import type {
   InvestmentOrderListItem,
-  WealthHolding,
+  UnattributedHoldingValue,
 } from '@/api/types/wealth/portfolio.types';
-import type { WealthTransactionItem } from '@/api/types/wealth/transaction.types';
 import { FD_BENCHMARK, formatRatePercent } from '@/lib/wealth/benchmarks';
 import type { FundAnnualReturn } from '@/lib/wealth/fund-returns';
-import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
+import {
+  resolveInvestmentMoney,
+  type InvestmentMoney,
+} from '@/lib/wealth/investment-money';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 
 export type ActivityStatusKey = 'active' | 'cancelled' | 'failed';
 
 export const ACTIVITY_STATUS_KEYS: readonly ActivityStatusKey[] = [
   'active',
+  'cancelled',
   'failed',
 ];
 
@@ -132,13 +135,6 @@ export function buildReturnsLine(
     indicative: annual.source === 'assumed',
   };
 }
-export interface ActivityOrderMoney {
-  invested: number | null;
-  current: number | null;
-  gainAmount: number | null;
-  gainPercent: number | null;
-}
-
 export interface ActivitySipItem {
   id: string;
   name: string;
@@ -155,6 +151,8 @@ export interface ActivitySipItem {
   gainPercentage: number | null;
   goal: string | null;
 }
+
+export type ActivityOtherInvestment = InvestmentMoney;
 
 export interface ActivityCadenceBucket {
   key: ActivityCadenceKey;
@@ -210,51 +208,20 @@ function numberOrNull(value: number | null | undefined): number | null {
 
 export function buildActivitySipItems(
   orders: readonly InvestmentOrderListItem[],
-  holdings: readonly WealthHolding[] = [],
-  transactions: readonly WealthTransactionItem[] = [],
-  money: Readonly<Record<string, ActivityOrderMoney>> = {},
 ): ActivitySipItem[] {
-  const holdingsByIsin = new Map(
-    holdings.map((holding) => [normalizeToken(holding.isin), holding]),
-  );
-
-  const ordersPerIsin = new Map<string, number>();
-  for (const order of orders) {
-    const isin = normalizeToken(order.isin);
-    if (!isin) continue;
-    ordersPerIsin.set(isin, (ordersPerIsin.get(isin) ?? 0) + 1);
-  }
-
   return orders
     .filter((order) => Boolean(normalizeToken(order.id)))
     .map((order) => {
       const status = normalizeToken(order.status);
-      const isin = normalizeToken(order.isin);
-      const holding = isin ? holdingsByIsin.get(isin) : undefined;
-      const orderMoney = money[order.id];
-      const soleOrderOnFund = Boolean(isin) && ordersPerIsin.get(isin) === 1;
-
-      const investedValue =
-        orderMoney?.invested ??
-        resolveAccumulatedValue(transactions, order.id) ??
-        (soleOrderOnFund ? (holding?.investedAmount ?? null) : null);
-      const currentValue =
-        orderMoney?.current ??
-        (soleOrderOnFund ? (holding?.currentMarketValue ?? null) : null);
-
-      const gainAmount =
-        investedValue == null || currentValue == null
-          ? null
-          : currentValue - investedValue;
-      const gainPercentage =
-        gainAmount == null || !investedValue
-          ? null
-          : (gainAmount / investedValue) * 100;
+      const money = resolveInvestmentMoney(
+        order.investedAmount,
+        order.currentValue,
+      );
       const cadence = activityCadenceOf(order.frequency, order.systematic);
 
       return {
         id: order.id,
-        name: order.fundName || holding?.schemeName || 'Your SIP',
+        name: order.fundName || 'Your SIP',
         isin: order.isin ?? null,
         status,
         statusKey: activityStatusOf(status),
@@ -264,13 +231,17 @@ export function buildActivitySipItems(
         instalmentText: cadence
           ? `${CADENCE_LABEL[cadence]} ${rupees(order.sipAmount)}`
           : rupees(order.sipAmount),
-        investedValue,
-        currentValue,
-        gainAmount,
-        gainPercentage,
+        ...money,
         goal: order.goal?.trim() || null,
       };
     });
+}
+
+export function buildActivityOtherInvestment(
+  value: UnattributedHoldingValue | null | undefined,
+): ActivityOtherInvestment | null {
+  if (!value) return null;
+  return resolveInvestmentMoney(value.investedAmount, value.currentValue);
 }
 
 function listableItems(items: readonly ActivitySipItem[]): ActivitySipItem[] {

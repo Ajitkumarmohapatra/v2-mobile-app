@@ -1,3 +1,4 @@
+export * from './app-version';
 export * from './cn';
 export * from './currency';
 export * from './format-mobile';

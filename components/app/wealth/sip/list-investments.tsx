@@ -2,6 +2,7 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared';
 import { ActivityCadenceTabs } from '@/components/app/home/activity-cadence-tabs';
+import { ActivityOtherInvestmentsCard } from '@/components/app/home/activity-other-investments-card';
 import { ActivitySipCard } from '@/components/app/home/activity-sip-card';
 import { ActivityStatusFilterDrawer } from '@/components/app/home/activity-status-filter-drawer';
 import { ActivityTotalValueCard } from '@/components/app/home/activity-summary-cards';
@@ -258,6 +259,10 @@ export function ListInvestments() {
               />
             ))}
           </View>
+        ) : null}
+
+        {activity.otherInvestment ? (
+          <ActivityOtherInvestmentsCard investment={activity.otherInvestment} />
         ) : null}
 
         <ActivityCadenceTabs

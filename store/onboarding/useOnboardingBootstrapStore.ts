@@ -8,6 +8,7 @@ import {
   canonicalizeOnboardingBootstrapSnapshot,
   captureSnapshotResourceGuard,
   createEmptyOnboardingBootstrapSnapshot,
+  forgetRuntimeOrderEvidenceFor,
   getOnboardingSnapshotForOwner,
   normalizeOnboardingBanks,
   normalizeOnboardingProfile,
@@ -29,7 +30,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type { OnboardingBootstrapSyncState };
 
 interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
-  /** Runtime-only fence changed by every owner transition. */
   ownerGeneration: number;
   _hasHydrated: boolean;
   syncState: OnboardingBootstrapSyncState;
@@ -47,11 +47,6 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
     resource: K,
   ) => SnapshotResourceGuard<K> | null;
   captureOwnerGuard: () => OnboardingOwnerGuard | null;
-  /**
-   * The guard for an authenticated user, claiming the checkpoint if nobody owns
-   * it yet. Null only for a genuinely different owner. Use this for any user
-   * action; {@link captureOwnerGuard} is for comparing an owner across an await.
-   */
   ensureOwnerGuard: (
     userId: string | null | undefined,
   ) => OnboardingOwnerGuard | null;
@@ -85,6 +80,7 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
     guard: OnboardingOwnerGuard | null,
     evidence: RuntimeOnboardingOrderEvidence,
   ) => boolean;
+  forgetRuntimeOrderEvidence: (investmentOrderId: string) => boolean;
   startSynchronization: (guard: OnboardingOwnerGuard | null) => boolean;
   finishSynchronization: (guard: OnboardingOwnerGuard | null) => boolean;
   markSynchronizationStale: (
@@ -179,15 +175,7 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
         const expected = userId?.trim();
         if (!expected) return null;
         const current = get().ownerUserId?.trim();
-        // Nobody has claimed the checkpoint yet — before hydration finishes, or
-        // before the session bootstrap has run. There is no other user's data to
-        // protect here, so claim it for the authenticated user rather than
-        // refusing the work: treating "unknown owner" as "wrong owner" is what
-        // silently killed PAN auto-population, Google email verification and the
-        // bank fetch, each of which aborted on a null guard.
         if (!current) get().claimOwner(expected);
-        // A genuinely different owner still blocks. That is the case the guard
-        // exists for.
         return get().ownerUserId?.trim() === expected
           ? get().captureOwnerGuard()
           : null;
@@ -267,10 +255,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
       },
       markEmailVerified: (guard) => {
         const state = get();
-        // No profile row cached yet. Nothing to patch, but the backend has
-        // already recorded the verification — reporting that as a failure is
-        // what made a successful Google sign-in look broken. The next profile
-        // read fills this in.
         if (!state.profile.data) return true;
         const updated = applyGuardedAuthoritativeSnapshotResource(
           state,
@@ -285,10 +269,6 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
       },
       markEmailUnverified: (guard) => {
         const state = get();
-        // No profile row cached yet. Nothing to patch, but the backend has
-        // already recorded the verification — reporting that as a failure is
-        // what made a successful Google sign-in look broken. The next profile
-        // read fills this in.
         if (!state.profile.data) return true;
         const updated = applyGuardedAuthoritativeSnapshotResource(
           state,
@@ -321,6 +301,16 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
         ) {
           return false;
         }
+        set({ runtimeOrderEvidence: next });
+        return true;
+      },
+      forgetRuntimeOrderEvidence: (investmentOrderId) => {
+        const state = get();
+        const next = forgetRuntimeOrderEvidenceFor(
+          state.runtimeOrderEvidence,
+          investmentOrderId,
+        );
+        if (next === state.runtimeOrderEvidence) return false;
         set({ runtimeOrderEvidence: next });
         return true;
       },

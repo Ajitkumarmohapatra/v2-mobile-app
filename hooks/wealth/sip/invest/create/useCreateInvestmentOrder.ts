@@ -10,7 +10,7 @@ import {
 import type { FundDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useOnboardingGate } from '@/hooks/signup/useOnboardingGate';
-import { errorCopy } from '@/lib/errors';
+import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable } from '@/lib/http';
 import type { SipSetupJourney } from '@/lib/navigation/flow-step-policy';
@@ -35,6 +35,8 @@ import { returnToScreen, sipSetupRoute } from '@/lib/wealth/sip-navigation';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import {
+  clearSipOrderContext,
+  readSipOrderContext,
   rememberSipOrderContext,
   useInvestmentOrderFlowStore,
 } from '@/store/wealth';
@@ -120,14 +122,27 @@ export function useCreateInvestmentOrder(
   const selectedFundDetailsQuery = useFundInDepth(selectedFund?.isin);
   const selectedFundDetails = selectedFundDetailsQuery.data;
 
-  const editingOrderId = routeInvestmentOrderId.trim();
-  const editingOrderQuery = useInvestmentOrderQuery(editingOrderId, {
-    enabled: Boolean(editingOrderId),
+  const requestedOrderId = routeInvestmentOrderId.trim();
+  const editingOrderQuery = useInvestmentOrderQuery(requestedOrderId, {
+    enabled: Boolean(requestedOrderId),
   });
-  const editingOrder = editingOrderQuery.data;
+  // A confirmed 404 starts a new order; other read failures keep editing locked.
+  const editingOrderMissing =
+    Boolean(requestedOrderId) &&
+    getErrorStatus(editingOrderQuery.error) === 404;
+  const editingOrderId = editingOrderMissing ? '' : requestedOrderId;
+  const editingOrder = editingOrderMissing ? undefined : editingOrderQuery.data;
   const editingOrderResolved = Boolean(editingOrder);
   const editingOrderFailed =
     Boolean(editingOrderId) && editingOrderQuery.isError;
+
+  useEffect(() => {
+    if (!editingOrderMissing) return;
+    if (readSipOrderContext() === requestedOrderId) clearSipOrderContext();
+    useOnboardingBootstrapStore
+      .getState()
+      .forgetRuntimeOrderEvidence(requestedOrderId);
+  }, [editingOrderMissing, requestedOrderId]);
 
   const draftOrderLocked =
     editingOrderFailed || isSipOrderLockedForAmountEdit(editingOrder?.status);

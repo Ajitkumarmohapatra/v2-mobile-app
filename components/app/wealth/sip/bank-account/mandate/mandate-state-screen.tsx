@@ -11,6 +11,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import { Shimmer } from '@/components/ui-v2/skeleton';
 import type { MandateBankSummary } from '@/hooks/wealth/sip/bank-account/mandate';
 import { FAQPage } from '@/lib/faq';
 import { useThemeColors } from '@/lib/theme';
@@ -21,8 +22,6 @@ import {
   type MandateTone,
 } from '@/lib/wealth/mandate-copy';
 import { CircleCheck, Lock, Sparkle } from 'lucide-react-native';
-import { Skeleton } from 'moti/skeleton';
-import { useColorScheme } from 'nativewind';
 import { type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -200,22 +199,24 @@ function StateNotice({
  * jumps when the copy replaces it.
  */
 function MandateStateSkeleton() {
-  const { colorScheme } = useColorScheme();
-  const colorMode = colorScheme === 'dark' ? 'dark' : 'light';
-
   return (
     <>
       <View className="w-full gap-3">
-        <Skeleton colorMode={colorMode} height={28} radius={8} width="70%" />
-        <Skeleton colorMode={colorMode} height={28} radius={8} width="45%" />
+        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.7} />
+        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.45} />
         <View className="w-full gap-2 pt-1">
-          <Skeleton colorMode={colorMode} height={14} radius={6} width="90%" />
-          <Skeleton colorMode={colorMode} height={14} radius={6} width="55%" />
+          <Shimmer className="w-full" height={14} radius={6} widthRatio={0.9} />
+          <Shimmer
+            className="w-full"
+            height={14}
+            radius={6}
+            widthRatio={0.55}
+          />
         </View>
       </View>
       {/* `Debited from`, its card, the toned state line, then `About your payments`. */}
       <View className="w-full gap-2">
-        <Skeleton colorMode={colorMode} height={18} radius={6} width="40%" />
+        <Shimmer className="w-full" height={18} radius={6} widthRatio={0.4} />
         <CardSkeleton height={4.5} radius={1.5} />
       </View>
       <CardSkeleton height={3.5} radius={0.75} />

@@ -726,6 +726,19 @@ export function applyGuardedRuntimeOrderEvidence(
   return normalizeRuntimeOrderEvidence(next);
 }
 
+/**
+ * A 404 invalidates only the matching order's evidence. Preserve a newer order
+ * and undefined (not yet read) evidence, even if an old screen reports the 404.
+ */
+export function forgetRuntimeOrderEvidenceFor(
+  current: RuntimeOnboardingOrderEvidence,
+  investmentOrderId: string,
+): RuntimeOnboardingOrderEvidence {
+  const id = investmentOrderId.trim();
+  if (!id || current !== id) return current;
+  return null;
+}
+
 type PersistedOnboardingBootstrapSnapshot = Pick<
   OnboardingBootstrapSnapshot,
   'ownerUserId' | 'profile' | 'banks'

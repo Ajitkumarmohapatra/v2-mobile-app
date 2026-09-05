@@ -553,68 +553,6 @@ export function useMandateStatuses(
   }, [ids, statusKey]);
 }
 
-/** One order's own money, as the backend accounts for it. */
-export interface InvestmentOrderMoney {
-  /** Total put into this order. Null when it has not been debited yet. */
-  invested: number | null;
-  /** What this order's units are worth now. Null until there are units. */
-  current: number | null;
-  gainAmount: number | null;
-  gainPercent: number | null;
-}
-
-export function useInvestmentOrderMoney(
-  investmentOrderIds: readonly string[],
-): Record<string, InvestmentOrderMoney> {
-  const queryClient = useQueryClient();
-  const ids = useMemo(
-    () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
-    [investmentOrderIds],
-  );
-
-  const results = useQueries({
-    queries: ids.map((investmentOrderId) => ({
-      ...investmentOrderQueryOptions(queryClient, investmentOrderId),
-      // A list of SIPs is not a flow: one order whose read fails leaves its
-      // card showing dashes while its neighbours render normally.
-      retry: false,
-    })),
-  });
-
-  // A joined string, not the results array: `useQueries` hands back a new array
-  // every render, and a spread dep list would change size as orders arrive.
-  const moneyKey = results
-    .map((result) => {
-      const holdings = result.data?.holdings;
-      return holdings
-        ? `${holdings.totalInvestedValue}~${holdings.totalMarketValue}~${holdings.gainLossAmount}~${holdings.gainLossPercentage}`
-        : '';
-    })
-    .join('|');
-
-  return useMemo(() => {
-    const map: Record<string, InvestmentOrderMoney> = {};
-    ids.forEach((id, index) => {
-      const entry = moneyKey.split('|')[index] ?? '';
-      if (!entry) return;
-      const [invested, current, gainAmount, gainPercent] = entry
-        .split('~')
-        .map(Number);
-
-      const hasInvested = Number.isFinite(invested) && invested > 0;
-      map[id] = {
-        invested: hasInvested ? invested : null,
-        current: hasInvested && Number.isFinite(current) ? current : null,
-        gainAmount:
-          hasInvested && Number.isFinite(gainAmount) ? gainAmount : null,
-        gainPercent:
-          hasInvested && Number.isFinite(gainPercent) ? gainPercent : null,
-      };
-    });
-    return map;
-  }, [ids, moneyKey]);
-}
-
 export function usePaymentUrlMutation() {
   const queryClient = useQueryClient();
 
@@ -790,6 +728,8 @@ export function useUpsertInvestmentOrderMutation() {
         // The upsert echoes the goal back, so the chip is right from the moment
         // the order is created rather than only after a refetch.
         goal: data.goal ?? payload.goal ?? existingRow?.goal ?? null,
+        investedAmount: existingRow?.investedAmount ?? null,
+        currentValue: existingRow?.currentValue ?? null,
       });
       /**
        * And into this order's own cache, for the same reason.

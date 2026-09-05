@@ -48,20 +48,6 @@ export function isTerminalSipStatus(
 }
 
 /**
- * Cancelled specifically, not merely terminal.
- *
- * The list endpoint filters `order_cancelled` and nothing else, so this is the
- * one status whose arrival means a cached list row should disappear rather than
- * be updated. `order_failed` stays: the list still returns it, and the user has
- * a failed SIP to see.
- */
-export function isCancelledSipStatus(
-  status: string | null | undefined,
-): boolean {
-  return (status ?? '').toLowerCase() === 'order_cancelled';
-}
-
-/**
  * Setup started but never reached a live SIP — pending, or failed outright.
  *
  * The scope of the *setup run*, not a to-do list: `order_failed` is in it

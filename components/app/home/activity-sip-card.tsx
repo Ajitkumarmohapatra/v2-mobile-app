@@ -1,24 +1,16 @@
+import { ActivityInvestmentValueRow } from '@/components/app/home/activity-investment-value-row';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import {
   ACTIVITY_STATUS_LABEL,
-  rupees,
   type ActivityReturnsLine,
   type ActivitySipItem,
   type ActivityStatusKey,
 } from '@/lib/home/activity-model';
 import { cn } from '@/lib/utils';
-import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  ChartNoAxesCombined,
-  ChevronRight,
-} from 'lucide-react-native';
+import { ChartNoAxesCombined, ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-
-/** Shown in place of money the backend has not supplied for this order yet. */
 
 function ColumnLabel({ children }: { children: string }) {
   return (
@@ -59,47 +51,6 @@ function StatusPill({ statusKey }: { statusKey: ActivityStatusKey }) {
         numberOfLines={1}
       >
         {ACTIVITY_STATUS_LABEL[statusKey]}
-      </Text>
-    </View>
-  );
-}
-
-function GainPill({ percent }: { percent: number }) {
-  const rounded = Number(percent.toFixed(1));
-  const isFlat = rounded === 0;
-  const isPositive = rounded > 0;
-
-  return (
-    <View
-      className={cn(
-        'flex-row items-center gap-0.5 rounded-pill px-1.5 py-0.5',
-        isFlat
-          ? 'bg-bg-chip'
-          : isPositive
-            ? 'bg-semantic-succ-bg'
-            : 'bg-semantic-error-bg',
-      )}
-    >
-      {isFlat ? null : (
-        <NativeWindLucideIcon
-          className={
-            isPositive ? 'text-semantic-success' : 'text-semantic-error'
-          }
-          icon={isPositive ? ArrowUpRight : ArrowDownRight}
-          size={10}
-        />
-      )}
-      <Text
-        className={cn(
-          'text-mobile-chip-text leading-[120%]',
-          isFlat
-            ? 'text-text-secondary'
-            : isPositive
-              ? 'text-semantic-success'
-              : 'text-semantic-error',
-        )}
-      >
-        {`${isPositive ? '+' : ''}${rounded}%`}
       </Text>
     </View>
   );
@@ -175,38 +126,11 @@ export function ActivitySipCard({
         ) : null}
       </View>
 
-      <View className="w-full flex-row items-center justify-between gap-2">
-        <View className="min-w-0 gap-0.5">
-          <ColumnLabel>INVESTED</ColumnLabel>
-          <Text
-            className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
-            numberOfLines={1}
-          >
-            {rupees(item.investedValue ?? 0)}
-          </Text>
-        </View>
-
-        <NativeWindLucideIcon
-          className="text-text-highlighted-text"
-          icon={ArrowRight}
-          size={16}
-        />
-
-        <View className="min-w-0 items-end gap-0.5">
-          <ColumnLabel>CURRENT VALUE</ColumnLabel>
-          <View className="flex-row items-center gap-2">
-            <Text
-              className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text"
-              numberOfLines={1}
-            >
-              {rupees(item.currentValue ?? 0)}
-            </Text>
-            {item.gainPercentage == null ? null : (
-              <GainPill percent={item.gainPercentage} />
-            )}
-          </View>
-        </View>
-      </View>
+      <ActivityInvestmentValueRow
+        currentValue={item.currentValue}
+        gainPercentage={item.gainPercentage}
+        investedValue={item.investedValue}
+      />
 
       {returns ? <ReturnsStrip line={returns} /> : null}
 

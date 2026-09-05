@@ -106,15 +106,10 @@ function CancelPlanFlow() {
   const schemeName =
     (state.kind === 'ready' ? state.data.fundName : order?.fundName?.trim()) ||
     'Your fund';
-  /**
-   * What this order has put in. The resolved figure when every read landed,
-   * and otherwise the order's own accounting — which is the source that answer
-   * is built on anyway, and the only one still readable when the fund is not.
-   */
   const investedValue =
     state.kind === 'ready'
       ? state.data.investedValue
-      : (order?.holdings?.totalInvestedValue ?? null);
+      : (order?.investedAmount ?? null);
   /** core-server's date. Never computed here — see `next-payment-date`. */
   const finalPayment = formatNextPaymentDate(order);
   /**

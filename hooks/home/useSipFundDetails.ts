@@ -2,7 +2,6 @@ import {
   useFundsQuery,
   useHoldingsQuery,
   useInvestmentOrderQuery,
-  useTransactionsQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type {
@@ -11,20 +10,17 @@ import type {
   WealthHolding,
 } from '@/api/types/wealth';
 import { useRefetchOnRefocus } from '@/hooks/shared';
-import { resolveAccumulatedValue } from '@/lib/wealth/sip-accumulated-value';
-import { resolveSipMoney } from '@/lib/wealth/sip-money';
+import { resolveInvestmentMoney } from '@/lib/wealth/investment-money';
 import { useMemo } from 'react';
 
 /**
  * Resolves everything the SIP detail screen renders for one investment order.
  *
- * Why this is not a single query: `GET /wealth/investment-order/:id` returns
- * `sipId, fundId, fundName, startDate, amount, frequency, nextInstallmentDate,
- * status, bankId` — it carries **no ISIN and no holdings**. So the fund itself
- * and the money figures have to come from the two endpoints that do have them:
+ * Why this is not a single query: `GET /wealth/investment-order/:id` carries
+ * the order's own money but **no ISIN**, so the fund itself comes from:
  *
  *   - `GET /wealth/funds`     → fund identity + allocation, matched on ISIN
- *   - `GET /wealth/holdings`  → invested / market value, matched on ISIN
+ *   - `GET /wealth/holdings`  → the fund's holding row, matched on ISIN
  *
  * The ISIN is recovered from the orders list, which is the only response that
  * pairs an order id with its `isin`.
@@ -62,17 +58,7 @@ export interface SipFundDetailsData {
   fundName: string;
   /** Null when this SIP has no holding yet — a new SIP has not been debited. */
   holding: WealthHolding | null;
-  /**
-   * Everything this order has put in, from whichever source can attribute it —
-   * see `resolveSipMoney`. Null only when none can; screens render that as ₹0.
-   */
   investedValue: number | null;
-  /**
-   * What this order alone has debited, summed off its own transactions.
-   * Null until it has a debited instalment. See `resolveAccumulatedValue` for
-   * why the holding's invested amount cannot answer this.
-   */
-  accumulatedValue: number | null;
   currentValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
@@ -145,29 +131,6 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
   const holdingsQuery = useHoldingsQuery({
     enabled: enabled && canResolveFund,
   });
-  // Per-order money. Not gated on the ISIN: an order's own debits are readable
-  // before its fund has been resolved.
-  const transactionsQuery = useTransactionsQuery({ enabled });
-
-  /**
-   * This order's own contributions.
-   *
-   * Matched on the backend's order id first, then on the route's. The details
-   * response and the orders list have been seen to carry different ids for the
-   * same order, and transactions are stamped with whichever the provider used.
-   */
-  const accumulatedValue = useMemo(() => {
-    const rows = transactionsQuery.data?.data;
-    return (
-      resolveAccumulatedValue(rows, orderQuery.data?.investmentOrderId) ??
-      resolveAccumulatedValue(rows, orderId)
-    );
-  }, [
-    transactionsQuery.data?.data,
-    orderQuery.data?.investmentOrderId,
-    orderId,
-  ]);
-
   /** ISIN first — it is the exact key — then the order's own product id. */
   const fund = useMemo(() => {
     const rows = fundsQuery.data;
@@ -195,23 +158,6 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
       ) ?? null,
     [holdingsQuery.data?.holdings, resolvedIsin],
   );
-
-  /**
-   * True only when this order is the only one feeding its fund.
-   *
-   * A holding is keyed by ISIN, so its figures belong to every order behind it.
-   * Until that is ruled out they cannot be attributed to this SIP — and an
-   * orders list that has not been read rules nothing out, so an absent list
-   * answers false rather than assuming this is the only order.
-   */
-  const soleOrderOnFund = useMemo(() => {
-    const rows = ordersQuery.data?.data;
-    if (!rows || !resolvedIsin) return false;
-    return (
-      rows.filter((row) => normalizeIsin(row.isin) === resolvedIsin).length ===
-      1
-    );
-  }, [ordersQuery.data?.data, resolvedIsin]);
 
   const state = useMemo<SipFundDetailsState>(() => {
     if (!orderId) return { kind: 'invalid' };
@@ -241,20 +187,10 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
 
     if (!fund) return { kind: 'fund-unavailable' };
 
-    /*
-      The order's own `holdings` block first, then the fund's holding when this
-      is its only order, and this order's debited instalments last — see
-      `resolveSipMoney`. Reading invested off the transactions page alone is
-      what printed a dash beside a current value the screen already had: that
-      page attributes nothing to an order whose instalments have scrolled off
-      it.
-    */
-    const money = resolveSipMoney({
-      orderMoney: orderQuery.data.holdings,
-      accumulatedValue,
-      holding,
-      soleOrderOnFund,
-    });
+    const money = resolveInvestmentMoney(
+      orderQuery.data.investedAmount,
+      orderQuery.data.currentValue,
+    );
 
     const allocation =
       fund.allocation && fund.allocation.length > 0
@@ -278,7 +214,6 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
           orderQuery.data.fundName?.trim() ||
           'Your fund',
         holding,
-        accumulatedValue,
         ...money,
         allocation: allocation && allocation.length > 0 ? allocation : null,
       },
@@ -296,15 +231,12 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     fundsQuery.isError,
     fund,
     holding,
-    soleOrderOnFund,
-    accumulatedValue,
   ]);
 
   const refreshing =
     (orderQuery.isFetching && !orderQuery.isLoading) ||
     (fundsQuery.isFetching && !fundsQuery.isLoading) ||
-    (holdingsQuery.isFetching && !holdingsQuery.isLoading) ||
-    (transactionsQuery.isFetching && !transactionsQuery.isLoading);
+    (holdingsQuery.isFetching && !holdingsQuery.isLoading);
 
   const refetch = async (): Promise<void> => {
     // This action also recovers a successfully-read but currently unmapped
@@ -312,7 +244,6 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     // a same-tick fan-out.
     await orderQuery.refetch();
     await ordersQuery.refetch();
-    await transactionsQuery.refetch();
     if (canResolveFund) {
       await fundsQuery.refetch();
       await holdingsQuery.refetch();

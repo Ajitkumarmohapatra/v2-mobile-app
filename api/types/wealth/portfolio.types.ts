@@ -4,13 +4,6 @@ import type {
   WealthOrderStatus,
 } from './shared.types';
 
-export interface HoldingsSummary {
-  totalMarketValue: number;
-  totalInvestedValue: number;
-  gainLossAmount: number;
-  gainLossPercentage: number;
-}
-
 export interface PortfolioSummaryResponse {
   totalInvestedAmount: number;
   currentMarketValue: number;
@@ -31,18 +24,19 @@ export interface InvestmentOrderListItem {
   frequency: WealthFrequency | string | null;
   systematic: boolean;
   createdAt: string | null;
-  /**
-   * Free-text goal this SIP is being made towards — the chip label the create
-   * flow sent, emoji included. Null on older orders, and null whenever the list
-   * endpoint omits the column: the goal chip is then simply not drawn. Never
-   * substituted with a default goal, which would attribute a saving to
-   * something the user never chose.
-   */
   goal: string | null;
+  investedAmount: number | null;
+  currentValue: number | null;
 }
 
-export type InvestmentOrderListResponse =
-  PaginatedResponse<InvestmentOrderListItem>;
+export interface UnattributedHoldingValue {
+  investedAmount: number;
+  currentValue: number;
+}
+
+export interface InvestmentOrderListResponse extends PaginatedResponse<InvestmentOrderListItem> {
+  other: UnattributedHoldingValue | null;
+}
 
 export interface WealthHolding {
   isin: string;

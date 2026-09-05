@@ -11,6 +11,7 @@ import {
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
+import { Shimmer } from '@/components/ui-v2/skeleton';
 import type { MandateBankSummary } from '@/hooks/wealth/sip/bank-account/mandate';
 import { FAQPage } from '@/lib/faq';
 import { useThemeColors } from '@/lib/theme';
@@ -24,8 +25,6 @@ import {
 } from '@/lib/wealth/payment-screen-model';
 import { formatTransactionAmount } from '@/lib/wealth/transaction-display';
 import { CircleCheck, Lock } from 'lucide-react-native';
-import { Skeleton } from 'moti/skeleton';
-import { useColorScheme } from 'nativewind';
 import { type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -159,25 +158,27 @@ function StateNotice({
 }
 
 function PaymentStateSkeleton() {
-  const { colorScheme } = useColorScheme();
-  const colorMode = colorScheme === 'dark' ? 'dark' : 'light';
-
   return (
     <>
       <View className="w-full gap-3">
-        <Skeleton colorMode={colorMode} height={28} radius={8} width="70%" />
-        <Skeleton colorMode={colorMode} height={28} radius={8} width="45%" />
+        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.7} />
+        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.45} />
         <View className="w-full gap-2 pt-1">
-          <Skeleton colorMode={colorMode} height={14} radius={6} width="90%" />
-          <Skeleton colorMode={colorMode} height={14} radius={6} width="55%" />
+          <Shimmer className="w-full" height={14} radius={6} widthRatio={0.9} />
+          <Shimmer
+            className="w-full"
+            height={14}
+            radius={6}
+            widthRatio={0.55}
+          />
         </View>
       </View>
       <View className="w-full gap-1">
-        <Skeleton colorMode={colorMode} height={14} radius={6} width="25%" />
-        <Skeleton colorMode={colorMode} height={28} radius={8} width="40%" />
+        <Shimmer className="w-full" height={14} radius={6} widthRatio={0.25} />
+        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.4} />
       </View>
       <View className="w-full gap-2">
-        <Skeleton colorMode={colorMode} height={18} radius={6} width="40%" />
+        <Shimmer className="w-full" height={18} radius={6} widthRatio={0.4} />
         <CardSkeleton height={4.5} radius={1.5} />
       </View>
       <CardSkeleton height={3.5} radius={0.75} />

@@ -1,4 +1,5 @@
 import { useInvestmentOrderQuery } from '@/api/queries/wealth/useWealthQueries';
+import { getErrorStatus } from '@/lib/errors';
 import {
   parseSipSetupJourneyParam,
   type SipSetupJourney,
@@ -9,6 +10,7 @@ import {
 } from '@/lib/wealth/sip-navigation';
 import { isSetupIncompleteSipStatus } from '@/lib/wealth/sip-order-status';
 import { seedSipResumeDraft } from '@/lib/wealth/sip-resume';
+import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import {
   clearSipOrderContext,
   isSipOrderContextFresh,
@@ -75,17 +77,29 @@ export function useSipInvestmentOrderRoute(
   const orderQuery = useInvestmentOrderQuery(investmentOrderId, {
     enabled: Boolean(investmentOrderId),
   });
+  const orderNotFound =
+    Boolean(investmentOrderId) && getErrorStatus(orderQuery.error) === 404;
+  const order = orderNotFound ? undefined : orderQuery.data;
 
   useEffect(() => {
-    if (orderQuery.data) seedSipResumeDraft(orderQuery.data);
-  }, [orderQuery.data]);
+    if (order) seedSipResumeDraft(order);
+  }, [order]);
 
-  const orderStatus = orderQuery.data?.status;
+  const orderStatus = order?.status;
   useEffect(() => {
     if (!orderStatus || isSetupIncompleteSipStatus(orderStatus)) return;
     if (readSipOrderContext() !== investmentOrderId) return;
     clearSipOrderContext();
   }, [investmentOrderId, orderStatus]);
+
+  // Forget both routing sources so onboarding cannot resume a vanished order.
+  useEffect(() => {
+    if (!orderNotFound) return;
+    if (readSipOrderContext() === investmentOrderId) clearSipOrderContext();
+    useOnboardingBootstrapStore
+      .getState()
+      .forgetRuntimeOrderEvidence(investmentOrderId);
+  }, [investmentOrderId, orderNotFound]);
 
   const route = useCallback(
     (destination: string) =>
@@ -99,10 +113,10 @@ export function useSipInvestmentOrderRoute(
   return {
     investmentOrderId,
     setupJourney,
-    missingOrderId: !resolving && investmentOrderId === '',
+    missingOrderId: !resolving && (investmentOrderId === '' || orderNotFound),
     resolving,
     recoveredFromContext: !routeInvestmentOrderId && Boolean(rememberedOrderId),
-    order: orderQuery.data,
+    order,
     orderQuery,
     route,
   };

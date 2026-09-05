@@ -1,14 +1,12 @@
 import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
 import {
-  useHoldingsQuery,
-  useInvestmentOrderMoney,
   usePortfolioSummaryQuery,
-  useTransactionsQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { useWealthDashboard } from '@/hooks/home/useWealthDashboard';
 import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import {
+  buildActivityOtherInvestment,
   buildActivitySipItems,
   buildCadenceBuckets,
   buildMonthlySavings,
@@ -16,6 +14,7 @@ import {
   buildTotalValue,
   type ActivityCadenceBucket,
   type ActivityMonthlySavings,
+  type ActivityOtherInvestment,
   type ActivityReturnsLine,
   type ActivitySipItem,
   type ActivityTotalValue,
@@ -35,6 +34,7 @@ export interface UseActivityScreen {
   savings: ActivityMonthlySavings;
   /** One per cadence tab, in tab order. Empty tabs included, counts and all. */
   cadences: ActivityCadenceBucket[];
+  otherInvestment: ActivityOtherInvestment | null;
   /**
    * Unfinished setups, already carrying their stage label and resume handler.
    * Borrowed from the Invest dashboard so both screens describe a half-finished
@@ -63,35 +63,15 @@ export interface UseActivityScreen {
 export function useActivityScreen(): UseActivityScreen {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
-  const holdings = useHoldingsQuery();
-  const transactions = useTransactionsQuery();
   const dashboard = useWealthDashboard();
   const [retrying, setRetrying] = useState(false);
 
-  // Per-order money for every order the screen lists. One read each, keyed the
-  // same way the detail screen keys its own, so opening a card hits a warm
-  // cache rather than refetching what this list already asked for.
-  const orderIds = useMemo(
-    () => (orders.data?.data ?? []).map((order) => order.id).filter(Boolean),
+  const items = useMemo(
+    () => buildActivitySipItems(orders.data?.data ?? []),
     [orders.data?.data],
   );
-  const orderMoney = useInvestmentOrderMoney(orderIds);
 
-  const items = useMemo(
-    () =>
-      buildActivitySipItems(
-        orders.data?.data ?? [],
-        holdings.data?.holdings ?? [],
-        transactions.data?.data ?? [],
-        orderMoney,
-      ),
-    [
-      holdings.data?.holdings,
-      orderMoney,
-      orders.data?.data,
-      transactions.data?.data,
-    ],
-  );
+  const otherInvestment = buildActivityOtherInvestment(orders.data?.other);
 
   // A screen a user can sit on across a webhook or the 2 AM reconcile. The
   // orders key is shared, so this refetch settles every mounted observer.
@@ -101,13 +81,9 @@ export function useActivityScreen(): UseActivityScreen {
 
   const needsAttention = dashboard.pending;
 
-  // Fact sheets are only ever read for SIPs the screen actually lists, and a
-  // cancelled order's trailing return is not a figure anyone acts on.
   const isins = useMemo(
     () =>
-      items
-        .filter((item) => item.statusKey === 'active')
-        .map((item) => item.isin),
+      items.filter((item) => item.statusKey != null).map((item) => item.isin),
     [items],
   );
   const fundDetails = useFundInDepthList(isins);
@@ -142,8 +118,6 @@ export function useActivityScreen(): UseActivityScreen {
     for (const [api, error] of [
       ['wealth/portfolio/summary', summary.error],
       ['wealth/investment-order', orders.error],
-      ['wealth/holdings', holdings.error],
-      ['wealth/transactions', transactions.error],
     ] as const) {
       if (!error) continue;
       logApiError(error, {
@@ -153,24 +127,14 @@ export function useActivityScreen(): UseActivityScreen {
         action: 'load',
       });
     }
-  }, [holdings.error, orders.error, summary.error, transactions.error]);
+  }, [orders.error, summary.error]);
 
   const summaryUnavailable = isQueryUnavailable(summary);
   const ordersUnavailable = isQueryUnavailable(orders);
-  // Money sources, not membership: losing one costs the invested / current
-  // columns a figure, so it earns the inline banner but never the whole screen.
-  const moneyUnavailable =
-    isQueryUnavailable(holdings) || isQueryUnavailable(transactions);
-
   const runRetry = useCallback(async () => {
     setRetrying(true);
     try {
-      await refetchUnavailableQueries([
-        summary,
-        orders,
-        holdings,
-        transactions,
-      ]);
+      await refetchUnavailableQueries([summary, orders]);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/activity',
@@ -181,7 +145,7 @@ export function useActivityScreen(): UseActivityScreen {
     } finally {
       setRetrying(false);
     }
-  }, [holdings, orders, summary, transactions]);
+  }, [orders, summary]);
   const guardedRetry = useSubmitGuard(runRetry);
   const retry = useCallback(async () => {
     await guardedRetry();
@@ -191,22 +155,18 @@ export function useActivityScreen(): UseActivityScreen {
     totalValue: buildTotalValue(summary.data ?? {}),
     savings: buildMonthlySavings(activeItems),
     cadences,
+    otherInvestment,
     needsAttention,
     returnsFor,
     loading:
       (summary.data === undefined && summary.isLoading) ||
       (orders.data === undefined && orders.isLoading),
     fatalError: ordersUnavailable,
-    hasError: summaryUnavailable || ordersUnavailable || moneyUnavailable,
+    hasError: summaryUnavailable || ordersUnavailable,
     error:
       (summaryUnavailable ? summary.error : undefined) ??
       (ordersUnavailable ? orders.error : undefined),
-    refreshing:
-      retrying ||
-      summary.isFetching ||
-      orders.isFetching ||
-      holdings.isFetching ||
-      transactions.isFetching,
+    refreshing: retrying || summary.isFetching || orders.isFetching,
     retry,
   };
 }

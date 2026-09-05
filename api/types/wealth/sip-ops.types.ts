@@ -1,4 +1,3 @@
-import type { HoldingsSummary } from './portfolio.types';
 import type {
   WealthCancellationCode,
   WealthFrequency,
@@ -41,10 +40,10 @@ export interface InvestmentOrderDetailsResponse {
   nextInstallmentDate: string | null;
   unitsAllocationDate: string | null;
   status: WealthOrderStatus | string;
-  holdings: HoldingsSummary;
   bankId: string | null;
-  /** Free-text goal this SIP is being made towards. Null on older orders. */
   goal: string | null;
+  investedAmount: number | null;
+  currentValue: number | null;
 }
 
 export interface CancelInvestmentOrderPayload {

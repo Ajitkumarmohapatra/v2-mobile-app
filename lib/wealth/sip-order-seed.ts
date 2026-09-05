@@ -6,13 +6,6 @@ import {
   type UpsertInvestmentOrderResponse,
 } from '@/api/types/wealth';
 
-const EMPTY_HOLDINGS: InvestmentOrderDetailsResponse['holdings'] = {
-  totalMarketValue: 0,
-  totalInvestedValue: 0,
-  gainLossAmount: 0,
-  gainLossPercentage: 0,
-};
-
 export function seedInvestmentOrderDetails(input: {
   previous?: InvestmentOrderDetailsResponse;
   response: UpsertInvestmentOrderResponse;
@@ -21,6 +14,7 @@ export function seedInvestmentOrderDetails(input: {
 }): InvestmentOrderDetailsResponse {
   const { previous, response, payload, listRow } = input;
   const isSip = response.systematic;
+  const money = previous ?? listRow;
 
   return {
     investmentOrderId: response.investmentOrderId,
@@ -44,8 +38,9 @@ export function seedInvestmentOrderDetails(input: {
     unitsAllocationDate: previous?.unitsAllocationDate ?? null,
     status:
       previous?.status || listRow?.status || WealthOrderStatus.AMOUNT_SELECTED,
-    holdings: previous?.holdings ?? EMPTY_HOLDINGS,
     bankId: response.bankId || payload.bankId || previous?.bankId || null,
     goal: payload.goal || response.goal || previous?.goal || null,
+    investedAmount: money?.investedAmount ?? null,
+    currentValue: money?.currentValue ?? null,
   };
 }

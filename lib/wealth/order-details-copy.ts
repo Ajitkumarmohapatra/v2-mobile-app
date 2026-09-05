@@ -19,6 +19,7 @@ export interface OrderDetailsCopy {
   awaitingFirstValue: string;
   summarySetup: (amount: string, cadenceWord: string) => string;
   summaryLive: (amount: string, cadenceWord: string) => string;
+  summaryStopped: (amount: string, cadenceWord: string) => string;
 }
 
 const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
@@ -50,6 +51,8 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
       `Will auto-invest ${amount} every ${cadenceWord} once set up`,
     summaryLive: (amount, cadenceWord) =>
       `Auto-investing ${amount} every ${cadenceWord}`,
+    summaryStopped: (amount, cadenceWord) =>
+      `Stopped — was set to invest ${amount} every ${cadenceWord}`,
   },
   lumpsum: {
     pageTitle: 'Order details',
@@ -77,6 +80,8 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
     awaitingFirstValue: 'Awaiting unit allotment',
     summarySetup: (amount) => `Will invest ${amount} in a single payment`,
     summaryLive: (amount) => `Invested ${amount} in a single payment`,
+    summaryStopped: (amount) =>
+      `Stopped — was set to invest ${amount} in a single payment`,
   },
 };
 

@@ -7,6 +7,7 @@ import type {
   InvestmentOrderListResponse,
   PortfolioSummaryResponse,
   TransactionTimelineStep,
+  UnattributedHoldingValue,
   UpsertInvestmentOrderResponse,
   WealthHolding,
   WealthHoldingsResponse,
@@ -34,7 +35,6 @@ export interface RawInvestmentOrder {
   startDate?: string;
   nextInstallmentDate?: string;
   bankId?: string;
-  holdings?: Partial<InvestmentOrderDetailsResponse['holdings']>;
 }
 
 function asRecord(raw: unknown): Record<string, unknown> {
@@ -232,17 +232,6 @@ export function normalizeInvestmentOrderDetailsResponse(
       `Missing investment order id (response fields: ${describeShape(raw)})`,
     );
   }
-  const holdingsRaw = r.holdings;
-  const holdings =
-    holdingsRaw && typeof holdingsRaw === 'object'
-      ? (holdingsRaw as InvestmentOrderDetailsResponse['holdings'])
-      : {
-          totalMarketValue: 0,
-          totalInvestedValue: 0,
-          gainLossAmount: 0,
-          gainLossPercentage: 0,
-        };
-
   const status = pickString(r, ['status'], '');
   const systematic = pickBoolean(r, 'systematic', true);
   const nextInstallmentDate = pickDateValue(r, NEXT_INSTALLMENT_DATE_KEYS);
@@ -274,14 +263,10 @@ export function normalizeInvestmentOrderDetailsResponse(
     nextInstallmentDate,
     unitsAllocationDate: pickDateValue(r, UNITS_ALLOCATION_DATE_KEYS),
     status,
-    holdings: {
-      totalMarketValue: Number(holdings.totalMarketValue ?? 0),
-      totalInvestedValue: Number(holdings.totalInvestedValue ?? 0),
-      gainLossAmount: Number(holdings.gainLossAmount ?? 0),
-      gainLossPercentage: Number(holdings.gainLossPercentage ?? 0),
-    },
     bankId: pickNullableString(r, 'bankId'),
     goal: pickNullableString(r, 'goal'),
+    investedAmount: pickNullableNumber(r, ['investedAmount']),
+    currentValue: pickNullableNumber(r, ['currentValue']),
   };
 }
 
@@ -301,7 +286,21 @@ export function normalizeInvestmentOrderListItem(
       pickNullableString(raw, 'createdAt') ??
       pickNullableString(raw, 'created_at'),
     goal: pickNullableString(raw, 'goal'),
+    investedAmount: pickNullableNumber(raw, ['investedAmount']),
+    currentValue: pickNullableNumber(raw, ['currentValue']),
   };
+}
+
+function normalizeUnattributedHoldingValue(
+  raw: unknown,
+): UnattributedHoldingValue | null {
+  const value = asRecord(raw);
+  const investedAmount = pickNullableNumber(value, ['investedAmount']);
+  const currentValue = pickNullableNumber(value, ['currentValue']);
+
+  if (investedAmount == null || currentValue == null) return null;
+
+  return { investedAmount, currentValue };
 }
 
 export function normalizeInvestmentOrderListResponse(
@@ -311,6 +310,7 @@ export function normalizeInvestmentOrderListResponse(
     return {
       data: raw.map((item) => normalizeInvestmentOrderListItem(asRecord(item))),
       total: raw.length,
+      other: null,
     };
   }
 
@@ -323,6 +323,7 @@ export function normalizeInvestmentOrderListResponse(
   return {
     data: data.map((item) => normalizeInvestmentOrderListItem(asRecord(item))),
     total: pickNumber(parsed, ['total'], data.length),
+    other: normalizeUnattributedHoldingValue(parsed.other),
   };
 }
 

@@ -1,7 +1,4 @@
-import { cn } from '@/lib/utils';
-import { Skeleton } from 'moti/skeleton';
-import { useColorScheme } from 'nativewind';
-import { View } from 'react-native';
+import { Shimmer } from '@/components/ui-v2/skeleton';
 import type { ButtonSizeStyle } from './button';
 
 /** rem → px, matching the app's 16px root. */
@@ -19,10 +16,6 @@ export interface ButtonSkeletonProps {
   className?: string;
 }
 
-/**
- * Loading placeholder shaped like a {@link Button}. Uses `moti/skeleton` for the
- * shimmer; structure/width come from NativeWind classes on the wrapping `View`.
- */
 export function ButtonSkeleton({
   widthStyle = 'fill',
   width,
@@ -30,20 +23,16 @@ export function ButtonSkeleton({
   radius = 0.75,
   className,
 }: ButtonSkeletonProps) {
-  const { colorScheme } = useColorScheme();
-
   const isFixed = widthStyle === 'fixed' && width != null;
   const widthClass =
     widthStyle === 'fill' ? 'w-full' : isFixed ? `w-[${width}rem]` : 'w-fit';
 
   return (
-    <View className={cn('relative flex', widthClass, className)}>
-      <Skeleton
-        colorMode={colorScheme === 'dark' ? 'dark' : 'light'}
-        height={height * REM}
-        radius={radius * REM}
-        width={isFixed ? width! * REM : '100%'}
-      />
-    </View>
+    <Shimmer
+      className={[widthClass, className].filter(Boolean).join(' ')}
+      height={height * REM}
+      radius={radius * REM}
+      width={isFixed ? width! * REM : undefined}
+    />
   );
 }
