@@ -1,15 +1,27 @@
-import { Stepper } from '@/components/ui-v2/stepper';
 import { useFlowStepper } from '@/hooks/shared';
+import { cn } from '@/lib/utils';
+import { Text } from 'react-native';
 
 export function FlowStepper({ className }: { className?: string }) {
   const position = useFlowStepper();
   if (!position) return null;
 
   return (
-    <Stepper
-      className={className}
-      currentStep={position.currentStep}
-      totalSteps={position.totalSteps}
-    />
+    <Text
+      accessibilityRole="progressbar"
+      accessibilityValue={{
+        min: 0,
+        max: position.totalSteps,
+        now: position.currentStep,
+        text: `Step ${position.currentStep} of ${position.totalSteps}`,
+      }}
+      className={cn(
+        'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary',
+        className,
+      )}
+      numberOfLines={1}
+    >
+      {position.currentStep} of {position.totalSteps}
+    </Text>
   );
 }

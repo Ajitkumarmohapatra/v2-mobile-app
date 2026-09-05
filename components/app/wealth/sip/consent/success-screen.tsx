@@ -65,6 +65,7 @@ export function InvestmentSuccessScreen({
   const header = (
     <PageHeader
       faqPage={FAQPage.SIP_ORDER_SUCCESS}
+      pageName="Investment status"
       leftContent={<IconButton variant="back" onPress={goHome} />}
       // The order is placed. Setup is behind the user, so there is no progress
       // left to report — and this screen also renders inline on the consent

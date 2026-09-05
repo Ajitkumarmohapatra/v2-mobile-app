@@ -117,6 +117,7 @@ function AddBankForm() {
       <Page contentClassName="gap-6">
         <PageHeader
           faqPage={FAQPage.BANK_ACCOUNT_ADD}
+          pageName="Verify bank account"
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 
@@ -202,6 +203,7 @@ function AddBankForm() {
     <Page>
       <PageHeader
         faqPage={FAQPage.BANK_ACCOUNT_ADD}
+        pageName={flow.isEditing ? 'Edit bank account' : 'Add bank account'}
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
 

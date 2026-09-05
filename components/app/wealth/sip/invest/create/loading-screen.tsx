@@ -13,6 +13,7 @@ export function CreateInvestmentLoadingScreen({
     <Page contentClassName="gap-6">
       <PageHeader
         faqPage={FAQPage.SIP_CREATE}
+        pageName="Select Amount"
         leftContent={
           onBack ? (
             <IconButton variant="back" onPress={onBack} />

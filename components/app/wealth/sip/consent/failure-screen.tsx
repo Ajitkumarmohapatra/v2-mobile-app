@@ -48,6 +48,7 @@ export function InvestmentFailedScreen({
   const header = (
     <PageHeader
       faqPage={FAQPage.SIP_ORDER_FAILED}
+      pageName={cancelled ? 'Order cancelled' : 'Order failed'}
       leftContent={<IconButton variant="back" onPress={goHome} />}
     />
   );

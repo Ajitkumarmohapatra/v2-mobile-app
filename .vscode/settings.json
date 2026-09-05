@@ -1,8 +1,4 @@
 {
-  // ---- Prettier: keep the IDE byte-identical to `npm run format` ----
-  // Use the repo's own prettier + plugins (organize-imports, tailwindcss)
-  // instead of the copy bundled in the extension. Without this the `plugins`
-  // array in .prettierrc is ignored and IDE output drifts from the CLI.
   "prettier.prettierPath": "./node_modules/prettier",
   "prettier.configPath": ".prettierrc",
   "prettier.ignorePath": ".prettierignore",
@@ -12,7 +8,6 @@
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
-  // formatOnSave is skipped for `afterDelay` auto-save; onFocusChange runs it.
   "files.autoSave": "onFocusChange",
 
   "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
@@ -24,18 +19,12 @@
   "[css]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
 
-  // prettier-plugin-organize-imports already sorts and prunes imports during
-  // format. Running the TS server's version too duplicates work on save.
   "editor.codeActionsOnSave": {
     "source.organizeImports": "never"
   },
 
-  // ---- ESLint: lint only, prettier owns formatting ----
   "eslint.format.enable": false,
   "eslint.useFlatConfig": true,
-
-  // ---- Tailwind IntelliSense: mirror tailwindConfig / tailwindFunctions /
-  // tailwindAttributes from .prettierrc so completions match what gets sorted.
   "tailwindCSS.experimental.configFile": "./tailwind.config.ts",
   "tailwindCSS.classFunctions": ["cn", "cva", "clsx", "twMerge"],
   "tailwindCSS.classAttributes": [

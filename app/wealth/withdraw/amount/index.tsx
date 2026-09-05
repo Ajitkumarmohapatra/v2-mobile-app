@@ -210,6 +210,7 @@ function WithdrawAmountFlow() {
       <Page contentClassName="gap-6">
         <PageHeader
           faqPage={FAQPage.WITHDRAW_AMOUNT}
+          pageName="Withdrawal amount"
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 

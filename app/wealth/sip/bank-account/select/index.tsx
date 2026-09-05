@@ -420,7 +420,7 @@ function BankAccountSelectionFlow() {
     <Page contentClassName="gap-6">
       <PageHeader
         faqPage={FAQPage.BANK_ACCOUNT_SELECT}
-        pageName=""
+        pageName="Select bank account"
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
 

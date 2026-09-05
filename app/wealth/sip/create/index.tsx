@@ -232,6 +232,7 @@ function CreateInvestmentForm() {
               <IconButtonSpacer />
             )
           }
+          pageName="Select Amount"
         />
 
         {investment.resumeFundUnavailable ? (

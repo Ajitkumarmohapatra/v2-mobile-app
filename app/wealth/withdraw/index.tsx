@@ -266,6 +266,7 @@ function WithdrawFlow() {
         <Page contentClassName="gap-6">
           <PageHeader
             faqPage={FAQPage.WITHDRAW}
+            pageName="Withdraw funds"
             leftContent={<IconButton variant="back" onPress={onBack} />}
           />
 
@@ -305,6 +306,7 @@ function WithdrawFlow() {
       <Page contentClassName="gap-6">
         <PageHeader
           faqPage={FAQPage.WITHDRAW}
+          pageName="Withdraw funds"
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 

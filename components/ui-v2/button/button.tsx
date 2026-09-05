@@ -47,7 +47,7 @@ export type ButtonSizeStyle = 'fill' | 'fit' | 'fixed';
 
 export interface ButtonProps extends Omit<
   PressableProps,
-  'children' | 'disabled' | 'style'
+  'children' | 'disabled'
 > {
   variant?: ButtonVariant;
   status?: ButtonStatus;

@@ -107,7 +107,7 @@ export function InvestmentsSection({
 
       {active.length ? (
         <View className="w-full gap-1">
-          <ListLabel label="Active SIPs" />
+          <ListLabel label="Active" />
           {visibleActive.map((sip, index) => (
             <Fragment key={sip.id}>
               {index ? <SipRowDivider /> : null}
@@ -126,7 +126,7 @@ export function InvestmentsSection({
           className="mt-4 rounded-full"
           onPress={() => router.push(href(AppRoute.WealthSipList))}
         >
-          {`View all investment orders (${active.length})`}
+          View all investments
         </Button>
       ) : null}
       {isEmpty && !ordersUnavailable ? <NoInvestments /> : null}

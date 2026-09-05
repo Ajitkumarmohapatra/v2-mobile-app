@@ -19,14 +19,8 @@ export interface PageHeaderProps {
   /** Explicit centre node. Wins over `logo` and `pageName`. */
   centerContent?: ReactNode;
   /**
-   * Draw the setup progress bar when the route has a position for it.
-   *
-   * Almost every screen leaves this alone: the route decides, which is what
-   * keeps a screen from disagreeing with itself across its own loading, error
-   * and retry states. The exception is a screen that renders *past the end* of
-   * setup on a route that is still a setup route — the celebration the consent
-   * screen shows inline once its OTP succeeds. The route cannot tell that state
-   * from the OTP before it, so the screen says so here.
+   * Route-driven setup position. Disable for the success screen rendered
+   * inline on the consent route, where the route still resolves to a setup step.
    */
   stepper?: boolean;
   className?: string;
@@ -43,9 +37,10 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const wordmark = useWordmarkSource();
-  const center =
-    centerContent ??
-    (logo ? (
+  let center = centerContent ?? null;
+
+  if (center == null && logo) {
+    center = (
       <IllustrationImage
         aspectRatio={184 / 45}
         containerClassName="max-w-wordmark"
@@ -53,16 +48,19 @@ export function PageHeader({
         source={wordmark}
         contentPosition={'center'}
       />
-    ) : pageName ? (
+    );
+  }
+
+  if (center == null && pageName) {
+    center = (
       <Text
-        className={
-          'font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading'
-        }
+        className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading"
         numberOfLines={1}
       >
         {pageName}
       </Text>
-    ) : null);
+    );
+  }
 
   const help = faqPage ? <FaqHelpButton faqPage={faqPage} /> : null;
   const right =
@@ -78,7 +76,7 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative z-[2] w-full shrink-0 grow-0 gap-4 bg-bg-page p-1',
+        'relative z-[2] w-full shrink-0 grow-0 bg-bg-page p-1',
         className,
         bottomBorder && !logo ? 'border-b-[0.5px] border-border-strong' : '',
       )}
@@ -87,20 +85,16 @@ export function PageHeader({
         <View className="min-w-fit flex-1 flex-row items-center justify-start">
           {leftContent}
         </View>
-        <View
-          className={cn(
-            'min-w-0 flex-[2] flex-row items-center justify-center px-2',
-          )}
-        >
-          {center}
+        <View className="min-w-0 flex-[2] items-center justify-center px-2">
+          <View className="w-full min-w-0 flex-row items-center justify-center">
+            {center}
+          </View>
+          {stepper ? <FlowStepper /> : null}
         </View>
         <View className="min-w-fit flex-1 flex-row items-center justify-end">
           {right}
         </View>
       </View>
-      {stepper ? (
-        <FlowStepper className="px-page-gutter compact:px-page-gutter-compact wide:px-page-gutter-wide" />
-      ) : null}
     </View>
   );
 }
