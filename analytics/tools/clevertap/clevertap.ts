@@ -131,6 +131,8 @@ async function runInit(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 function setPushTokenNow(CleverTap: CleverTapSdk, token: string): void {
+  if (Platform.OS !== 'android') return;
+
   try {
     CleverTap.setFCMPushToken(token);
   } catch (err) {
