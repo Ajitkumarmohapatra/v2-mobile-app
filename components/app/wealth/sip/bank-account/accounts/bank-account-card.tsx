@@ -1,8 +1,10 @@
+import type { BankAccountResponseDto } from '@/api/types/user.types';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
 import { Badge } from '@/components/ui-v2/badge';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { BankLogo } from '@/lib/wealth/bank-branding';
+import { getBankLogoSource } from '@/lib/wealth/bank-branding';
 import type { BankVerificationUiState } from '@/lib/wealth/bank-verification-status';
 import { Ionicons } from '@expo/vector-icons';
 import { Check } from 'lucide-react-native/icons';
@@ -25,9 +27,10 @@ export interface BankAccountItem {
 
 export interface BankAccountCardProps {
   account: BankAccountItem;
-  selected: boolean;
+  selected?: boolean;
   disabled?: boolean;
-  onPress: () => void;
+  className?: string;
+  onPress?: () => void;
 }
 
 function VerifiedTag() {
@@ -145,20 +148,25 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
 /** BM Design `Bank accounts card` (`4960:24834`) with verification tag. */
 export function BankAccountCard({
   account,
-  selected,
+  selected = false,
   disabled = false,
+  className,
   onPress,
 }: BankAccountCardProps) {
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ disabled, selected }}
+      accessibilityRole={onPress ? 'radio' : undefined}
+      accessibilityState={{
+        disabled,
+        selected,
+        checked: onPress ? selected : undefined,
+      }}
       className={cn(
         'w-full items-start  rounded-xl bg-bg-card p-4',
-        selected && 'border border-border-accent',
+        className,
         disabled && 'opacity-60',
       )}
-      disabled={disabled}
+      disabled={disabled || !onPress}
       onPress={onPress}
     >
       <View className="w-full flex-row items-center gap-3">
@@ -167,26 +175,40 @@ export function BankAccountCard({
           <View className="w-full flex-row items-center justify-start gap-2">
             <Text
               className="min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
-              ellipsizeMode="tail"
+              ellipsizeMode="head"
               numberOfLines={1}
             >
-              {account.holderName}
+              {account.bankAcc}
             </Text>
             <VerificationTag account={account} />
           </View>
           <Text
-            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
+            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
             ellipsizeMode="tail"
             numberOfLines={1}
           >
             {account.bankName}
           </Text>
-          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
-            {account.bankAcc}
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+            {account.holderName}
           </Text>
         </View>
-        <SelectionIndicator selected={selected} />
+        {onPress || selected ? (
+          <SelectionIndicator selected={selected} />
+        ) : null}
       </View>
     </Pressable>
   );
+}
+
+/** Use the server's masked account number and verification state everywhere. */
+export function bankCardItem(account: BankAccountResponseDto): BankAccountItem {
+  return {
+    id: account.id,
+    holderName: account.accountHolderName,
+    bankName: account.bankName,
+    bankAcc: account.accountNumber,
+    logo: getBankLogoSource(account.ifscCode, account.bankName),
+    verified: Boolean(account.isVerified),
+  };
 }

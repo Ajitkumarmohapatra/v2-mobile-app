@@ -54,6 +54,7 @@ export interface MandateOrderState {
 
 /** The mandate's own state. Never conflated with the order's. */
 export interface MandateStatusState {
+  lookup: MandateLookupState;
   /** CREATED | SUBMITTED | APPROVED | REJECTED | CANCELLED, normalized. */
   status: string | null;
   /** The bank's reason, sanitised. Undefined when there is nothing safe to show. */
@@ -141,7 +142,7 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
     loading: statusQuery.isPending && !statusQuery.isError,
     errorStatus:
       statusQuery.isError && !statusQuery.data
-        ? (getErrorStatus(statusQuery.error) ?? undefined)
+        ? (getErrorStatus(statusQuery.error) ?? 500)
         : undefined,
     status: statusQuery.data?.status,
   });
@@ -209,9 +210,10 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
    */
   useFocusEffect(
     useCallback(() => {
+      if (!investmentOrderId) return;
       void refetchStatus();
       void refetchOrder();
-    }, [refetchOrder, refetchStatus]),
+    }, [investmentOrderId, refetchOrder, refetchStatus]),
   );
 
   // ── Haptics on the one transition that matters ───────────────────────────
@@ -316,6 +318,7 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
       refetch: refetchOrder,
     },
     mandate: {
+      lookup,
       status: normalizeMandateStatus(statusQuery.data?.status),
       failureReason: sanitizeMandateFailureReason(
         statusQuery.data?.failureReason,

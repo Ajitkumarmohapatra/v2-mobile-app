@@ -56,20 +56,6 @@ export function classifyMandateLookup(
   return MANDATE_BANK_LOCKING.has(status) ? 'locked' : 'error';
 }
 
-export function canChangeBankForMandate(lookup: MandateLookupState): boolean {
-  return lookup !== 'approved';
-}
-
-/*
- * `isMandateLookupBlockingBankSelection` was removed deliberately.
- *
- * It took the mandate lookup as an argument and returned "block the bank
- * screen", which is how a slow, failed or unrecognised AutoPay status came to
- * hide the account list. Whether that screen can act is now decided by
- * `isBankSelectionBlocked` in `sip-bank-selection-state.ts`, whose inputs do not
- * include the mandate lookup at all. Do not add a replacement here.
- */
-
 /* -------------------------------------------------------------------------- */
 /* Phase — the one state every mandate screen renders from                     */
 /* -------------------------------------------------------------------------- */

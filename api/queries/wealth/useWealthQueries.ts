@@ -16,6 +16,7 @@ import {
   applyWealthKycStatus,
   applyWealthTransactions,
   cancelInvestmentOrderReads,
+  dropMandateLink,
   invalidateInvestmentOrderPaymentReads,
   invalidateInvestmentOrderState,
   invalidateRedemptionState,
@@ -114,32 +115,12 @@ function normalizeStatus(status: string | null | undefined): string {
   return (status ?? '').trim().toLowerCase();
 }
 
-/**
- * OWNERSHIP NOTE for the three status loggers below.
- *
- * These run off polling responses, so everything they report is server state
- * the client merely *observed*. The backend emits the authoritative copy of
- * each from the persisted transition or the provider webhook, and sends it to
- * GA4, CleverTap and Meta — so any event mirrored here is counted twice.
- *
- * What survives is only what the backend cannot deliver: the copy that Google
- * Ads can attribute. The backend's GA4 send uses `client_id = <backend user
- * id>`, which can never be joined to a campaign or an install, so conversions
- * must also ride the client's Firebase stream. Those are exactly the names in
- * `CONVERSION_EVENT_NAMES`, and they route Firebase-only.
- *
- * The rule applied here: keep it if it is in `CONVERSION_EVENT_NAMES`, delete
- * it otherwise. Anything deleted is still fully reported by the backend.
- */
 function logMandateStatus(
   investmentOrderId: string,
   data: MandateStatusResponse,
 ): void {
   const status = normalizeStatus(data.status);
   if (!status) return;
-  // Deleted: WEALTH_MANDATE_STATUS_SYNCED (poll telemetry, fired on every read)
-  // and WEALTH_MANDATE_REJECTED (backend owns it off the FP webhook). Both were
-  // reaching Meta under the same obfuscated codes the backend already sends.
   if (status === 'approved' || status === 'success' || status === 'active') {
     logAnalyticsEventOnce(
       DomainEventName.WEALTH_MANDATE_APPROVED,
@@ -161,8 +142,6 @@ function logMandateStatus(
 function logKycStatus(data: WealthKycStatusResponse): void {
   const status = normalizeStatus(data.status);
   if (!status) return;
-  // WEALTH_KYC_EXPIRED deleted — not a conversion, and the backend emits it
-  // from the FP webhook. The other three are Google Ads conversions.
   const event =
     status === 'submitted'
       ? DomainEventName.WEALTH_KYC_SUBMITTED
@@ -231,18 +210,12 @@ export function useFundsQuery(options?: {
         { forceSync: options?.forceSync },
         { signal },
       );
-      // No analytics. WEALTH_FUND_DETAILS_FETCHED is a read, not a funnel
-      // step, and the backend already emits it on every fetch.
-      // `forceSync` is a different request, not a different catalogue: a screen
-      // that forced a sync and one that did not must not disagree about which
-      // funds exist.
       return applyFunds(queryClient, data);
     },
     enabled: options?.enabled ?? true,
   });
 }
 
-/** Single fund row derived from `useFundsQuery`; optional `isin` only for explicit deep links. */
 export function useWealthFundQuery(
   isinFromRoute?: string | null,
   options?: { enabled?: boolean; forceSync?: boolean },
@@ -258,14 +231,6 @@ export function useWealthFundQuery(
   return { ...listQuery, data };
 }
 
-/**
- * The one fetcher behind `WEALTH_QUERY_KEYS.order(id)`.
- *
- * Shared rather than inlined: several hooks read this key, and react-query runs
- * whichever `queryFn` the observer that triggered the fetch supplied. Two
- * definitions would mean an order read logs its failures only when the fetch
- * happened to start from the screen that carried the logging one.
- */
 async function fetchInvestmentOrder(
   investmentOrderId: string,
   signal?: AbortSignal,
@@ -273,22 +238,11 @@ async function fetchInvestmentOrder(
   try {
     return await getSipDetailsApi(investmentOrderId, { signal });
   } catch (error) {
-    /**
-     * Which half of the read failed.
-     *
-     * The transport rejects with an `ApiError`; anything else came out of the
-     * normalizer, which means the request succeeded and the body was not the
-     * documented shape. The two need opposite fixes and every screen renders
-     * them identically, so the distinction has to be recorded here — it cannot
-     * be recovered from the error copy.
-     */
     const transportFailure = error instanceof ApiError;
     logApiError(error, {
       api: 'wealth/investment-order/:id',
       flow: 'wealth_sip',
       action: transportFailure ? 'read_order' : 'decode_order_response',
-      // Ours, not the backend's: `normalizeInvestmentOrderDetailsResponse`
-      // names the fields it was handed and nothing they contained.
       detail:
         !transportFailure && error instanceof Error ? error.message : undefined,
       safePayload: { transport_failure: transportFailure },
@@ -297,16 +251,6 @@ async function fetchInvestmentOrder(
   }
 }
 
-/**
- * The one definition of `WEALTH_QUERY_KEYS.order(id)`.
- *
- * Four callers read this key — the detail hook, the outcome poll, the per-order
- * money read behind Home's cards, and the deep-link return — and React Query
- * runs whichever `queryFn` the observer that *started* the fetch supplied. When
- * each caller wrote its own, only some of them published to the seam, so
- * whether Home learned that an order had gone live depended on which screen
- * happened to trigger the read. Every caller now spreads this.
- */
 export function investmentOrderQueryOptions(
   queryClient: QueryClient,
   investmentOrderId: string,
@@ -315,10 +259,6 @@ export function investmentOrderQueryOptions(
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
       const order = await fetchInvestmentOrder(investmentOrderId, signal);
-      // Every detail read is also a write, so no caller has to remember to
-      // propagate a status it just observed. The seam's return value is what
-      // React Query stores — returning `order` here would put a refused write
-      // back over the newer record the seam just kept.
       return applyInvestmentOrder(queryClient, order);
     },
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
@@ -334,8 +274,6 @@ export function useInvestmentOrderQuery(
     ...investmentOrderQueryOptions(queryClient, investmentOrderId),
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     refetchInterval: options?.refetchInterval,
-    // Every SIP screen is built around this one read, so a single dropped
-    // request must not end the flow. See `shouldRetryBlockingRead`.
     retry: shouldRetryBlockingRead,
   });
 }
@@ -379,16 +317,6 @@ export function usePortfolioAllocationQuery(options?: { enabled?: boolean }) {
   });
 }
 
-/**
- * The KYC gate's read, as options rather than a bare fetcher.
- *
- * Two callers read this key imperatively (`lib/wealth/kyc-gate.ts` and the
- * readiness gate) and one reads it as a hook. React Query runs whichever
- * `queryFn` the observer that triggered the fetch supplied, so a key with two
- * definitions publishes to the seam only when the fetch happened to start from
- * the caller that remembered to. Handing every caller the same options object
- * removes the choice.
- */
 export function kycEvaluationQueryOptions(queryClient: QueryClient) {
   return {
     queryKey: WEALTH_QUERY_KEYS.kycEvaluation,
@@ -422,7 +350,6 @@ export function useWealthKycEvaluationQuery(options?: { enabled?: boolean }) {
   });
 }
 
-/** Shared for the same reason as {@link kycEvaluationQueryOptions}. */
 export function additionalDetailsEvaluationQueryOptions(
   queryClient: QueryClient,
 ) {
@@ -447,13 +374,6 @@ export function useAdditionalDetailsEvaluationQuery(options?: {
   });
 }
 
-/**
- * One order's AutoPay status.
- *
- * Shared by the single-order hook and the multi-order `useQueries` below, which
- * key the same cache entry: two `queryFn`s over one key means the write seam
- * runs only when the fetch happens to start from the right screen.
- */
 export function mandateStatusQueryOptions(
   queryClient: QueryClient,
   investmentOrderId: string,
@@ -463,8 +383,6 @@ export function mandateStatusQueryOptions(
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
       const data = await getMandateStatusApi(investmentOrderId, { signal });
       logMandateStatus(investmentOrderId, data);
-      // The bank approving a mandate is what lets core-server move the order
-      // on. This poll is the only thing that sees it happen.
       return applyMandateStatus(queryClient, investmentOrderId, data);
     },
   };
@@ -488,13 +406,6 @@ export function useMandateStatusQuery(
   });
 }
 
-/**
- * Mandate status for several orders at once, keyed exactly like the single
- * query so both share one cache entry per order.
- *
- * Returns a map of order id → status string (as the bank reports it).
- * Orders whose status has not arrived are simply absent from the map.
- */
 export interface MandateStatusLookup {
   status: string | null;
   lookup: MandateLookupState;
@@ -595,14 +506,6 @@ export function useTransactionsQuery(options?: { enabled?: boolean }) {
   });
 }
 
-/**
- * One transaction's detail.
- *
- * Kept out of the list cache rather than derived from it: the list publishes a
- * summary, and the detail screen prints fields — folio, NAV, timeline — that
- * only this endpoint answers. Disabled until an id is actually present so a
- * malformed deep link never fires a request for `/transactions/undefined`.
- */
 export function useTransactionDetailQuery(
   transactionId: string | null | undefined,
   options?: { enabled?: boolean },
@@ -627,20 +530,12 @@ export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
   });
 }
 
-/**
- * Shared so the bounded re-check that runs when a user comes back from the
- * provider fetches KYC status exactly the way this screen's poll does —
- * same analytics, same cache write, same freshness rule.
- */
 export function kycStatusQueryOptions(queryClient: QueryClient) {
   return {
     queryKey: WEALTH_QUERY_KEYS.kycStatus,
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
       const data = await getWealthKycStatusApi({ signal });
       logKycStatus(data);
-      // This poll is the only thing that sees KYC reach a verdict, and the
-      // readiness gate decides from `kyc/evaluation` — a different key, read by
-      // a different screen.
       return applyWealthKycStatus(queryClient, data);
     },
     staleTime: 0,
@@ -666,9 +561,6 @@ export function useUpsertInvestmentOrderMutation() {
     mutationFn: (payload: UpsertInvestmentOrderPayload) =>
       upsertSipApi(payload),
     onSuccess: (data, payload) => {
-      // Upper-funnel acquisition signal: emit at most once per user (see
-      // useAnalyticsOnceStore). Falls back to a normal emit if userId is
-      // somehow missing rather than silently dropping the event.
       const userId = useUserStore.getState().user?.id ?? null;
       const eventName = DomainEventName.WEALTH_INVESTMENT_AMOUNT_SELECTED;
       const shouldEmit = !userId || !hasFiredOnce(userId, eventName);
@@ -694,54 +586,26 @@ export function useUpsertInvestmentOrderMutation() {
           has_bank: true,
         });
       }
-      /**
-       * Write the order into the list cache *before* invalidating.
-       *
-       * Invalidation alone only marks the list stale — it keeps serving the
-       * previous data until the refetch lands. The onboarding gate reads that
-       * list to answer "has this user been through the amount screen?", so for
-       * the moments between creating an order and the refetch arriving it kept
-       * answering no, sent the user back to the amount screen, and stranded
-       * them there. Seeding first makes the answer true the instant the server
-       * confirms it.
-       */
+
       const existingRow = queryClient
         .getQueryData<InvestmentOrderListResponse>(WEALTH_QUERY_KEYS.orders)
         ?.data.find((row) => row.id === data.investmentOrderId);
-      // Only what the upsert response actually carries. Everything else is
-      // kept from the row already in the list, or left blank until the refetch
-      // fills it in — this seed exists to answer "does an order exist?", not to
-      // stand in for the server's own record, which is why it goes through
-      // `seedInvestmentOrderRow` rather than `applyInvestmentOrder`.
+
       seedInvestmentOrderRow(queryClient, {
         id: data.investmentOrderId,
         fundId: data.fundId ?? payload.fundId ?? existingRow?.fundId ?? null,
         isin: existingRow?.isin ?? null,
-        // core-server creates every order at `amount_selected`; an existing row
-        // keeps whatever status it already progressed to.
         status: existingRow?.status ?? WealthOrderStatus.AMOUNT_SELECTED,
         fundName: existingRow?.fundName ?? '',
         sipAmount: data.amount,
         frequency: data.frequency,
         systematic: data.systematic,
         createdAt: existingRow?.createdAt ?? new Date().toISOString(),
-        // The upsert echoes the goal back, so the chip is right from the moment
-        // the order is created rather than only after a refetch.
         goal: data.goal ?? payload.goal ?? existingRow?.goal ?? null,
         investedAmount: existingRow?.investedAmount ?? null,
         currentValue: existingRow?.currentValue ?? null,
       });
-      /**
-       * And into this order's own cache, for the same reason.
-       *
-       * Every screen after the amount step reads the order back by ID. Without
-       * this they all started cold, one screen after the client had been handed
-       * the order it was about to ask for — so a single failed read on the way
-       * into bank selection surfaced "Couldn't load this SIP" for an order that
-       * had just been created successfully. The invalidation below still pulls
-       * the server's own record; this only guarantees there is something true
-       * to render until it lands, and something to fall back on if it does not.
-       */
+
       seedInvestmentOrderDetail(
         queryClient,
         (previous, listRow) =>
@@ -758,39 +622,19 @@ export function useUpsertInvestmentOrderMutation() {
   });
 }
 
-/**
- * How long a freshly-issued AutoPay link may be reused from cache.
- *
- * Long enough that the screen which *generated* it (the mandate-failure screen
- * auto-generates one on arrival) and the screen which *opens* it share a single
- * request, and short enough that a link left sitting is re-requested rather than
- * opened stale. It is dropped outright the moment a WebView loads it — see
- * {@link consumeMandateLink} — because the bank's token is single-use.
- */
 export const MANDATE_LINK_TTL_MS = 90_000;
 
-/**
- * This order's AutoPay authorization link.
- *
- * A query rather than a mutation: the two screens that need a link need the
- * *same* link, and the previous mutation-per-screen shape is what produced two
- * requests and a stored URL that had to be handed between screens. Core-server
- * treats repeat calls as a re-authorisation of the existing mandate, so sharing
- * one in-flight request is safe.
- */
 export function useMandateLinkQuery(
   investmentOrderId: string,
   options?: { enabled?: boolean },
 ) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
-    queryFn: async ({ signal }) => {
-      const data = await getMandateUrlApi(investmentOrderId, { signal });
+    queryFn: async () => {
+      const data = await getMandateUrlApi(investmentOrderId);
       logAnalyticsEvent(DomainEventName.WEALTH_MANDATE_URL_GENERATED, {
         investmentOrderId,
         has_url: Boolean(data.link),
-        // A body that carried something we could not open is a different
-        // failure from an empty body, and only this flag separates them.
         unopenable: Boolean(data.rawUrl) && !data.link,
       });
       return data;
@@ -798,8 +642,6 @@ export function useMandateLinkQuery(
     enabled: (options?.enabled ?? true) && !!investmentOrderId,
     staleTime: MANDATE_LINK_TTL_MS,
     gcTime: MANDATE_LINK_TTL_MS,
-    // The five-failure budgets in this flow count requests; React Query's hidden
-    // retries would make them mean something else.
     retry: false,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
@@ -807,17 +649,11 @@ export function useMandateLinkQuery(
   });
 }
 
-/**
- * Drop the cached link. Call it the instant one is opened: the bank's token is
- * single-use, so any later reader of this cache entry would get a dead page.
- */
 export function consumeMandateLink(
   queryClient: ReturnType<typeof useQueryClient>,
   investmentOrderId: string,
 ): void {
-  queryClient.removeQueries({
-    queryKey: WEALTH_QUERY_KEYS.mandateLink(investmentOrderId),
-  });
+  dropMandateLink(queryClient, investmentOrderId);
 }
 
 export function useTriggerSipConsentOtpMutation() {
@@ -854,9 +690,6 @@ export function useVerifySipConsentOtpMutation() {
       investmentOrderId: string;
       payload: VerifySipConsentOtpPayload;
     }) => verifySipConsentOtpApi(investmentOrderId, payload),
-    // A read that left before the order moved must not land after it and put
-    // the old status back. The status ladder catches most of these; cancelling
-    // catches the rest, including the ties it deliberately cannot order.
     onMutate: ({ investmentOrderId }) =>
       cancelInvestmentOrderReads(queryClient, investmentOrderId),
     onSuccess: (_data, { investmentOrderId }) => {

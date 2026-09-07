@@ -2,9 +2,11 @@ import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
 import { useKeyboardInset } from '@/components/ui-v2/keyboard';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { cssInterop } from 'nativewind';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -20,6 +22,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// Native interop must not flatten Reanimated style handles before Animated.View.
+const DrawerLayer =
+  Platform.OS === 'web'
+    ? cssInterop(Animated.createAnimatedComponent(View), { className: 'style' })
+    : Animated.View;
 
 /* -------------------------------------------------------------------------- */
 /* Variants                                                                    */
@@ -435,7 +443,7 @@ export function Drawer({
         testID={testID}
       >
         {/* Fixed full-screen layer: the dark scrim sits inside the blur. Opacity only. */}
-        <Animated.View
+        <DrawerLayer
           className="absolute inset-0"
           pointerEvents="box-none"
           style={backdropStyle}
@@ -450,13 +458,13 @@ export function Drawer({
           ) : (
             scrim
           )}
-        </Animated.View>
-        <Animated.View
+        </DrawerLayer>
+        <DrawerLayer
           className="absolute inset-0 flex flex-col justify-end"
           pointerEvents="box-none"
           style={[positionStyle, { paddingTop: safeAreaTopInset }]}
         >
-          <Animated.View
+          <DrawerLayer
             accessibilityLabel={accessibilityLabel}
             accessibilityViewIsModal
             aria-modal
@@ -484,8 +492,8 @@ export function Drawer({
             ) : (
               body
             )}
-          </Animated.View>
-        </Animated.View>
+          </DrawerLayer>
+        </DrawerLayer>
       </View>
     </Modal>
   );

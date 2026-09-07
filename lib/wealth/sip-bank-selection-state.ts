@@ -3,10 +3,7 @@ export type BankSelectTakeover =
   | 'order_unreadable'
   | 'order_closed'
   | 'mandate_bank_missing'
-  | 'account_settling'
   | 'accounts_unreadable'
-  | 'fetch_waiting'
-  | 'fetch_unconfirmed'
   | 'no_accounts';
 
 export type BankSelectState = 'loading' | BankSelectTakeover | 'accounts';
@@ -26,16 +23,8 @@ export interface BankSelectStateInput {
   lockedBankMissing: boolean;
   /** The account list itself failed to load. */
   accountsUnreadable: boolean;
-  /** A ₹1 fetch reported success but no account row ever appeared. */
-  settleFailed: boolean;
-  /** A ₹1 UPI check is still running. */
-  bankFetchWaiting: boolean;
-  /** The user returned from the UPI app without completing the ₹1 request. */
-  bankFetchUnconfirmed: boolean;
   /** No accounts, and nothing in flight that would produce one. */
   listEmpty: boolean;
-  /** The list has at least one account to show. */
-  hasAccounts: boolean;
 }
 
 export function resolveBankSelectState(
@@ -45,12 +34,7 @@ export function resolveBankSelectState(
   if (input.orderUnreadable) return 'order_unreadable';
   if (input.orderTerminal) return 'order_closed';
   if (input.lockedBankMissing) return 'mandate_bank_missing';
-  if (input.settleFailed) return 'account_settling';
   if (input.accountsUnreadable) return 'accounts_unreadable';
-  if (!input.hasAccounts && input.bankFetchWaiting) return 'fetch_waiting';
-  if (!input.hasAccounts && input.bankFetchUnconfirmed) {
-    return 'fetch_unconfirmed';
-  }
   if (input.listEmpty) return 'no_accounts';
   return 'accounts';
 }

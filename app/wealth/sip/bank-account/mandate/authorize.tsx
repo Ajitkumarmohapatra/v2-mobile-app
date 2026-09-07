@@ -1,8 +1,16 @@
 import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
-import { InAppWebView } from '@/components/app/_shared';
+import { IconButton, InAppWebView } from '@/components/app/_shared';
+import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
+import {
+  AutoPaySummary,
+  autopayContribution,
+} from '@/components/app/wealth/sip/bank-account/mandate/autopay-summary';
+import { MandateReminder } from '@/components/app/wealth/sip/bank-account/mandate/mandate-reminder';
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
+import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -18,19 +26,28 @@ import {
   returnToScreen,
   sipOrderScopedRoute,
 } from '@/lib/wealth/sip-navigation';
-import { useCallback, useEffect, useRef } from 'react';
+import { isTerminalSipStatus } from '@/lib/wealth/sip-order-status';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppStateStatus } from 'react-native';
-import { AppState } from 'react-native';
+import { AppState, Text } from 'react-native';
 
 const FLOW = 'wealth_mandate';
-const PAGE_NAME = 'Set autopay';
+const PAGE_NAME = 'Setup AutoPay';
 
 function MandateAuthorize() {
   const sipOrder = useSipInvestmentOrderRoute();
   const investmentOrderId = sipOrder.investmentOrderId;
-  const link = useMandateLink(investmentOrderId, { consumeOnRead: true });
-
+  const [confirmed, setConfirmed] = useState(false);
   const bank = useMandateBank(investmentOrderId);
+  const canAuthorize = Boolean(
+    bank?.verified &&
+    sipOrder.order?.systematic === true &&
+    !isTerminalSipStatus(sipOrder.order?.status),
+  );
+  const link = useMandateLink(investmentOrderId, {
+    consumeOnRead: true,
+    enabled: confirmed && canAuthorize,
+  });
 
   const closed = useRef(false);
   const returnCheckInFlight = useRef(false);
@@ -81,6 +98,40 @@ function MandateAuthorize() {
   }, [checkStatusAfterExternalReturn]);
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
+
+  if (!confirmed || !canAuthorize) {
+    return (
+      <Page contentClassName="gap-6">
+        <PageHeader
+          pageName="Setup AutoPay"
+          faqPage={FAQPage.MANDATE_AUTHORIZE}
+          leftContent={<IconButton variant="back" onPress={close} />}
+        />
+        <PageHeading leadingText="Set up" highlightedText="UPI AutoPay" />
+        <Text className="font-mulish text-mobile-body-text text-text-primary">
+          Use your linked bank account.
+        </Text>
+        {bank ? <BankAccountCard account={bank} selected /> : null}
+        <AutoPaySummary contribution={autopayContribution(sipOrder.order)} />
+        {canAuthorize && bank ? (
+          <MandateReminder
+            bank={bank}
+            onCancel={close}
+            onContinue={() => setConfirmed(true)}
+          />
+        ) : (
+          <>
+            <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
+              We need your verified bank account before opening AutoPay.
+            </Text>
+            <Button widthStyle="fill" onPress={close}>
+              Back to bank accounts
+            </Button>
+          </>
+        )}
+      </Page>
+    );
+  }
 
   if (link.loading || (!link.link && !link.problem)) {
     return (

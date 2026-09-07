@@ -5,11 +5,11 @@ import {
   useGetUserBankAccountsQuery,
   useUpdateBankAccountMutation,
 } from '@/api/queries/user/useUsersQueries';
+import type { BankAccountResponseDto } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
-import { hasProviderBankListProgress } from '@/lib/signup/onboarding-bootstrap';
 import {
   bankInputCopy,
   IFSC_REGEX,
@@ -63,6 +63,8 @@ export function useAddBankAccount(
   );
   const bankAccountId = options.bankAccountId?.trim() ?? '';
   const isEditing = Boolean(bankAccountId);
+  const [fetchedAccount, setFetchedAccount] =
+    useState<BankAccountResponseDto>();
   const [holderName, setHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [reAccountNumber, setReAccountNumber] = useState('');
@@ -91,27 +93,15 @@ export function useAddBankAccount(
   const createMutation = useCreateBankAccountMutation(userId);
   const updateMutation = useUpdateBankAccountMutation(userId);
 
-  /**
-   * Read for every visit, not only edits.
-   *
-   * The bank row is written by core-server's RPD listener, independently of the
-   * verification status this screen polls. So the list gaining an account is
-   * proof the ₹1 check went through even when the status read never says so —
-   * the one success signal available without a callback from the payment page.
-   * Cached for five minutes and shared with the select screen, so this costs
-   * nothing on the way in.
-   */
+  // Read the baseline before UPI initiation and load existing details for edits.
   const accountsQuery = useGetUserBankAccountsQuery(userId);
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
 
-  // Prefill once. The account number is deliberately left blank: the list
-  // endpoint masks it, so the stored value cannot be edited — it has to be
-  // retyped, which is also the confirmation that the correction is deliberate.
   const bankFetch = useBankFetch({
     userId,
-    onSuccess: useCallback(() => onCreated(), [onCreated]),
+    onSuccess: haptics.success,
     reconcileSuccess: useCallback(async () => {
       if (!userId) return false;
       const guard = useOnboardingBootstrapStore
@@ -122,22 +112,23 @@ export function useAddBankAccount(
       const current = useOnboardingBootstrapStore
         .getState()
         .captureOwnerGuard();
-      const accepted = Boolean(
-        current &&
-        current.ownerUserId === guard.ownerUserId &&
-        current.ownerGeneration === guard.ownerGeneration &&
-        hasProviderBankListProgress(
-          banks,
-          // Read now, not from this render: the completion carrying the
-          // baseline is written in the same synchronous turn that calls this,
-          // so a subscribed snapshot is still the empty pre-completion value.
-          readBankFetchReconciliationBaseline(userId),
-        ),
+      if (
+        current?.ownerUserId !== guard.ownerUserId ||
+        current.ownerGeneration !== guard.ownerGeneration
+      )
+        return false;
+      const baseline = readBankFetchReconciliationBaseline(userId);
+      if (!baseline) return false;
+      const account = banks.find(
+        (bank) => bank.isVerified && !baseline.includes(bank.id),
       );
-      if (accepted) clearBankFetchCompletion();
-      return accepted;
+      if (!account) return false;
+      setFetchedAccount(account);
+      clearBankFetchCompletion();
+      return true;
     }, [clearBankFetchCompletion, queryClient, userId]),
   });
+  // Masked account numbers must be re-entered when editing.
   const prefilled = useRef(false);
   useEffect(() => {
     if (!isEditing || prefilled.current || !editedAccount) return;
@@ -328,7 +319,9 @@ export function useAddBankAccount(
       but never wrong.
     */
     const settled = await accountsQuery.refetch();
-    const baselineIds = settled.data?.map((account) => account.id);
+    const baselineIds = settled.isSuccess
+      ? settled.data?.map((account) => account.id)
+      : undefined;
     if (!baselineIds) {
       fail("We couldn't confirm your existing bank accounts. Please retry.");
       return;
@@ -463,6 +456,9 @@ export function useAddBankAccount(
   return {
     /** True when this screen is correcting an existing account. */
     isEditing,
+    fetchedAccount,
+    fetchFailed: bankFetch.failed,
+    fetchReconciling: bankFetch.reconciliationRequired,
     /** The account being edited, once the list has loaded. */
     editedAccount,
     holderName,
@@ -502,18 +498,22 @@ export function useAddBankAccount(
       (isEditing && accountsQuery.isLoading),
     /** True while the ₹1 fetch is in flight/awaiting the UPI payment. */
     fetching: bankFetch.pending,
-    /** The user returned from the UPI app without the ₹1 request going through. */
+    /** The user returned from UPI while bank confirmation is still pending. */
     fetchUnconfirmed: bankFetch.unconfirmed,
     /** The attempt is live but unreadable — offer another check, not a verdict. */
     fetchDegraded: bankFetch.degraded,
     fetchDegradedMessage: bankFetch.degradedMessage,
-    /** Outcome of the last manual "I've completed it" check. */
+    /** Outcome of the last manual status check. */
     fetchRecheckMessage: bankFetch.recheckMessage,
     fetchRechecking: bankFetch.rechecking,
     error: error ?? bankFetch.error,
     submit,
     fetchBank,
     recheckFetch: bankFetch.recheck,
-    resetFetch: bankFetch.reset,
+    finishFetch: clearBankFetchCompletion,
+    resetFetch: () => {
+      setFetchedAccount(undefined);
+      bankFetch.reset();
+    },
   };
 }

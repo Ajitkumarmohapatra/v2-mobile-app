@@ -1,10 +1,16 @@
-import { useMandateStatusQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   FeedbackState,
   IconButton,
   type FeedbackStateProps,
 } from '@/components/app/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
+import { BankPicker } from '@/components/app/wealth/sip/bank-account/accounts/bank-picker';
+import { BankNote } from '@/components/app/wealth/sip/bank-account/bank-progress';
+import {
+  AutoPaySummary,
+  autopayContribution,
+} from '@/components/app/wealth/sip/bank-account/mandate/autopay-summary';
+import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -16,17 +22,17 @@ import {
 } from '@/components/ui-v2/page';
 import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
 import { useBankAccounts } from '@/hooks/wealth/sip/bank-account/accounts';
+import {
+  useMandateBank,
+  useMandateSession,
+} from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { errorCopy, getErrorStatus, isInfraError } from '@/lib/errors';
+import { errorCopy, isInfraError } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
-import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, routeWithSearchParams } from '@/lib/routes';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
-import {
-  canChangeBankForMandate,
-  classifyMandateLookup,
-} from '@/lib/wealth/mandate-status';
+import { MANDATE_COPY, MANDATE_LINK_COPY } from '@/lib/wealth/mandate-copy';
 import {
   isSipBankSelectionOrderFailure,
   resolvePostBankSelectionRoute,
@@ -47,14 +53,8 @@ import {
   sipSetupBackLabel,
 } from '@/lib/wealth/sip-setup-back';
 import { router, useIsFocused } from 'expo-router';
-import {
-  Hourglass,
-  Landmark,
-  Smartphone,
-  TriangleAlert,
-  WifiOff,
-} from 'lucide-react-native';
-import { useCallback, useEffect } from 'react';
+import { Landmark, TriangleAlert, WifiOff } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_bank_setup';
@@ -84,32 +84,11 @@ const BANK_SELECTION_FEEDBACK: Record<
     description:
       'AutoPay is tied to a bank account that is not available in the current account list.',
   },
-  account_settling: {
-    icon: Hourglass,
-    tone: 'info',
-    title: 'Still linking your account',
-    description:
-      'Your verification went through and the account is still being linked. This can take a moment.',
-  },
   accounts_unreadable: {
     icon: WifiOff,
     tone: 'warning',
     title: "Couldn't load your bank accounts",
     description: 'Check your connection and try again.',
-  },
-  fetch_waiting: {
-    icon: Smartphone,
-    tone: 'info',
-    title: 'Waiting for your ₹1 approval',
-    description:
-      "Approve the ₹1 request in your UPI app — it's refunded automatically. Your account appears here as soon as your bank confirms it.",
-  },
-  fetch_unconfirmed: {
-    icon: TriangleAlert,
-    tone: 'warning',
-    title: 'Bank check not completed',
-    description:
-      "Your bank never confirmed the ₹1 request, so no account was added. Retry the check, or tell us you've already approved it and we'll look again.",
   },
   no_accounts: {
     icon: Landmark,
@@ -126,7 +105,6 @@ interface RecoveryAction {
   loading?: boolean;
   linkLabel?: string;
   onLink?: () => void;
-  linkLoading?: boolean;
 }
 
 function BankAccountSelectionFlow() {
@@ -162,25 +140,13 @@ function BankAccountSelectionFlow() {
     });
   }, [orderError, orderFailed]);
 
-  const mandateStatusQuery = useMandateStatusQuery(
-    investmentOrder.investmentOrderId,
-    {
-      enabled: Boolean(investmentOrder.investmentOrderId) && mandateRequired,
-      retry: false,
-    },
+  const session = useMandateSession(
+    mandateRequired ? investmentOrder.investmentOrderId : '',
   );
-  const mandateLookup = classifyMandateLookup({
-    enabled: Boolean(investmentOrder.investmentOrderId) && mandateRequired,
-    loading:
-      mandateStatusQuery.isLoading ||
-      (mandateStatusQuery.isFetching && !mandateStatusQuery.data),
-    errorStatus:
-      mandateStatusQuery.isError && mandateStatusQuery.data === undefined
-        ? (getErrorStatus(mandateStatusQuery.error) ?? undefined)
-        : undefined,
-    status: mandateStatusQuery.data?.status,
-  });
-  const mandateLocked = !canChangeBankForMandate(mandateLookup);
+  const bank = useMandateBank(investmentOrder.investmentOrderId);
+  const mandateLookup = session.mandate.lookup;
+  const mandateLocked =
+    mandateLookup === 'locked' || mandateLookup === 'approved';
   const orderTerminal = isTerminalSipStatus(investmentOrder.order?.status);
   const mandateDeclined = mandateLookup === 'failed';
   const mandateUnreadable = mandateLookup === 'error';
@@ -206,7 +172,10 @@ function BankAccountSelectionFlow() {
     orderTerminal,
     lockedBankMissing,
   });
-  const screenLoading = flow.loading || flow.awaitingRow || orderLoading;
+  const screenLoading =
+    flow.loading ||
+    orderLoading ||
+    (mandateRequired && session.phase === 'loading');
   const verificationPending =
     Boolean(flow.selectedId) &&
     !flow.isVerified &&
@@ -223,7 +192,7 @@ function BankAccountSelectionFlow() {
     orderRequired,
     initialOrderLoading: orderLoading,
     orderLoaded: Boolean(investmentOrder.order),
-    selectionBlocked,
+    selectionBlocked: selectionBlocked || mandateUnreadable,
     upsertPending: flow.selectionSubmitting,
     verificationPending,
     screenLoading,
@@ -232,13 +201,28 @@ function BankAccountSelectionFlow() {
 
   const proceed = useSubmitGuard(
     useCallback(async () => {
-      if (!flow.isVerified || selectionBlocked || destinationUnresolvable)
+      if (
+        !flow.isVerified ||
+        selectionBlocked ||
+        destinationUnresolvable ||
+        mandateUnreadable
+      )
         return;
       if (!(await flow.selectForOrder())) return;
       if (!postBankSelectionRoute) return;
+      if (mandateRequired) {
+        session.beginAttempt();
+        router.navigate(
+          investmentOrder.route(AppRoute.SipBankAccountMandateAuthorize),
+        );
+        return;
+      }
       router.replace(investmentOrder.route(postBankSelectionRoute));
     }, [
       destinationUnresolvable,
+      mandateRequired,
+      mandateUnreadable,
+      session,
       flow,
       postBankSelectionRoute,
       selectionBlocked,
@@ -295,7 +279,7 @@ function BankAccountSelectionFlow() {
       ? 'Your bank did not approve AutoPay. Continue with this account, or pick another, to try AutoPay again.'
       : undefined;
   const mandateUnreadableNotice = mandateUnreadable
-    ? "We couldn't confirm this SIP's AutoPay status. You can still pick an account — we'll check again when you continue."
+    ? "We couldn't confirm this SIP's AutoPay status. Check status before continuing."
     : undefined;
   const destinationUnresolvableNotice = destinationUnresolvable
     ? "We couldn't work out the next step for this account. Please reopen this screen from your SIP or from Home."
@@ -318,11 +302,7 @@ function BankAccountSelectionFlow() {
     orderTerminal,
     lockedBankMissing,
     accountsUnreadable: Boolean(flow.error),
-    settleFailed: flow.settleFailed,
-    bankFetchWaiting: flow.bankFetchWaiting,
-    bankFetchUnconfirmed: flow.bankFetchUnconfirmed,
     listEmpty: flow.empty,
-    hasAccounts: !noAccounts,
   });
 
   const orderUnreadableFeedback = {
@@ -334,80 +314,41 @@ function BankAccountSelectionFlow() {
     )}`,
   };
 
-  let recovery: RecoveryAction | null = null;
-  switch (screenState) {
-    case 'order_unreadable':
-      recovery = {
-        label: 'Retry',
-        loading: investmentOrder.orderQuery.isFetching,
-        onPress: () => void investmentOrder.orderQuery.refetch(),
-        linkLabel: leaveLabel,
-        onLink: goBackToOrder,
-      };
-      break;
-    case 'order_closed':
-      recovery = {
-        label: 'Start a new SIP',
-        onPress: startNewSip,
-        linkLabel: leaveLabel,
-        onLink: goBackToOrder,
-      };
-      break;
-    case 'mandate_bank_missing':
-      recovery = {
-        label: 'Retry',
-        loading: flow.fetching,
-        onPress: () => void flow.retry(),
-        linkLabel: leaveLabel,
-        onLink: goBackToOrder,
-      };
-      break;
-    case 'account_settling':
-      recovery = {
-        label: 'Check again',
-        loading: flow.fetching,
-        onPress: flow.retryFetch,
-      };
-      break;
-    case 'accounts_unreadable':
-      recovery = {
-        label: 'Retry',
-        loading: flow.fetching,
-        onPress: () => void flow.retry(),
-      };
-      break;
-    case 'fetch_waiting':
-      recovery = {
-        label: "I've completed it",
-        loading: flow.bankFetchChecking,
-        onPress: () => void flow.recheckBankFetch(),
-        linkLabel: 'Enter details manually',
-        onLink: openAddBank,
-      };
-      break;
-    case 'fetch_unconfirmed':
-      recovery = {
-        label: 'Retry ₹1 check',
-        onPress: openAddBank,
-        linkLabel: "I've completed it",
-        linkLoading: flow.bankFetchChecking,
-        onLink: () => void flow.recheckBankFetch(),
-      };
-      break;
-    case 'no_accounts':
-      recovery = { label: 'Add bank account', onPress: openAddBank };
-      break;
-    default:
-      break;
-  }
+  const recoveryActions: Partial<Record<BankSelectState, RecoveryAction>> = {
+    order_unreadable: {
+      label: 'Retry',
+      loading: investmentOrder.orderQuery.isFetching,
+      onPress: () => void investmentOrder.orderQuery.refetch(),
+      linkLabel: leaveLabel,
+      onLink: goBackToOrder,
+    },
+    order_closed: {
+      label: 'Start a new SIP',
+      onPress: startNewSip,
+      linkLabel: leaveLabel,
+      onLink: goBackToOrder,
+    },
+    mandate_bank_missing: {
+      label: 'Retry',
+      loading: flow.fetching,
+      onPress: () => void flow.retry(),
+      linkLabel: leaveLabel,
+      onLink: goBackToOrder,
+    },
+    accounts_unreadable: {
+      label: 'Retry',
+      loading: flow.fetching,
+      onPress: () => void flow.retry(),
+    },
+    no_accounts: { label: 'Add bank account', onPress: openAddBank },
+  };
+  const recovery = recoveryActions[screenState];
 
   const ctaLabel = resolveSipBankSelectionCtaLabel({
     submitting: ctaState.submitting,
     loading: screenState === 'loading',
     orderFailed,
     hasAccounts: !noAccounts,
-    bankFetchWaiting: flow.bankFetchWaiting,
-    bankFetchUnconfirmed: flow.bankFetchUnconfirmed,
     selectedId: flow.selectedId,
     verified: flow.isVerified,
     failed: flow.verificationFailed,
@@ -416,15 +357,98 @@ function BankAccountSelectionFlow() {
     stalled: flow.verificationStalled,
   });
 
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState<string>();
+  const wasPending = useRef(false);
+  const navigated = useRef(false);
+  useEffect(() => {
+    if (session.phase === 'pending') wasPending.current = true;
+    if (!screenFocused || navigated.current || !mandateRequired) return;
+    const destination =
+      session.phase === 'approved'
+        ? AppRoute.SipBankAccountMandateSuccess
+        : session.phase === 'failed' && wasPending.current
+          ? AppRoute.SipBankAccountMandateFailed
+          : null;
+    if (!destination) return;
+    navigated.current = true;
+    router.replace(investmentOrder.route(destination));
+  }, [investmentOrder, mandateRequired, screenFocused, session.phase]);
+  const checkStatus = async () => {
+    if (checking) return;
+    setChecking(true);
+    setCheckMessage(undefined);
+    try {
+      await session.recheck();
+      setCheckMessage(
+        'Status checked. We’ll update this screen when your bank confirms AutoPay.',
+      );
+    } finally {
+      setChecking(false);
+    }
+  };
+  const contribution = autopayContribution(investmentOrder.order);
+  const waitingForMandate =
+    mandateRequired &&
+    (session.phase === 'pending' || session.phase === 'stalled') &&
+    (session.mandate.status === 'CREATED' ||
+      session.mandate.status === 'SUBMITTED') &&
+    Boolean(investmentOrder.order?.bankId);
+  if (waitingForMandate) {
+    return (
+      <MandateStateScreen
+        bank={bank}
+        copy={MANDATE_COPY.pending}
+        phase="pending"
+        contribution={contribution}
+        onBack={goBackToOrder}
+        faqPage={FAQPage.MANDATE_INIT}
+        errorLine={
+          session.mandate.unreadable
+            ? MANDATE_LINK_COPY.statusUnreadable
+            : undefined
+        }
+        noticeLine={checkMessage}
+        actions={[
+          {
+            label: 'Check status',
+            loading: checking,
+            onPress: () => void checkStatus(),
+          },
+          {
+            label: 'Retry UPI AutoPay with ₹1',
+            variant: 'secondary',
+            onPress: () => {
+              session.beginAttempt();
+              router.navigate(
+                investmentOrder.route(AppRoute.SipBankAccountMandateAuthorize),
+              );
+            },
+          },
+        ]}
+      />
+    );
+  }
+
   return (
     <Page contentClassName="gap-6">
       <PageHeader
         faqPage={FAQPage.BANK_ACCOUNT_SELECT}
-        pageName="Select bank account"
+        pageName={mandateRequired ? 'Setup AutoPay' : 'Select bank account'}
         leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
       />
 
-      <PageHeading highlightedText="bank account" leadingText="Select" />
+      <View className="gap-3">
+        <PageHeading
+          highlightedText={mandateRequired ? 'UPI AutoPay' : 'bank account'}
+          leadingText={mandateRequired ? 'Set up' : 'Select'}
+        />
+        {mandateRequired ? (
+          <Text className="font-mulish text-mobile-body-text text-text-primary">
+            Use your linked bank account.
+          </Text>
+        ) : null}
+      </View>
       {screenState === 'loading' ? (
         <View className="gap-2">
           <CardSkeleton height={7} />
@@ -439,33 +463,57 @@ function BankAccountSelectionFlow() {
           />
         </View>
       ) : (
-        <View className="gap-2">
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-            Your linked bank accounts
-          </Text>
-          {flow.accounts.map((account) => (
-            <BankAccountCard
-              key={account.id}
-              account={{
-                id: account.id,
-                holderName: account.accountHolderName,
-                bankName: account.bankName,
-                bankAcc: account.accountNumber,
-                logo: getBankLogoSource(account.ifscCode, account.bankName),
-                verified: Boolean(account.isVerified),
-                verificationState: flow.stateByAccountId[account.id],
-              }}
-              selected={flow.selectedId === account.id}
-              disabled={
-                selectionBlocked ||
-                (mandateLocked && account.id !== flow.lockedBankId)
-              }
-              onPress={() => {
-                if (flow.selectedId !== account.id) haptics.selection();
-                flow.setSelectedId(account.id);
-              }}
-            />
-          ))}
+        <View className="gap-4">
+          <View className="gap-0">
+            <View className="flex-row items-center justify-between gap-0">
+              <Text className="min-w-0 shrink font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+                Select bank account
+              </Text>
+              {!selectionBlocked ? (
+                <BankPicker
+                  accounts={flow.accounts.map((account) => ({
+                    id: account.id,
+                    holderName: account.accountHolderName,
+                    bankName: account.bankName,
+                    bankAcc: account.accountNumber,
+                    logo: getBankLogoSource(account.ifscCode, account.bankName),
+                    verified: Boolean(account.isVerified),
+                    verificationState: flow.stateByAccountId[account.id],
+                  }))}
+                  selectedId={flow.selectedId}
+                  lockedBankId={flow.lockedBankId}
+                  onSelect={flow.setSelectedId}
+                  onAdd={openAddBank}
+                />
+              ) : null}
+            </View>
+            {flow.selected ? (
+              <BankAccountCard
+                account={{
+                  id: flow.selected.id,
+                  holderName: flow.selected.accountHolderName,
+                  bankName: flow.selected.bankName,
+                  bankAcc: flow.selected.accountNumber,
+                  logo: getBankLogoSource(
+                    flow.selected.ifscCode,
+                    flow.selected.bankName,
+                  ),
+                  verified: flow.isVerified,
+                  verificationState: flow.selectedState,
+                }}
+                selected
+              />
+            ) : null}
+          </View>
+          {mandateRequired ? (
+            <>
+              <BankNote info>
+                This bank will be used to setup UPI AutoPay for your SIP
+                investments.
+              </BankNote>
+              <AutoPaySummary contribution={contribution} />
+            </>
+          ) : null}
           {showRecovery ? (
             <>
               <Button
@@ -489,11 +537,6 @@ function BankAccountSelectionFlow() {
               ) : null}
             </>
           ) : null}
-          {mandateLocked || selectionBlocked ? null : (
-            <Button variant="link" onPress={openAddBank}>
-              + Add another bank account
-            </Button>
-          )}
         </View>
       )}
       <PageFooter>
@@ -502,6 +545,16 @@ function BankAccountSelectionFlow() {
             <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {footerMessage}
             </Text>
+          ) : null}
+          {mandateUnreadable ? (
+            <Button
+              variant="link"
+              widthStyle="fill"
+              status={checking ? 'loading' : 'default'}
+              onPress={() => void checkStatus()}
+            >
+              Check status
+            </Button>
           ) : null}
           {recovery ? (
             <>
@@ -516,7 +569,6 @@ function BankAccountSelectionFlow() {
               </Button>
               {recovery.linkLabel && recovery.onLink ? (
                 <Button
-                  status={recovery.linkLoading ? 'loading' : 'default'}
                   variant="link"
                   textClassName="text-center"
                   onPress={recovery.onLink}
@@ -538,7 +590,9 @@ function BankAccountSelectionFlow() {
               }
               onPress={() => void proceed()}
             >
-              {ctaLabel}
+              {mandateRequired && !ctaState.disabled
+                ? 'Setup UPI AutoPay with ₹1'
+                : ctaLabel}
             </Button>
           )}
         </View>

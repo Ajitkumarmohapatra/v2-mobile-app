@@ -1,4 +1,4 @@
-import { BANK_ROW_WATCH_MS, USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
+import { USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useBankVerificationStatuses,
   useGetUserBankAccountsQuery,
@@ -9,10 +9,6 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
-import {
-  useBankFetchStatusOwner,
-  type BankFetchOutcome,
-} from '@/hooks/wealth/sip/bank-account/add/useBankFetchStatusOwner';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
@@ -24,27 +20,10 @@ import {
   type BankVerificationUiState,
 } from '@/lib/wealth/bank-verification-status';
 import { useUserStore } from '@/store/user';
-import {
-  isBankFetchCompletionFresh,
-  useInvestmentOrderFlowStore,
-  useWealthBankFetchStore,
-} from '@/store/wealth';
+import { useInvestmentOrderFlowStore } from '@/store/wealth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_bank_setup';
-/**
- * How long to wait for the asynchronously-created bank row before giving up,
- * and how often to look.
- *
- * The cadence is a server budget, not a UX choice: this list lives on
- * `UsersController`, capped at 5 requests a minute. Polling it every 2s spent
- * the whole minute's allowance in ten seconds and earned a 429 with a
- * minute-long `Retry-After` — so a *successful* ₹1 verification ended on
- * "Couldn't load your bank accounts". Slower, over a longer window, reads the
- * same row without ever tripping the limit. See `api/poll-intervals.ts`.
- */
-const SETTLE_WINDOW_MS = 20_000;
-const SETTLE_POLL_MS = 5_000;
 const VERIFICATION_POLL_MS = USERS_STATUS_POLL_MS;
 /**
  * How long a `PENDING` verification may run before the screen stops waiting.
@@ -96,23 +75,8 @@ export function useBankAccounts({
 }) {
   const userId = useUserStore((s) => s.user?.id);
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
-  /**
-   * Watch the list itself while a ₹1 attempt is unresolved.
-   *
-   * `bank/verification/status` is not the only way that check finishes —
-   * core-server's RPD listener writes the bank row independently — and it is
-   * the less reliable of the two: it reports on the newest attempt for the
-   * user, so it can lag, fail, or answer about a different transaction while
-   * the account already exists. The row appearing is proof; nothing else has to
-   * agree with it. Set below, once the status owner has said there is an
-   * attempt to wait for.
-   */
-  const [watchingBankRow, setWatchingBankRow] = useState(false);
-  const accountsQuery = useGetUserBankAccountsQuery(userId, {
-    refetchInterval: watchingBankRow ? BANK_ROW_WATCH_MS : false,
-  });
+  const accountsQuery = useGetUserBankAccountsQuery(userId);
   const accountsUnavailable = isQueryUnavailable(accountsQuery);
-  const bankFetchHydrated = useWealthBankFetchStore((s) => s._hasHydrated);
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
@@ -259,9 +223,7 @@ export function useBankAccounts({
   }, [selectedId, selectedStatusEntry?.unreadable]);
 
   // ── Selection ────────────────────────────────────────────────────────────
-  // Prefer the account that can actually go forward. Picking `accounts[0]`
-  // blindly parks the screen on a failed account until the user notices they
-  // have to tap a different card.
+  // The first account is the default; an existing mandate keeps its own bank.
   useEffect(() => {
     if (!rawAccounts.length) return;
     const locked = lockedBankId
@@ -273,11 +235,8 @@ export function useBankAccounts({
     }
     if (rawAccounts.some((a) => a.id === selectedId)) return;
 
-    const verified = rawAccounts.find(
-      (a) => stateByAccountId[a.id] === 'verified',
-    );
-    setSelectedId((verified ?? rawAccounts[0]).id);
-  }, [lockedBankId, rawAccounts, selectedId, setSelectedId, stateByAccountId]);
+    setSelectedId(rawAccounts[0].id);
+  }, [lockedBankId, rawAccounts, selectedId, setSelectedId]);
 
   useEffect(() => {
     if (accountsQuery.error) {
@@ -290,145 +249,6 @@ export function useBankAccounts({
       });
     }
   }, [accountsQuery.error]);
-
-  const handleBankFetchOutcome = useCallback(
-    (outcome: BankFetchOutcome) => {
-      if (outcome.kind === 'success') {
-        void accountsQuery.refetch();
-        return;
-      }
-      setActionError(
-        outcome.status === 'EXPIRED'
-          ? 'That bank verification expired. Add the account again to retry.'
-          : "We couldn't confirm the bank fetch. Add the account again to retry.",
-      );
-    },
-    [accountsQuery],
-  );
-
-  const {
-    active: bankFetchActive,
-    status: bankFetchStatus,
-    unconfirmed: bankFetchReturnedUnconfirmed,
-    degraded: bankFetchDegraded,
-    fetching: bankFetchChecking,
-    recheck: recheckBankFetchStatus,
-  } = useBankFetchStatusOwner({
-    enabled: screenFocused && Boolean(userId),
-    owner: 'bank_select',
-    onOutcome: handleBankFetchOutcome,
-  });
-
-  /**
-   * Waiting has stopped being a plan — either the user came back without
-   * approving, or the status cannot be read at all.
-   *
-   * Both end in the same place on this screen: an attempt that is not
-   * progressing, with a re-check and a way to start over. The add-bank screen
-   * separates them because it owns the retry; here the recovery is identical.
-   */
-  const bankFetchUnconfirmed =
-    bankFetchReturnedUnconfirmed || bankFetchDegraded;
-
-  /*
-    Arm the list watch declared at the top of this hook.
-
-    Three conditions, and the third is a budget rather than a behaviour: this
-    route and the per-account verification poll share one 5/min allowance on
-    `UsersController`, so two 15s polls at once would spend eight requests a
-    minute and earn a 429 — turning a successful verification into "Couldn't
-    load your bank accounts", which is the failure the poll cadences in
-    `api/poll-intervals.ts` exist to prevent. While accounts are being verified
-    that poll is already watching the same state, so this one stands down.
-  */
-  useEffect(() => {
-    setWatchingBankRow(
-      screenFocused && bankFetchActive && unverifiedIds.length === 0,
-    );
-  }, [bankFetchActive, screenFocused, unverifiedIds.length]);
-
-  /**
-   * A ₹1 attempt is still genuinely running.
-   *
-   * Not the same as "an attempt exists": once the user is back without having
-   * approved it, this is over as far as the screen is concerned, however long
-   * the transaction itself stays alive server-side.
-   */
-  const bankFetchWaiting =
-    bankFetchActive && !bankFetchUnconfirmed && bankFetchStatus !== 'SUCCESS';
-
-  /** "I've completed it" — read the ₹1 status and the account list once, now. */
-  const recheckBankFetch = useCallback(async () => {
-    await recheckBankFetchStatus();
-    await accountsQuery.refetch();
-    // `refetch` is stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recheckBankFetchStatus]);
-
-  // ── Settling window after a successful ₹1 fetch ──────────────────────────
-  // The bank row is written asynchronously, so arriving here with an empty list
-  // does not mean the user has no account — it usually means the row has not
-  // landed yet. Re-poll the account list for a short window before saying so,
-  // otherwise a successful verification ends on "No linked bank account" and
-  // the user is pushed straight back into the fetch flow.
-  const completion = useWealthBankFetchStore((s) => s.lastCompletion);
-  const clearCompletion = useWealthBankFetchStore(
-    (s) => s.clearBankFetchCompletion,
-  );
-
-  const [settleExpired, setSettleExpired] = useState(false);
-  const hasAccounts = rawAccounts.length > 0;
-
-  const awaitingRow =
-    screenFocused &&
-    bankFetchHydrated &&
-    isBankFetchCompletionFresh(completion) &&
-    !hasAccounts &&
-    !settleExpired;
-
-  // The row arrived (or the user already had one) — the completion has served
-  // its purpose and must not gate a later visit.
-  useEffect(() => {
-    if (hasAccounts && completion.completedAt) {
-      clearCompletion();
-      setSettleExpired(false);
-    }
-  }, [clearCompletion, completion.completedAt, hasAccounts]);
-
-  useEffect(() => {
-    if (!awaitingRow) return;
-    const poll = setInterval(
-      () => void accountsQuery.refetch(),
-      SETTLE_POLL_MS,
-    );
-    const stop = setTimeout(() => setSettleExpired(true), SETTLE_WINDOW_MS);
-    return () => {
-      clearInterval(poll);
-      clearTimeout(stop);
-    };
-    // `refetch` is stable; re-running on every query state change would reset
-    // the window and poll forever.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awaitingRow]);
-
-  // Window elapsed with still no row: the verification reported success but the
-  // account never materialised, which is a real failure the user must see.
-  const settleFailed =
-    settleExpired && !hasAccounts && Boolean(completion.completedAt);
-
-  /**
-   * Re-arm the settling window and read the list again.
-   *
-   * Deliberately does NOT start a new fetch: the ₹1 attempt already reported
-   * SUCCESS, and `initiate` both fetches and verifies, so re-running it would
-   * raise a second ₹1 request for an account the server is already creating.
-   */
-  const retryFetch = useCallback(() => {
-    setSettleExpired(false);
-    void accountsQuery.refetch();
-    // `refetch` is stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const isVerified = selectedState === 'verified';
   const verificationFailed = selectedState === 'failed';
@@ -640,29 +460,7 @@ export function useBankAccounts({
     error: accountsUnavailable
       ? "We couldn't load your bank accounts."
       : undefined,
-    // Suppress "no accounts" only while a fetch is genuinely still running —
-    // gating on the cached status alone left the screen stuck on a spinner
-    // forever when a user abandoned the UPI payment.
-    empty:
-      accountsQuery.data !== undefined &&
-      accounts.length === 0 &&
-      !awaitingRow &&
-      !settleFailed &&
-      !bankFetchWaiting &&
-      !bankFetchUnconfirmed,
-    /** A ₹1 UPI check is still running; the row it creates has not landed yet. */
-    bankFetchWaiting,
-    /** The user came back from the UPI app without completing the ₹1 request. */
-    bankFetchUnconfirmed,
-    /** True while the manual "I've completed it" check is in flight. */
-    bankFetchChecking,
-    recheckBankFetch,
-    /** Waiting for the row a successful ₹1 fetch is about to create. */
-    awaitingRow,
-    /** The fetch reported success but no account ever appeared. */
-    settleFailed,
-    /** Dismiss the failed settle so the user can start a fresh fetch. */
-    retryFetch,
+    empty: accountsQuery.data !== undefined && accounts.length === 0,
     /** Only the bank-link upsert owns the primary CTA's submitting state. */
     selectionSubmitting: upsert.isPending,
     /** Verification recovery has its own action and loading state. */

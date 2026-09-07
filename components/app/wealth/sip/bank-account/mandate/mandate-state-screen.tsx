@@ -1,277 +1,47 @@
 import { IconButton } from '@/components/app/_shared';
-import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
-import { Badge } from '@/components/ui-v2/badge';
 import { Button, ButtonSkeleton } from '@/components/ui-v2/button';
-import { Card, CardSkeleton } from '@/components/ui-v2/card';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Numerals } from '@/components/ui-v2/numerals';
+import { CardSkeleton } from '@/components/ui-v2/card';
 import {
   Page,
   PageFooter,
   PageHeader,
   PageHeading,
 } from '@/components/ui-v2/page';
-import { Shimmer } from '@/components/ui-v2/skeleton';
 import type { MandateBankSummary } from '@/hooks/wealth/sip/bank-account/mandate';
 import { FAQPage } from '@/lib/faq';
-import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
-import {
-  MANDATE_ABOUT,
-  type MandateStateCopy,
-  type MandateTone,
-} from '@/lib/wealth/mandate-copy';
-import { CircleCheck, Lock, Sparkle } from 'lucide-react-native';
-import { type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-
-const PAGE_NAME = 'Set autopay';
-
-/** Surface + border of the one toned strip a state is allowed. */
-const TONE_BOX: Record<MandateTone, string> = {
-  info: 'border-semantic-info bg-semantic-info-bg',
-  warning: 'border-semantic-warning bg-semantic-warn-bg',
-  error: 'border-semantic-error bg-semantic-error-bg',
-  success: 'border-semantic-success bg-semantic-succ-bg',
-};
-
-const TONE_TEXT: Record<MandateTone, string> = {
-  info: 'text-semantic-info',
-  warning: 'text-semantic-warning',
-  error: 'text-semantic-error',
-  success: 'text-semantic-success',
-};
+import type { MandateStateCopy } from '@/lib/wealth/mandate-copy';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { BankAccountCard } from '../accounts/bank-account-card';
+import { BankNote, BankProgress, BankVerdictBadge } from '../bank-progress';
 
 export interface MandateStateAction {
   label: string;
   onPress: () => void;
   loading?: boolean;
+  disabled?: boolean;
   variant?: 'primary' | 'secondary';
 }
-
 export interface MandateStateScreenProps {
-  /**
-   * The state's copy. Absent only while `loading`, which is the one case where
-   * this screen has no state to name yet.
-   */
   copy?: MandateStateCopy;
-  /** Back control. Omit for a state the user must not step out of. */
+  phase?: 'pending' | 'approved' | 'failed';
+  contribution?: string;
   onBack?: () => void;
-  /** The account AutoPay debits. Omitted when it cannot be named — never gated on. */
   bank?: MandateBankSummary;
-  /** Replaces the state strip's icon with a spinner. */
-  busy?: boolean;
-  /** Holds the body as a skeleton — for a state whose reads have not landed. */
   loading?: boolean;
-  /** In the error colour — the bank's reason, or ours. */
   errorLine?: string;
-  /** Muted — context that is not a failure. */
   noticeLine?: string;
-  /** The FAQ context this state belongs to — tags its support escalation. */
   faqPage?: FAQPage;
-  /** Rendered between the copy and the footer. */
   children?: ReactNode;
-  /** Footer buttons, in order. The first is the primary. */
   actions?: MandateStateAction[];
 }
 
-/** The sparkle bullets under the heading. */
-function Highlights({ items }: { items: readonly string[] }) {
-  const colors = useThemeColors();
-
-  if (!items.length) return null;
-
-  return (
-    <View className="w-full gap-2">
-      {items.map((item) => (
-        <View key={item} className="w-full flex-row items-start gap-2">
-          <View className="pt-[3px]">
-            <Sparkle
-              color={colors.brand.secondary}
-              fill={colors.brand.secondary}
-              size={10}
-            />
-          </View>
-          <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            <Numerals>{item}</Numerals>
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** `Debited from` — the account the mandate is tied to, and cannot be moved off. */
-function DebitedFrom({ bank }: { bank: MandateBankSummary }) {
-  const colors = useThemeColors();
-
-  return (
-    <View className="w-full gap-2">
-      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-        Debited from
-      </Text>
-      <Card
-        align="center"
-        bg="card"
-        contentClassName="gap-3 p-4"
-        orientation="horizontal"
-        width="fill"
-      >
-        <BankLogoBadge logo={bank.logo} size={40} />
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text
-            className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
-            ellipsizeMode="tail"
-            numberOfLines={1}
-          >
-            {bank.holderName}
-          </Text>
-          <Text
-            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
-            ellipsizeMode="tail"
-            numberOfLines={1}
-          >
-            <Numerals>{bank.accountLabel}</Numerals>
-          </Text>
-        </View>
-        <Badge
-          className="shrink-0"
-          icon={<Lock color={colors.semantic.success} size={12} />}
-          shape="pill"
-          size="xs"
-          variant="success"
-        >
-          Verified
-        </Badge>
-      </Card>
-    </View>
-  );
-}
-
-/** The one toned line a state gets. Its icon carries the state wordlessly. */
-function StateNotice({
-  copy,
-  busy,
-}: {
-  copy: MandateStateCopy;
-  busy: boolean;
-}) {
-  return (
-    <View
-      className={cn(
-        'w-full flex-row  items-center gap-3 rounded-xl border p-3',
-        TONE_BOX[copy.tone],
-      )}
-    >
-      <View className="size-6 shrink-0 items-center justify-center">
-        {busy ? (
-          <ActivityIndicator size="small" />
-        ) : (
-          <NativeWindLucideIcon
-            className={TONE_TEXT[copy.tone]}
-            icon={copy.icon}
-            size={20}
-          />
-        )}
-      </View>
-      <Text
-        className={cn(
-          'min-w-0 flex-1 font-mulish-bold text-mobile-secondary-text leading-[150%]',
-          TONE_TEXT[copy.tone],
-        )}
-      >
-        <Numerals>{copy.body}</Numerals>
-      </Text>
-    </View>
-  );
-}
-
-/**
- * This screen's own shape while its reads land — deliberately not a spinner.
- *
- * It renders *inside* the same `Page` the settled screen uses, so arriving at
- * an answer swaps this body out instead of remounting the page around it. A
- * centred spinner used to be returned from a `Page` of its own, which made
- * every transition into a state a full remount of the frame, the scroller and
- * the footer — the whole screen visibly blinking on arrival.
- *
- * Each block stands where the real one does, at roughly its height, so nothing
- * jumps when the copy replaces it.
- */
-function MandateStateSkeleton() {
-  return (
-    <>
-      <View className="w-full gap-3">
-        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.7} />
-        <Shimmer className="w-full" height={28} radius={8} widthRatio={0.45} />
-        <View className="w-full gap-2 pt-1">
-          <Shimmer className="w-full" height={14} radius={6} widthRatio={0.9} />
-          <Shimmer
-            className="w-full"
-            height={14}
-            radius={6}
-            widthRatio={0.55}
-          />
-        </View>
-      </View>
-      {/* `Debited from`, its card, the toned state line, then `About your payments`. */}
-      <View className="w-full gap-2">
-        <Shimmer className="w-full" height={18} radius={6} widthRatio={0.4} />
-        <CardSkeleton height={4.5} radius={1.5} />
-      </View>
-      <CardSkeleton height={3.5} radius={0.75} />
-      <CardSkeleton height={9} radius={1.5} />
-    </>
-  );
-}
-
-/** `About your payments` — true of every state, so shared by all of them. */
-function AboutPayments() {
-  const colors = useThemeColors();
-
-  return (
-    <Card
-      bg="card"
-      border
-      borderClassName="border-border-accent"
-      contentClassName="gap-3 p-4"
-      width="fill"
-    >
-      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-        {MANDATE_ABOUT.title}
-      </Text>
-      {MANDATE_ABOUT.points.map((point) => (
-        <View key={point} className="w-full flex-row items-start gap-2">
-          <View className="pt-[3px]">
-            <CircleCheck color={colors.semantic.success} size={16} />
-          </View>
-          <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            <Numerals>{point}</Numerals>
-          </Text>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-/**
- * The shell every AutoPay screen renders in.
- *
- * Init, authorisation, success and failure were four hand-rolled copies of the
- * same step, each deciding its own icon, heading split, spinner placement and
- * footer rules from its own booleans — which is how one step came to read as
- * four different flows. There is one layout now, in the order the design fixed
- * it: heading, what this state means, the account being debited, the one toned
- * line that state owns, what the payment is, then the actions.
- *
- * A state supplies its copy (from `MANDATE_COPY`) and its actions. It may not
- * supply a layout.
- */
 export function MandateStateScreen({
   copy,
+  phase,
+  contribution,
   onBack,
   bank,
-  busy = false,
   loading = false,
   errorLine,
   noticeLine,
@@ -279,87 +49,105 @@ export function MandateStateScreen({
   children,
   actions = [],
 }: MandateStateScreenProps) {
-  /*
-    One tree for every state, settled or not.
-
-    The header, the frame, the scroller and the footer are rendered by the same
-    elements whether the reads have landed or not — only the body between them
-    changes. Returning a different root for "still loading" is what made a
-    single frame of an unsettled read remount the entire page.
-  */
   const pending = loading || !copy;
-
+  const verdict =
+    phase === 'approved'
+      ? 'success'
+      : phase === 'failed'
+        ? 'failed'
+        : 'pending';
+  const terminal = phase === 'approved' || phase === 'failed';
   return (
     <Page contentClassName="gap-6">
       <PageHeader
         faqPage={faqPage}
-        pageName={PAGE_NAME}
+        pageName="Setup AutoPay"
         leftContent={
           onBack ? <IconButton variant="back" onPress={onBack} /> : null
         }
       />
-
       {pending ? (
-        <MandateStateSkeleton />
+        <>
+          <CardSkeleton height={5} />
+          <CardSkeleton height={7} />
+          <CardSkeleton height={12} />
+        </>
       ) : (
         <>
-          <View className="w-full gap-3">
+          {terminal ? <BankVerdictBadge failed={phase === 'failed'} /> : null}
+          <View className="gap-3">
             <PageHeading
-              highlightedText={copy.headingAccent}
               leadingText={copy.headingLead}
+              highlightedText={copy.headingAccent}
+              className={terminal ? 'text-center' : undefined}
+              highlightedTextClassName={
+                phase === 'failed' ? 'text-semantic-error' : undefined
+              }
             />
-            <Highlights items={copy.highlights} />
+            {!terminal ? (
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
+                {copy.highlights.join(' ')}
+              </Text>
+            ) : null}
           </View>
-
-          {bank ? <DebitedFrom bank={bank} /> : null}
-
-          <StateNotice busy={busy} copy={copy} />
-
+          {bank ? (
+            <View className="gap-3">
+              {!terminal ? (
+                <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
+                  Use the same bank account
+                </Text>
+              ) : null}
+              <BankAccountCard account={bank} selected={!terminal} />
+            </View>
+          ) : null}
+          {phase ? (
+            <BankProgress
+              mode="mandate"
+              verdict={verdict}
+              contribution={contribution}
+            />
+          ) : (
+            <BankNote>{copy.body}</BankNote>
+          )}
           {errorLine ? (
-            <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {errorLine}
             </Text>
           ) : null}
-
           {noticeLine ? (
-            <Text className="w-full font-mulish text-mobile-secondary-text leading-[150%] text-text-tertiary">
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               {noticeLine}
             </Text>
           ) : null}
-
-          <AboutPayments />
-
           {children}
         </>
       )}
-
-      {/*
-        The footer keeps its place through the wait: a CTA that appears only
-        once the reads land moves everything above it on arrival, which is the
-        same jump the skeleton exists to prevent.
-      */}
       {pending || actions.length ? (
         <PageFooter>
-          <View className="w-full gap-2">
-            {pending ? (
-              <ButtonSkeleton height={3.5} />
-            ) : (
-              actions.map((action) => (
-                <Button
-                  key={action.label}
-                  size="lg"
-                  status={action.loading ? 'loading' : 'default'}
-                  variant={
-                    action.variant === 'secondary' ? 'secondary' : 'default'
-                  }
-                  widthStyle="fill"
-                  onPress={action.onPress}
-                >
-                  {action.label}
-                </Button>
-              ))
-            )}
-          </View>
+          {pending ? (
+            <ButtonSkeleton height={3.5} />
+          ) : (
+            actions.map((action) => (
+              <Button
+                key={action.label}
+                size="lg"
+                widthStyle="fill"
+                status={
+                  action.loading
+                    ? 'loading'
+                    : action.disabled
+                      ? 'disabled'
+                      : 'default'
+                }
+                variant={
+                  action.variant === 'secondary' ? 'secondary' : 'default'
+                }
+                onPress={action.onPress}
+              >
+                {action.label}
+              </Button>
+            ))
+          )}
         </PageFooter>
       ) : null}
     </Page>

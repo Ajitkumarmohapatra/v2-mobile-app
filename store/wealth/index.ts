@@ -1,8 +1,5 @@
 export {
   canReopenBankFetchLink,
-  canResumeBankFetch,
-  hasPendingBankFetchReconciliation,
-  isBankFetchCompletionFresh,
   isBankFetchSessionActive,
   readBankFetchReconciliationBaseline,
   useWealthBankFetchStore,

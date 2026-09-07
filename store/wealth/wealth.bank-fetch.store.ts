@@ -35,16 +35,7 @@ export interface WealthBankFetchSession {
    * attempt is live would open a second ₹1 request against the user's account.
    */
   verificationLink: string | null;
-  /**
-   * Epoch ms the user came back from the UPI hand-off, with the attempt still
-   * unresolved.
-   *
-   * The ₹1 approval happens in another app, so nothing tells us the user walked
-   * away from it — the attempt simply stays `CREATED` until it expires. Their
-   * return is the one moment we can observe, and it is what bounds the wait:
-   * without it both bank screens sat on "verification in progress" for the
-   * whole session, with no way back and nothing to retry.
-   */
+  /** Returning changes the fallback screen, not the attempt deadline. */
   returnedAt: number | null;
 }
 
@@ -59,40 +50,27 @@ const createEmptyBankFetchSession = (): WealthBankFetchSession => ({
   returnedAt: null,
 });
 
-/**
- * The attempt that just finished, kept after the session is cleared.
- *
- * The bank row is created asynchronously by the RPD_SUCCEEDED listener, so the
- * account list can still be empty when the user reaches the select screen.
- * That screen needs to know an attempt just completed — otherwise it cannot
- * poll (the status endpoint 404s with no attempt) and wrongly reports "no
- * linked bank account" seconds after a successful verification.
- */
+/** Keeps successful RPD evidence until the add screen resolves its bank row. */
 export interface WealthBankFetchCompletion {
   ownerUserId: string | null;
   ownerGeneration: number | null;
   baselineBankAccountIds: string[] | null;
   transactionId: string | null;
+  /** Original deadline survives while the bank row is being reconciled. */
+  startedAt: number | null;
   /** Epoch ms when the attempt finished. */
   completedAt: number | null;
 }
 
-/** How long a completed attempt stays worth polling for. */
-export const BANK_FETCH_COMPLETION_TTL_MS = 2 * 60 * 1000;
-
-/**
- * The longest an attempt may stay pollable when initiate returned no expiry.
- *
- * Comfortably past a UPI collect request's own timeout, so this only ever
- * catches attempts the user has abandoned.
- */
-export const BANK_FETCH_MAX_SESSION_MS = 15 * 60 * 1000;
+/** Hard ceiling from initiation, even when the provider link lives longer. */
+export const BANK_FETCH_MAX_SESSION_MS = 4 * 60 * 1000;
 
 const createEmptyCompletion = (): WealthBankFetchCompletion => ({
   ownerUserId: null,
   ownerGeneration: null,
   baselineBankAccountIds: null,
   transactionId: null,
+  startedAt: null,
   completedAt: null,
 });
 
@@ -115,9 +93,9 @@ interface WealthBankFetchState {
   adoptBankFetchTransaction: (transactionId: string) => void;
   /** The user is back from the UPI hand-off with no verdict yet. */
   markBankFetchReturned: () => void;
-  /** Reopening the link starts the wait over. */
+  /** Reopening the same link restores the first fallback without extending the deadline. */
   clearBankFetchReturn: () => void;
-  /** Record a finished attempt so the select screen can wait for its row. */
+  /** Record a finished attempt so the add screen can resolve its verified row. */
   markBankFetchCompleted: (transactionId: string | null) => void;
   clearBankFetchCompletion: () => void;
 }
@@ -163,6 +141,7 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
             baselineBankAccountIds:
               state.session.baselineBankAccountIds ?? null,
             transactionId,
+            startedAt: state.session.startedAt,
             completedAt: Date.now(),
           },
         })),
@@ -182,22 +161,6 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
     },
   ),
 );
-
-/** True when an attempt finished recently enough to still be waiting on. */
-export function isBankFetchCompletionFresh(
-  completion: WealthBankFetchCompletion,
-  now: number = Date.now(),
-): boolean {
-  if (!completion.completedAt) return false;
-  return now - completion.completedAt < BANK_FETCH_COMPLETION_TTL_MS;
-}
-
-/** A completed ₹1 attempt remains reconciliation-only until its new row lands. */
-export function hasPendingBankFetchReconciliation(
-  completion: WealthBankFetchCompletion,
-): boolean {
-  return completion.completedAt !== null;
-}
 
 /**
  * The exact rows that existed before the completed attempt started, read at the
@@ -220,12 +183,8 @@ export function readBankFetchReconciliationBaseline(
   return lastCompletion.baselineBankAccountIds;
 }
 
-/**
- * True when a live attempt can be resumed by reopening its link, rather than
- * starting a new one. `initiate` fetches *and* verifies, so re-calling it while
- * an attempt is pending opens a second ₹1 request against the user's account.
- */
-export function canResumeBankFetch(
+/** Reuse the live request even after returning from UPI. */
+export function canReopenBankFetchLink(
   session: WealthBankFetchSession,
   now: number = Date.now(),
 ): boolean {
@@ -234,46 +193,13 @@ export function canResumeBankFetch(
   );
 }
 
-/**
- * True when the attempt's own link may be re-opened.
- *
- * Only before the hand-off. Once the user has been to their UPI app and come
- * back without a verdict, that transaction is spent: the payment page shows its
- * own failure, and — because `bank/verification/status` reports the *latest*
- * attempt for the user, refreshed from the provider only while it is the latest
- * — a superseded row can never move again. So the way to retry after a return
- * is a new `initiate`, never this link. Re-opening it is what left users
- * bouncing off a dead "Payment failed" page with no way forward.
- */
-export function canReopenBankFetchLink(
-  session: WealthBankFetchSession,
-  now: number = Date.now(),
-): boolean {
-  return session.returnedAt == null && canResumeBankFetch(session, now);
-}
-
-/**
- * True when an attempt exists and hasn't passed its expiry.
- *
- * An attempt with no usable server expiry falls back to
- * {@link BANK_FETCH_MAX_SESSION_MS} from when the client started it. Trusting
- * the server field alone meant a missing or unparseable `expiresAt` left the
- * attempt active for good: the select screen kept polling a dead transaction
- * and kept showing its in-progress state long after the user had walked away
- * from the add-bank screen.
- */
+/** The provider may shorten the four-minute window, but cannot extend it. */
 export function isBankFetchSessionActive(
   session: WealthBankFetchSession,
   now: number = Date.now(),
 ): boolean {
-  if (!session.transactionId) return false;
-  const expiry = session.expiresAt
-    ? new Date(session.expiresAt).getTime()
-    : Number.NaN;
-  if (!Number.isNaN(expiry)) return expiry > now;
-  // No parseable expiry. A session persisted before `startedAt` existed cannot
-  // be dated, and any such attempt long predates this launch — treat it as
-  // spent rather than poll it forever.
-  if (session.startedAt == null) return false;
-  return now - session.startedAt < BANK_FETCH_MAX_SESSION_MS;
+  if (!session.transactionId || session.startedAt == null) return false;
+  if (now - session.startedAt >= BANK_FETCH_MAX_SESSION_MS) return false;
+  const expiry = Date.parse(session.expiresAt ?? '');
+  return !Number.isFinite(expiry) || now < expiry;
 }

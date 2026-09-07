@@ -54,35 +54,26 @@ export type RenderedMandatePhase = Exclude<MandatePhase, 'loading'>;
 
 export const MANDATE_COPY: Record<RenderedMandatePhase, MandateStateCopy> = {
   idle: {
-    headingLead: `Pay ${MANDATE_SETUP_CHARGE} to start`,
-    headingAccent: 'AutoPay',
-    highlights: [
-      'This is a one-time payment to set up your auto-savings',
-      `Fully refundable in ${MANDATE_REFUND_WINDOW}`,
-    ],
-    body: 'Approve from this account only, or setup will fail.',
+    headingLead: 'Set up',
+    headingAccent: 'UPI AutoPay',
+    highlights: ['Use your linked bank account.'],
+    body: 'Use the same bank account to setup your UPI AutoPay.',
     icon: CircleAlert,
-    tone: 'warning',
+    tone: 'info',
   },
   pending: {
     headingLead: 'Waiting for',
-    headingAccent: 'your bank',
-    highlights: [
-      'Complete the authorisation in your UPI app',
-      'We keep checking securely — nothing else is needed from you here',
-    ],
-    body: 'Closing the bank page does not mark AutoPay as done.',
+    headingAccent: 'UPI AutoPay',
+    highlights: ['We haven’t received the confirmation yet.'],
+    body: 'Waiting for UPI AutoPay confirmation…',
     icon: Timer,
     tone: 'info',
   },
   stalled: {
-    headingLead: "Couldn't confirm",
-    headingAccent: 'AutoPay',
-    highlights: [
-      'If you approved it, it may still complete on its own',
-      'Otherwise start the authorisation again from the same account',
-    ],
-    body: "Your bank hasn't confirmed AutoPay yet.",
+    headingLead: 'Waiting for',
+    headingAccent: 'UPI AutoPay',
+    highlights: ['We haven’t received the confirmation yet.'],
+    body: 'Check status again, or retry UPI AutoPay.',
     icon: CircleAlert,
     tone: 'warning',
   },
@@ -98,13 +89,10 @@ export const MANDATE_COPY: Record<RenderedMandatePhase, MandateStateCopy> = {
     tone: 'error',
   },
   approved: {
-    headingLead: 'AutoPay',
-    headingAccent: 'approved',
-    highlights: [
-      'Your instalments will be debited automatically from now on',
-      `Any setup charge is refunded within ${MANDATE_REFUND_WINDOW}`,
-    ],
-    body: 'Your bank approved the auto-debit mandate. Taking you to the next step.',
+    headingLead: 'UPI AutoPay',
+    headingAccent: 'active',
+    highlights: [],
+    body: 'UPI AutoPay setup successfully.',
     icon: CircleCheckBig,
     tone: 'success',
   },
@@ -147,7 +135,7 @@ export const MANDATE_LINK_STATE_COPY = {
     headingLead: "Couldn't open",
     headingAccent: "your bank's page",
     highlights: [
-      'Nothing has been debited and no mandate was created',
+      'Check status before trying again if you have already approved AutoPay.',
       'Your SIP order is unaffected and still open',
     ],
     body: "We couldn't reach the authorisation page.",
@@ -170,15 +158,6 @@ export const MANDATE_LINK_STATE_COPY = {
 /* -------------------------------------------------------------------------- */
 /* Content shared by every state                                               */
 /* -------------------------------------------------------------------------- */
-
-/** The bordered card under the state line. True whatever the state is. */
-export const MANDATE_ABOUT = {
-  title: 'About your payments',
-  points: [
-    `Pay to ${MANDATE_PAYMENT_PARTNER}, BlinkMoney's payment partner`,
-    'Your future amounts will be deducted from the same.',
-  ],
-} as const;
 
 export const MANDATE_FAQ_ITEMS: FaqItem[] = [
   {

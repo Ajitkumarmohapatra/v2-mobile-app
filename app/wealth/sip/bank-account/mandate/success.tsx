@@ -1,4 +1,5 @@
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
+import { autopayContribution } from '@/components/app/wealth/sip/bank-account/mandate/autopay-summary';
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
@@ -20,28 +21,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_mandate';
 
-/** Long enough for the approval to register as an outcome, not a flash. */
-const HANDOFF_DELAY_MS = 1200;
-
-/**
- * Screen 4 of 5 — **AutoPay approved**.
- *
- * Confirms the one thing the user was waiting on, then resolves where SIP setup
- * continues and hands off.
- *
- * Only the details gate is read here. KYC is resolved one screen later by the
- * readiness step — after `POST /wealth/pre-verification` has refreshed the
- * investor readiness that gate is computed from, and after it has re-entered
- * core-server's FP onboarding chain. Reading KYC here decided the step from a
- * stale answer, and a gate that 404s (no investor-readiness row yet) blocked the
- * screen that creates one.
- */
+// Continue resolves the details gate; the following readiness step owns KYC.
 function MandateSuccess() {
-  // No setup-context fallback: this screen hands off by itself, on a timer, so
-  // it may only ever act on an order it was actually given. Both callers (the
-  // init screen and the failure screen) route here with the id; a param-less
-  // entry is a deep link, and a deep link must not walk a user into the rest of
-  // a SIP's setup.
+  // No setup-context fallback: Continue must act on the explicitly named order.
   const sipOrder = useSipInvestmentOrderRoute();
   const session = useMandateSession(sipOrder.investmentOrderId);
   // Display only — names the account the approved mandate is now tied to.
@@ -61,8 +43,7 @@ function MandateSuccess() {
   const nextStepFailed = detailsQuery.isError;
   // This is a financial navigation gate, so cached data may keep the approved
   // outcome visible but cannot arm a handoff while its fresh read is still in
-  // flight or has failed. A failed background refresh also tears down any
-  // timer that was armed from an earlier successful result.
+  // flight or has failed.
   const nextStepResolved =
     !detailsQuery.isFetching &&
     !detailsQuery.isError &&
@@ -125,15 +106,7 @@ function MandateSuccess() {
       );
       return;
     }
-
-    if (!nextRoute) return;
-    const timer = setTimeout(() => {
-      if (navigated.current) return;
-      navigated.current = true;
-      router.replace(orderRoute(nextRoute));
-    }, HANDOFF_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [approved, focused, nextRoute, orderRoute, session.phase]);
+  }, [approved, focused, orderRoute, session.phase]);
 
   /**
    * Re-read the gate, and say so when the answer has not changed.
@@ -178,10 +151,23 @@ function MandateSuccess() {
                 onPress: leave,
               },
             ]
-          : []
+          : [
+              {
+                label: 'Continue',
+                disabled: !approved || !nextRoute,
+                loading: approved && !nextStepResolved,
+                onPress: () => {
+                  if (!approved || !nextRoute || !focused || navigated.current)
+                    return;
+                  navigated.current = true;
+                  router.replace(orderRoute(nextRoute));
+                },
+              },
+            ]
       }
+      phase="approved"
+      contribution={autopayContribution(sipOrder.order)}
       bank={bank}
-      busy={approved && !nextStepFailed && !nextRoute}
       copy={approved ? MANDATE_COPY.approved : undefined}
       loading={!approved}
       errorLine={

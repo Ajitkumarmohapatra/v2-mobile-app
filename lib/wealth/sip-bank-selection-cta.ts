@@ -68,10 +68,6 @@ export interface SipBankSelectionCtaLabelInput {
   /** The order this screen needs could not be read. */
   orderFailed: boolean;
   hasAccounts: boolean;
-  /** A ₹1 UPI check is still running. */
-  bankFetchWaiting: boolean;
-  /** The user returned from the UPI app without completing the ₹1 request. */
-  bankFetchUnconfirmed: boolean;
   selectedId: string;
   verified: boolean;
   failed: boolean;
@@ -94,11 +90,7 @@ export function resolveSipBankSelectionCtaLabel(
   if (input.submitting) return 'Checking account…';
   if (input.loading) return 'Loading your accounts…';
   if (input.orderFailed) return 'Retry to continue';
-  if (!input.hasAccounts) {
-    if (input.bankFetchWaiting) return 'Waiting for your ₹1 approval';
-    if (input.bankFetchUnconfirmed) return 'Bank check not completed';
-    return 'Add a bank account';
-  }
+  if (!input.hasAccounts) return 'Add a bank account';
   if (!input.selectedId) return 'Select a bank account';
   if (input.verified) return 'Continue';
   if (input.failed) return 'Verification failed';

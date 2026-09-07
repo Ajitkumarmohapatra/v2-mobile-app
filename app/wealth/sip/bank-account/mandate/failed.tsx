@@ -4,7 +4,6 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
-  useMandateLink,
   useMandateSession,
 } from '@/hooks/wealth/sip/bank-account/mandate';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
@@ -28,12 +27,8 @@ function MandateFailed() {
   const focused = useIsFocused();
 
   const { phase } = session;
-  const orderOpen = !session.order.closed;
   const orderRoute = sipOrder.route;
 
-  const link = useMandateLink(sipOrder.investmentOrderId, {
-    enabled: orderOpen,
-  });
   const [declineReason, setDeclineReason] = useState<string>();
   const liveReason = session.mandate.failureReason;
   useEffect(() => {
@@ -98,10 +93,11 @@ function MandateFailed() {
             ]
           : []
       }
+      phase="failed"
       bank={bank}
       copy={settled ? MANDATE_COPY.failed : undefined}
       loading={!settled}
-      errorLine={settled ? (declineReason ?? link.message) : undefined}
+      errorLine={settled ? declineReason : undefined}
       faqPage={FAQPage.MANDATE_FAILED}
       onBack={leave}
     />

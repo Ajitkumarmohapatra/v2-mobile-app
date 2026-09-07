@@ -13,19 +13,6 @@ import {
 } from '@react-native-firebase/remote-config';
 import { Platform } from 'react-native';
 
-/**
- * ConfigService — dynamic, zero-rebuild operational config via Firebase Remote
- * Config (modular API).
- *
- * - Real-time: an `onConfigUpdate` listener activates + refreshes the in-memory
- *   cache mid-flight, so flags/URLs change without a rebuild or restart.
- * - Cached: getters read an in-memory cache; never hit the SDK per call.
- * - Fallback chain (never throws): cache → last-known-good (MMKV) → hardcoded
- *   per-env default. A failed fetch keeps serving the last good values.
- *
- * NEVER put secrets here (Rule 2) — only public/operational values.
- */
-
 type ConfigValue = string | number | boolean;
 type ConfigKind = 'bool' | 'string' | 'number';
 
@@ -40,6 +27,7 @@ export const CONFIG_KEYS = {
   forceUpdate: 'force_update',
   maintenanceMode: 'maintenance_mode',
   wealthPanVerificationDowntime: 'wealth_pan_verification_downtime',
+  rpdBankFetchEnabled: 'rpd_bank_fetch_enabled',
   firebaseNotificationsEnabled: 'firebase_push_enabled',
   googleWebClientId: 'GOOGLE_WEB_CLIENT_ID',
   googleIosClientId: 'GOOGLE_IOS_CLIENT_ID',
@@ -58,6 +46,7 @@ const KIND: Record<ConfigKey, ConfigKind> = {
   [CONFIG_KEYS.forceUpdate]: 'bool',
   [CONFIG_KEYS.maintenanceMode]: 'bool',
   [CONFIG_KEYS.wealthPanVerificationDowntime]: 'bool',
+  [CONFIG_KEYS.rpdBankFetchEnabled]: 'bool',
   [CONFIG_KEYS.firebaseNotificationsEnabled]: 'bool',
   [CONFIG_KEYS.googleWebClientId]: 'string',
   [CONFIG_KEYS.googleIosClientId]: 'string',
@@ -68,22 +57,15 @@ function defaultsForEnv(): Record<ConfigKey, ConfigValue> {
   return {
     [CONFIG_KEYS.allowScreenCapture]: true,
     [CONFIG_KEYS.enforceJailbreakBlock]: false,
-    // Analytics only reports from prod. `analytics/posthog.ts` reads this at
-    // module-construct time — before Remote Config has fetched — so a `true`
-    // default is what actually ships to dev/uat, not whatever RC says later.
     [CONFIG_KEYS.posthogEnabled]: isProd,
     [CONFIG_KEYS.clevertapEnabled]: isProd,
-    // Kill switch for the Meta SDK. Same posture as the others: prod-only, and
-    // defaulted from the env rather than `true` so a cache miss in uat cannot
-    // start attributing installs against the production Meta app.
     [CONFIG_KEYS.metaAppEventsEnabled]: isProd,
     [CONFIG_KEYS.apiUrlOverride]: '',
     [CONFIG_KEYS.minVersionRequired]: '1.7.0',
     [CONFIG_KEYS.forceUpdate]: false,
     [CONFIG_KEYS.maintenanceMode]: false,
-    // Operational kill switch only. Explicit upstream/server responses still
-    // open the downtime state when this default is false.
     [CONFIG_KEYS.wealthPanVerificationDowntime]: false,
+    [CONFIG_KEYS.rpdBankFetchEnabled]: true,
     [CONFIG_KEYS.firebaseNotificationsEnabled]: true,
     [CONFIG_KEYS.googleWebClientId]: '',
     [CONFIG_KEYS.googleIosClientId]: '',
@@ -149,10 +131,6 @@ function refreshCacheFromRemote(): void {
 }
 
 export const ConfigService = {
-  /**
-   * Initialize Remote Config, do the first fetch, and start the real-time
-   * listener. Requires Firebase to be initialized first. Idempotent.
-   */
   init(): Promise<void> {
     if (initPromise) return initPromise;
 

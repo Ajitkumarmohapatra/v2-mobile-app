@@ -288,7 +288,7 @@ export async function reconcileUserBankAccounts(
 
 export function useBankFetchStatusQuery(options?: {
   enabled?: boolean;
-  refetchInterval?: number | false;
+  refetchInterval?: number | false | (() => number | false);
   transactionId?: string | null;
 }) {
   return useQuery({
