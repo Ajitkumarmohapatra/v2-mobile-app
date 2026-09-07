@@ -15,12 +15,14 @@ import {
 import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import { sleep } from '@/lib/utils';
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
+const INITIAL_REQUEST_DELAY_MS = 2_500;
 /** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
 const MAX_RESEND_SECONDS = 300;
 
@@ -166,6 +168,7 @@ export function useSipConsentOtp(
         // Listen before the SMS is sent, and tell the backend which hash to
         // put on its last line — the same self-correcting path signup uses.
         const smsRetriever = await startListening();
+        if (action === 'initial') await sleep(INITIAL_REQUEST_DELAY_MS);
         const response = await trigger.mutateAsync({
           investmentOrderId,
           payload: {
