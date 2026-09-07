@@ -66,8 +66,6 @@ function SignupVerifyMobileFlow() {
     }, []),
   });
   const setMobileNumber = input.setMobile;
-  const typedMobile = useRef(input.mobile);
-  typedMobile.current = input.mobile;
 
   useEffect(() => {
     if (screen !== 'mobile') return;
@@ -81,12 +79,11 @@ function SignupVerifyMobileFlow() {
         error_code: errorCode,
       });
 
-      if (digits && !typedMobile.current) {
+      if (digits) {
         setMobileNumber(digits);
-        return;
       }
 
-      if (pickerWasShown(status)) {
+      if (digits || pickerWasShown(status)) {
         setMobileFocusSignal((signal) => signal + 1);
       }
     });
