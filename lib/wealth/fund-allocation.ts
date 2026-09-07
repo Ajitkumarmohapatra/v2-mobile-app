@@ -129,34 +129,3 @@ export function allocationSlicesFromFactSheet(
     { type: 'equity', percentage: allocation.equityPercent },
   ]);
 }
-
-/**
- * Split an amount across the slices.
- *
- * Largest-remainder apportionment, so the parts always add back up to the
- * amount on screen — naive rounding leaves ₹100 split as ₹65 + ₹25 + ₹9.
- */
-export function apportionAmount(
-  slices: AllocationSlice[],
-  amount: number,
-): number[] {
-  const whole = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
-  const total = slices.reduce((sum, slice) => sum + slice.percent, 0);
-  if (!slices.length || total <= 0) return slices.map(() => 0);
-
-  const exact = slices.map((slice) => (whole * slice.percent) / total);
-  const values = exact.map((value) => Math.floor(value));
-  let remainder = whole - values.reduce((sum, value) => sum + value, 0);
-
-  const byFraction = exact
-    .map((value, index) => ({ index, fraction: value - values[index] }))
-    .sort((a, b) => b.fraction - a.fraction);
-
-  for (const entry of byFraction) {
-    if (remainder <= 0) break;
-    values[entry.index] += 1;
-    remainder -= 1;
-  }
-
-  return values;
-}

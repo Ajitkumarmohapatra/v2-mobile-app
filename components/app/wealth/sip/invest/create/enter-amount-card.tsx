@@ -1,4 +1,8 @@
-import BestForYouTag from '@/assets/images/best-for-you.svg';
+import PopularTag from '@/assets/images/popular.svg';
+import {
+  GoalsPicker,
+  type GoalOption,
+} from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { AmountInput } from '@/components/ui-v2/amount-input';
 import { Card, CardExtension } from '@/components/ui-v2/card';
@@ -27,6 +31,8 @@ export interface ProjectionHorizon {
 export interface EnterAmountCardProps {
   amount: number;
   onAmountChange: (amount: number) => void;
+  amountSuffix?: string;
+  amountNote?: string | null;
   step?: number;
   min?: number;
   max?: number;
@@ -37,6 +43,10 @@ export interface EnterAmountCardProps {
   projectionTotal: string;
   projectionYears: number;
   horizons: ProjectionHorizon[];
+  goals?: GoalOption[];
+  selectedGoalId?: string;
+  onGoalSelect?: (id: string) => void;
+  goalsTitle?: string;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   className?: string;
@@ -47,6 +57,8 @@ const MAX_AMOUNT_DIGITS = 9;
 export function EnterAmountCard({
   amount,
   onAmountChange,
+  amountSuffix,
+  amountNote,
   step = 10,
   min = 1,
   max = Number.POSITIVE_INFINITY,
@@ -57,6 +69,10 @@ export function EnterAmountCard({
   projectionTotal,
   projectionYears,
   horizons,
+  goals = [],
+  selectedGoalId,
+  onGoalSelect,
+  goalsTitle = 'Saving for',
   expanded: expandedProp,
   onExpandedChange,
   className,
@@ -123,11 +139,13 @@ export function EnterAmountCard({
                 </Pressable>
 
                 <AmountInput
-                  fontSize={48}
-                  minFontSize={24}
+                  fontSize={40}
+                  minFontSize={16}
                   accessibilityLabel="Investment amount"
                   className="mx-2"
                   maxDigits={MAX_AMOUNT_DIGITS}
+                  suffix={amountSuffix}
+                  textClassName="text-text-highlighted-text"
                   value={amount}
                   onValueChange={onAmountChange}
                 />
@@ -150,6 +168,11 @@ export function EnterAmountCard({
                   />
                 </Pressable>
               </View>
+              {amountNote ? (
+                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                  <Numerals className="font-mulish">{amountNote}</Numerals>
+                </Text>
+              ) : null}
               {error ? (
                 <View className="w-full items-center justify-center">
                   <InputErrorMessage className="text-center">
@@ -171,13 +194,14 @@ export function EnterAmountCard({
                       className="absolute -top-1 left-0 right-0 z-10 items-center"
                       pointerEvents="none"
                     >
-                      <BestForYouTag height={16} width={71} />
+                      <PopularTag height={16} width={60} />
                     </View>
                   ) : null}
                   <McqButton
                     className="w-full"
                     selected={amount === preset.value}
                     size="compact"
+                    variant="outline"
                     onPress={() => selectPreset(preset.value)}
                   >
                     {preset.label}
@@ -187,6 +211,20 @@ export function EnterAmountCard({
             </View>
           </View>
         </Animated.View>
+
+        {goals.length > 0 ? (
+          <View className="mt-4 w-full gap-2">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-heading">
+              {goalsTitle}
+            </Text>
+            <GoalsPicker
+              goals={goals}
+              selectedId={selectedGoalId}
+              showAddGoal={false}
+              onSelect={onGoalSelect}
+            />
+          </View>
+        ) : null}
 
         <CardExtension bgColor={themeColors.bg.elevated}>
           <Pressable
@@ -199,30 +237,30 @@ export function EnterAmountCard({
               <Text
                 className={cn(
                   'font-mulish-bold',
-                  'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+                  'text-mobile-body-text leading-[150%] text-text-highlighted-text',
                 )}
               >
                 <Numerals className="gap-0 font-mulish-bold">
                   {investmentAmountLabel}
                 </Numerals>
               </Text>
-              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text">
                 {` could grow to `}
               </Text>
               <Text
                 className={cn(
                   'font-mulish-bold',
-                  'text-mobile-heading-3 leading-[150%] text-text-highlighted-text',
+                  'text-mobile-body-text leading-[150%] text-text-highlighted-text',
                 )}
               >
                 {projectionTotal}
               </Text>
-              <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-highlighted-text">
+              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text">
                 {` in `}
               </Text>
 
               <View className="flex-row items-center justify-center gap-1">
-                <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-link underline">
+                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline">
                   <Numerals className="font-mulish-bold">
                     {`${projectionYears} years`}
                   </Numerals>
@@ -247,11 +285,11 @@ export function EnterAmountCard({
                     ) : null}
                     <View className="min-w-0 flex-1 items-center gap-1">
                       <View className="rounded-pill bg-brand-accent px-2">
-                        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-on-accent">
+                        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-on-accent">
                           <Numerals>{horizon.label}</Numerals>
                         </Text>
                       </View>
-                      <Text className="font-mulish-semibold text-mobile-heading-3 leading-[150%] text-text-secondary">
+                      <Text className="font-mulish-semibold text-mobile-body-text leading-[150%] text-text-secondary">
                         {horizon.value}
                       </Text>
                     </View>

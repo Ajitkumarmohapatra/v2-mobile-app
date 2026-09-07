@@ -128,6 +128,8 @@ export interface FundDetailsResponse {
   fundId: string;
   schemeName: string;
   fundName: string;
+  /** Display-only basket name; empty when the fund has none configured. */
+  alias: string;
   isin: string;
   planType: string;
   isActive: boolean;

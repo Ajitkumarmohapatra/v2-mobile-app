@@ -61,17 +61,19 @@ function holdingList(value: unknown): FundHoldingItem[] {
   });
 }
 
+/** Shown only when `funds.in_depth_details` carries no bio, so the row never renders nameless prose. */
+const MANAGER_BIO_FALLBACK = 'ICICI Pru . Managing 85000+ cr . 30+ Yrs exp';
+
 function manager(value: unknown): FundManager | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as { name?: unknown; bio?: unknown; yearsExp?: unknown };
   const name = text(raw.name);
-  const bio = text(raw.bio);
-  if (!name || !bio) return null;
+  if (!name) return null;
   const yearsExp =
     typeof raw.yearsExp === 'number' && Number.isFinite(raw.yearsExp)
       ? raw.yearsExp
       : null;
-  return { name, bio, yearsExp };
+  return { name, bio: text(raw.bio) ?? MANAGER_BIO_FALLBACK, yearsExp };
 }
 
 /**

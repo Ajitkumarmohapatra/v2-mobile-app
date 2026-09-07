@@ -520,6 +520,7 @@ export function normalizeFundDetailsResponse(
     fundId: fundIdFromApi,
     schemeName: pickString(raw, ['schemeName'], ''),
     fundName: pickString(raw, ['fundName'], ''),
+    alias: pickString(raw, ['alias'], ''),
     isin: pickString(raw, ['isin'], ''),
     planType: pickString(raw, ['planType'], ''),
     isActive: Boolean(raw.isActive),

@@ -32,6 +32,7 @@ export function GoalsPicker({
     <View className={cn('w-full', className)}>
       <ScrollView
         horizontal
+        className="shrink-0 grow-0"
         contentContainerClassName="gap-1"
         showsHorizontalScrollIndicator={false}
       >
@@ -49,9 +50,7 @@ export function GoalsPicker({
                 goal.icon ? (
                   <NativeWindLucideIcon
                     className={
-                      selected
-                        ? 'text-text-highlighted-text'
-                        : 'text-text-primary'
+                      selected ? 'text-neutrals-white' : 'text-text-primary'
                     }
                     icon={goal.icon}
                     size={12}
@@ -64,7 +63,6 @@ export function GoalsPicker({
                 haptics.selection();
                 onSelect?.(goal.id);
               }}
-              className="bg-bg-chip font-mulish-bold text-text-highlighted-text"
             >
               {goal.label}
             </Chip>

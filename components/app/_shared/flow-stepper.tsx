@@ -21,7 +21,7 @@ export function FlowStepper({ className }: { className?: string }) {
       )}
       numberOfLines={1}
     >
-      {position.currentStep} of {position.totalSteps}
+      step {position.currentStep} of {position.totalSteps}
     </Text>
   );
 }

@@ -445,7 +445,9 @@ export function ComparisonChart({
                           <View
                             style={{
                               alignItems: 'center',
-                              backgroundColor: colors.brand.decorative,
+                              backgroundColor: bar.highlighted
+                                ? colors.brand.secondary
+                                : colors.brand.decorative,
                               borderTopLeftRadius: LAYOUT.barRadius,
                               borderTopRightRadius: LAYOUT.barRadius,
                               height: growthHeight,

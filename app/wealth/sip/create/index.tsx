@@ -13,7 +13,6 @@ import {
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
 import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
-import { GoalsPicker } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateInvestmentLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
@@ -61,6 +60,8 @@ const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
 const COMPARISON_YEARS = 3;
 const DETAILS_PUSH_COOLDOWN_MS = 700;
+/** Round month for the daily-SIP hint. Projections compound on 365/year, so this reads ~1% low by design. */
+const DAYS_PER_MONTH = 30;
 
 const RECURRING_COPY = {
   unavailableFund:
@@ -80,7 +81,7 @@ const ONE_TIME_COPY = {
   unavailableFund:
     "We couldn't load the fund this one-time investment was created with, so it can't be edited here.",
   fundSectionTitle: 'Investing in',
-  fundTags: ['Withdraw Anytime', 'No Lock-In'],
+  fundTags: ['Withdraw anytime', 'No lock-in'],
   fundPickerSubtitle:
     'Your investment amount, goal and projections follow whichever fund you pick.',
   duplicateTitle: 'Invest again?',
@@ -109,11 +110,16 @@ function CreateInvestmentForm() {
   const investment = useCreateInvestmentOrder(investmentOrderId, setupJourney);
   const isOneTime = investment.investmentMode === 'lumpsum';
   const copy = isOneTime ? ONE_TIME_COPY : RECURRING_COPY;
-  const amountLabel = `₹${investment.amount.toLocaleString('en-IN')}${
-    isOneTime
-      ? ''
-      : `/${investment.investmentMode === 'monthly' ? 'month' : 'day'}`
-  }`;
+  const amountSuffix = isOneTime
+    ? undefined
+    : investment.investmentMode === 'monthly'
+      ? '/month'
+      : '/day';
+  const amountLabel = `₹${investment.amount.toLocaleString('en-IN')}${amountSuffix ?? ''}`;
+  const amountNote =
+    investment.investmentMode === 'daily'
+      ? `~ ₹${(investment.amount * DAYS_PER_MONTH).toLocaleString('en-IN')}/month`
+      : null;
   const routeParams = useLocalSearchParams();
 
   const firstInvestment =
@@ -250,15 +256,20 @@ function CreateInvestmentForm() {
           />
           <EnterAmountCard
             amount={investment.amount}
+            amountNote={amountNote}
+            amountSuffix={amountSuffix}
             investmentAmountLabel={amountLabel}
             error={investment.amountError}
             shakeSignal={investment.amountShakeSignal}
             expanded={investment.amountExpanded}
+            goals={SIP_GOALS}
             horizons={projectionHorizons}
             max={investment.amountMax}
             min={investment.amountMin}
             onAmountChange={investment.setAmount}
             onExpandedChange={investment.setAmountExpanded}
+            onGoalSelect={investment.setGoal}
+            selectedGoalId={investment.goal}
             presets={investment.amountPresets}
             projectionTotal={projectionTotal}
             projectionYears={FEATURED_PROJECTION_YEARS}
@@ -273,18 +284,6 @@ function CreateInvestmentForm() {
               onSelectDay={investment.setSipDay}
             />
           ) : null}
-        </View>
-
-        <View className="gap-2">
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
-            Pick a goal
-          </Text>
-          <GoalsPicker
-            goals={SIP_GOALS}
-            selectedId={investment.goal}
-            showAddGoal={false}
-            onSelect={investment.setGoal}
-          />
         </View>
 
         <View className="gap-2">
@@ -342,6 +341,10 @@ function CreateInvestmentForm() {
               allocation={investment.selectedFund.allocation}
               amount={investment.amount}
               fundName={investment.selectedFund.schemeName}
+              alias={
+                investment.selectedFund.alias ||
+                investment.selectedFund.schemeName
+              }
               manager={investment.selectedFundDetails?.manager}
               recommended={
                 investment.selectedFund.fundId === investment.funds[0]?.fundId

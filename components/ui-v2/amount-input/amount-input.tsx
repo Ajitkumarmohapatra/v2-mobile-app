@@ -14,6 +14,12 @@ const DIGIT_RATIO = 0.62;
 const COMMA_RATIO = 0.3;
 const SYMBOL_RATIO = 0.6;
 
+/** Suffix renders at this fraction of the fitted amount size. */
+const SUFFIX_SCALE = 0.42;
+
+/** Centre-to-baseline distance per point of font size; drops the suffix onto the amount's baseline. */
+const BASELINE_FROM_CENTER = 0.35;
+
 const CARET_SLACK = 4;
 
 function measureRatio(text: string) {
@@ -31,12 +37,15 @@ export interface AmountInputProps {
   fontSize?: number;
   minFontSize?: number;
   symbol?: string;
+  suffix?: string;
   underline?: boolean;
   editable?: boolean;
   placeholder?: string;
   accessibilityLabel?: string;
   className?: string;
   textClassName?: string;
+  /** Suffix keeps its own colour, so tinting the amount leaves it alone. */
+  suffixClassName?: string;
   testID?: string;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -49,12 +58,14 @@ export function AmountInput({
   fontSize = DEFAULT_FONT_SIZE,
   minFontSize = DEFAULT_MIN_FONT_SIZE,
   symbol = '₹',
+  suffix,
   underline = true,
   editable = true,
   placeholder,
   accessibilityLabel = 'Amount',
   className,
   textClassName,
+  suffixClassName,
   testID,
   onFocus,
   onBlur,
@@ -74,17 +85,33 @@ export function AmountInput({
 
   const { fittedSize, fieldWidth } = useMemo(() => {
     const textRatio = Math.max(measureRatio(displayText), DIGIT_RATIO);
-    const totalRatio = textRatio + SYMBOL_RATIO;
+    const suffixRatio = suffix ? measureRatio(suffix) * SUFFIX_SCALE : 0;
+    const totalRatio = textRatio + SYMBOL_RATIO + suffixRatio;
     const fitted =
       availableWidth > 0
         ? Math.min(fontSize, (availableWidth - CARET_SLACK) / totalRatio)
         : fontSize;
     const size = Math.max(minFontSize, fitted);
     return { fittedSize: size, fieldWidth: size * textRatio + CARET_SLACK };
-  }, [availableWidth, displayText, fontSize, minFontSize]);
+  }, [availableWidth, displayText, fontSize, minFontSize, suffix]);
 
   const symbolStyle = useMemo(
     () => ({ fontSize: fittedSize, height: boxHeight, lineHeight: boxHeight }),
+    [boxHeight, fittedSize],
+  );
+
+  const suffixStyle = useMemo(
+    () => ({
+      fontSize: fittedSize * SUFFIX_SCALE,
+      height: boxHeight,
+      lineHeight: boxHeight,
+      // Paint-level only, so the row height and underline gap stay the amount's.
+      transform: [
+        {
+          translateY: fittedSize * (1 - SUFFIX_SCALE) * BASELINE_FROM_CENTER,
+        },
+      ],
+    }),
     [boxHeight, fittedSize],
   );
 
@@ -134,7 +161,7 @@ export function AmountInput({
     >
       <View
         className={cn(
-          'flex-row',
+          'min-w-0 flex-row',
           underline && 'border-b-2 border-text-primary',
         )}
         style={{ height: boxHeight }}
@@ -158,6 +185,18 @@ export function AmountInput({
           onChangeText={handleChangeText}
           onFocus={handleFocus}
         />
+        {suffix ? (
+          <Text
+            className={cn(
+              'shrink-0 font-mulish-bold text-text-primary',
+              suffixClassName,
+            )}
+            numberOfLines={1}
+            style={suffixStyle}
+          >
+            {suffix}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

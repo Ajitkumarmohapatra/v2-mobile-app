@@ -30,8 +30,8 @@ export function Chip({
         placeholder
           ? 'border-border-input bg-bg-input-field'
           : selected
-            ? 'border-border-focus bg-bg-input-field'
-            : 'border-border-input bg-bg-input-field',
+            ? 'border-brand-secondary bg-brand-secondary'
+            : 'border-border-input bg-bg-chip',
         className,
       )}
       {...pressableProps}
@@ -42,7 +42,11 @@ export function Chip({
       <Text
         className={cn(
           'text-mobile-secondary-text leading-[150%]',
-          placeholder ? 'text-text-placeholder' : 'text-text-primary',
+          placeholder
+            ? 'text-text-placeholder'
+            : selected
+              ? 'text-neutrals-white'
+              : 'text-text-primary',
           textClassName,
         )}
       >

@@ -4,17 +4,17 @@ export interface SipGoal {
 }
 
 export const SIP_GOALS: SipGoal[] = [
-  { id: 'freedom', label: '⛓️‍💥 Freedom' },
-  { id: 'startup', label: '🚀 Startup' },
-  { id: 'gadgets', label: '💻 Gadgets' },
-  { id: 'emergencies', label: '🚨 Emergencies' },
-  { id: 'car', label: '🚗 Car' },
-  { id: 'vacation', label: '🌴 Vacation' },
-  { id: 'first-crore', label: '💰 My 1st Crore' },
-  { id: 'diversification', label: '🧺 Diversification' },
+  { id: 'home', label: '🏠 Home' },
+  { id: 'children', label: '🧒 Children' },
+  { id: 'emergency', label: '🚨 Emergency' },
+  { id: 'travel', label: '✈️ Travel' },
+  { id: 'wedding', label: '💍 Wedding' },
+  { id: 'business', label: '💼 Business' },
+  { id: 'education', label: '🎓 Education' },
 ];
 
-export const DEFAULT_SIP_GOAL_ID = 'freedom';
+/** First chip in {@link SIP_GOALS}; selected until a saved goal replaces it. */
+export const DEFAULT_SIP_GOAL_ID = SIP_GOALS[0].id;
 
 export function sipGoalLabel(id: string | null | undefined): string | null {
   if (!id) return null;
