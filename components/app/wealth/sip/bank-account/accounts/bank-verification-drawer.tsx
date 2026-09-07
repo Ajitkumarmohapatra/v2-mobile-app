@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BANK_GREEN = remoteImageSource(RemoteImage.BankGeneric);
+const GENERIC_BANK_LOGO = remoteImageSource(RemoteImage.BankGeneric);
 
 export type BankVerificationDrawerPhase = 'verifying' | 'verified';
 
@@ -16,7 +16,7 @@ function BankIllustration() {
     <IllustrationImage
       aspectRatio={410 / 366}
       containerClassName="w-[4.875rem] max-w-none"
-      source={BANK_GREEN}
+      source={GENERIC_BANK_LOGO}
     />
   );
 }

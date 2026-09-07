@@ -1,7 +1,8 @@
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
+import { Image } from '@/components/ui-v2/nativewind-image';
 import { Page, PageHeading } from '@/components/ui-v2/page';
 import { RemoteImage, remoteImageSource } from '@/lib/assets';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 const DIGILOCKER_STEPS = remoteImageSource(RemoteImage.DigilockerSteps);
 
@@ -58,7 +59,7 @@ export function DigilockerProcessingScreen({
           <Image
             accessibilityIgnoresInvertColors
             accessibilityLabel="DigiLocker document fetch steps"
-            resizeMode="cover"
+            contentFit="cover"
             source={DIGILOCKER_STEPS}
             style={{
               position: 'absolute',
