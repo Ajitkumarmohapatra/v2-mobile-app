@@ -7,6 +7,10 @@ import {
   type OnboardingStep,
 } from '@/lib/signup/onboarding-flow';
 import type { OnboardingRoutingProfileFacts } from '@/lib/signup/onboarding-step-policy';
+import {
+  resolveOrderListReadOutcome,
+  type OrderListReadOutcome,
+} from '@/lib/signup/welcome-story';
 import { resolveActiveSetupOrderId } from '@/lib/wealth/sip-order-selection';
 import type { Href } from 'expo-router';
 
@@ -851,6 +855,9 @@ export interface OnboardingBootstrapResult {
   failedResource: BootstrapRequiredResource | undefined;
   bankAccountCount: number | undefined;
   investmentOrderId: string | null;
+  fetchedProfilePanVerified: boolean | undefined;
+  orderListReadOutcome: OrderListReadOutcome;
+  orderListReadError: unknown | undefined;
 }
 
 export interface BootstrapOnboardingInput {
@@ -967,6 +974,9 @@ interface OnboardingInFlightRecord {
   bankRetryCompleted: boolean;
   orderRetryRequested: boolean;
   orderRetryCompleted: boolean;
+  fetchedProfilePanVerified: boolean | undefined;
+  orderListReadOutcome: OrderListReadOutcome;
+  orderListReadError: unknown | undefined;
   promise: Promise<OnboardingBootstrapResult>;
 }
 
@@ -1030,6 +1040,9 @@ function resultFromState(
     failedResource: undefined,
     bankAccountCount: state.banks.data?.bankAccountCount,
     investmentOrderId: context.investmentOrderId ?? null,
+    fetchedProfilePanVerified: undefined,
+    orderListReadOutcome: 'not_read',
+    orderListReadError: undefined,
   };
 }
 
@@ -1044,6 +1057,9 @@ const unavailableResult = (
   failedResource: resource,
   bankAccountCount: undefined,
   investmentOrderId: null,
+  fetchedProfilePanVerified: undefined,
+  orderListReadOutcome: 'not_read',
+  orderListReadError: undefined,
 });
 
 interface BootstrapPassOutcome {
@@ -1202,7 +1218,15 @@ export function createOnboardingBootstrapCoordinator(
         record.controller.signal,
       );
       assertRecordCurrent(record);
-      dependencies.applyProfileFetch(guard, profile, dependencies.now());
+      const profileAccepted = dependencies.applyProfileFetch(
+        guard,
+        profile,
+        dependencies.now(),
+      );
+      if (profileAccepted) {
+        record.fetchedProfilePanVerified =
+          normalizeOnboardingProfile(profile).panVerified;
+      }
       return null;
     } catch (error) {
       if (!isRecordCurrent(record))
@@ -1302,6 +1326,8 @@ export function createOnboardingBootstrapCoordinator(
     try {
       const response = await dependencies.fetchOrders(record.controller.signal);
       assertRecordCurrent(record);
+      record.orderListReadOutcome = resolveOrderListReadOutcome(response);
+      record.orderListReadError = undefined;
       dependencies.setRuntimeOrderEvidence(
         record.guard,
         resolveActiveSetupOrderId(
@@ -1313,6 +1339,8 @@ export function createOnboardingBootstrapCoordinator(
     } catch (error) {
       if (!isRecordCurrent(record))
         throw new SupersededOnboardingBootstrapError();
+      record.orderListReadOutcome = 'error';
+      record.orderListReadError = error;
       const cached = dependencies.readCachedOrders();
       if (cached) {
         dependencies.setRuntimeOrderEvidence(
@@ -1489,6 +1517,9 @@ export function createOnboardingBootstrapCoordinator(
       bankRetryCompleted: false,
       orderRetryRequested: false,
       orderRetryCompleted: false,
+      fetchedProfilePanVerified: undefined,
+      orderListReadOutcome: 'not_read',
+      orderListReadError: undefined,
       promise: undefined as unknown as Promise<OnboardingBootstrapResult>,
     };
     requestPass(record, input);
@@ -1555,15 +1586,25 @@ export function createOnboardingBootstrapCoordinator(
         } else {
           dependencies.finishSynchronization(record.guard);
         }
-        return outcome.result;
+        return {
+          ...outcome.result,
+          fetchedProfilePanVerified: record.fetchedProfilePanVerified,
+          orderListReadOutcome: record.orderListReadOutcome,
+          orderListReadError: record.orderListReadError,
+        };
       } catch (error) {
         if (!isRecordCurrent(record)) {
-          return unavailableResult(
-            'profile',
-            error instanceof SupersededOnboardingBootstrapError
-              ? error
-              : new SupersededOnboardingBootstrapError(),
-          );
+          return {
+            ...unavailableResult(
+              'profile',
+              error instanceof SupersededOnboardingBootstrapError
+                ? error
+                : new SupersededOnboardingBootstrapError(),
+            ),
+            fetchedProfilePanVerified: record.fetchedProfilePanVerified,
+            orderListReadOutcome: record.orderListReadOutcome,
+            orderListReadError: record.orderListReadError,
+          };
         }
         const state = dependencies.readState();
         const fallback = resultFromState(state, 'stale', error);
@@ -1575,7 +1616,12 @@ export function createOnboardingBootstrapCoordinator(
         } else {
           dependencies.failSynchronization(record.guard, 'profile', error);
         }
-        return result;
+        return {
+          ...result,
+          fetchedProfilePanVerified: record.fetchedProfilePanVerified,
+          orderListReadOutcome: record.orderListReadOutcome,
+          orderListReadError: record.orderListReadError,
+        };
       } finally {
         if (inFlight.get(input.userId) === record) {
           inFlight.delete(input.userId);

@@ -1,3 +1,5 @@
+import type { LoginUserDto } from '@/api/types/auth.types';
+import { AppRoute, href } from '@/lib/routes';
 import {
   acceptOnboardingOwnerAttempt,
   isOnboardingOwnerGuardCurrentForUser,
@@ -5,7 +7,11 @@ import {
   type OnboardingOwnerGuard,
 } from '@/lib/signup/onboarding-bootstrap';
 import { bootstrapOnboarding } from '@/lib/signup/onboarding-bootstrap-runtime';
-import { useOnboardingBootstrapStore } from '@/store/onboarding';
+import { shouldShowWelcomeStory } from '@/lib/signup/welcome-story';
+import {
+  useOnboardingBootstrapStore,
+  useWelcomeStoryStore,
+} from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import type { Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -24,12 +30,40 @@ interface MobileVerifiedResolution {
 function resolutionFromResult(
   ownerUserId: string,
   result: OnboardingBootstrapResult,
+  loginUser: LoginUserDto | null,
 ): MobileVerifiedResolution {
+  const welcomeStory = useWelcomeStoryStore.getState();
+  const shouldShowStory = shouldShowWelcomeStory({
+    loginUser,
+    fetchedProfilePanVerified: result.fetchedProfilePanVerified,
+    orderListReadOutcome: result.orderListReadOutcome,
+  });
+  if (!shouldShowStory || !welcomeStory.beginWelcomeStory(ownerUserId)) {
+    return {
+      ownerUserId,
+      route: result.status === 'unavailable' ? null : result.route,
+      loading: false,
+      errorCause: result.status === 'unavailable' ? result.error : undefined,
+    };
+  }
+
+  if (
+    result.orderListReadOutcome === 'error' &&
+    result.orderListReadError !== undefined
+  ) {
+    const onboarding = useOnboardingBootstrapStore.getState();
+    onboarding.failSynchronization(
+      onboarding.captureOwnerGuard(),
+      'orders',
+      result.orderListReadError,
+    );
+  }
+
   return {
     ownerUserId,
-    route: result.status === 'unavailable' ? null : result.route,
+    route: href(AppRoute.SignupWelcome),
     loading: false,
-    errorCause: result.status === 'unavailable' ? result.error : undefined,
+    errorCause: undefined,
   };
 }
 
@@ -44,6 +78,7 @@ export interface UseMobileVerifiedRoute {
 /** Successful mobile login owns one forced authoritative bootstrap request. */
 export function useMobileVerifiedRoute(
   enabled: boolean,
+  loginUser: LoginUserDto | null = null,
 ): UseMobileVerifiedRoute {
   const userId = useUserStore((state) => state.user?.id);
   const ownerGeneration = useOnboardingBootstrapStore(
@@ -87,7 +122,7 @@ export function useMobileVerifiedRoute(
           (guard) => attemptIsCurrent(guard, userId),
         );
         if (current && result) {
-          setResolution(resolutionFromResult(userId, result));
+          setResolution(resolutionFromResult(userId, result, loginUser));
         }
       } catch (error) {
         if (current && attemptIsCurrent(ownerGuard, userId)) {
@@ -103,7 +138,7 @@ export function useMobileVerifiedRoute(
     return () => {
       current = false;
     };
-  }, [attemptIsCurrent, enabled, ownerGeneration, userId]);
+  }, [attemptIsCurrent, enabled, loginUser, ownerGeneration, userId]);
 
   const retry = useCallback(async () => {
     if (!enabled || !userId) return;
@@ -122,7 +157,7 @@ export function useMobileVerifiedRoute(
         requiredResource,
       });
       if (attemptIsCurrent(ownerGuard, userId)) {
-        setResolution(resolutionFromResult(userId, result));
+        setResolution(resolutionFromResult(userId, result, loginUser));
       }
     } catch (error) {
       if (attemptIsCurrent(ownerGuard, userId)) {
@@ -136,7 +171,7 @@ export function useMobileVerifiedRoute(
     } finally {
       if (attemptIsCurrent(ownerGuard, userId)) setRetrying(false);
     }
-  }, [attemptIsCurrent, enabled, userId]);
+  }, [attemptIsCurrent, enabled, loginUser, userId]);
 
   const currentResolution =
     resolution?.ownerUserId === userId ? resolution : undefined;

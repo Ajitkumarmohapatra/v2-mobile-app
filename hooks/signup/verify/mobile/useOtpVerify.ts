@@ -1,5 +1,6 @@
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
+import type { LoginUserDto } from '@/api/types/auth.types';
 import { ChannelEnum } from '@/api/types/auth.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import {
@@ -71,7 +72,7 @@ export interface UseOtpVerifyParams {
    */
   active: boolean;
   /** Called once the OTP verifies (and a session is created). */
-  onVerified: () => void;
+  onVerified: (loginUser: LoginUserDto | null) => void;
 }
 
 export interface UseOtpVerify {
@@ -226,7 +227,7 @@ export function useOtpVerify({
         verified.current = true;
         consumeAutoReferral();
         haptics.success();
-        onVerified();
+        onVerified(null);
         return;
       }
 
@@ -238,7 +239,7 @@ export function useOtpVerify({
       }
 
       try {
-        await verifyOtp.mutateAsync({
+        const response = await verifyOtp.mutateAsync({
           requestId,
           otpCode: otpDigits,
           identifier,
@@ -251,7 +252,7 @@ export function useOtpVerify({
         // This number proved itself — drop any persisted block for it.
         attempts.clearLock();
         haptics.success();
-        onVerified();
+        onVerified(response.user);
       } catch (err) {
         logApiError(err, {
           api: 'auth/otp/verify',

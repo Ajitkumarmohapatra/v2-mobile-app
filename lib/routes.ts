@@ -71,6 +71,7 @@ export enum AppRoute {
   /** Number entry is where an unauthenticated launch lands; there is no
    *  welcome screen in front of it. */
   SignupVerifyMobile = '/signup/verify/mobile',
+  SignupWelcome = '/signup/welcome',
   /**
    * Removed step, kept resolvable for one release. The full name is captured on
    * {@link SignupPanDetails}; this path only redirects to {@link Home}, which

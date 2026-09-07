@@ -4,6 +4,7 @@ import {
   useLeadStore,
   useOnboardingBootstrapStore,
   useSignupDraftStore,
+  useWelcomeStoryStore,
 } from '@/store/onboarding';
 import { clearAllStorage, clearV1Session } from '@/store/persistence';
 import { useUserStore } from '@/store/user';
@@ -57,6 +58,7 @@ export const clearAllStores = (): void => {
     () => useLeadStore.getState().clearLead(),
     () => useOnboardingBootstrapStore.getState().resetOnboardingBootstrap(),
     () => useSignupDraftStore.getState().resetSignupDraft(),
+    () => useWelcomeStoryStore.getState().cancelWelcomeStory(),
     () => useInvestmentOrderFlowStore.getState().clearInvestmentOrderFlow(),
     () => useWealthPreVerificationStore.getState().clearPreVerification(),
     () => useWealthKycSessionStore.getState().resetKycSession(),

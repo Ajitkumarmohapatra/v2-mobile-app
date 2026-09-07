@@ -1,5 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import type { LoginUserDto } from '@/api/types/auth.types';
 import { QueryRecoveryState } from '@/components/app/_shared';
 import { MobileInputScreen } from '@/components/app/signup/verify/mobile/mobile-input-screen';
 import { MobileOtpScreen } from '@/components/app/signup/verify/mobile/mobile-otp-screen';
@@ -45,6 +46,8 @@ function SignupVerifyMobileFlow() {
 
   const [screen, setScreen] = useState<ScreenType | null>(null);
   const [mobile, setMobile] = useState('');
+  const [verifiedLoginUser, setVerifiedLoginUser] =
+    useState<LoginUserDto | null>(null);
   const phoneNumberHintRequested = useRef(false);
   const [mobileFocusSignal, setMobileFocusSignal] = useState(0);
 
@@ -92,16 +95,23 @@ function SignupVerifyMobileFlow() {
   const otp = useOtpVerify({
     mobileDigits: mobile,
     active: screen === 'otp',
-    onVerified: useCallback(() => setScreen('success'), []),
+    onVerified: useCallback((loginUser: LoginUserDto | null) => {
+      setVerifiedLoginUser(loginUser);
+      setScreen('success');
+    }, []),
   });
 
   // Resolve the next step from a freshly fetched user while the success splash
   // is on screen, so we never route off a stale profile.
-  const verifiedRoute = useMobileVerifiedRoute(screen === 'success');
+  const verifiedRoute = useMobileVerifiedRoute(
+    screen === 'success',
+    verifiedLoginUser,
+  );
 
   const handleChangeNumber = useCallback(() => {
     otp.reset();
     clearOtpRequest();
+    setVerifiedLoginUser(null);
     setScreen('mobile');
   }, [clearOtpRequest, otp]);
 

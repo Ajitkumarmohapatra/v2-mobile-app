@@ -103,6 +103,7 @@ const ROUTE_STEPS: Partial<Record<AppRoute, StepEntry>> = {
 const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /* Pre-account: there is no journey to report progress against yet. */
   AppRoute.SignupVerifyMobile,
+  AppRoute.SignupWelcome,
   /* Compatibility redirects. They render nothing at all — see their screens. */
   AppRoute.SignupName,
   AppRoute.SignupIntent,
