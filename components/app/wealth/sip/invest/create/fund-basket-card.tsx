@@ -5,6 +5,7 @@ import { HoldingIcon } from '@/components/app/wealth/sip/holding-icon';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import {
   toAllocationSlices,
@@ -23,7 +24,9 @@ import {
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager-avatar.png');
+const MANAGER_AVATAR: ImageSource = remoteImageSource(
+  RemoteImage.FundManagerAvatar,
+);
 
 const SIP_FUND_TAGS = [
   'Withdraw anytime',

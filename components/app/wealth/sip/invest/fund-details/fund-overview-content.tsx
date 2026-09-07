@@ -1,12 +1,15 @@
 import type { FundFact, FundManager } from '@/api/types/wealth';
 import { RiskMeterCard } from '@/components/app/wealth/sip/invest/fund-details/risk-meter-card';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { Image, type ImageSource } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-const MANAGER_AVATAR: ImageSource = require('@/assets/images/wealth/fund-manager-avatar.png');
+const MANAGER_AVATAR: ImageSource = remoteImageSource(
+  RemoteImage.FundManagerAvatar,
+);
 
 /**
  * The four facts the overview grid shows, in order.

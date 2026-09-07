@@ -1,22 +1,17 @@
 import { Image } from '@/components/ui-v2/nativewind-image';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { PageHeading } from '@/components/ui-v2/page';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { Landmark, ShieldCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { BankNote } from '../bank-progress';
 
 const UPI_LOGOS = [
-  { name: 'UPI', source: require('@/assets/images/bank/upi/UPI_logo.png') },
-  { name: 'Paytm', source: require('@/assets/images/bank/upi/Paytm_Logo.png') },
-  {
-    name: 'Google Pay',
-    source: require('@/assets/images/bank/upi/Google_Pay_Logo.png'),
-  },
-  { name: 'BHIM', source: require('@/assets/images/bank/upi/BHIM_logo.png') },
-  {
-    name: 'PhonePe',
-    source: require('@/assets/images/bank/upi/PhonePe_Logo.png'),
-  },
+  { name: 'UPI', source: remoteImageSource(RemoteImage.UpiLogo) },
+  { name: 'Paytm', source: remoteImageSource(RemoteImage.UpiPaytm) },
+  { name: 'Google Pay', source: remoteImageSource(RemoteImage.UpiGooglePay) },
+  { name: 'BHIM', source: remoteImageSource(RemoteImage.UpiBhim) },
+  { name: 'PhonePe', source: remoteImageSource(RemoteImage.UpiPhonePe) },
 ];
 
 export function BankFetchIntro({ autopay }: { autopay: boolean }) {

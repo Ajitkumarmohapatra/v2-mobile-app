@@ -1,6 +1,7 @@
 import { Image } from '@/components/ui-v2/nativewind-image';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 
-const BADGE = require('@/assets/images/wealth/investment-success-badge.png');
+const BADGE = remoteImageSource(RemoteImage.InvestmentSuccessBadge);
 const SIZE = 132;
 
 /** Success badge (`5174:235516`). */

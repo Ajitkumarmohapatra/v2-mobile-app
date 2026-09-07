@@ -1,8 +1,9 @@
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import type { BankLogo } from '@/lib/wealth/bank-branding';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-const GENERIC_BANK_LOGO = require('@/assets/images/bank/bank-green.webp');
+const GENERIC_BANK_LOGO = remoteImageSource(RemoteImage.BankGeneric);
 
 /**
  * A bank's mark on a white disc. Every bank logo in the app renders through

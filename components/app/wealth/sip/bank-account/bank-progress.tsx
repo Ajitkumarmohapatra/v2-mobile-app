@@ -4,9 +4,12 @@ import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Image } from '@/components/ui-v2/nativewind-image';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { Check, Info, X } from 'lucide-react-native';
 import { Text, View } from 'react-native';
+
+const SUCCESS_BADGE = remoteImageSource(RemoteImage.InvestmentSuccessBadge);
 
 export function BankNote({
   children,
@@ -41,7 +44,7 @@ export function BankVerdictBadge({ failed = false }: { failed?: boolean }) {
         <InvestmentFailedBadge width={128} height={128} />
       ) : (
         <Image
-          source={require('@/assets/images/wealth/investment-success-badge.png')}
+          source={SUCCESS_BADGE}
           contentFit="contain"
           style={{ width: 128, height: 128 }}
         />

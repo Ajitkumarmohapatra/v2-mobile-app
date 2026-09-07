@@ -2,8 +2,9 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
 import { IllustrationImage } from '@/components/ui-v2/image';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 
-const PAN_IN_USE_IMAGE = require('@/assets/images/wealth/puppy.png');
+const PAN_IN_USE_IMAGE = remoteImageSource(RemoteImage.Puppy);
 
 export interface PanAlreadyInUsePopupProps {
   visible: boolean;

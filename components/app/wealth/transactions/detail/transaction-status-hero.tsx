@@ -3,12 +3,13 @@ import InvestmentFailedBadge from '@/assets/images/wealth/investment-failed-badg
 import { Image } from '@/components/ui-v2/nativewind-image';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { toneChipClass, toneTextClass } from '@/lib/wealth/transaction-display';
 import { Hourglass } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
-const SUCCESS_BADGE = require('@/assets/images/wealth/investment-success-badge.png');
+const SUCCESS_BADGE = remoteImageSource(RemoteImage.InvestmentSuccessBadge);
 
 const BADGE_SIZE = 128;
 

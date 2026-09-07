@@ -2,11 +2,12 @@ import { BankVerifyingSpinner } from '@/components/app/wealth/sip/bank-account/a
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
 import { IllustrationImage } from '@/components/ui-v2/image';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { cn } from '@/lib/utils';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BANK_GREEN = require('@/assets/images/bank/bank-green.webp');
+const BANK_GREEN = remoteImageSource(RemoteImage.BankGeneric);
 
 export type BankVerificationDrawerPhase = 'verifying' | 'verified';
 

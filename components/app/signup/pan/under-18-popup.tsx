@@ -2,11 +2,12 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
 import { IllustrationImage } from '@/components/ui-v2/image';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { AppRoute, href } from '@/lib/routes';
 import { openSupportEmail } from '@/lib/support';
 import { router } from 'expo-router';
 
-const UNDER_18_IMAGE = require('@/assets/images/wealth/puppy.png');
+const UNDER_18_IMAGE = remoteImageSource(RemoteImage.Puppy);
 
 export interface Under18PopupProps {
   visible: boolean;

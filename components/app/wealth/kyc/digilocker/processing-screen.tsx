@@ -1,8 +1,9 @@
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Page, PageHeading } from '@/components/ui-v2/page';
+import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { Image, Text, View } from 'react-native';
 
-const DIGILOCKER_STEPS = require('@/assets/images/verification/digilocker-steps.webp');
+const DIGILOCKER_STEPS = remoteImageSource(RemoteImage.DigilockerSteps);
 
 const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
