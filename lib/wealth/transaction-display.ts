@@ -256,17 +256,45 @@ export function timelineMarkerKind(
 /* Formatting                                                                  */
 /* -------------------------------------------------------------------------- */
 
+const TRANSACTION_TIME_ZONE = 'Asia/Kolkata';
+
 const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  timeZone: TRANSACTION_TIME_ZONE,
   day: '2-digit',
   month: 'short',
   year: 'numeric',
 });
 
 const TIME_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  timeZone: TRANSACTION_TIME_ZONE,
   hour: 'numeric',
   minute: '2-digit',
   hour12: true,
 });
+
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  timeZone: TRANSACTION_TIME_ZONE,
+  month: 'short',
+  year: 'numeric',
+});
+
+const MONTH_KEY_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  timeZone: TRANSACTION_TIME_ZONE,
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** History groups use the same calendar month as the displayed transaction date. */
+export function getTransactionMonth(
+  value: string | null | undefined,
+): { key: string; title: string } | null {
+  const date = parseDate(value);
+  if (!date) return null;
+  const parts = MONTH_KEY_FORMAT.formatToParts(date);
+  const year = parts.find((part) => part.type === 'year')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  return { key: `${year}-${month}`, title: MONTH_FORMAT.format(date) };
+}
 
 /** The list row's compact date, e.g. `12 JUN 2026`. */
 export function formatTransactionDate(

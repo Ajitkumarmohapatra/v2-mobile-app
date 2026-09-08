@@ -4,6 +4,7 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability';
+import { getTransactionMonth } from '@/lib/wealth/transaction-display';
 import {
   belongsToOrder,
   getTransactionFundLabel,
@@ -152,22 +153,12 @@ function getMonthInfo(transaction: WealthTransactionItem): {
   key: string;
   title: string;
 } {
-  const timestamp = getTransactionTimestamp(transaction);
-  if (!Number.isFinite(timestamp)) {
-    return { key: UNKNOWN_MONTH_KEY, title: UNKNOWN_MONTH_TITLE };
-  }
-
-  const date = new Date(timestamp);
-  return {
-    key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-      2,
-      '0',
-    )}`,
-    title: new Intl.DateTimeFormat('en-IN', {
-      month: 'short',
-      year: 'numeric',
-    }).format(date),
-  };
+  return (
+    getTransactionMonth(transaction.date) ?? {
+      key: UNKNOWN_MONTH_KEY,
+      title: UNKNOWN_MONTH_TITLE,
+    }
+  );
 }
 
 function matchesTypeFilter(
