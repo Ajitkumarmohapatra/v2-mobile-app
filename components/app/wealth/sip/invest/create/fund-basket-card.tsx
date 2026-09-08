@@ -31,16 +31,16 @@ const MANAGER_AVATAR: ImageSource = remoteImageSource(
 const SIP_FUND_TAGS = [
   'Withdraw anytime',
   'No lock-in',
-  'No SIP missed penalty',
-  'Professionally managed',
+  'No penalty',
+  'Expert-led',
 ];
 
 /** Keys must match `SIP_FUND_TAGS` exactly; an unmatched tag renders with no icon. */
 const TAG_ICONS: Record<string, LucideIcon> = {
   'Withdraw anytime': Zap,
   'No lock-in': Lock,
-  'No SIP missed penalty': CalendarCheck,
-  'Professionally managed': Users,
+  'No penalty': CalendarCheck,
+  'Expert-led': Users,
 };
 
 /** Named buckets; everything else falls into `Other` so the parts sum to the amount. */
