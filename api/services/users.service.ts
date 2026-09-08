@@ -66,6 +66,21 @@ export function submitPanDetailsApi(
   );
 }
 
+export interface PanIdentityResponse {
+  fullName: string;
+  dateOfBirth: string;
+}
+
+export function fetchPanDetailsApi(
+  panNumber: string,
+): Promise<PanIdentityResponse> {
+  return apiRequest<PanIdentityResponse, { panNumber: string }>(
+    `${USERS_BASE}/pan/details`,
+    'POST',
+    { panNumber },
+  );
+}
+
 export interface VerifyPanResponse {
   success: boolean;
   error?: string;

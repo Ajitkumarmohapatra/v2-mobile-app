@@ -68,28 +68,11 @@ export function splitFullName(value: string): SplitName {
 export function buildPanProfilePayload(
   fullName: string,
   dateOfBirth: string,
-  panNumber: string,
 ): UpdateUserDto {
   return {
     ...splitFullName(fullName),
     dateOfBirth,
-    panNumber: panNumber.trim().toUpperCase(),
   };
-}
-
-/**
- * Name and date of birth only, for an account whose PAN is already verified.
- *
- * Deliberately omits `panNumber`. The screen may not have one to send — the
- * persisted user row stores `panNumber: null` on purpose — and posting the empty
- * string would overwrite a verified PAN with nothing. There is also nothing to
- * gain from resending it: the value on the server is the one that passed.
- */
-export function buildIdentityRepairPayload(
-  fullName: string,
-  dateOfBirth: string,
-): UpdateUserDto {
-  return { ...splitFullName(fullName), dateOfBirth };
 }
 
 /**
@@ -113,8 +96,7 @@ export function isIdentityAlreadySaved(
     same(profile.firstName, payload.firstName) &&
     same(profile.middleName, payload.middleName) &&
     same(profile.lastName, payload.lastName) &&
-    same(normalizeIsoDate(profile.dateOfBirth), payload.dateOfBirth) &&
-    same(profile.panNumber, payload.panNumber)
+    same(normalizeIsoDate(profile.dateOfBirth), payload.dateOfBirth)
   );
 }
 

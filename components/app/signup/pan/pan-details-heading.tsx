@@ -5,6 +5,8 @@ import { View } from 'react-native';
 /**
  * Which job the form is doing, decided by what the auto-fetch came back with.
  *
+ * - `pan-only` — the lookup found no PAN, so the screen asks for that alone and
+ *   fetches the name and date of birth behind it.
  * - `manual` — nothing was prefilled, the user types their PAN in.
  * - `confirm` — the lookup filled the form and the user checks it.
  * - `recheck` — the lookup filled the form but the check on it failed, so the
@@ -13,12 +15,13 @@ import { View } from 'react-native';
  *   missing, so the screen is asking for that and nothing else.
  */
 export type PanDetailsHeadingVariant =
-  'manual' | 'confirm' | 'recheck' | 'complete';
+  'pan-only' | 'manual' | 'confirm' | 'recheck' | 'complete';
 
 const HEADING: Record<
   PanDetailsHeadingVariant,
   { leadingText: string; highlightedText: string }
 > = {
+  'pan-only': { leadingText: 'Enter your', highlightedText: 'PAN' },
   manual: { leadingText: 'Enter your', highlightedText: 'PAN details' },
   confirm: { leadingText: 'Confirm your', highlightedText: 'PAN details' },
   recheck: { leadingText: 'Check your', highlightedText: 'PAN details' },

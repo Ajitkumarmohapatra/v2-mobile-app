@@ -6,6 +6,7 @@ import {
   useUpdateUserMutation,
   useVerifyPanMutation,
 } from '@/api/queries/user/useUsersQueries';
+import { fetchPanDetailsApi } from '@/api/services/users.service';
 import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
 import type { PanFetchPhase } from '@/components/app/signup/verify/pan/details/fetching-screen';
@@ -48,7 +49,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  buildIdentityRepairPayload,
   buildPanProfilePayload,
   formatProfileName,
   getPanVerificationError,
@@ -59,16 +59,23 @@ import {
   isVerifiedPanProfile,
   runPanProfileRefresh,
 } from './pan-profile-refresh';
+import { getPanRecoveryError } from './pan-recovery';
 
 const FLOW = 'signup_pan';
 
-export type PanStep = 'fetching' | 'form' | 'verified' | 'error' | 'downtime';
+export type PanStep =
+  'fetching' | 'form' | 'verified' | 'error' | 'downtime' | 'failed';
 
 /**
  * What the form is being asked to do.
  *
+ * `pan-only` is where the automatic lookup leaves a user it found no PAN for:
+ * the PAN is the one thing we ask for, and `/users/pan/details` answers with
+ * the name and date of birth to confirm rather than type.
+ *
  * `verify` is the normal job: take a PAN, a name and a date of birth, save them
- * and run the third-party check.
+ * and run the third-party check. It is also the fallback whenever that lookup
+ * cannot answer, or the user says the identity it returned is not theirs.
  *
  * `complete-name` is the anomaly. `panVerified && !hasFirstName` is an account
  * whose PAN passed but whose name never landed — one that verified before the
@@ -77,7 +84,7 @@ export type PanStep = 'fetching' | 'form' | 'verified' | 'error' | 'downtime';
  * would spend a request to be told what we already know. The screen collects
  * only the missing identity, persists it, and hands back to the gate.
  */
-export type PanFormMode = 'verify' | 'complete-name';
+export type PanFormMode = 'pan-only' | 'verify' | 'complete-name';
 
 function isRemotePanDowntimeEnabled(): boolean {
   return ConfigService.getBool(
@@ -138,7 +145,7 @@ export interface UsePanDetails {
   /** Which automatic call the `fetching` step is waiting on. */
   fetchPhase: PanFetchPhase;
   variant: PanDetailsHeadingVariant;
-  /** Verifying a PAN, or filling in a name behind one already verified. */
+  /** Collecting a PAN, verifying one, or filling in a name behind a verified one. */
   formMode: PanFormMode;
   /** False in `complete-name`: the PAN is verified and must not be re-typed. */
   panEditable: boolean;
@@ -171,6 +178,8 @@ export interface UsePanDetails {
   submitting: boolean;
   panInUseVisible: boolean;
   panNotFoundVisible: boolean;
+  identityConfirmationVisible: boolean;
+  rejectIdentity: () => void;
   /** Masked mobile owning a duplicate PAN; null when it can't be resolved. */
   linkedPhone: string | null;
   setPanValue: (value: string) => void;
@@ -236,9 +245,10 @@ export function usePanDetails(): UsePanDetails {
   // Set by `openForm` from what the automatic run came back with. Drives the
   // heading and the subtitle.
   const [mode, setMode] = useState<PanDetailsHeadingVariant>('manual');
-  // What the form is for: verifying a PAN, or repairing a name behind one that
-  // is already verified. See {@link PanFormMode}.
-  const [formMode, setFormMode] = useState<PanFormMode>('verify');
+  // What the form is for. See {@link PanFormMode}.
+  const [formMode, setFormMode] = useState<PanFormMode>('pan-only');
+  const [identityConfirmationVisible, setIdentityConfirmationVisible] =
+    useState(false);
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
   const [fullName, setFullName] = useState(panDraft?.fullName || '');
   const [dobIso, setDobIso] = useState<string | null>(panDraft?.dob ?? null);
@@ -268,6 +278,7 @@ export function usePanDetails(): UsePanDetails {
   const [dobShakeSignal, setDobShakeSignal] = useState(0);
 
   const showDowntime = useCallback(() => {
+    setIdentityConfirmationVisible(false);
     setLoadError(undefined);
     setSubmitError(undefined);
     setStep('downtime');
@@ -351,7 +362,7 @@ export function usePanDetails(): UsePanDetails {
     (
       profile?: User | null,
       autoError?: PanVerificationError,
-      nextFormMode: PanFormMode = 'verify',
+      nextFormMode: PanFormMode = 'pan-only',
     ) => {
       if (profile) hydrateFromProfile(profile);
       setFormMode(nextFormMode);
@@ -472,16 +483,6 @@ export function usePanDetails(): UsePanDetails {
       const latestProfile =
         result.status === 'unavailable' ? fallbackProfile : result.profile;
       if (result.status === 'verified') {
-        if (!hasProfileFirstName(latestProfile)) {
-          logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
-            outcome: 'name_missing_after_verification',
-            error_kind: 'none',
-            attempt_count: result.attempts,
-          });
-          openForm(latestProfile, undefined, 'complete-name');
-          return;
-        }
-
         logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_AUTO_FETCH, {
           outcome: 'verified_by_profile_refresh',
           error_kind: 'none',
@@ -501,7 +502,15 @@ export function usePanDetails(): UsePanDetails {
         error_kind: result.status === 'unavailable' ? 'generic' : 'none',
         attempt_count: result.attempts,
       });
-      openForm(latestProfile);
+      const missingIdentity =
+        latestProfile.isPanVerified &&
+        (!hasProfileFirstName(latestProfile) ||
+          !normalizeIsoDate(latestProfile.dateOfBirth));
+      openForm(
+        latestProfile,
+        undefined,
+        missingIdentity ? 'complete-name' : 'pan-only',
+      );
     },
     [hydrateFromProfile, openForm, panAttemptIsCurrent, queryClient],
   );
@@ -583,6 +592,7 @@ export function usePanDetails(): UsePanDetails {
   }, [dobIso, dobTouched, serverDobError, typedDobError]);
 
   const changePan = useCallback((value: string) => {
+    setIdentityConfirmationVisible(false);
     setServerPanError(undefined);
     setSubmitError(undefined);
     // A valid PAN prefix is not incomplete until the user leaves the field.
@@ -601,6 +611,147 @@ export function usePanDetails(): UsePanDetails {
 
   const markPanTouched = useCallback(() => setPanTouched(true), []);
 
+  const openIdentityForm = useCallback(
+    (nextMode: 'verify' | 'pan-only', message?: string) => {
+      setIdentityConfirmationVisible(false);
+      setFormMode(nextMode);
+      setMode('manual');
+      setFullName('');
+      setDobIso(null);
+      setDobTouched(false);
+      setTypedDobError(undefined);
+      setServerNameError(undefined);
+      setServerDobError(undefined);
+      // The PAN-only screen has one input, so a failure belongs under it. The
+      // manual screen has three, so it goes in the callout above the button.
+      setServerPanError(nextMode === 'pan-only' ? message : undefined);
+      setSubmitError(
+        nextMode === 'verify' && message
+          ? { title: "We couldn't fetch your PAN details", message }
+          : undefined,
+      );
+    },
+    [],
+  );
+
+  const rejectIdentity = useCallback(() => {
+    if (!submitting) openIdentityForm('verify');
+  }, [openIdentityForm, submitting]);
+
+  const showRecoveryError = useCallback(
+    (error: unknown): boolean => {
+      const recovery = getPanRecoveryError(error);
+      if (!recovery) return false;
+      setIdentityConfirmationVisible(false);
+      if (recovery.action === 'stop') {
+        setLoadError(recovery.message);
+        setStep('failed');
+        return true;
+      }
+      openIdentityForm(
+        recovery.action === 'manual' ? 'verify' : 'pan-only',
+        recovery.message,
+      );
+      return true;
+    },
+    [openIdentityForm],
+  );
+
+  const lookupPan = useCallback(async () => {
+    setPanTouched(true);
+    setSubmitError(undefined);
+    if (!validatePan(pan)) {
+      setServerPanError(
+        pan ? 'Enter all 10 characters of your PAN' : 'Enter your PAN',
+      );
+      setPanShakeSignal((signal) => signal + 1);
+      return;
+    }
+    if (!userId || !userHydrated || gate.loading || gate.error) return;
+    const guard = useOnboardingBootstrapStore
+      .getState()
+      .ensureOwnerGuard(userId);
+    if (!guard || !panAttemptIsCurrent(guard, userId)) return;
+    if (isRemotePanDowntimeEnabled()) {
+      showDowntime();
+      return;
+    }
+    setSubmitting(true);
+    setServerPanError(undefined);
+    try {
+      const identity = await fetchPanDetailsApi(pan);
+      if (!panAttemptIsCurrent(guard, userId)) return;
+      const dateOfBirth = normalizeIsoDate(identity.dateOfBirth);
+      if (
+        !identity.fullName ||
+        identity.fullName.trim().length < 2 ||
+        !dateOfBirth ||
+        !isValidBirthDate(dateOfBirth)
+      ) {
+        openIdentityForm(
+          'verify',
+          "We couldn't fetch your full details. Please enter your name and date of birth.",
+        );
+        return;
+      }
+      setFullName(identity.fullName.trim());
+      setDobIso(dateOfBirth);
+      setIdentityConfirmationVisible(true);
+    } catch (error) {
+      if (!panAttemptIsCurrent(guard, userId)) return;
+      logApiError(error, {
+        api: 'users/pan/details',
+        flow: FLOW,
+        screen: 'pan_details',
+        action: 'lookup_pan',
+      });
+      if (showRecoveryError(error)) return;
+      if (
+        shouldShowPanVerificationDowntime({
+          remoteEnabled: isRemotePanDowntimeEnabled(),
+          error,
+        })
+      ) {
+        showDowntime();
+        return;
+      }
+      const retryAfter = getRetryAfterSeconds(error);
+      if (retryAfter && retryAfter > 0) {
+        setCooldownSeconds(retryAfter);
+        return;
+      }
+      const mapped = getPanVerificationError(error);
+      if (mapped.kind === 'duplicate') {
+        setLinkedPhone(mapped.linkedPhone ?? null);
+        setPanInUseVisible(true);
+        setServerPanError(mapped.message ?? undefined);
+        return;
+      }
+      if (mapped.kind === 'already_verified') {
+        setStep('fetching');
+        return;
+      }
+      openIdentityForm(
+        'verify',
+        errorCopy(error, {
+          fallback: 'Please enter your name and date of birth to continue.',
+        }),
+      );
+    } finally {
+      if (panAttemptIsCurrent(guard, userId)) setSubmitting(false);
+    }
+  }, [
+    gate.error,
+    gate.loading,
+    openIdentityForm,
+    pan,
+    panAttemptIsCurrent,
+    showDowntime,
+    showRecoveryError,
+    userHydrated,
+    userId,
+  ]);
+
   /**
    * The repair does not collect a PAN, so it must not require one.
    *
@@ -610,22 +761,39 @@ export function usePanDetails(): UsePanDetails {
    * disabled under a field the user is not allowed to type in — and with no
    * Back on this screen, that is a dead end rather than a hurdle.
    */
-  const panRequired = formMode === 'verify';
+  const panRequired = formMode !== 'complete-name';
+  const lookupRequired =
+    formMode === 'pan-only' && !identityConfirmationVisible;
   const canSubmit =
     userHydrated &&
     !gate.loading &&
     !gate.error &&
     (!panRequired || validatePan(pan)) &&
-    fullName.trim().length >= 2 &&
-    dobIso !== null &&
-    isValidBirthDate(dobIso) &&
-    isWithinInvestmentAge(dobIso) &&
+    (lookupRequired ||
+      (fullName.trim().length >= 2 &&
+        dobIso !== null &&
+        isValidBirthDate(dobIso) &&
+        isWithinInvestmentAge(dobIso))) &&
     !submitting &&
     cooldownSeconds === 0;
 
   const runContinue = useCallback(async () => {
     if (cooldownSeconds > 0) {
       haptics.error();
+      return;
+    }
+    if (lookupRequired) {
+      await lookupPan();
+      return;
+    }
+    const confirmedAgeError =
+      identityConfirmationVisible && dobIso
+        ? getInvestmentAgeError(dobIso)
+        : undefined;
+    if (confirmedAgeError) {
+      setIdentityConfirmationVisible(false);
+      setLoadError(confirmedAgeError);
+      setStep('failed');
       return;
     }
     setPanTouched(true);
@@ -664,7 +832,7 @@ export function usePanDetails(): UsePanDetails {
       haptics.error();
       return;
     }
-    if (!canSubmit || !userId) return;
+    if (!canSubmit || !userId || !dobIso) return;
     const flowGuard = useOnboardingBootstrapStore
       .getState()
       .ensureOwnerGuard(userId);
@@ -692,7 +860,7 @@ export function usePanDetails(): UsePanDetails {
     if (formMode === 'complete-name') {
       setSubmitting(true);
       try {
-        const identity = buildIdentityRepairPayload(fullName, dobIso);
+        const identity = buildPanProfilePayload(fullName, dobIso);
         const response = await updateUser.mutateAsync({
           id: userId,
           data: identity,
@@ -745,7 +913,7 @@ export function usePanDetails(): UsePanDetails {
     let stage: 'update_identity' | 'verify_pan' | 'refresh_profile' =
       'update_identity';
     try {
-      const identity = buildPanProfilePayload(fullName, dobIso, pan);
+      const identity = buildPanProfilePayload(fullName, dobIso);
       if (!isIdentityAlreadySaved(profile, identity)) {
         const identityResponse = await updateUser.mutateAsync({
           id: userId,
@@ -782,7 +950,7 @@ export function usePanDetails(): UsePanDetails {
         flowGuard,
       );
       if (!panAttemptIsCurrent(flowGuard, userId)) return;
-      if (!refreshed.isPanVerified) {
+      if (!isVerifiedPanProfile(refreshed)) {
         throw new Error('PAN verification did not complete');
       }
 
@@ -791,6 +959,7 @@ export function usePanDetails(): UsePanDetails {
       setStep('verified');
     } catch (error) {
       if (!panAttemptIsCurrent(flowGuard, userId)) return;
+      setIdentityConfirmationVisible(false);
       const apiByStage = {
         update_identity: 'users/:id',
         verify_pan: 'users/pan/verify',
@@ -807,6 +976,8 @@ export function usePanDetails(): UsePanDetails {
           has_dob: true,
         },
       });
+
+      if (stage === 'verify_pan' && showRecoveryError(error)) return;
 
       if (
         stage === 'verify_pan' &&
@@ -832,6 +1003,14 @@ export function usePanDetails(): UsePanDetails {
         field: mapped.field ?? 'none',
         stage,
       });
+
+      // The PAN-only screen has no name or date-of-birth input for the message
+      // to land on, and both are already on file from the lookup — so the form
+      // that shows them is where the user corrects the one that failed.
+      if (formMode === 'pan-only' && mapped.field && mapped.field !== 'pan') {
+        setFormMode('verify');
+        setMode('recheck');
+      }
 
       // A named failure lands on the input it belongs to and nowhere else: the
       // field is marked, shaken and carries the whole message, so a PAN problem
@@ -882,6 +1061,9 @@ export function usePanDetails(): UsePanDetails {
   }, [
     canSubmit,
     cooldownSeconds,
+    lookupRequired,
+    lookupPan,
+    identityConfirmationVisible,
     dobIso,
     formMode,
     panRequired,
@@ -895,6 +1077,7 @@ export function usePanDetails(): UsePanDetails {
     queryClient,
     setPanDetailsDraft,
     showDowntime,
+    showRecoveryError,
     updateUser,
     userId,
     verifyPan,
@@ -1004,11 +1187,11 @@ export function usePanDetails(): UsePanDetails {
   return {
     step,
     fetchPhase,
-    variant: mode,
+    variant: formMode === 'pan-only' ? 'pan-only' : mode,
     formMode,
-    panEditable: formMode === 'verify',
-    panVisible: formMode === 'verify' || validatePan(pan),
-    ctaLabel: formMode === 'complete-name' ? 'Continue' : 'Verify PAN',
+    panEditable: panRequired,
+    panVisible: panRequired || validatePan(pan),
+    ctaLabel: formMode === 'verify' ? 'Verify PAN' : 'Continue',
     pan,
     fullName,
     defaultDob: dobIso ?? undefined,
@@ -1032,6 +1215,8 @@ export function usePanDetails(): UsePanDetails {
     submitting,
     panInUseVisible,
     panNotFoundVisible,
+    identityConfirmationVisible,
+    rejectIdentity,
     linkedPhone,
     // `useCallback`ed, not inline: a fresh arrow each render defeats the
     // field's memo, so one PAN keystroke would re-render the name field and the
