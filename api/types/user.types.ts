@@ -61,6 +61,19 @@ export interface DeviceAttributionPayload {
   /** IDFA / GAID, only when the user has consented. */
   advertisingId?: string;
   appVersion?: string;
+  /**
+   * Device descriptors below feed Meta's `extinfo` array server-side. They
+   * describe the handset, never the person — model, OS and screen are shared
+   * by millions of devices, which is what makes them safe to send onward.
+   */
+  buildVersion?: string;
+  osVersion?: string;
+  deviceModel?: string;
+  locale?: string;
+  timezone?: string;
+  screenWidth?: number;
+  screenHeight?: number;
+  screenDensity?: number;
 }
 
 export interface DeviceAttributionResponse {

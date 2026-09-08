@@ -15,6 +15,19 @@ import type {
 export interface DeviceAttributionContext {
   platform: DeviceAttributionPlatform;
   appVersion?: string;
+  /**
+   * Handset descriptors for Meta's `extinfo`. Optional throughout: a failure
+   * to read any one of them must never cost the anonymous-ID registration,
+   * which is the whole point of this call.
+   */
+  buildVersion?: string;
+  osVersion?: string;
+  deviceModel?: string;
+  locale?: string;
+  timezone?: string;
+  screenWidth?: number;
+  screenHeight?: number;
+  screenDensity?: number;
 }
 
 export interface DeviceAttributionDependencies {
@@ -88,11 +101,26 @@ async function attemptReport(
     }
 
     const appVersion = trimmedValue(context.appVersion);
+    const buildVersion = trimmedValue(context.buildVersion);
+    const osVersion = trimmedValue(context.osVersion);
+    const deviceModel = trimmedValue(context.deviceModel);
+    const locale = trimmedValue(context.locale);
+    const timezone = trimmedValue(context.timezone);
     const payload: DeviceAttributionPayload = {
       platform: context.platform,
       ...(anonId ? { anonId } : {}),
       ...(advertisingId ? { advertisingId } : {}),
       ...(appVersion ? { appVersion } : {}),
+      ...(buildVersion ? { buildVersion } : {}),
+      ...(osVersion ? { osVersion } : {}),
+      ...(deviceModel ? { deviceModel } : {}),
+      ...(locale ? { locale } : {}),
+      ...(timezone ? { timezone } : {}),
+      ...(context.screenWidth ? { screenWidth: context.screenWidth } : {}),
+      ...(context.screenHeight ? { screenHeight: context.screenHeight } : {}),
+      ...(context.screenDensity
+        ? { screenDensity: context.screenDensity }
+        : {}),
     };
 
     if (anonId) dependencies.logAnonymousId(anonId);

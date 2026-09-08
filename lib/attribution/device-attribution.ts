@@ -1,10 +1,14 @@
 import { getMetaAnonymousId } from '@/analytics/tools/meta/meta.analytics';
 import { registerDeviceApi } from '@/api/services/users.service';
 import { getAppEnv, getAppVersion } from '@/config/env';
+import { getDeviceContext } from '@/lib/device/device-info';
 import { logDebug, logError } from '@/lib/observability';
 import { getAndroidAdvertisingId } from '@/modules/ad-services';
-import { Platform } from 'react-native';
-import { createDeviceAttributionReporter } from './device-attribution-core';
+import { Dimensions, PixelRatio, Platform } from 'react-native';
+import {
+  createDeviceAttributionReporter,
+  type DeviceAttributionContext,
+} from './device-attribution-core';
 import { ensureTrackingConsent } from './tracking-consent';
 
 /**
@@ -50,6 +54,64 @@ const deviceAttributionReporter = createDeviceAttributionReporter({
   logFailure: (error) => logError('device attribution reporting failed', error),
 });
 
+type DeviceDescriptors = Omit<
+  DeviceAttributionContext,
+  'platform' | 'appVersion'
+>;
+
+/** `getDeviceContext` fills unknown fields with the literal 'unknown'. */
+function meaningful(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (trimmed === '' || trimmed.toLowerCase() === 'unknown') return undefined;
+  return trimmed;
+}
+
+/**
+ * Handset descriptors for Meta's server-side `extinfo` array.
+ *
+ * Every read is guarded on its own. This runs inside the same call that
+ * registers the Meta anonymous ID — the one identifier attribution genuinely
+ * cannot work without — so a throw from `Intl` on a Hermes build without full
+ * ICU, or from a native screen read, must cost us that field and nothing else.
+ *
+ * None of this identifies a person: model, OS, locale and screen size are
+ * shared by millions of handsets, which is what makes them safe to forward to
+ * an ads destination while still letting Meta match a device.
+ */
+function getDeviceDescriptors(): DeviceDescriptors {
+  const descriptors: DeviceDescriptors = {};
+
+  try {
+    const device = getDeviceContext();
+    descriptors.buildVersion = meaningful(device.build_version);
+    descriptors.osVersion = meaningful(device.os_version);
+    descriptors.deviceModel = meaningful(device.device_model);
+  } catch {
+    // expo-device is missing on this binary; the rest is still worth sending.
+  }
+
+  try {
+    const { width, height } = Dimensions.get('window');
+    descriptors.screenWidth = Math.round(width);
+    descriptors.screenHeight = Math.round(height);
+    descriptors.screenDensity = PixelRatio.get();
+  } catch {
+    // Screen metrics are optional.
+  }
+
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    // Meta holds locales in the underscore form, e.g. `en_IN`.
+    descriptors.locale = meaningful(resolved.locale)?.replace('-', '_');
+    descriptors.timezone = meaningful(resolved.timeZone);
+  } catch {
+    // Hermes without full Intl. Locale and timezone stay unset.
+  }
+
+  return descriptors;
+}
+
 /**
  * Report once per auth session. Passing `null` (sign-out) clears the guard so
  * the next user registers their own identifiers rather than inheriting the
@@ -70,5 +132,6 @@ export async function reportDeviceAttributionForSession(
   await deviceAttributionReporter.report(authToken, {
     platform: Platform.OS,
     appVersion: getAppVersion(),
+    ...getDeviceDescriptors(),
   });
 }
