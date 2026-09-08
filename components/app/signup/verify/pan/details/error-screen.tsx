@@ -4,12 +4,16 @@ import { FAQPage } from '@/lib/faq';
 import { Text, View } from 'react-native';
 
 export interface PanErrorScreenProps {
+  title?: string;
+  actionLabel?: string;
   message: string;
   retrying: boolean;
   onRetry: () => void;
 }
 
 export function PanErrorScreen({
+  title = 'PAN details unavailable',
+  actionLabel = 'Try again',
   message,
   retrying,
   onRetry,
@@ -23,7 +27,7 @@ export function PanErrorScreen({
             'text-center font-mulish-medium text-mobile-heading-2 leading-[130%] text-text-primary'
           }
         >
-          PAN details unavailable
+          {title}
         </Text>
         <Text
           className={
@@ -40,7 +44,7 @@ export function PanErrorScreen({
           widthStyle="fill"
           onPress={onRetry}
         >
-          Try again
+          {actionLabel}
         </Button>
       </PageFooter>
     </Page>

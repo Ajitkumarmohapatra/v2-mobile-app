@@ -1,3 +1,4 @@
+import { normalizeIsoDate, parseIsoDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useSignupDraftStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
@@ -17,8 +18,10 @@ export function maskPhoneForKyc(value: string | null | undefined): string {
 
 export function formatDobDisplay(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+  // Parsed as a local date, not `new Date(iso)`: that reads a bare `YYYY-MM-DD`
+  // as UTC midnight, which renders the previous day anywhere west of Greenwich.
+  const date = parseIsoDate(normalizeIsoDate(iso) ?? '');
+  if (!date) return iso;
   return date.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',

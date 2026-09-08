@@ -5,6 +5,7 @@ import {
   PanDetailsHeading,
   type PanDetailsHeadingVariant,
 } from '@/components/app/signup/pan/pan-details-heading';
+import { PanIdentityDrawer } from '@/components/app/signup/pan/pan-identity-drawer';
 import { PanNotFoundPopup } from '@/components/app/signup/pan/pan-not-found-popup';
 import { PanErrorScreen } from '@/components/app/signup/verify/pan/details/error-screen';
 import { PanFetchingScreen } from '@/components/app/signup/verify/pan/details/fetching-screen';
@@ -22,6 +23,7 @@ import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { FAQPage } from '@/lib/faq';
+import { formatDobDisplay } from '@/lib/kyc/kyc-preview-data';
 import { openSupportEmail } from '@/lib/support';
 import { getPanDobRange } from '@/lib/utils';
 import { ShieldCheck } from 'lucide-react-native';
@@ -29,6 +31,7 @@ import { useCallback, useRef } from 'react';
 import { Text, View } from 'react-native';
 
 const SUBTITLE: Record<PanDetailsHeadingVariant, string> = {
+  'pan-only': "Enter your PAN and we'll fetch your name and date of birth.",
   manual: "Enter your PAN details below and we'll verify them for you.",
   confirm: 'Quick check before we move ahead.',
   recheck: 'Please check the details below and try again.',
@@ -81,6 +84,19 @@ function PanDetailsScreenBody() {
       />
     );
   }
+  if (pan.step === 'failed') {
+    return (
+      <PanErrorScreen
+        title="PAN verification unsuccessful"
+        message={pan.loadError ?? "We couldn't verify your PAN."}
+        actionLabel="Contact support"
+        retrying={false}
+        onRetry={() =>
+          openSupportEmail({ flow: 'signup_pan', screen: 'pan_details' })
+        }
+      />
+    );
+  }
   if (pan.step === 'verified') {
     return <PanVerifiedScreen route={pan.verifiedRoute} />;
   }
@@ -111,41 +127,48 @@ function PanDetailsScreenBody() {
             value={pan.pan}
             onBlur={pan.onPanBlur}
             onChangeText={pan.setPanValue}
-            onSubmitEditing={focusName}
+            onSubmitEditing={
+              pan.formMode === 'pan-only' ? pan.handleContinue : focusName
+            }
             placeholder="ABCDE1234F"
             shakeSignal={pan.panShakeSignal}
           />
         ) : null}
 
-        <TextInput
-          ref={nameRef}
-          autoFocus={!pan.panEditable}
-          error={pan.nameError}
-          label="Full name"
-          required
-          disabled={pan.submitting}
-          validation="external"
-          variant="fullName"
-          value={pan.fullName}
-          onChangeText={pan.setNameValue}
-          placeholder="Name as per aadhaar card"
-          shakeSignal={pan.nameShakeSignal}
-        />
+        {pan.formMode !== 'pan-only' ? (
+          <>
+            <TextInput
+              ref={nameRef}
+              autoFocus={!pan.panEditable}
+              error={pan.nameError}
+              label="Full name"
+              required
+              disabled={pan.submitting}
+              validation="external"
+              variant="fullName"
+              value={pan.fullName}
+              onChangeText={pan.setNameValue}
+              placeholder="Name as per PAN card"
+              shakeSignal={pan.nameShakeSignal}
+            />
 
-        <View className="gap-1">
-          <Text className={fieldLabelClass}>
-            Date of birth <Text className={requiredMarkClass}>*</Text>
-          </Text>
-          <DateInput
-            defaultValue={pan.defaultDob}
-            disabled={pan.submitting}
-            error={pan.dobError}
-            maxDate={dobRange.maxDate}
-            minDate={dobRange.minDate}
-            shakeSignal={pan.dobShakeSignal}
-            onChange={pan.onDobChange}
-          />
-        </View>
+            <View className="gap-1">
+              <Text className={fieldLabelClass}>
+                Date of birth <Text className={requiredMarkClass}>*</Text>
+              </Text>
+              <DateInput
+                key={pan.formMode}
+                defaultValue={pan.defaultDob}
+                disabled={pan.submitting}
+                error={pan.dobError}
+                maxDate={dobRange.maxDate}
+                minDate={dobRange.minDate}
+                shakeSignal={pan.dobShakeSignal}
+                onChange={pan.onDobChange}
+              />
+            </View>
+          </>
+        ) : null}
 
         <PageFooter>
           <View className="w-full gap-2">
@@ -183,6 +206,15 @@ function PanDetailsScreenBody() {
         linkedPhone={pan.linkedPhone}
         visible={pan.panInUseVisible}
         onChangePan={pan.dismissPanInUse}
+      />
+      <PanIdentityDrawer
+        open={pan.identityConfirmationVisible}
+        pan={pan.pan}
+        fullName={pan.fullName}
+        dateOfBirth={formatDobDisplay(pan.defaultDob)}
+        submitting={pan.submitting}
+        onConfirm={pan.handleContinue}
+        onReject={pan.rejectIdentity}
       />
       <PanNotFoundPopup
         visible={pan.panNotFoundVisible}

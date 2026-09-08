@@ -1,14 +1,21 @@
-export const PAN_PROFILE_REFRESH_ATTEMPTS = 3;
+export const PAN_PROFILE_REFRESH_ATTEMPTS = 2;
 export const PAN_PROFILE_REFRESH_INTERVAL_MS = 1_000;
 export const PAN_PROFILE_MINIMUM_DISPLAY_MS = 1_000;
 
 export interface PanVerificationProfile {
   isPanVerified?: boolean;
+  panNumber?: string | null;
+  firstName?: string | null;
+  dateOfBirth?: string | null;
 }
 
-/** Core masks PAN in profile responses; its verified flag is authoritative. */
 export function isVerifiedPanProfile(profile: PanVerificationProfile): boolean {
-  return profile.isPanVerified === true;
+  return Boolean(
+    profile.isPanVerified === true &&
+    profile.panNumber?.trim() &&
+    profile.firstName?.trim() &&
+    profile.dateOfBirth,
+  );
 }
 
 export interface PanProfileRefreshOptions<TProfile> {
