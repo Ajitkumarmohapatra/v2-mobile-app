@@ -7,16 +7,20 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { useCameraPermissionGate } from '@/hooks/wealth/kyc/useCameraPermissionGate';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { errorCopy } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
-import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
+import {
+  deleteSignatureImage,
+  prepareSignatureImage,
+  signatureErrorCopy,
+  type PreparedSignatureImage,
+} from '@/lib/wealth/signature-image';
 import { useWealthKycSessionStore } from '@/store/wealth';
 import { CameraView, type CameraCapturedPicture } from 'expo-camera';
 import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 const FLOW = 'wealth_kyc';
@@ -45,8 +49,19 @@ function SignatureFlow() {
   });
   const cameraRef = useRef<CameraView>(null);
   const [captured, setCaptured] = useState<CameraCapturedPicture>();
+  const [prepared, setPrepared] = useState<PreparedSignatureImage>();
   const [capturing, setCapturing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => () => deleteSignatureImage(captured?.uri), [captured?.uri]);
+  useEffect(() => () => deleteSignatureImage(prepared?.uri), [prepared?.uri]);
   const camera = useCameraPermissionGate({
     flow: FLOW,
     screen: 'kyc_signature',
@@ -64,10 +79,14 @@ function SignatureFlow() {
     setError(undefined);
     try {
       const result = await cameraRef.current.takePictureAsync({
-        base64: true,
-        quality: 0.7,
+        base64: false,
+        quality: 0.9,
         skipProcessing: false,
       });
+      if (!mounted.current) {
+        deleteSignatureImage(result.uri);
+        return;
+      }
       setCaptured(result);
     } catch (cause) {
       const stillGranted = await camera.revalidate();
@@ -92,15 +111,21 @@ function SignatureFlow() {
   const capture = useSubmitGuard(runCapture);
 
   const runUpload = useCallback(async () => {
-    const validated = validateSignatureBase64Input(captured?.base64 ?? '');
-    if (!validated.ok) {
-      setError(validated.message);
-      haptics.error();
-      return;
-    }
+    if (!captured) return;
+    setSubmitting(true);
     setError(undefined);
+    let image = prepared;
     try {
-      await upload.mutateAsync({ signatureBase64: validated.value });
+      if (!image) {
+        image = await prepareSignatureImage(captured);
+        if (!mounted.current) {
+          deleteSignatureImage(image.uri);
+          return;
+        }
+        setPrepared(image);
+      }
+      await upload.mutateAsync({ signatureBase64: image.base64 });
+      if (!mounted.current) return;
       setSession({
         nextStep: 'NONE',
         errorCode: 'SIGNATURE_UPLOADED',
@@ -109,22 +134,23 @@ function SignatureFlow() {
       });
       router.replace(sipRoute(AppRoute.WealthKycDigilocker));
     } catch (cause) {
+      if (!mounted.current) return;
       logApiError(cause, {
         api: 'wealth/kyc/signature',
         flow: FLOW,
         screen: 'kyc_signature',
-        action: 'upload',
-        safePayload: { has_signature: true },
+        action: image ? 'upload' : 'prepare',
+        safePayload: {
+          has_signature: true,
+          byte_count: image?.byteCount ?? 0,
+        },
       });
-      setError(
-        errorCopy(cause, {
-          api: 'wealth/kyc/signature',
-          fallback: "We couldn't upload your signature. Please retry.",
-        }),
-      );
+      setError(signatureErrorCopy(cause));
       haptics.error();
+    } finally {
+      if (mounted.current) setSubmitting(false);
     }
-  }, [captured?.base64, setSession, sipRoute, upload]);
+  }, [captured, prepared, setSession, sipRoute, upload]);
 
   const guardedUpload = useSubmitGuard(runUpload);
 
@@ -156,7 +182,7 @@ function SignatureFlow() {
           <Image
             className="aspect-[4/3] w-full  rounded-xl bg-bg-card"
             resizeMode="contain"
-            source={{ uri: captured.uri }}
+            source={{ uri: prepared?.uri ?? captured.uri }}
           />
         ) : (
           <View className="aspect-[4/3] w-full  overflow-hidden rounded-xl bg-black">
@@ -195,17 +221,18 @@ function SignatureFlow() {
           <View className="w-full flex-row gap-2">
             <Button
               className="flex-1"
-              status={upload.isPending ? 'loading' : 'default'}
+              status={submitting ? 'loading' : 'default'}
               onPress={() => void guardedUpload()}
             >
               Upload signature
             </Button>
             <Button
               className="flex-1"
-              status={upload.isPending ? 'disabled' : 'default'}
+              status={submitting ? 'disabled' : 'default'}
               variant="outline"
               onPress={() => {
                 setCaptured(undefined);
+                setPrepared(undefined);
                 setError(undefined);
               }}
             >

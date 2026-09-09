@@ -18,7 +18,7 @@ function getPayload(value: string): string | null {
   return normalized;
 }
 
-function decodedSize(payload: string): number {
+export function getSignatureDecodedSize(payload: string): number {
   const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
   return Math.max(0, Math.floor((payload.length * 3) / 4) - padding);
 }
@@ -46,10 +46,10 @@ export function validateSignatureBase64Input(
   if (!payload || !isValidPayload(payload)) {
     return { ok: false, message: 'Could not read the captured image. Retake.' };
   }
-  if (decodedSize(payload) > SIGNATURE_MAX_FILE_SIZE_BYTES) {
+  if (getSignatureDecodedSize(payload) > SIGNATURE_MAX_FILE_SIZE_BYTES) {
     return {
       ok: false,
-      message: 'Signature image is too large. Retake it from closer range.',
+      message: 'Signature image is too large. Please retake the photo.',
     };
   }
   return { ok: true, value: normalized };
