@@ -23,6 +23,7 @@ export type HomeSipSetup = {
 export type HomeSipItem = {
   id: string;
   name: string;
+  displayName?: string;
   amount: string;
   cadence: string;
   value?: string;
@@ -104,7 +105,7 @@ export function SipBasketCard({
           className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
           numberOfLines={1}
         >
-          {item.name}
+          {item.displayName || item.name}
         </Text>
         <View className="min-w-0 flex-row items-center gap-1">
           <Text

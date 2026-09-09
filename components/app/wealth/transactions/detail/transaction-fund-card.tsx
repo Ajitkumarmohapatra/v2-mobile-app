@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 export interface TransactionFundCardProps {
   /** Backend `fundName`. Null when core-server could not resolve the scheme. */
   fundName: string | null;
+  alias?: string | null;
   /** Backend `amcs` — asset-class / fund-house tags, joined for display. */
   tags: string[];
   /** `DAILY • SIP`, `LUMPSUM`, `REDEMPTION`. Null when neither field is set. */
@@ -27,12 +28,14 @@ export interface TransactionFundCardProps {
  */
 export function TransactionFundCard({
   fundName,
+  alias,
   tags,
   kindLabel,
   onPress,
 }: TransactionFundCardProps) {
   if (!fundName) return null;
 
+  const title = alias || fundName;
   const subtitle = tags.length ? tags.join(' • ') : null;
 
   return (
@@ -40,7 +43,7 @@ export function TransactionFundCard({
       accessibilityHint={
         onPress ? 'Opens this investment’s details' : undefined
       }
-      accessibilityLabel={[fundName, subtitle, kindLabel]
+      accessibilityLabel={[title, subtitle, kindLabel]
         .filter(Boolean)
         .join(', ')}
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -57,7 +60,7 @@ export function TransactionFundCard({
           className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
           numberOfLines={1}
         >
-          {fundName}
+          {title}
         </Text>
         {subtitle ? (
           <Text

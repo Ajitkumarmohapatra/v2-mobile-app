@@ -14,6 +14,7 @@ import { Pressable, Text, View } from 'react-native';
 
 export interface SipOrderCardProps {
   fundName: string;
+  alias?: string;
   assetClasses?: string[];
   goal?: string | null;
   amount: number;
@@ -62,6 +63,7 @@ function StatColumn({
 
 export function SipOrderCard({
   fundName,
+  alias,
   assetClasses,
   goal,
   amount,
@@ -114,7 +116,7 @@ export function SipOrderCard({
               )}
               numberOfLines={1}
             >
-              {fundName}
+              {alias || fundName}
             </Text>
             {onOpenFund ? (
               <NativeWindLucideIcon

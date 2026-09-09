@@ -35,7 +35,7 @@ export function SipActiveRow({
           className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
           numberOfLines={1}
         >
-          {item.name}
+          {item.displayName || item.name}
         </Text>
         <Text
           className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"

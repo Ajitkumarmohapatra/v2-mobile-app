@@ -1,8 +1,13 @@
+import type { FundDetailsResponse } from '@/api/types/wealth/fund.types';
 import type {
   InvestmentOrderListItem,
   UnattributedHoldingValue,
 } from '@/api/types/wealth/portfolio.types';
 import { FD_BENCHMARK, formatRatePercent } from '@/lib/wealth/benchmarks';
+import {
+  findFundByIsin,
+  fundDisplayName,
+} from '@/lib/wealth/fund-display-name';
 import type { FundAnnualReturn } from '@/lib/wealth/fund-returns';
 import {
   resolveInvestmentMoney,
@@ -138,6 +143,7 @@ export function buildReturnsLine(
 export interface ActivitySipItem {
   id: string;
   name: string;
+  displayName: string;
   isin: string | null;
   status: string;
   statusKey: ActivityStatusKey | null;
@@ -208,6 +214,7 @@ function numberOrNull(value: number | null | undefined): number | null {
 
 export function buildActivitySipItems(
   orders: readonly InvestmentOrderListItem[],
+  funds?: readonly FundDetailsResponse[],
 ): ActivitySipItem[] {
   return orders
     .filter((order) => Boolean(normalizeToken(order.id)))
@@ -219,9 +226,12 @@ export function buildActivitySipItems(
       );
       const cadence = activityCadenceOf(order.frequency, order.systematic);
 
+      const name = order.fundName || 'Your SIP';
+
       return {
         id: order.id,
-        name: order.fundName || 'Your SIP',
+        name,
+        displayName: fundDisplayName(findFundByIsin(funds, order.isin), name),
         isin: order.isin ?? null,
         status,
         statusKey: activityStatusOf(status),

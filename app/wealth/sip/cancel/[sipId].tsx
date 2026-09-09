@@ -20,6 +20,7 @@ import {
   sipDetailsRoute,
 } from '@/lib/routes';
 import { cn, formatRupees } from '@/lib/utils';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
 import { formatSipFrequency } from '@/lib/wealth/sip-summary';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -104,8 +105,9 @@ function CancelPlanFlow() {
   const cadence = formatSipFrequency(frequency) || 'Daily';
   const isMonthly = frequency.toLowerCase() === 'monthly';
   const schemeName =
-    (state.kind === 'ready' ? state.data.fundName : order?.fundName?.trim()) ||
-    'Your fund';
+    (state.kind === 'ready'
+      ? fundDisplayName(state.data.fund, state.data.fundName)
+      : order?.fundName?.trim()) || 'Your fund';
   const investedValue =
     state.kind === 'ready'
       ? state.data.investedValue

@@ -72,6 +72,10 @@ export type EmailOtpStep = 'loading' | 'form' | 'success' | 'error';
 export interface UseEmailOtp {
   step: EmailOtpStep;
   successRoute: Href;
+  /**
+   * Where Back goes: the amount screen, not the PAN step behind this one.
+   */
+  backRoute: Href;
   email: string;
   emailError: string | undefined;
   otp: string;
@@ -142,6 +146,12 @@ export function useEmailOtp(): UseEmailOtp {
     gate.route && gate.step && gate.step !== 'email'
       ? sipSetupRoute(String(gate.route), investmentOrderId, setupJourney)
       : fallbackSuccessRoute;
+
+  const backRoute = sipSetupRoute(
+    String(href(AppRoute.SipCreate)),
+    investmentOrderId,
+    setupJourney,
+  );
 
   const profileQuery = useGetUserQuery(userId, {
     enabled: false,
@@ -871,6 +881,7 @@ export function useEmailOtp(): UseEmailOtp {
   return {
     step,
     successRoute,
+    backRoute,
     email,
     emailError,
     otp,

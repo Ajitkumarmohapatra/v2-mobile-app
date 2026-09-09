@@ -80,8 +80,15 @@ function fundHouseFrom(stats: FundFact[]): string | null {
 export default function FundDetailsScreen() {
   const { route: sipRoute } = useSipInvestmentOrderRoute();
   const { sipId } = useLocalSearchParams<{ sipId?: string | string[] }>();
-  const { state, allocation, refreshing, refetch, activeTab, setActiveTab } =
-    useFundDetailsFlow();
+  const {
+    state,
+    allocation,
+    fundAlias,
+    refreshing,
+    refetch,
+    activeTab,
+    setActiveTab,
+  } = useFundDetailsFlow();
 
   // `sipId` names the order this fund was opened from, so back returns to that
   // SIP; without one, the fund was being browsed while choosing a scheme, and
@@ -104,6 +111,7 @@ export default function FundDetailsScreen() {
         {renderBody({
           state,
           allocation,
+          fundAlias,
           activeTab,
           setActiveTab,
           refreshing,
@@ -131,6 +139,7 @@ export default function FundDetailsScreen() {
 function renderBody({
   state,
   allocation,
+  fundAlias,
   activeTab,
   setActiveTab,
   refreshing,
@@ -139,6 +148,7 @@ function renderBody({
 }: {
   state: FundDetailsState;
   allocation: ReturnType<typeof useFundDetailsFlow>['allocation'];
+  fundAlias: string;
   activeTab: ReturnType<typeof useFundDetailsFlow>['activeTab'];
   setActiveTab: ReturnType<typeof useFundDetailsFlow>['setActiveTab'];
   refreshing: boolean;
@@ -192,7 +202,7 @@ function renderBody({
         returns={data.summary.returns}
         returnsSuffix={data.summary.returnsSuffix}
         riskProfile={data.summary.riskProfile}
-        title={data.summary.title}
+        title={fundAlias || data.summary.title}
       />
 
       <FundDetailsTabs value={activeTab} onValueChange={setActiveTab} />

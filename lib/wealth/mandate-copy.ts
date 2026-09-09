@@ -78,8 +78,8 @@ export const MANDATE_COPY: Record<RenderedMandatePhase, MandateStateCopy> = {
     tone: 'warning',
   },
   failed: {
-    headingLead: 'AutoPay was',
-    headingAccent: 'not approved',
+    headingLead: 'Failed to setup',
+    headingAccent: 'UPI AutoPay',
     highlights: [
       'Your SIP order is unaffected and still open',
       'You can try AutoPay again, on this account or another one',

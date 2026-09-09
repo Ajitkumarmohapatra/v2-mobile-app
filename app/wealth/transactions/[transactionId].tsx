@@ -178,6 +178,7 @@ export default function TransactionDetailScreen() {
           ) : null}
 
           <TransactionFundCard
+            alias={view.fundDisplayName}
             fundName={view.detail.fundName}
             kindLabel={view.kindLabel}
             tags={view.fundTags}

@@ -1,5 +1,6 @@
 import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
 import {
+  useFundsQuery,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
@@ -63,12 +64,13 @@ export interface UseActivityScreen {
 export function useActivityScreen(): UseActivityScreen {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
+  const funds = useFundsQuery();
   const dashboard = useWealthDashboard();
   const [retrying, setRetrying] = useState(false);
 
   const items = useMemo(
-    () => buildActivitySipItems(orders.data?.data ?? []),
-    [orders.data?.data],
+    () => buildActivitySipItems(orders.data?.data ?? [], funds.data),
+    [orders.data?.data, funds.data],
   );
 
   const otherInvestment = buildActivityOtherInvestment(orders.data?.other);

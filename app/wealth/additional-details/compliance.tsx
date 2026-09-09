@@ -179,6 +179,7 @@ function AdditionalDetailsFlow() {
             accessibilityLabel="I confirm the above information is accurate and I am an Indian Resident"
             checked={flow.accuracyAccepted}
             boxClassName="h-5 w-5 rounded"
+            className="gap-3"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
@@ -189,18 +190,21 @@ function AdditionalDetailsFlow() {
             size="md"
             onCheckedChange={flow.setAccuracyAccepted}
           />
+          {/* Worded as a negative declaration, so the tick is the inverse of
+              the PEP flag the hook submits. */}
           <CheckboxInput
-            accessibilityLabel="I am a politically exposed person or related to one"
-            checked={flow.politicallyExposed}
+            accessibilityLabel="I am not a politically exposed person or related to one"
+            checked={!flow.politicallyExposed}
             boxClassName="h-5 w-5 rounded"
+            className="gap-3"
             disabled={flow.actionLoading}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                I am a politically exposed person (PEP) or related to one.
+                I am not a politically exposed person (PEP) or related to one.
               </Text>
             }
             size="md"
-            onCheckedChange={flow.setPoliticallyExposed}
+            onCheckedChange={(checked) => flow.setPoliticallyExposed(!checked)}
           />
           {flow.error ? (
             <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
@@ -226,7 +230,9 @@ function AdditionalDetailsFlow() {
           >
             {flow.actionLabel}
           </Button>
-          <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
+          <SecuredNote>
+            Your information is encrypted and securely protected
+          </SecuredNote>
         </View>
       </PageFooter>
     </Page>

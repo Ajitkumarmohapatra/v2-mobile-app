@@ -9,6 +9,10 @@ import type {
 } from '@/api/types/wealth';
 import type { TransactionDetailRow } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
 import {
+  findFundByIsin,
+  fundDisplayName,
+} from '@/lib/wealth/fund-display-name';
+import {
   formatDetailDate,
   formatNav,
   formatPaidFrom,
@@ -27,6 +31,7 @@ export interface TransactionDetailView {
   amount: string;
   /** Fund-card subtitle — asset classes, or the fund house as published. */
   fundTags: string[];
+  fundDisplayName: string | null;
   /** Chip copy on the fund card, e.g. `DAILY • SIP`. */
   kindLabel: string | null;
   /** Backend `statusLabel`, or the status's own name on a legacy payload. */
@@ -60,6 +65,11 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
   // the card subtitles with. The mix is on the funds catalogue, which the
   // invest flow already holds, keyed by the ISIN this transaction carries.
   const funds = useFundsQuery({ enabled: !!detail?.isin });
+
+  const fund = useMemo(
+    () => findFundByIsin(funds.data, detail?.isin),
+    [detail?.isin, funds.data],
+  );
 
   const fundTags = useMemo(() => {
     const isin = detail?.isin?.trim().toUpperCase();
@@ -133,12 +143,15 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       detail,
       amount: formatTransactionAmount(detail.amount),
       fundTags,
+      fundDisplayName: detail.fundName
+        ? fundDisplayName(fund, detail.fundName)
+        : null,
       kindLabel: orderKindChipLabel(detail.frequencyLabel, detail.orderKind),
       statusLabel: transactionStatusLabel(detail.statusLabel, detail.status),
       tone: transactionTone(detail.tone, detail.status),
       rows,
     };
-  }, [detail, fundTags, goal]);
+  }, [detail, fund, fundTags, goal]);
 
   return {
     view,

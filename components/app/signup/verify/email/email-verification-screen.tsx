@@ -1,3 +1,4 @@
+import { IconButton } from '@/components/app/_shared';
 import { BmHeaderLogo } from '@/components/app/signup/_shared';
 import { Button, GoogleButton } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
@@ -30,6 +31,8 @@ export interface EmailVerificationViewProps {
   loading?: boolean;
   googleAvailable?: boolean;
   googleLoading?: boolean;
+  /** Absent on the states that route themselves; the logo shows instead. */
+  onBack?: () => void;
   onEmailBlur: () => void;
   onEmailChange: (email: string) => void;
   onEditEmail: () => void;
@@ -94,6 +97,7 @@ export function EmailVerificationView({
   loading = false,
   googleAvailable = false,
   googleLoading = false,
+  onBack,
   onEmailBlur,
   onEmailChange,
   onEditEmail,
@@ -124,7 +128,13 @@ export function EmailVerificationView({
         pageName="Verify email"
         faqPage={FAQPage.SIGNUP_EMAIL}
         className="border-b-0"
-        leftContent={<BmHeaderLogo size="mark" />}
+        leftContent={
+          onBack ? (
+            <IconButton variant="back" onPress={onBack} />
+          ) : (
+            <BmHeaderLogo size="mark" />
+          )
+        }
       />
       <EmailHeader />
       <View className="w-full gap-6">

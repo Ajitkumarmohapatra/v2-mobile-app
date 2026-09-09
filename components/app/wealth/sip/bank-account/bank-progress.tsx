@@ -30,27 +30,42 @@ export function BankNote({
         size={20}
         className={info ? 'text-semantic-info' : 'text-text-secondary'}
       />
-      <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+      <Text
+        className={cn(
+          'min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
+          info ? 'text-semantic-info' : 'text-text-secondary',
+        )}
+      >
         <Numerals>{children}</Numerals>
       </Text>
     </View>
   );
 }
 
-export function BankVerdictBadge({ failed = false }: { failed?: boolean }) {
-  return (
-    <View className="w-full items-center py-4">
-      {failed ? (
-        <InvestmentFailedBadge width={128} height={128} />
-      ) : (
-        <Image
-          source={SUCCESS_BADGE}
-          contentFit="contain"
-          style={{ width: 128, height: 128 }}
-        />
-      )}
-    </View>
+/** px — the inline mark, sized to sit on one line of a heading. */
+const INLINE_BADGE_SIZE = 36;
+const HERO_BADGE_SIZE = 128;
+
+export function BankVerdictBadge({
+  failed = false,
+  variant = 'hero',
+}: {
+  failed?: boolean;
+  variant?: 'hero' | 'inline';
+}) {
+  const size = variant === 'inline' ? INLINE_BADGE_SIZE : HERO_BADGE_SIZE;
+  const artwork = failed ? (
+    <InvestmentFailedBadge width={size} height={size} />
+  ) : (
+    <Image
+      source={SUCCESS_BADGE}
+      contentFit="contain"
+      style={{ width: size, height: size }}
+    />
   );
+
+  if (variant === 'inline') return artwork;
+  return <View className="w-full items-center py-4">{artwork}</View>;
 }
 
 /** px — the step marker's footprint, matching `size-7`. */
@@ -83,21 +98,21 @@ export function BankProgress({
     mode === 'fetch'
       ? [
           {
-            title: '₹1 request sent for bank fetch',
-            description: 'Payment initiated successfully',
+            title: 'Details fetched',
+            description: 'Bank details submitted.',
             state: 'done',
           },
           {
             title: success
               ? 'Bank confirmed'
               : failed
-                ? 'Failed to fetch bank account'
+                ? 'Failed to verify bank account'
                 : 'Waiting for bank confirmation',
             description: success
               ? 'Your bank account is fetched successfully!'
               : failed
-                ? 'Any amount deducted will be credited to your bank account in 48 hrs'
-                : 'We’ll update this as soon as you pay ₹1',
+                ? 'Failed to verify your bank details.'
+                : 'We are verifying details with your bank.',
             state: outcome,
             badge,
           },
@@ -130,7 +145,7 @@ export function BankProgress({
             description: success
               ? `AutoPay${contribution ? ` for ${contribution}` : ''} setup successfully.`
               : failed
-                ? 'Your bank did not approve AutoPay.'
+                ? 'Any amount deducted will be credited to your bank account in 48 hrs'
                 : 'Waiting for UPI AutoPay confirmation…',
             state: outcome,
             badge,
@@ -193,6 +208,12 @@ export function BankProgress({
                 <Badge
                   size="xs"
                   variant={step.state === 'failed' ? 'destructive' : 'warning'}
+                  className={
+                    step.state === 'failed' ? 'bg-semantic-error-bg' : undefined
+                  }
+                  textClassName={
+                    step.state === 'failed' ? 'text-semantic-error' : undefined
+                  }
                 >
                   {step.badge}
                 </Badge>

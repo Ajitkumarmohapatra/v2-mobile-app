@@ -1,4 +1,6 @@
+import type { FundDetailsResponse } from '../../api/types/wealth/fund.types';
 import type { InvestmentOrderListItem } from '../../api/types/wealth/portfolio.types';
+import { findFundByIsin, fundDisplayName } from './fund-display-name';
 import { isSetupIncompleteSipStatus } from './sip-order-status';
 
 export type DashboardStatusTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -18,6 +20,7 @@ export interface DashboardListSetup {
 export interface WealthDashboardSipItem {
   id: string;
   name: string;
+  displayName: string;
   fundId: string | null;
   isin: string | null;
   sipAmount: number;
@@ -119,8 +122,20 @@ function getStatusMeta(status: string): {
   );
 }
 
+function matchFund(
+  funds: readonly FundDetailsResponse[] | undefined,
+  isin: string | null,
+  fundId: string | null,
+): FundDetailsResponse | undefined {
+  const byIsin = findFundByIsin(funds, isin);
+  if (byIsin) return byIsin;
+  const id = fundId?.trim();
+  return id ? funds?.find((fund) => fund.fundId.trim() === id) : undefined;
+}
+
 export function buildDashboardSipItems(
   orders: readonly InvestmentOrderListItem[],
+  funds?: readonly FundDetailsResponse[],
 ): WealthDashboardSipItem[] {
   return orders
     .filter(
@@ -133,10 +148,13 @@ export function buildDashboardSipItems(
 
       const statusMeta = getStatusMeta(status);
       const isSip = order.systematic !== false;
+      const name = order.fundName || (isSip ? 'Your SIP' : 'Your investment');
+      const fund = matchFund(funds, order.isin, order.fundId);
 
       return {
         id: order.id,
-        name: order.fundName || (isSip ? 'Your SIP' : 'Your investment'),
+        name,
+        displayName: fundDisplayName(fund, name),
         fundId: order.fundId ?? null,
         isin: order.isin ?? null,
         sipAmount: order.sipAmount,

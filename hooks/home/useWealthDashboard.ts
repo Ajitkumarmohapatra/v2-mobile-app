@@ -1,6 +1,7 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
+  useFundsQuery,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
@@ -33,6 +34,7 @@ function formatInvestmentCadence(value: string, isSip: boolean): string {
 export function useWealthDashboard() {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
+  const funds = useFundsQuery();
   const [retrying, setRetrying] = useState(false);
 
   useRefetchOnRefocus(orders.refetch);
@@ -73,8 +75,8 @@ export function useWealthDashboard() {
   }, [invalidOrderCount]);
 
   const dashboardItems = useMemo(
-    () => buildDashboardSipItems(orders.data?.data ?? []),
-    [orders.data?.data],
+    () => buildDashboardSipItems(orders.data?.data ?? [], funds.data),
+    [orders.data?.data, funds.data],
   );
 
   const items = useMemo(
@@ -85,6 +87,7 @@ export function useWealthDashboard() {
         return {
           id: item.id,
           name: item.name || 'Fund Basket',
+          displayName: item.displayName || item.name || 'Fund Basket',
           amount: formatDashboardAmount(item.sipAmount),
           cadence: formatInvestmentCadence(item.frequency, item.isSip),
           status: {

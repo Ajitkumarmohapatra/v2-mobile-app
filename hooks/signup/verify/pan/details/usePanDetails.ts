@@ -174,6 +174,11 @@ export interface UsePanDetails {
   loadError: string | undefined;
   retrying: boolean;
   verifiedRoute: Href;
+  /**
+   * Where Back goes: the amount screen, the step before this one. The email
+   * step ahead of it is unreachable while PAN is still owed.
+   */
+  backRoute: Href;
   canSubmit: boolean;
   submitting: boolean;
   panInUseVisible: boolean;
@@ -308,6 +313,12 @@ export function usePanDetails(): UsePanDetails {
             setupJourney,
           ),
         });
+
+  const backRoute = sipSetupRoute(
+    String(href(AppRoute.SipCreate)),
+    investmentOrderId,
+    setupJourney,
+  );
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -1211,6 +1222,7 @@ export function usePanDetails(): UsePanDetails {
     loadError,
     retrying,
     verifiedRoute,
+    backRoute,
     canSubmit,
     submitting,
     panInUseVisible,

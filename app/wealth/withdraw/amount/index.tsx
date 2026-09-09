@@ -18,6 +18,7 @@ import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { cn, formatRupees, parseRupees } from '@/lib/utils';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -63,7 +64,10 @@ function WithdrawAmountFlow() {
     const namesById = new Map(
       (fundsQuery.data ?? []).map((fund) => [
         fund.fundId,
-        fund.schemeName?.trim() || fund.fundName?.trim() || null,
+        fundDisplayName(
+          fund,
+          fund.schemeName?.trim() || fund.fundName?.trim() || '',
+        ) || null,
       ]),
     );
     return (query.data ?? [])

@@ -110,7 +110,7 @@ export function ActivitySipCard({
             className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
             numberOfLines={2}
           >
-            {item.name}
+            {item.displayName || item.name}
           </Text>
           {item.cadenceLabel ? (
             <ColumnLabel>{item.cadenceLabel}</ColumnLabel>

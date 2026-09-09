@@ -6,6 +6,7 @@ import {
 } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { BankFetchIntro } from '@/components/app/wealth/sip/bank-account/add/bank-fetch-intro';
 import {
+  BankNote,
   BankProgress,
   BankVerdictBadge,
 } from '@/components/app/wealth/sip/bank-account/bank-progress';
@@ -121,25 +122,20 @@ function AddBankForm() {
           pageName="Add bank account"
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
-        {verdict !== 'pending' ? (
-          <BankVerdictBadge failed={verdict === 'failed'} />
-        ) : null}
+        {flow.fetchFailed ? <BankVerdictBadge failed /> : null}
         <PageHeading
+          icon={fetched ? <BankVerdictBadge variant="inline" /> : undefined}
           leadingText={
             fetched
-              ? 'Bank Account'
+              ? 'Bank account'
               : flow.fetchFailed
                 ? 'Failed to fetch your'
-                : 'Enter your'
+                : 'Checking your'
           }
           highlightedText={
-            fetched
-              ? 'Verified'
-              : flow.fetchFailed
-                ? 'Bank Account'
-                : 'bank details'
+            fetched ? 'verified' : flow.fetchFailed ? 'Bank Account' : 'bank'
           }
-          className={verdict !== 'pending' ? 'text-center' : undefined}
+          className={flow.fetchFailed ? 'text-center' : undefined}
           highlightedTextClassName={
             flow.fetchFailed ? 'text-semantic-error' : undefined
           }
@@ -151,6 +147,12 @@ function AddBankForm() {
         ) : null}
         {fetched ? <BankAccountCard account={bankCardItem(fetched)} /> : null}
         <BankProgress mode="fetch" verdict={verdict} autopay={autopay} />
+        {verdict === 'pending' ? (
+          <BankNote info>
+            This usually takes 10-15 seconds, keep this screen open while we
+            confirm with your bank
+          </BankNote>
+        ) : null}
         {flow.error || flow.fetchRecheckMessage ? (
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             {flow.error ?? flow.fetchRecheckMessage}

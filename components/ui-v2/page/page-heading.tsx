@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
-import { Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 export interface PageHeadingProps {
   leadingText?: string;
@@ -7,6 +8,7 @@ export interface PageHeadingProps {
   trailingText?: string;
   className?: string;
   highlightedTextClassName?: string;
+  icon?: ReactNode;
 }
 
 export function PageHeading({
@@ -15,8 +17,9 @@ export function PageHeading({
   trailingText,
   className,
   highlightedTextClassName,
+  icon,
 }: PageHeadingProps) {
-  return (
+  const heading = (
     <Text
       className={cn(
         'gap-1 font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary',
@@ -42,5 +45,14 @@ export function PageHeading({
         </Text>
       ) : null}
     </Text>
+  );
+
+  if (!icon) return heading;
+
+  return (
+    <View className="w-full flex-row items-start gap-3">
+      <View className="pt-1">{icon}</View>
+      <View className="min-w-0 flex-1">{heading}</View>
+    </View>
   );
 }

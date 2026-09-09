@@ -11,10 +11,11 @@ const FLOW = 'signup_email_otp';
 /** Signup email verification — thin renderer over the real API flow hook. */
 function SignupVerifyEmailFlow() {
   const flow = useEmailOtp();
-  // No back destination, on any of this screen's states: the gate only lands a
-  // user here while email is the step they still owe us, so PAN behind it
-  // redirects straight back.
-  useScreenBack(null);
+  // Only while the user is answering. The other three states either resolve
+  // themselves, route forward on a timer, or show no Back control — and a
+  // hardware Back the header does not offer is worse than none at all.
+  const canLeave = flow.step === 'form';
+  const { onBack } = useScreenBack(canLeave ? flow.backRoute : null);
 
   if (flow.step === 'loading') return <EmailOtpLoadingScreen />;
   if (flow.step === 'error') {
@@ -61,6 +62,7 @@ function SignupVerifyEmailFlow() {
       onResend={() => void flow.resendOtp()}
       onSubmit={() => void flow.submit()}
       onVerifyWithGoogle={() => void flow.verifyWithGoogle()}
+      onBack={onBack}
     />
   );
 }

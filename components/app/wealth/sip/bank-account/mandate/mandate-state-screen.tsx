@@ -74,12 +74,17 @@ export function MandateStateScreen({
         </>
       ) : (
         <>
-          {terminal ? <BankVerdictBadge failed={phase === 'failed'} /> : null}
+          {phase === 'failed' ? <BankVerdictBadge failed /> : null}
           <View className="gap-3">
             <PageHeading
+              icon={
+                phase === 'approved' ? (
+                  <BankVerdictBadge variant="inline" />
+                ) : undefined
+              }
               leadingText={copy.headingLead}
               highlightedText={copy.headingAccent}
-              className={terminal ? 'text-center' : undefined}
+              className={phase === 'failed' ? 'text-center' : undefined}
               highlightedTextClassName={
                 phase === 'failed' ? 'text-semantic-error' : undefined
               }
@@ -109,6 +114,12 @@ export function MandateStateScreen({
           ) : (
             <BankNote>{copy.body}</BankNote>
           )}
+          {phase === 'failed' ? (
+            <BankNote info>
+              SIP is not setup yet. You need to first activate UPI AutoPay to
+              start investing.
+            </BankNote>
+          ) : null}
           {errorLine ? (
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
               {errorLine}

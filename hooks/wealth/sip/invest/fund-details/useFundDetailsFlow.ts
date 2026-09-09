@@ -5,7 +5,10 @@ import {
   TimeoutError,
 } from '@/api/errors';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
-import { useWealthFundQuery } from '@/api/queries/wealth/useWealthQueries';
+import {
+  useFundsQuery,
+  useWealthFundQuery,
+} from '@/api/queries/wealth/useWealthQueries';
 import {
   canonicalIsin,
   isValidIsin,
@@ -19,6 +22,7 @@ import {
   toAllocationSlices,
   type AllocationSlice,
 } from '@/lib/wealth/fund-allocation';
+import { findFundByIsin } from '@/lib/wealth/fund-display-name';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -57,6 +61,7 @@ export interface UseFundDetailsFlow {
   allocation: AllocationSlice[];
   /** Canonical ISIN the screen is showing, or null when the route is unusable. */
   isin: string | null;
+  fundAlias: string;
   /** True while a manual retry is in flight. */
   refreshing: boolean;
   refetch: () => Promise<void>;
@@ -106,6 +111,10 @@ export function useFundDetailsFlow(): UseFundDetailsFlow {
     enabled: Boolean(validIsin),
   });
 
+  const fundsQuery = useFundsQuery({ enabled: Boolean(validIsin) });
+  const fundAlias =
+    findFundByIsin(fundsQuery.data, validIsin)?.alias?.trim() ?? '';
+
   // A different fund is a different screen — start it on Overview.
   const lastIsin = useRef(validIsin);
   useEffect(() => {
@@ -149,6 +158,7 @@ export function useFundDetailsFlow(): UseFundDetailsFlow {
     state,
     allocation,
     isin: validIsin,
+    fundAlias,
     refreshing: query.isFetching && !query.isLoading,
     refetch,
     activeTab,

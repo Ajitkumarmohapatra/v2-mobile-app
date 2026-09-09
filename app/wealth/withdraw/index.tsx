@@ -47,6 +47,7 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, helpCenterRoute, historyRoute, href } from '@/lib/routes';
 import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
@@ -88,20 +89,18 @@ function WithdrawFlow() {
         Math.max(0, Number(item.maxRedemptionAmount) || 0),
       ]),
     );
-    const fundIdByIsin = new Map(
-      (fundsQuery.data ?? []).map((fund) => [
-        fund.isin.toUpperCase(),
-        fund.fundId,
-      ]),
+    const fundByIsin = new Map(
+      (fundsQuery.data ?? []).map((fund) => [fund.isin.toUpperCase(), fund]),
     );
 
     return (holdingsQuery.data?.holdings ?? [])
       .filter((holding) => holding.schemeName?.trim())
       .map((holding) => {
-        const fundId = fundIdByIsin.get(holding.isin.toUpperCase());
+        const fund = fundByIsin.get(holding.isin.toUpperCase());
+        const fundId = fund?.fundId;
         return {
           key: holding.isin || fundId || holding.schemeName,
-          name: holding.schemeName.trim(),
+          name: fundDisplayName(fund, holding.schemeName.trim()),
           redeemableAmount: fundId ? (redeemableByFundId.get(fundId) ?? 0) : 0,
         };
       });

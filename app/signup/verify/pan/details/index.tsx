@@ -1,4 +1,4 @@
-import { IconButtonSpacer } from '@/components/app/_shared';
+import { IconButton, IconButtonSpacer } from '@/components/app/_shared';
 import { Toast } from '@/components/app/signup/_shared';
 import { PanAlreadyInUsePopup } from '@/components/app/signup/pan/pan-already-in-use-popup';
 import {
@@ -55,7 +55,19 @@ export default function PanDetailsScreen() {
 function PanDetailsScreenBody() {
   const pan = usePanDetails();
   const dobRange = getPanDobRange();
-  useScreenBack(null);
+  // Fetching resolves itself and verified routes forward on its own, so Back
+  // belongs to the states the user is actually waiting on.
+  const canLeave =
+    pan.step === 'form' ||
+    pan.step === 'error' ||
+    pan.step === 'downtime' ||
+    pan.step === 'failed';
+  const { onBack } = useScreenBack(canLeave ? pan.backRoute : null);
+  const backContent = onBack ? (
+    <IconButton variant="back" onPress={onBack} />
+  ) : (
+    <IconButtonSpacer />
+  );
 
   const nameRef = useRef<TextInputHandle>(null);
   const focusName = useCallback(() => nameRef.current?.focus(), []);
@@ -66,7 +78,9 @@ function PanDetailsScreenBody() {
   if (pan.step === 'downtime') {
     return (
       <PanVerificationDowntimeScreen
-        header={<PageHeader faqPage={FAQPage.SIGNUP_PAN} />}
+        header={
+          <PageHeader faqPage={FAQPage.SIGNUP_PAN} leftContent={backContent} />
+        }
         retrying={pan.retrying}
         onContactSupport={() =>
           openSupportEmail({ flow: 'signup_pan', screen: 'pan_downtime' })
@@ -80,6 +94,7 @@ function PanDetailsScreenBody() {
       <PanErrorScreen
         message={pan.loadError ?? "We couldn't load your PAN details."}
         retrying={pan.retrying}
+        onBack={onBack}
         onRetry={pan.retryLoad}
       />
     );
@@ -91,6 +106,7 @@ function PanDetailsScreenBody() {
         message={pan.loadError ?? "We couldn't verify your PAN."}
         actionLabel="Contact support"
         retrying={false}
+        onBack={onBack}
         onRetry={() =>
           openSupportEmail({ flow: 'signup_pan', screen: 'pan_details' })
         }
@@ -107,7 +123,7 @@ function PanDetailsScreenBody() {
         <PageHeader
           faqPage={FAQPage.SIGNUP_PAN}
           pageName={'Verify Identity'}
-          leftContent={<IconButtonSpacer />}
+          leftContent={backContent}
         />
 
         <View className="gap-2">

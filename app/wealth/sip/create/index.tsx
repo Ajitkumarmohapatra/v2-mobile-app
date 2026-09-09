@@ -34,10 +34,6 @@ import {
 } from '@/lib/navigation/app-entry-routes';
 import { returnToScreen } from '@/lib/navigation/back-routing';
 import {
-  parseSipSetupJourneyParam,
-  SIP_SETUP_JOURNEY_PARAM,
-} from '@/lib/navigation/flow-step-policy';
-import {
   AppRoute,
   fundDetailsRoute,
   href,
@@ -45,6 +41,7 @@ import {
 } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { SIP_GOALS } from '@/lib/wealth/sip-goals';
 import {
   formatCompactSipAmount,
@@ -58,7 +55,7 @@ import { Pressable, Text, View } from 'react-native';
 
 const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
-const COMPARISON_YEARS = 3;
+const COMPARISON_YEARS = 15;
 const DETAILS_PUSH_COOLDOWN_MS = 700;
 /** Round month for the daily-SIP hint. Projections compound on 365/year, so this reads ~1% low by design. */
 const DAYS_PER_MONTH = 30;
@@ -122,20 +119,13 @@ function CreateInvestmentForm() {
       : null;
   const routeParams = useLocalSearchParams();
 
-  const firstInvestment =
-    parseSipSetupJourneyParam(
-      routeParams[SIP_SETUP_JOURNEY_PARAM] as string | string[] | undefined,
-    ) === 'first-investment';
-
   const launchEntry = isLaunchEntryParam(
     routeParams[APP_ENTRY_PARAM] as string | string[] | undefined,
   );
   const editingBackHref = investmentOrderId.trim()
     ? sipDetailsRoute(investmentOrderId.trim())
     : null;
-  const backHref = firstInvestment
-    ? null
-    : (editingBackHref ?? href(AppRoute.Home));
+  const backHref = editingBackHref ?? href(AppRoute.Home);
   const leave = useCallback(() => {
     if (backHref) returnToScreen(backHref);
   }, [backHref]);
@@ -408,7 +398,7 @@ function CreateInvestmentForm() {
               selected={investment.selectedFundId === fund.fundId}
               subtitle={fund.fundName}
               supported={supported}
-              title={fund.schemeName}
+              title={fundDisplayName(fund, fund.schemeName)}
               onDetails={() => {
                 setFundPickerOpen(false);
                 openFundDetails(fund.isin, supported);

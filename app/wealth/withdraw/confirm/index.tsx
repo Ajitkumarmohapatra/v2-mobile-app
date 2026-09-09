@@ -22,6 +22,7 @@ import { isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
 import { formatRupees } from '@/lib/utils';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import {
   isRedemptionRequestCurrent,
   useWealthRedemptionFlowStore,
@@ -90,7 +91,8 @@ function WithdrawConfirmFlow() {
   );
   const fundName = useMemo(() => {
     const fund = fundsQuery.data?.find((item) => item.fundId === fundId);
-    return fund?.schemeName?.trim() || fund?.fundName?.trim() || null;
+    const existing = fund?.schemeName?.trim() || fund?.fundName?.trim() || '';
+    return fundDisplayName(fund, existing) || null;
   }, [fundId, fundsQuery.data]);
 
   /**

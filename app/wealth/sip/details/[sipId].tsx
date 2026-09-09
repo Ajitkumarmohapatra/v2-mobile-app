@@ -36,6 +36,7 @@ import {
 } from '@/lib/routes';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { toAllocationSlices } from '@/lib/wealth/fund-allocation';
+import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
 import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
@@ -391,6 +392,7 @@ function InvestmentOrderDetails() {
         />
 
         <SipOrderCard
+          alias={fundDisplayName(data.fund, fundName)}
           amount={amount}
           assetClasses={assetClasses}
           checkingMandate={mandateStatusQuery.isLoading}
