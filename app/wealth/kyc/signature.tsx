@@ -4,6 +4,7 @@ import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
+import { useCameraPermissionGate } from '@/hooks/wealth/kyc/useCameraPermissionGate';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { errorCopy } from '@/lib/errors';
@@ -13,14 +14,10 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
 import { validateSignatureBase64Input } from '@/lib/wealth/signature-base64';
 import { useWealthKycSessionStore } from '@/store/wealth';
-import {
-  CameraView,
-  useCameraPermissions,
-  type CameraCapturedPicture,
-} from 'expo-camera';
+import { CameraView, type CameraCapturedPicture } from 'expo-camera';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 const FLOW = 'wealth_kyc';
 
@@ -47,10 +44,17 @@ function SignatureFlow() {
     fallbackToContext: true,
   });
   const cameraRef = useRef<CameraView>(null);
-  const [permission, requestPermission] = useCameraPermissions();
   const [captured, setCaptured] = useState<CameraCapturedPicture>();
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string>();
+  const camera = useCameraPermissionGate({
+    flow: FLOW,
+    screen: 'kyc_signature',
+    onError: (message) => {
+      setError(message);
+      haptics.error();
+    },
+  });
   const upload = useUploadSignatureMutation();
   const setSession = useWealthKycSessionStore((state) => state.setKycSession);
 
@@ -66,22 +70,25 @@ function SignatureFlow() {
       });
       setCaptured(result);
     } catch (cause) {
+      const stillGranted = await camera.revalidate();
       logApiError(cause, {
         api: 'device_camera',
         flow: FLOW,
         screen: 'kyc_signature',
         action: 'capture',
-        safePayload: { camera_permission: Boolean(permission?.granted) },
+        safePayload: { camera_permission: stillGranted },
       });
-      setError("We couldn't capture your signature. Please retry.");
+      setError(
+        stillGranted
+          ? "We couldn't capture your signature. Please retry."
+          : 'Camera access ended. Allow it again to capture your signature.',
+      );
       haptics.error();
     } finally {
       setCapturing(false);
     }
-  }, [permission?.granted]);
+  }, [camera]);
 
-  // Ref latch, not the `capturing` flag: that is set on a re-render, so a fast
-  // double tap could fire two captures and leave the second one's result.
   const capture = useSubmitGuard(runCapture);
 
   const runUpload = useCallback(async () => {
@@ -109,8 +116,6 @@ function SignatureFlow() {
         action: 'upload',
         safePayload: { has_signature: true },
       });
-      // Not opted into backend text, so offline and timeout read correctly and
-      // anything else stays generic.
       setError(
         errorCopy(cause, {
           api: 'wealth/kyc/signature',
@@ -123,41 +128,6 @@ function SignatureFlow() {
 
   const guardedUpload = useSubmitGuard(runUpload);
 
-  // `canAskAgain === false` means the OS will never show the prompt again, so
-  // the only route back is the system settings screen.
-  const permissionBlocked = Boolean(permission && !permission.canAskAgain);
-
-  const askPermission = useCallback(() => {
-    void requestPermission().catch((cause) => {
-      logApiError(cause, {
-        api: 'device_camera',
-        flow: FLOW,
-        screen: 'kyc_signature',
-        action: 'request_permission',
-        safePayload: {},
-      });
-      setError("We couldn't open the camera permission prompt.");
-      haptics.error();
-    });
-  }, [requestPermission]);
-
-  const openSettings = useCallback(() => {
-    void Linking.openSettings().catch((cause) => {
-      logApiError(cause, {
-        api: 'device_settings',
-        flow: FLOW,
-        screen: 'kyc_signature',
-        action: 'open_settings',
-        safePayload: {},
-      });
-      setError('Open Settings › BlinkMoney and turn on Camera access.');
-      haptics.error();
-    });
-  }, []);
-
-  // Pushed from the DigiLocker step, which is where Back belongs — Home threw
-  // away a signature the user was part-way through capturing. Past the mandate
-  // the order is locked and its details page wins, as everywhere else.
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
@@ -181,7 +151,7 @@ function SignatureFlow() {
         </Text>
       </View>
 
-      {permission?.granted ? (
+      {camera.granted ? (
         captured ? (
           <Image
             className="aspect-[4/3] w-full  rounded-xl bg-bg-card"
@@ -201,17 +171,15 @@ function SignatureFlow() {
       ) : (
         <View className="items-center gap-4  rounded-xl bg-bg-card p-6">
           <Text className="text-center text-mobile-body-text leading-[150%] text-text-secondary">
-            {permissionBlocked
-              ? 'Camera access is turned off for BlinkMoney. Enable it in Settings to capture your signature.'
-              : 'Camera access is needed only to capture your signature.'}
+            {camera.blocked
+              ? 'Camera access is turned off for BlinkMoney. Turn it on in Settings, then come back — this screen picks it up on its own.'
+              : 'Camera access is needed only to capture your signature. If you chose "Only this time" earlier, allow it again to continue.'}
           </Text>
-          {/*
-            Once the OS refuses to ask again, `requestPermission` resolves
-            without a prompt — the button would silently do nothing, leaving
-            the user stuck on a step they cannot complete.
-          */}
-          <Button onPress={permissionBlocked ? openSettings : askPermission}>
-            {permissionBlocked ? 'Open settings' : 'Allow camera access'}
+          <Button
+            status={camera.asking || camera.loading ? 'loading' : 'default'}
+            onPress={camera.blocked ? camera.openSettings : camera.request}
+          >
+            {camera.blocked ? 'Open settings' : 'Allow camera access'}
           </Button>
         </View>
       )}
@@ -244,7 +212,7 @@ function SignatureFlow() {
               Retake
             </Button>
           </View>
-        ) : permission?.granted ? (
+        ) : camera.granted ? (
           <Button
             size="lg"
             status={capturing ? 'loading' : 'default'}

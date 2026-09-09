@@ -25,12 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_bank_setup';
 const VERIFICATION_POLL_MS = USERS_STATUS_POLL_MS;
-/**
- * How long a `PENDING` verification may run before the screen stops waiting.
- *
- * The FP readiness run normally resolves in seconds. Without a bound the CTA
- * stays disabled on "Verification in progress" with nothing for the user to do.
- */
+
 const VERIFICATION_WAIT_MS = 60_000;
 
 const SELECT_FAILED_COPY = "We couldn't select this account. Please retry.";

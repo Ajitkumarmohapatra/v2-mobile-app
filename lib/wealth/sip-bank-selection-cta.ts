@@ -96,7 +96,7 @@ export function resolveSipBankSelectionCtaLabel(
   if (input.failed) return 'Verification failed';
   if (input.unreadable || input.unavailable) return 'Verification unavailable';
   if (input.stalled) return 'Still verifying';
-  return 'Verification in progress';
+  return 'Verifying your bank';
 }
 
 /** Keep unrelated bank-fetch and verification polling out of the SIP CTA. */
