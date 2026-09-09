@@ -205,13 +205,24 @@ function PersonalDetailsFlow() {
               {flow.error}
             </Text>
           ) : null}
+          {flow.progressLabel ? (
+            <Text className="text-mobile-body-text leading-[150%] text-text-secondary">
+              {flow.progressLabel}
+            </Text>
+          ) : null}
           <Button
             size="lg"
             widthStyle="fill"
-            status={flow.loading ? 'loading' : 'default'}
+            status={
+              flow.loading
+                ? 'loading'
+                : flow.actionDisabled
+                  ? 'disabled'
+                  : 'default'
+            }
             onPress={() => void flow.submit()}
           >
-            Continue
+            {flow.actionLabel}
           </Button>
           <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
         </View>

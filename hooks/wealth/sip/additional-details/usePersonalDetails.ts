@@ -1,14 +1,9 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { ApiError } from '@/api/errors';
-import {
-  useGetUserQuery,
-  useUpdateUserMutation,
-} from '@/api/queries/user/useUsersQueries';
+import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
 import type { UpdateUserDto } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
@@ -22,7 +17,6 @@ import {
   sanitizeNameInput,
   toIsoDate,
 } from '@/lib/utils';
-import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
@@ -32,6 +26,7 @@ import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-d
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
+import { useDetailsSubmission } from './useDetailsSubmission';
 
 const FLOW = 'wealth_additional_details';
 
@@ -80,17 +75,28 @@ export function usePersonalDetails(
   const evaluation = useAdditionalDetailsEvaluationQuery({
     enabled: userHydrated && Boolean(user?.id),
   });
-  const update = useUpdateUserMutation();
   const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
   const seeded = useRef(false);
-  const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
   // deps is what stops a re-render from tearing down an in-flight gate read.
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
   });
+  const submission = useDetailsSubmission(
+    {
+      screen: 'details_personal',
+      savedCopy: 'Your details are saved.',
+      saveFailureCopy: "We couldn't save your personal details. Please retry.",
+    },
+    (destination) => {
+      routed.current = true;
+      onCompleteRef.current(destination);
+    },
+    resolveDestination,
+  );
+  const { setError, submit: saveDetails } = submission;
 
   const [dobIso, setDobIso] = useState<string | null>(() =>
     normalizeIsoDate(user?.dateOfBirth),
@@ -114,8 +120,6 @@ export function usePersonalDetails(
   const [aadhaarLastFour, setAadhaarLastFour] = useState(
     user?.aadhaarLastFour ?? '',
   );
-  const [error, setError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   /** Reading the KYC gate for a user who owes no personal details on arrival. */
   const [resolvingNextStep, setResolvingNextStep] = useState(false);
@@ -301,7 +305,7 @@ export function usePersonalDetails(
     classified.address.length === 0 &&
     classified.unsupported.length === 0 &&
     !PERSONAL_FIELDS.some((field) => validationErrors[field]) &&
-    !submitting,
+    !submission.submitting,
   );
 
   const clearFieldError = useCallback((field: PersonalField) => {
@@ -392,8 +396,6 @@ export function usePersonalDetails(
       return;
     }
     if (!canSubmit || !user?.id) return;
-    setError(undefined);
-    setSubmitting(true);
     const data: UpdateUserDto = {};
     if (shows.dateOfBirth && dobIso) data.dateOfBirth = dobIso;
     if (shows.fatherName) data.fatherName = sanitizeName(fatherName);
@@ -409,90 +411,24 @@ export function usePersonalDetails(
       is_mcq: false,
     });
 
-    const payloadKey = stablePayloadKey({ userId: user.id, ...data });
-    let saveSucceeded = savedPayloadKeyRef.current === payloadKey;
-    try {
-      if (!saveSucceeded) {
-        await update.mutateAsync({ id: user.id, data });
-        savedPayloadKeyRef.current = payloadKey;
-        saveSucceeded = true;
-      }
-      const refreshedProfile = await profile.refetch({ throwOnError: true });
-      const refreshedEvaluation = await evaluation.refetch({
-        throwOnError: true,
-      });
-      if (refreshedProfile.data) setUser(refreshedProfile.data);
-      const missing = refreshedEvaluation.data?.missingFields;
-      if (!missing) throw new Error('Additional-details truth was unavailable');
-      // The save landed. A KYC gate that will not answer is a separate failure
-      // from a rejected save, and must not be reported as one — the user's
-      // details are stored and only the next screen is undecided.
-      let destination: AdditionalDetailsStep | null;
-      try {
-        destination = await resolveDestination(missing);
-      } catch (cause) {
-        logApiError(cause, {
-          api: 'wealth/kyc/evaluation',
-          flow: FLOW,
-          screen: 'details_personal',
-          action: 'read_kyc_gate',
-          safePayload: { after_save: true },
-        });
-        setError(`Your details are saved. ${KYC_GATE_ERROR}`);
-        haptics.error();
-        return;
-      }
-      if (!destination) throw new Error('Additional details remain incomplete');
-      routed.current = true;
-      onComplete(destination);
-    } catch (cause) {
-      logApiError(cause, {
-        api: saveSucceeded ? 'wealth/additional-details/recheck' : 'users/:id',
-        flow: FLOW,
-        screen: 'details_personal',
-        action: saveSucceeded ? 'recheck_after_save' : 'save_details',
-        safePayload: {
-          fields_count: Object.keys(data).length,
-          save_succeeded: saveSucceeded,
-        },
-      });
-      // A 400 means the server rejected the values themselves — retrying the
-      // same input cannot help, so ask the user to correct them instead. The
-      // backend's own message is never surfaced.
-      const rejected =
-        !saveSucceeded && cause instanceof ApiError && cause.status === 400;
-      setError(
-        saveSucceeded
-          ? "Your details are saved. We couldn't confirm the next step. Please retry."
-          : rejected
-            ? 'Some details could not be accepted. Check your entries and try again.'
-            : errorCopy(cause, {
-                api: 'users/:id',
-                fallback:
-                  "We couldn't save your personal details. Please retry.",
-              }),
-      );
-      // The API does not identify which field it rejected. Keep the inline
-      // error and semantic feedback, but do not shake an arbitrary field.
-      haptics.error();
-    } finally {
-      setSubmitting(false);
-    }
+    // The API does not identify which field it rejected, so a rejection keeps
+    // the inline error and semantic feedback without shaking an arbitrary one.
+    await saveDetails({
+      userId: user.id,
+      data,
+      isScreenSatisfied: (missing) =>
+        classifyAdditionalDetailFields(missing).personal.length === 0,
+    });
   }, [
     aadhaarLastFour,
     canSubmit,
     dobIso,
-    evaluation,
     fatherName,
     maritalStatus,
     motherName,
-    onComplete,
-    profile,
-    resolveDestination,
-    setUser,
+    saveDetails,
     shows,
     spouseName,
-    update,
     user?.id,
     validationErrors,
   ]);
@@ -511,9 +447,8 @@ export function usePersonalDetails(
       });
       setError("We couldn't save your personal details. Please retry.");
       haptics.error();
-      setSubmitting(false);
     }
-  }, [guardedSubmit]);
+  }, [guardedSubmit, setError]);
 
   const runRetry = useCallback(async () => {
     setRetrying(true);
@@ -570,8 +505,12 @@ export function usePersonalDetails(
     setAadhaarLastFour: changeAadhaarLastFour,
     canSubmit,
     submit,
-    error,
-    loading: submitting,
+    error: submission.error,
+    loading: submission.submitting,
+    /** What Continue is waiting on right now, or `undefined` when idle. */
+    progressLabel: submission.progressLabel,
+    actionLabel: submission.action.label,
+    actionDisabled: submission.action.disabled,
     initialLoading:
       !userHydrated ||
       resolvingNextStep ||

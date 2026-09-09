@@ -4,7 +4,7 @@ import {
   resolveAdditionalDetailsStage,
   type AdditionalDetailsStep,
 } from '@/lib/wealth/additional-details-flow';
-import { readKycGate } from '@/lib/wealth/kyc-gate';
+import { readKycGate, type KycGateReadOptions } from '@/lib/wealth/kyc-gate';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -24,6 +24,7 @@ export function useAdditionalDetailsDestination() {
   return useCallback(
     async (
       missingFields: readonly string[],
+      options?: KycGateReadOptions,
     ): Promise<AdditionalDetailsStep | null> => {
       const stage = resolveAdditionalDetailsStage(
         classifyAdditionalDetailFields(missingFields),
@@ -34,7 +35,7 @@ export function useAdditionalDetailsDestination() {
       // knows — decides which of the two remaining outcomes it is.
       const step = resolveAdditionalDetailsNextStep({
         missingFields,
-        kycNeeded: await readKycGate(queryClient),
+        kycNeeded: await readKycGate(queryClient, options),
       });
       return step === 'kyc' || step === 'consent' ? step : null;
     },

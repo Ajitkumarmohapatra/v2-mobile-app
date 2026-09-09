@@ -1,14 +1,9 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { ApiError } from '@/api/errors';
-import {
-  useGetUserQuery,
-  useUpdateUserMutation,
-} from '@/api/queries/user/useUsersQueries';
+import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
 import type { UpdateUserDto } from '@/api/types/user.types';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
@@ -21,7 +16,6 @@ import {
   splitAddressParts,
   type AddressParts,
 } from '@/lib/utils/address';
-import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
@@ -30,6 +24,7 @@ import {
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
+import { useDetailsSubmission } from './useDetailsSubmission';
 
 const FLOW = 'wealth_additional_details';
 const SCREEN = 'details_address';
@@ -68,17 +63,28 @@ export function useAddressDetails(
   const evaluation = useAdditionalDetailsEvaluationQuery({
     enabled: userHydrated && Boolean(user?.id),
   });
-  const update = useUpdateUserMutation();
   const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
   const seeded = useRef(false);
-  const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
   // deps is what stops a re-render from tearing down an in-flight gate read.
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
   });
+  const submission = useDetailsSubmission(
+    {
+      screen: SCREEN,
+      savedCopy: 'Your address is saved.',
+      saveFailureCopy: "We couldn't save your address. Please retry.",
+    },
+    (destination) => {
+      routed.current = true;
+      onCompleteRef.current(destination);
+    },
+    resolveDestination,
+  );
+  const { setError, submit: saveDetails } = submission;
 
   // Prefilled values come from KYC/CAS and can predate the current rules, so
   // they are sanitised on the way in — `splitAddressParts` does it as it splits.
@@ -87,8 +93,6 @@ export function useAddressDetails(
   );
   const [touched, setTouched] = useState(false);
   const [pincode, setPincode] = useState(user?.pincode ?? '');
-  const [error, setError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   /** Reading the gates for a user who owes no address on arrival. */
   const [resolvingNextStep, setResolvingNextStep] = useState(false);
@@ -222,7 +226,7 @@ export function useAddressDetails(
     classified.address.length > 0 &&
     classified.unsupported.length === 0 &&
     !ADDRESS_FIELDS.some((field) => validationErrors[field]) &&
-    !submitting,
+    !submission.submitting,
   );
 
   const clearFieldError = useCallback((field: AddressField) => {
@@ -281,8 +285,6 @@ export function useAddressDetails(
       return;
     }
     if (!canSubmit || !user?.id) return;
-    setError(undefined);
-    setSubmitting(true);
 
     // The three boxes are one backend attribute. Already within the 110 the KYC
     // provider accepts, so nothing is lost downstream by its `.slice()`.
@@ -296,86 +298,14 @@ export function useAddressDetails(
       is_mcq: false,
     });
 
-    const payloadKey = stablePayloadKey({ userId: user.id, ...data });
-    let saveSucceeded = savedPayloadKeyRef.current === payloadKey;
-    try {
-      if (!saveSucceeded) {
-        await update.mutateAsync({ id: user.id, data });
-        savedPayloadKeyRef.current = payloadKey;
-        saveSucceeded = true;
-      }
-      const refreshedProfile = await profile.refetch({ throwOnError: true });
-      const refreshedEvaluation = await evaluation.refetch({
-        throwOnError: true,
-      });
-      if (refreshedProfile.data) setUser(refreshedProfile.data);
-      const missing = refreshedEvaluation.data?.missingFields;
-      if (!missing) throw new Error('Additional-details truth was unavailable');
-      // The save landed. A gate that will not answer is a separate failure from
-      // a rejected save, and must not be reported as one — the user's address is
-      // stored and only the next screen is undecided.
-      let destination: AdditionalDetailsStep | null;
-      try {
-        destination = await resolveDestination(missing);
-      } catch (cause) {
-        logApiError(cause, {
-          api: 'wealth/kyc/evaluation',
-          flow: FLOW,
-          screen: SCREEN,
-          action: 'read_kyc_gate',
-          safePayload: { after_save: true },
-        });
-        setError(`Your address is saved. ${KYC_GATE_ERROR}`);
-        haptics.error();
-        return;
-      }
-      if (!destination) throw new Error('Additional details remain incomplete');
-      routed.current = true;
-      onComplete(destination);
-    } catch (cause) {
-      logApiError(cause, {
-        api: saveSucceeded ? 'wealth/additional-details/recheck' : 'users/:id',
-        flow: FLOW,
-        screen: SCREEN,
-        action: saveSucceeded ? 'recheck_after_save' : 'save_details',
-        safePayload: {
-          fields_count: Object.keys(data).length,
-          save_succeeded: saveSucceeded,
-        },
-      });
-      // A 400 means the server rejected the values themselves — retrying the
-      // same input cannot help, so ask the user to correct them instead. The
-      // backend's own message is never surfaced.
-      const rejected =
-        !saveSucceeded && cause instanceof ApiError && cause.status === 400;
-      if (rejected) setTouched(true);
-      setError(
-        saveSucceeded
-          ? "Your address is saved. We couldn't confirm the next step. Please retry."
-          : rejected
-            ? 'Some details could not be accepted. Check your entries and try again.'
-            : errorCopy(cause, {
-                api: 'users/:id',
-                fallback: "We couldn't save your address. Please retry.",
-              }),
-      );
-      haptics.error();
-    } finally {
-      setSubmitting(false);
-    }
-  }, [
-    canSubmit,
-    evaluation,
-    onComplete,
-    parts,
-    pincode,
-    profile,
-    resolveDestination,
-    setUser,
-    update,
-    user?.id,
-    validationErrors,
-  ]);
+    await saveDetails({
+      userId: user.id,
+      data,
+      isScreenSatisfied: (missing) =>
+        classifyAdditionalDetailFields(missing).address.length === 0,
+      onRejected: () => setTouched(true),
+    });
+  }, [canSubmit, parts, pincode, saveDetails, user?.id, validationErrors]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
   const submit = useCallback(async () => {
@@ -391,9 +321,8 @@ export function useAddressDetails(
       });
       setError("We couldn't save your address. Please retry.");
       haptics.error();
-      setSubmitting(false);
     }
-  }, [guardedSubmit]);
+  }, [guardedSubmit, setError]);
 
   const runRetry = useCallback(async () => {
     setRetrying(true);
@@ -445,8 +374,12 @@ export function useAddressDetails(
     setPincode: setPincodeValue,
     canSubmit,
     submit,
-    error,
-    loading: submitting,
+    error: submission.error,
+    loading: submission.submitting,
+    /** What Continue is waiting on right now, or `undefined` when idle. */
+    progressLabel: submission.progressLabel,
+    actionLabel: submission.action.label,
+    actionDisabled: submission.action.disabled,
     initialLoading:
       !userHydrated ||
       resolvingNextStep ||

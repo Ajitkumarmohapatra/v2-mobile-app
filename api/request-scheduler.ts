@@ -61,6 +61,19 @@ export interface RequestSchedulerTransition {
   reason: 'rate-limit' | 'probe' | 'settled';
 }
 
+/** What the admission pool would do with a request in this group right now. */
+export interface RequestGroupAvailability {
+  /** True when a request would be dispatched without waiting. */
+  admitsNow: boolean;
+  /**
+   * Epoch ms at which the group's next start becomes eligible, when a clock
+   * decides it. `null` when nothing is holding the group back, or when the
+   * block is a probe or a busy pool whose *outcome*, not the clock, releases it
+   * — a countdown must never be invented for those.
+   */
+  nextEligibleAt: number | null;
+}
+
 export interface RequestSchedulerConfig {
   maxConcurrent?: number;
   maxPerRoute?: number;
@@ -79,6 +92,18 @@ export interface RequestScheduler {
     send: () => Promise<T>,
     options?: ScheduleRequestOptions | string,
   ): Promise<T>;
+  /**
+   * Whether this group would admit a request now, and when it would if not.
+   *
+   * A read, not a reservation: nothing is recorded and the answer can be stale
+   * by the time a request is scheduled. It exists so a screen can *say* it is
+   * waiting on the local budget rather than showing a spinner that looks like
+   * a slow server.
+   */
+  groupAvailability(
+    group: RequestRateLimitGroup,
+    requestClass?: ScheduledRequestClass,
+  ): RequestGroupAvailability;
 }
 
 interface Circuit {
@@ -135,6 +160,33 @@ function validRateLimitGroup(group: RequestRateLimitGroup): boolean {
     (group.maxQueued === undefined ||
       (Number.isInteger(group.maxQueued) && group.maxQueued > 0))
   );
+}
+
+/** Epoch ms the group's rolling window frees a slot, or `null` if it has one. */
+function groupWindowHold(
+  starts: readonly GroupStartRecord[],
+  group: RequestRateLimitGroup,
+): number | null {
+  return starts.length >= group.maxStarts
+    ? starts[0].startedAt + group.windowMs
+    : null;
+}
+
+/** The same, for the narrower budget background reads share within a group. */
+function backgroundWindowHold(
+  starts: readonly GroupStartRecord[],
+  group: RequestRateLimitGroup,
+  requestClass: ScheduledRequestClass,
+): number | null {
+  if (requestClass !== 'background-read') return null;
+  if (group.maxBackgroundStarts === undefined) return null;
+
+  const background = starts.filter(
+    (record) => record.requestClass === 'background-read',
+  );
+  return background.length >= group.maxBackgroundStarts
+    ? background[0].startedAt + group.windowMs
+    : null;
 }
 
 function abortError(): Error {
@@ -325,22 +377,20 @@ export function createRequestScheduler(
     if (!group) return true;
 
     const starts = activeGroupStarts(group, now);
-    if (starts.length >= group.maxStarts) {
-      scheduleWake(starts[0].startedAt + group.windowMs);
+    const windowHold = groupWindowHold(starts, group);
+    if (windowHold !== null) {
+      scheduleWake(windowHold);
       return false;
     }
 
-    if (
-      request.requestClass === 'background-read' &&
-      group.maxBackgroundStarts !== undefined
-    ) {
-      const backgroundStarts = starts.filter(
-        ({ requestClass }) => requestClass === 'background-read',
-      );
-      if (backgroundStarts.length >= group.maxBackgroundStarts) {
-        scheduleWake(backgroundStarts[0].startedAt + group.windowMs);
-        return false;
-      }
+    const backgroundHold = backgroundWindowHold(
+      starts,
+      group,
+      request.requestClass,
+    );
+    if (backgroundHold !== null) {
+      scheduleWake(backgroundHold);
+      return false;
     }
 
     return true;
@@ -787,6 +837,48 @@ export function createRequestScheduler(
     }
   }
 
+  function groupAvailability(
+    group: RequestRateLimitGroup,
+    requestClass: ScheduledRequestClass = 'mutation',
+  ): RequestGroupAvailability {
+    if (!validRateLimitGroup(group)) {
+      return { admitsNow: false, nextEligibleAt: null };
+    }
+
+    const now = runtime.now();
+    let blocked = false;
+    let nextEligibleAt: number | null = null;
+    const holdUntil = (at: number | null): void => {
+      if (at === null) return;
+      blocked = true;
+      if (nextEligibleAt === null || at > nextEligibleAt) nextEligibleAt = at;
+    };
+
+    // The same holds `groupHasCapacity` admits on, so what the UI reports and
+    // what the pool does agree.
+    const starts = activeGroupStarts(group, now);
+    holdUntil(groupWindowHold(starts, group));
+    holdUntil(backgroundWindowHold(starts, group, requestClass));
+
+    for (const circuit of [globalCircuit, groupCircuits.get(group.key)]) {
+      if (!circuit) continue;
+      // A half-open circuit is released by the probe's result, not a deadline.
+      if (circuit.state === 'half-open') blocked = true;
+      else if (circuit.retryAt > now) holdUntil(circuit.retryAt);
+    }
+
+    // Work already waiting in this group goes first, and the pool admits at
+    // most `maxConcurrent` at a time. Neither has a deadline to count down.
+    if (
+      inFlight >= maxConcurrent ||
+      queued.some(({ rateLimitGroup }) => rateLimitGroup?.key === group.key)
+    ) {
+      blocked = true;
+    }
+
+    return { admitsNow: !blocked, nextEligibleAt };
+  }
+
   return {
     schedule<T>(
       send: () => Promise<T>,
@@ -832,6 +924,7 @@ export function createRequestScheduler(
         pump();
       });
     },
+    groupAvailability,
   };
 }
 
@@ -848,4 +941,12 @@ export function scheduleRequest<T>(
   options?: ScheduleRequestOptions | string,
 ): Promise<T> {
   return coreRequestScheduler.schedule(send, options);
+}
+
+/** Read the core pool's current standing for one rate-limit group. */
+export function requestGroupAvailability(
+  group: RequestRateLimitGroup,
+  requestClass?: ScheduledRequestClass,
+): RequestGroupAvailability {
+  return coreRequestScheduler.groupAvailability(group, requestClass);
 }

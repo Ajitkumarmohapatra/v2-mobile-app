@@ -1,9 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import {
-  useGetUserQuery,
-  useUpdateUserMutation,
-} from '@/api/queries/user/useUsersQueries';
+import { useGetUserQuery } from '@/api/queries/user/useUsersQueries';
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
 import {
   IncomeSlab,
@@ -14,12 +11,10 @@ import {
 } from '@/api/types/user.types';
 import type { AdditionalDetailField } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { openSupportEmail } from '@/lib/support';
-import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import {
   INITIAL_ACCURACY_ACCEPTED,
   INITIAL_POLITICALLY_EXPOSED,
@@ -34,6 +29,7 @@ import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-d
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
+import { useDetailsSubmission } from './useDetailsSubmission';
 
 const FLOW = 'wealth_additional_details';
 
@@ -81,16 +77,27 @@ export function useAdditionalDetails(
   const evaluation = useAdditionalDetailsEvaluationQuery({
     enabled: userHydrated && Boolean(user?.id),
   });
-  const update = useUpdateUserMutation();
   const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
-  const savedPayloadKeyRef = useRef<string | null>(null);
   // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
   // deps is what stops a re-render from tearing down an in-flight gate read.
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
   });
+  const submission = useDetailsSubmission(
+    {
+      screen: 'details_mcq',
+      savedCopy: 'Your details are saved.',
+      saveFailureCopy: "We couldn't save these details. Please retry.",
+    },
+    (destination) => {
+      routed.current = true;
+      onCompleteRef.current(destination);
+    },
+    resolveDestination,
+  );
+  const { setError, submit: saveDetails } = submission;
 
   const [gender, setGender] = useState<GenderChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.gender,
@@ -107,8 +114,6 @@ export function useAdditionalDetails(
   const [politicallyExposed, setPoliticallyExposed] = useState<boolean>(
     INITIAL_POLITICALLY_EXPOSED,
   );
-  const [error, setError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   /** Reading the KYC gate for a user who owes no details on arrival. */
   const [resolvingNextStep, setResolvingNextStep] = useState(false);
@@ -232,7 +237,7 @@ export function useAdditionalDetails(
   const canSubmit = canSubmitAdditionalDetails({
     accuracyAccepted,
     detailsComplete,
-    submitting,
+    submitting: submission.submitting,
   });
 
   const runSubmit = useCallback(async () => {
@@ -250,8 +255,6 @@ export function useAdditionalDetails(
       return;
     }
     if (!canSubmit || !user?.id) return;
-    setError(undefined);
-    setSubmitting(true);
 
     // One checkbox cannot separate "is a PEP" from "related to a PEP", so a
     // ticked box declares the stricter of the two.
@@ -275,80 +278,21 @@ export function useAdditionalDetails(
       is_mcq: true,
     });
 
-    const payloadKey = stablePayloadKey({ userId: user.id, ...data });
-    let saveSucceeded = savedPayloadKeyRef.current === payloadKey;
-    try {
-      if (!saveSucceeded) {
-        await update.mutateAsync({ id: user.id, data });
-        savedPayloadKeyRef.current = payloadKey;
-        saveSucceeded = true;
-      }
-      const refreshedProfile = await profile.refetch({ throwOnError: true });
-      const refreshedEvaluation = await evaluation.refetch({
-        throwOnError: true,
-      });
-      if (refreshedProfile.data) setUser(refreshedProfile.data);
-      const missing = refreshedEvaluation.data?.missingFields;
-      if (!missing) throw new Error('Additional-details truth was unavailable');
-      // The save landed. A KYC gate that will not answer is a separate failure
-      // from a rejected save, and must not be reported as one — the user's
-      // answers are stored and only the next screen is undecided.
-      let destination: AdditionalDetailsStep | null;
-      try {
-        destination = await resolveDestination(missing);
-      } catch (cause) {
-        logApiError(cause, {
-          api: 'wealth/kyc/evaluation',
-          flow: FLOW,
-          screen: 'details_mcq',
-          action: 'read_kyc_gate',
-          safePayload: { after_save: true },
-        });
-        setError(`Your details are saved. ${KYC_GATE_ERROR}`);
-        haptics.error();
-        return;
-      }
-      if (!destination) {
-        throw new Error('Additional details remain incomplete');
-      }
-      routed.current = true;
-      onComplete(destination);
-    } catch (cause) {
-      logApiError(cause, {
-        api: saveSucceeded ? 'wealth/additional-details/recheck' : 'users/:id',
-        flow: FLOW,
-        screen: 'details_mcq',
-        action: saveSucceeded ? 'recheck_after_save' : 'save_details',
-        safePayload: {
-          fields_count: Object.keys(data).length,
-          save_succeeded: saveSucceeded,
-        },
-      });
-      setError(
-        saveSucceeded
-          ? "Your details are saved. We couldn't confirm the next step. Please retry."
-          : errorCopy(cause, {
-              api: 'users/:id',
-              fallback: "We couldn't save these details. Please retry.",
-            }),
-      );
-      haptics.error();
-    } finally {
-      setSubmitting(false);
-    }
+    await saveDetails({
+      userId: user.id,
+      data,
+      isScreenSatisfied: (missing) =>
+        classifyAdditionalDetailFields(missing).mcq.length === 0,
+    });
   }, [
     canSubmit,
-    evaluation,
     gender,
     income,
     occupation,
-    onComplete,
     politicallyExposed,
-    profile,
-    resolveDestination,
-    setUser,
+    saveDetails,
+    setError,
     shows,
-    update,
     user?.id,
   ]);
 
@@ -366,9 +310,8 @@ export function useAdditionalDetails(
       });
       setError("We couldn't save these details. Please retry.");
       haptics.error();
-      setSubmitting(false);
     }
-  }, [guardedSubmit]);
+  }, [guardedSubmit, setError]);
 
   const runRetry = useCallback(async () => {
     setRetrying(true);
@@ -383,7 +326,7 @@ export function useAdditionalDetails(
     } finally {
       setRetrying(false);
     }
-  }, [evaluation, profile]);
+  }, [evaluation, profile, setError]);
 
   const guardedRetry = useSubmitGuard(runRetry);
   const retry = useCallback(async () => {
@@ -429,7 +372,11 @@ export function useAdditionalDetails(
     setPoliticallyExposed,
     canSubmit,
     submit,
-    error,
+    error: submission.error,
+    /** What Continue is waiting on right now, or `undefined` when idle. */
+    progressLabel: submission.progressLabel,
+    actionLabel: submission.action.label,
+    actionDisabled: submission.action.disabled,
     // `!evaluation.data` deliberately excludes the settled-but-empty case: a
     // query that succeeded with no body would otherwise spin forever, since
     // it is neither loading nor an error. That case falls through to
@@ -444,7 +391,7 @@ export function useAdditionalDetails(
           (evaluation.data === undefined &&
             !evaluationUnavailable &&
             !evaluation.isSuccess))),
-    actionLoading: submitting,
+    actionLoading: submission.submitting,
     loadError:
       profileUnavailable ||
       evaluationUnavailable ||

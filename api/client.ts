@@ -15,9 +15,11 @@ import {
   TimeoutError,
 } from '@/api/errors';
 import {
+  requestGroupAvailability,
   routeKeyFor,
   scheduleRequest,
   type RateLimitReplayPolicy,
+  type RequestGroupAvailability,
   type RequestRateLimitGroup,
   type ScheduledRequestClass,
 } from '@/api/request-scheduler';
@@ -318,13 +320,29 @@ apiClient.interceptors.response.use(
  */
 const ALLOWED_METHODS = new Set(['GET', 'POST']);
 
-const USERS_CONTROLLER_RATE_LIMIT_GROUP = {
+export const USERS_CONTROLLER_RATE_LIMIT_GROUP = {
   key: 'users-controller',
   maxStarts: 5,
   windowMs: 60_000,
   maxBackgroundStarts: 4,
   maxQueued: 5,
 } as const satisfies RequestRateLimitGroup;
+
+/**
+ * When the shared `/api/v1/users` budget would next let a request start.
+ *
+ * The budget is the app's own, not the server's, so a screen that makes the
+ * user wait on it can say so — and count down against the pool's real deadline
+ * — instead of showing a spinner that reads as a slow backend.
+ */
+export function usersControllerAdmission(
+  requestClass: ScheduledRequestClass = 'mutation',
+): RequestGroupAvailability {
+  return requestGroupAvailability(
+    USERS_CONTROLLER_RATE_LIMIT_GROUP,
+    requestClass,
+  );
+}
 
 export function usersControllerSchedulePolicy(
   endpoint: string,
