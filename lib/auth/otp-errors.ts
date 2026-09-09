@@ -49,3 +49,12 @@ export function otpErrorCopy(
 ): string {
   return errorCopy(error, { codeCopy: OTP_ERROR_COPY, api, fallback });
 }
+
+export function otpRequestFailureCopy(
+  raw: string | null | undefined,
+  fallback: string,
+): string {
+  return raw && raw in OTP_ERROR_COPY
+    ? OTP_ERROR_COPY[raw as OtpErrorCode]
+    : fallback;
+}

@@ -13,7 +13,11 @@ import {
   enqueueInstallReferrerSync,
   getInstallAttributionForLead,
 } from '@/lib/attribution';
-import { OTP_ERROR_COPY, otpErrorCopy } from '@/lib/auth/otp-errors';
+import {
+  OTP_ERROR_COPY,
+  otpErrorCopy,
+  otpRequestFailureCopy,
+} from '@/lib/auth/otp-errors';
 import { GENERIC_ERROR_COPY } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { isMockAuthEnabled } from '@/lib/mock-auth';
@@ -351,7 +355,12 @@ export function useMobileInput({
           action: 'request',
           safePayload: { channel: 'mobile', has_referral: !!referralForOtp },
         });
-        setSubmitError(response.error ?? 'Could not send OTP. Try again.');
+        setSubmitError(
+          otpRequestFailureCopy(
+            response.error,
+            'Could not send OTP. Try again.',
+          ),
+        );
         haptics.error();
         return;
       }
