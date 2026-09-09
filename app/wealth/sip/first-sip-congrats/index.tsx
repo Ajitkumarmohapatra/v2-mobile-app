@@ -1,3 +1,5 @@
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { logAnalyticsEventOnce } from '@/analytics/once';
 import { findVideo, useVideoManifest } from '@/api/queries/useVideoManifest';
 import StoryVideo from '@/components/ui-v2/story-video/story-video';
 import { useScreenBackHandler } from '@/hooks/shared';
@@ -14,8 +16,6 @@ export default function FirstSipCongratsScreen() {
     router.replace(href(AppRoute.Home));
   }, []);
 
-  // Back dismisses the celebration the same way Skip does — the SIP behind it
-  // is already live, so home is the only sane destination.
   useScreenBackHandler(goHome);
 
   const stories = useMemo(
@@ -26,6 +26,15 @@ export default function FirstSipCongratsScreen() {
   useEffect(() => {
     if (!isLoading && (isError || !firstSip)) goHome();
   }, [firstSip, goHome, isError, isLoading]);
+
+  useEffect(() => {
+    if (!firstSip) return;
+    logAnalyticsEventOnce(
+      ANALYTICS_EVENT_NAMES.WEALTH_SIP_FIRST_CONGRATS_VIEWED,
+      'first_sip',
+      'viewed',
+    );
+  }, [firstSip]);
 
   if (isLoading || isError || !firstSip) {
     return <View className="flex-1 bg-bg-page" accessibilityLabel="Loading" />;

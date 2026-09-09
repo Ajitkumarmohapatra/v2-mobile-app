@@ -19,7 +19,7 @@ import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { markNotificationRouterReady } from '@/lib/notifications';
 import { setCrashUserId } from '@/lib/observability';
-import { useThemeColors } from '@/lib/theme';
+import { useActiveTheme, useThemeColors } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
@@ -37,8 +37,6 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const { ready } = useAppBootstrap();
-  // Above the router and every auth gate on purpose — an install referrer or a
-  // referral link has to be banked before any screen can navigate away from it.
   useReferralAttribution();
   usePrivacyShield();
   useAppUpdateGate();
@@ -51,47 +49,33 @@ export default function RootLayout() {
   const authToken = useAuthStore((s) => s.token);
   const prevPath = useRef<string | null>(null);
 
-  // Owns the color scheme for the whole tree — see `useAppTheme`.
   useAppTheme();
   const { colorScheme } = useColorScheme();
   const themeColors = useThemeColors();
+  const activeTheme = useActiveTheme();
 
   useEffect(() => {
     markNotificationRouterReady();
   }, []);
 
   useEffect(() => {
-    setAnalyticsUserId(userId);
+    setAnalyticsUserId(userId, { app_theme: activeTheme });
     setCrashUserId(userId);
     if (userId)
       void identifyCleverTapUser({ identity: userId, mobile: userPhone });
-  }, [userId, userPhone]);
+  }, [activeTheme, userId, userPhone]);
 
   useEffect(() => {
     if (!ready) return;
 
-    // Joins the ad click to the account: the reporter itself is idempotent per
-    // token, so re-running on an unrelated auth-state change costs nothing.
     void reportDeviceAttributionForSession(authToken);
 
-    // Drain the install-referrer outbox on every launch and on every auth
-    // change. A referrer captured while the device was offline, or lost to a
-    // 5xx or an app kill mid-request, is delivered here instead of being
-    // dropped. No-ops when the outbox is empty or the backend already
-    // acknowledged this install, so it is safe to run on any state change.
     void drainInstallReferrerSync();
   }, [ready, authToken]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
 
-    // Recover a session the keychain would not yield at launch.
-    //
-    // `WHEN_UNLOCKED_THIS_DEVICE_ONLY` means a locked device cannot be read at
-    // all, and a background push can mount the app in exactly that state. The
-    // auth store treats that as "unknown, changed nothing" rather than as a
-    // logout, so the session is still on disk — it just needs asking again once
-    // the device is unlocked, which is what becoming active implies.
     const retry = (state: AppStateStatus) => {
       if (state !== 'active') return;
       if (!useAuthStore.getState()._storageUnavailable) return;
@@ -104,10 +88,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
-      // TanStack pauses interval polling while the app is not visible.
-      // Foreground does not trigger a blanket refetch
-      // (`refetchOnWindowFocus` stays false); focused screens keep ownership
-      // of any explicit recovery they need.
       focusManager.setFocused(AppState.currentState === 'active');
       const subscription = AppState.addEventListener('change', (state) => {
         focusManager.setFocused(state === 'active');
@@ -120,11 +100,6 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // `/` is skipped on purpose: it is the home shell, whose three states are
-    // a query parameter this pathname cannot see. It logs its own screen views
-    // — see `HomeShell` — and double-logging invest here would hide the split.
-    // Still recorded as the previous path, so leaving Home and coming back to
-    // the screen before it logs that screen again.
     if (pathname === '/') {
       prevPath.current = pathname;
       return;

@@ -89,6 +89,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_SIP_PAYMENT_VERDICT: 'wealth_sip_payment_verdict',
   WEALTH_SIP_PAYMENT_RECHECK: 'wealth_sip_payment_recheck',
   WEALTH_SIP_PAYMENT_SUPPORT_OPENED: 'wealth_sip_payment_support_opened',
+  WEALTH_SIP_FIRST_CONGRATS_VIEWED: 'wealth_sip_first_congrats_viewed',
   WEALTH_WITHDRAW_RETRY: 'wealth_withdraw_retry',
   WEALTH_WITHDRAW_MODE_SELECTED: 'wealth_withdraw_mode_selected',
   WEALTH_WITHDRAW_CONTINUE: 'wealth_withdraw_continue',

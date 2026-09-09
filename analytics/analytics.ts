@@ -13,6 +13,7 @@ import type { AnalyticsParams, CleanParams } from '@/analytics/types';
 import { getDeviceContext } from '@/lib/device/device-info';
 import { getLocationAnalyticsParams } from '@/lib/device/location-context';
 import { getNetworkType } from '@/lib/device/network';
+import { getActiveTheme } from '@/lib/theme/active-theme';
 
 const providers = [firebaseProvider, metaProvider, posthogProvider];
 
@@ -44,6 +45,7 @@ function cleanParams(params?: AnalyticsParams): CleanParams {
 function withBaseParams(params: CleanParams): CleanParams {
   return {
     ...getDeviceContext(),
+    app_theme: getActiveTheme(),
     session_id: getSessionId(),
     network_type: getNetworkType(),
     ...getLocationAnalyticsParams(),
