@@ -345,6 +345,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...base.android,
       package: ANDROID_PACKAGE[APP_ENV],
       googleServicesFile: warnIfMissing(GOOGLE_SERVICES[APP_ENV]),
+      // Keep off: on Android 13-15 it routes Back past React Native, so the
+      // hardware back button closes the app instead of navigating.
+      predictiveBackGestureEnabled: false,
     },
     ios: {
       ...base.ios,

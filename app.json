@@ -42,7 +42,6 @@
     "android": {
       "package": "app.blinkmoney.in",
       "versionCode": 110,
-      "predictiveBackGestureEnabled": true,
       "intentFilters": [
         {
           "action": "VIEW",
