@@ -57,18 +57,18 @@ function EarningsChip({ returns }: { returns: AmountValue }) {
   const toneClass = positive
     ? 'text-text-link'
     : negative
-      ? 'text-semantic-error'
+      ? 'text-text-tertiary'
       : 'text-text-secondary';
 
   return (
     <View
       className={cn(
-        'flex-row items-center gap-2 rounded-lg px-2 py-1',
+        'flex-row items-center gap-2 rounded-lg py-1',
         positive
-          ? 'bg-semantic-succ-bg'
+          ? 'bg-semantic-succ-bg px-2'
           : negative
-            ? 'bg-semantic-error-bg'
-            : 'bg-bg-chip',
+            ? ''
+            : 'bg-bg-chip px-2',
       )}
     >
       {positive || negative ? (
@@ -118,7 +118,7 @@ function XirrCell({ xirr }: { xirr: number | null }) {
   const toneClass = positive
     ? 'text-text-link'
     : negative
-      ? 'text-semantic-error'
+      ? 'text-text-tertiary'
       : 'text-text-primary';
 
   return (
