@@ -69,13 +69,13 @@ function StatusChip({
   return (
     <View
       className={cn(
-        'items-center justify-center rounded-pill border px-2 py-0.5',
+        'items-center justify-center rounded-pill border px-2 py-px',
         toneChipClass(tone),
       )}
     >
       <Text
         className={cn(
-          'font-mulish-bold text-mobile-chip-text leading-[150%]',
+          'font-mulish-bold text-mobile-chip-text leading-[100%]',
           toneTextClass(tone),
         )}
       >
@@ -118,9 +118,9 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
     >
       <TransactionIcon tone={tone} type={transaction.type} />
 
-      <View className="h-fit min-w-0 flex-1 items-start justify-between gap-0.5">
+      <View className="h-full min-w-0 flex-1 items-start justify-between gap-0.5">
         <Text
-          className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
+          className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
           numberOfLines={1}
         >
           {title}
@@ -136,7 +136,7 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
       </View>
 
       <View className="h-fit shrink-0 items-end gap-1">
-        <Text className="font-mulish-semibold text-mobile-body-text leading-[150%] text-text-primary">
+        <Text className="font-mulish-semibold text-mobile-secondary-text leading-[150%] text-text-primary">
           {amount}
         </Text>
         {statusLabel ? <StatusChip label={statusLabel} tone={tone} /> : null}
