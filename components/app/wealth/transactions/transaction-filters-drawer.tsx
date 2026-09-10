@@ -6,13 +6,9 @@ import { SelectInput } from '@/components/ui-v2/input/select-input';
 import {
   countActiveTransactionFilters,
   DEFAULT_TRANSACTION_FILTERS,
-  withFrequencyFilter,
   type WealthTransactionFilters,
-  type WealthTransactionFrequencyFilter,
-  type WealthTransactionFrequencyOption,
   type WealthTransactionFundOption,
   type WealthTransactionOrderOption,
-  type WealthTransactionTypeFilter,
 } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -20,18 +16,11 @@ import { Text, View } from 'react-native';
 interface TransactionFiltersDrawerProps {
   open: boolean;
   filters: WealthTransactionFilters;
-  frequencyOptions: WealthTransactionFrequencyOption[];
   fundOptions: WealthTransactionFundOption[];
   orderOptions: WealthTransactionOrderOption[];
   onApply: (filters: WealthTransactionFilters) => void;
   onClose: () => void;
 }
-
-const TYPE_OPTIONS: { value: WealthTransactionTypeFilter; label: string }[] = [
-  { value: 'all', label: 'All movements' },
-  { value: 'sip', label: 'SIP instalments' },
-  { value: 'withdrawal', label: 'Withdrawals' },
-];
 
 function withSelectedValue(
   options: { value: string; label: string }[],
@@ -64,7 +53,6 @@ function FilterSection({
 export function TransactionFiltersDrawer({
   open,
   filters,
-  frequencyOptions,
   fundOptions,
   orderOptions,
   onApply,
@@ -92,59 +80,21 @@ export function TransactionFiltersDrawer({
     [draft.fund, fundOptions],
   );
 
-  const frequencySelectOptions = useMemo(
-    () => [
-      { value: '', label: 'Any frequency' },
-      ...frequencyOptions.map((option) => ({
-        value: option.value,
-        label: `${option.label} (${option.count})`,
-      })),
-    ],
-    [frequencyOptions],
-  );
-
-  /**
-   * Only the orders that run on the chosen cadence.
-   *
-   * The two selects would otherwise contradict each other: picking Daily and
-   * then a monthly order reads as a valid pair of choices and lists nothing.
-   */
   const orderSelectOptions = useMemo(
     () =>
       withSelectedValue(
         [
           { value: '', label: 'All orders' },
-          ...orderOptions
-            .filter(
-              (option) =>
-                !draft.frequency || option.frequency === draft.frequency,
-            )
-            .map((option) => ({
-              value: option.value,
-              label: option.label,
-            })),
+          ...orderOptions.map((option) => ({
+            value: option.value,
+            label: option.label,
+          })),
         ],
         draft.orderId,
         (value) => `${value} · No transactions`,
       ),
-    [draft.frequency, draft.orderId, orderOptions],
+    [draft.orderId, orderOptions],
   );
-
-  /**
-   * Picking a cadence also picks SIP instalments, and drops an order that does
-   * not run on it — leaving it selected would filter to an empty list through a
-   * control the user can no longer see.
-   */
-  const selectFrequency = (value: WealthTransactionFrequencyFilter): void => {
-    setDraft((current) => {
-      const next = withFrequencyFilter(current, value);
-      const order = orderOptions.find(
-        (option) => option.value === current.orderId,
-      );
-      const keepsOrder = !value || !order || order.frequency === value;
-      return keepsOrder ? next : { ...next, orderId: '' };
-    });
-  };
 
   return (
     <Drawer maxHeight="screen-safe" open={open} scrollable onClose={onClose}>
@@ -154,37 +104,11 @@ export function TransactionFiltersDrawer({
             Filter history
           </Text>
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            Filter by movement type, SIP frequency, fund scheme, or investment
-            order.
+            Filter by fund scheme or investment order.
           </Text>
         </View>
 
         <View className="gap-6">
-          <FilterSection title="Type">
-            <SelectInput
-              options={TYPE_OPTIONS}
-              value={draft.type}
-              onValueChange={(value) =>
-                setDraft((current) => ({
-                  ...current,
-                  type: value as WealthTransactionTypeFilter,
-                  frequency: value === 'sip' ? current.frequency : '',
-                }))
-              }
-            />
-          </FilterSection>
-
-          <FilterSection title="SIP frequency">
-            <SelectInput
-              disabled={frequencySelectOptions.length <= 1}
-              options={frequencySelectOptions}
-              value={draft.frequency}
-              onValueChange={(value) =>
-                selectFrequency(value as WealthTransactionFrequencyFilter)
-              }
-            />
-          </FilterSection>
-
           <FilterSection title="Investment order">
             <SelectInput
               disabled={orderSelectOptions.length <= 1}
@@ -217,8 +141,6 @@ export function TransactionFiltersDrawer({
                 ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_APPLIED,
                 {
                   active_filter_count: countActiveTransactionFilters(draft),
-                  has_type_filter: draft.type !== 'all',
-                  has_frequency_filter: Boolean(draft.frequency),
                   has_fund_filter: Boolean(draft.fund),
                   has_order_filter: Boolean(draft.orderId),
                 },

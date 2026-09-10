@@ -253,17 +253,16 @@ const withParam = (
 export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
   routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
-/** History home tab, optionally narrowed to one order or transaction type. */
-export const historyRoute = (params?: {
-  orderId?: string;
-  type?: 'sip' | 'withdrawal';
-}): Href =>
+/** History home tab, optionally narrowed to one investment order. */
+export const historyRoute = (params?: { orderId?: string }): Href =>
   routeWithSearchParams(homeRoute('history'), {
     orderId: params?.orderId || undefined,
-    type: params?.type,
   });
 
-/** Normalize untrusted Expo search params from the legacy transactions URL. */
+/**
+ * Normalize the legacy transactions URL. Its client-computed type filter is no
+ * longer supported; an order deep link remains precise and backend-backed.
+ */
 export const historyRouteFromSearchParams = (params: {
   orderId?: string | string[];
   type?: string | string[];
@@ -271,11 +270,8 @@ export const historyRouteFromSearchParams = (params: {
   const first = (value: string | string[] | undefined): string =>
     Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
   const orderId = first(params.orderId).trim();
-  const rawType = first(params.type).trim().toLowerCase();
-  const type =
-    rawType === 'sip' || rawType === 'withdrawal' ? rawType : undefined;
 
-  return historyRoute({ orderId, type });
+  return historyRoute({ orderId });
 };
 
 /**

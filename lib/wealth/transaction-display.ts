@@ -274,7 +274,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat('en-IN', {
 
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', {
   timeZone: TRANSACTION_TIME_ZONE,
-  month: 'short',
+  month: 'long',
   year: 'numeric',
 });
 

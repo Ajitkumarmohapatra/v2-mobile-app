@@ -16,8 +16,7 @@ import {
  * thing most likely to be wrong here — which row meets which order — can be
  * exercised without mounting a screen. It has already been wrong once: an
  * id-only join silently produced order labels with no amount and no cadence,
- * and a frequency filter that disabled itself, with nothing on screen saying
- * why.
+ * with nothing on screen saying why.
  */
 
 /** `''` is every cadence, not "no cadence". Only SIPs carry one at all. */
@@ -30,13 +29,6 @@ export const FREQUENCY_LABEL: Record<
   daily: 'Daily',
   monthly: 'Monthly',
 };
-
-/** One cadence the drawer can offer, with how many rows sit behind it. */
-export interface WealthTransactionFrequencyOption {
-  value: Exclude<WealthTransactionFrequencyFilter, ''>;
-  label: string;
-  count: number;
-}
 
 export interface WealthTransactionOrderOption {
   /** The order id, which is what the filter actually matches on. */
@@ -182,34 +174,4 @@ export function buildOrderOptions(
   return [...optionMap.values()].sort((left, right) =>
     left.label.localeCompare(right.label, 'en-IN'),
   );
-}
-
-/**
- * The cadences worth offering, and how many rows each covers.
- *
- * Derived from the options rather than from the orders list, so the filter can
- * only offer a cadence some row on screen actually resolved to. Offering
- * `Daily` off the back of an order whose transactions cannot be recognised is
- * offering a control that empties the list.
- */
-export function buildFrequencyOptions(
-  orderOptions: readonly WealthTransactionOrderOption[],
-): WealthTransactionFrequencyOption[] {
-  const counts = new Map<WealthTransactionFrequencyFilter, number>();
-
-  for (const option of orderOptions) {
-    if (!option.frequency) continue;
-    counts.set(
-      option.frequency,
-      (counts.get(option.frequency) ?? 0) + option.count,
-    );
-  }
-
-  return (['daily', 'monthly'] as const)
-    .filter((value) => counts.has(value))
-    .map((value) => ({
-      value,
-      label: FREQUENCY_LABEL[value],
-      count: counts.get(value) ?? 0,
-    }));
 }

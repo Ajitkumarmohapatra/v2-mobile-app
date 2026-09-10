@@ -2,6 +2,7 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { HOME_BODY } from '@/components/app/home/home-body';
+import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { TransactionFiltersDrawer } from '@/components/app/wealth/transactions/transaction-filters-drawer';
 import { TransactionRow } from '@/components/app/wealth/transactions/transaction-row';
 import { TransactionSectionHeader } from '@/components/app/wealth/transactions/transaction-section-header';
@@ -10,17 +11,28 @@ import { Card } from '@/components/ui-v2/card';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
-import { useWealthTransactions } from '@/hooks/wealth/transactions/useWealthTransactions';
+import {
+  buildVisibleTransactionHistoryItems,
+  getExpandedMonthKeys,
+  type TransactionMonthExpansion,
+  useWealthTransactions,
+} from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { transactionDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, SectionList, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_transactions';
+type HistoryCategory = 'investments' | 'borrowing';
+
+const HISTORY_CATEGORIES = [
+  { value: 'investments' as const, label: 'Invest' },
+  { value: 'borrowing' as const, label: 'Borrow' },
+];
 
 function getRouteParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
@@ -74,9 +86,11 @@ function EmptyTransactionsState({
 
 function HistoryHeader({
   activeFilterCount,
+  filtersVisible,
   onOpenFilters,
 }: {
   activeFilterCount: number;
+  filtersVisible: boolean;
   onOpenFilters: () => void;
 }) {
   return (
@@ -84,40 +98,110 @@ function HistoryHeader({
       <Text className="font-mulish-bold text-mobile-heading-1 leading-[130%] text-text-primary">
         History
       </Text>
-      <Pressable
-        accessibilityLabel="Filter history"
-        accessibilityRole="button"
-        className="relative size-10 items-center justify-center rounded-full border border-border bg-bg-card"
-        onPress={onOpenFilters}
-      >
-        <NativeWindLucideIcon
-          className="text-text-primary"
-          icon={SlidersHorizontal}
-          size={18}
-        />
-        {activeFilterCount > 0 ? (
-          <View className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-accent px-1 py-0.5">
-            <Text className="text-center font-mulish-bold text-mobile-chip-text leading-[120%] text-brand-secondary">
-              {activeFilterCount}
-            </Text>
-          </View>
-        ) : null}
-      </Pressable>
+      {filtersVisible ? (
+        <Pressable
+          accessibilityLabel="Filter history"
+          accessibilityRole="button"
+          className="relative size-10 items-center justify-center rounded-full border border-border bg-bg-card"
+          onPress={onOpenFilters}
+        >
+          <NativeWindLucideIcon
+            className="text-text-primary"
+            icon={SlidersHorizontal}
+            size={18}
+          />
+          {activeFilterCount > 0 ? (
+            <View className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-accent px-1 py-0.5">
+              <Text className="text-center font-mulish-bold text-mobile-chip-text leading-[120%] text-brand-secondary">
+                {activeFilterCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : (
+        <View className="size-10" />
+      )}
+    </View>
+  );
+}
+
+function HistoryControls({
+  category,
+  activeFilterCount,
+  onCategoryChange,
+  onOpenFilters,
+}: {
+  category: HistoryCategory;
+  activeFilterCount: number;
+  onCategoryChange: (category: HistoryCategory) => void;
+  onOpenFilters: () => void;
+}) {
+  return (
+    <View className="gap-3 pb-2">
+      <HistoryHeader
+        activeFilterCount={activeFilterCount}
+        filtersVisible={category === 'investments'}
+        onOpenFilters={onOpenFilters}
+      />
+      <TopSelection
+        className="h-12 flex-none"
+        options={HISTORY_CATEGORIES}
+        value={category}
+        onValueChange={onCategoryChange}
+      />
     </View>
   );
 }
 
 /** The History state of Home, the app's only transactions surface. */
 export function HistoryHome() {
-  const { orderId, type } = useLocalSearchParams<{
+  const { orderId } = useLocalSearchParams<{
     orderId?: string | string[];
-    type?: string | string[];
   }>();
+  const [category, setCategory] = useState<HistoryCategory>('investments');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [monthExpansion, setMonthExpansion] =
+    useState<TransactionMonthExpansion | null>(null);
   const transactions = useWealthTransactions({
     orderId: getRouteParam(orderId),
-    type: getRouteParam(type),
   });
+
+  const expansionScope = useMemo(
+    () =>
+      JSON.stringify([transactions.filters.fund, transactions.filters.orderId]),
+    [transactions.filters.fund, transactions.filters.orderId],
+  );
+  const visibleExpandedMonthKeys = useMemo(
+    () =>
+      getExpandedMonthKeys(
+        transactions.sections,
+        monthExpansion,
+        expansionScope,
+      ),
+    [expansionScope, monthExpansion, transactions.sections],
+  );
+  const historyItems = useMemo(
+    () =>
+      buildVisibleTransactionHistoryItems(
+        transactions.sections,
+        visibleExpandedMonthKeys,
+      ),
+    [transactions.sections, visibleExpandedMonthKeys],
+  );
+
+  const toggleMonth = useCallback(
+    (monthKey: string): void => {
+      setMonthExpansion((current) => {
+        const next = new Set(
+          getExpandedMonthKeys(transactions.sections, current, expansionScope),
+        );
+        if (next.has(monthKey)) next.delete(monthKey);
+        else next.add(monthKey);
+        return { scope: expansionScope, monthKeys: next };
+      });
+    },
+    [expansionScope, transactions.sections],
+  );
 
   useEffect(() => {
     if (!transactions.error) return;
@@ -167,12 +251,31 @@ export function HistoryHome() {
     setFiltersOpen(true);
   };
 
+  const changeCategory = (next: HistoryCategory): void => {
+    setCategory(next);
+    if (next === 'borrowing') setFiltersOpen(false);
+  };
+
   return (
     <>
-      {transactions.isLoading ? (
+      {category === 'borrowing' ? (
         <PageScroll {...HOME_BODY} contentClassName="gap-4">
-          <HistoryHeader
+          <HistoryControls
             activeFilterCount={transactions.activeFilterCount}
+            category={category}
+            onCategoryChange={changeCategory}
+            onOpenFilters={openFilters}
+          />
+          <View className="flex-1 justify-center">
+            <FeedbackState title="No transactions here" />
+          </View>
+        </PageScroll>
+      ) : transactions.isLoading ? (
+        <PageScroll {...HOME_BODY} contentClassName="gap-4">
+          <HistoryControls
+            activeFilterCount={transactions.activeFilterCount}
+            category={category}
+            onCategoryChange={changeCategory}
             onOpenFilters={openFilters}
           />
           <View className="gap-2">
@@ -186,8 +289,10 @@ export function HistoryHome() {
         </PageScroll>
       ) : transactions.isError && transactions.transactions.length === 0 ? (
         <PageScroll {...HOME_BODY} contentClassName="gap-4">
-          <HistoryHeader
+          <HistoryControls
             activeFilterCount={transactions.activeFilterCount}
+            category={category}
+            onCategoryChange={changeCategory}
             onOpenFilters={openFilters}
           />
           <View className="flex-1 justify-center">
@@ -204,12 +309,11 @@ export function HistoryHome() {
           </View>
         </PageScroll>
       ) : (
-        <SectionList
+        <FlatList
           className="w-full flex-1"
           contentContainerClassName="grow gap-2 px-4 pb-bottom-nav"
-          keyExtractor={(item, index) =>
-            `${item.id}-${item.date}-${item.type}-${index}`
-          }
+          data={historyItems}
+          keyExtractor={(item) => item.key}
           ListEmptyComponent={
             <EmptyTransactionsState
               hasFilters={transactions.activeFilterCount > 0}
@@ -218,31 +322,41 @@ export function HistoryHome() {
             />
           }
           ListHeaderComponent={
-            <HistoryHeader
+            <HistoryControls
               activeFilterCount={transactions.activeFilterCount}
+              category={category}
+              onCategoryChange={changeCategory}
               onOpenFilters={openFilters}
             />
           }
           refreshing={transactions.isRefetching}
-          renderItem={({ item }) => (
-            <TransactionRow
-              transaction={item}
-              onPress={item.id ? () => openTransaction(item.id) : undefined}
-            />
-          )}
-          renderSectionHeader={({ section }) => (
-            <TransactionSectionHeader title={section.title} />
-          )}
-          sections={transactions.sections}
+          renderItem={({ item }) =>
+            item.kind === 'month' ? (
+              <TransactionSectionHeader
+                expanded={visibleExpandedMonthKeys.has(item.section.monthKey)}
+                title={item.section.title}
+                totalMovement={item.section.totalMovement}
+                transactionCount={item.section.transactionCount}
+                onToggle={() => toggleMonth(item.section.monthKey)}
+              />
+            ) : (
+              <TransactionRow
+                transaction={item.transaction}
+                onPress={
+                  item.transaction.id
+                    ? () => openTransaction(item.transaction.id)
+                    : undefined
+                }
+              />
+            )
+          }
           showsVerticalScrollIndicator={false}
-          stickySectionHeadersEnabled={false}
           onRefresh={() => retry('refresh')}
         />
       )}
 
       <TransactionFiltersDrawer
         filters={transactions.filters}
-        frequencyOptions={transactions.frequencyOptions}
         fundOptions={transactions.fundOptions}
         open={filtersOpen}
         orderOptions={transactions.orderOptions}

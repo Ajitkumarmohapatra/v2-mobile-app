@@ -11,31 +11,13 @@ import {
   getTransactionIdentity,
 } from '@/lib/wealth/transaction-identity';
 import {
-  buildFrequencyOptions,
   buildOrderOptions,
   EMPTY_ORDER_INDEX,
   indexOrders,
-  orderFrequency,
-  resolveOrder,
-  type OrderIndex,
-  type WealthTransactionFrequencyFilter,
 } from '@/lib/wealth/transaction-orders';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-export type WealthTransactionTypeFilter = 'all' | 'sip' | 'withdrawal';
-
 export interface WealthTransactionFilters {
-  type: WealthTransactionTypeFilter;
-  /**
-   * The cadence of the SIP a row was debited for.
-   *
-   * Read from the *order*, not the row: `GET /wealth/transactions` publishes no
-   * frequency, so this is resolved by joining each row to its investment order.
-   * Selecting one implies `type: 'sip'` — a withdrawal has no cadence to be
-   * daily or monthly, so the two filters would otherwise intersect to nothing.
-   * See {@link withFrequencyFilter}.
-   */
-  frequency: WealthTransactionFrequencyFilter;
   fund: string;
   orderId: string;
 }
@@ -49,44 +31,73 @@ export interface WealthTransactionFundOption {
 export interface WealthTransactionSection {
   title: string;
   monthKey: string;
+  transactionCount: number;
+  totalMovement: number;
   data: WealthTransactionItem[];
 }
 
+export function getInitialExpandedMonthKeys(
+  sections: Pick<WealthTransactionSection, 'monthKey'>[],
+): string[] {
+  return sections[0] ? [sections[0].monthKey] : [];
+}
+
+export interface TransactionMonthExpansion {
+  scope: string;
+  monthKeys: ReadonlySet<string>;
+}
+
+export function getExpandedMonthKeys(
+  sections: Pick<WealthTransactionSection, 'monthKey'>[],
+  expansion: TransactionMonthExpansion | null,
+  scope: string,
+): ReadonlySet<string> {
+  return expansion?.scope === scope
+    ? expansion.monthKeys
+    : new Set(getInitialExpandedMonthKeys(sections));
+}
+
+export type TransactionHistoryListItem =
+  | {
+      kind: 'month';
+      key: string;
+      section: WealthTransactionSection;
+    }
+  | {
+      kind: 'transaction';
+      key: string;
+      transaction: WealthTransactionItem;
+    };
+
+export function buildVisibleTransactionHistoryItems(
+  sections: WealthTransactionSection[],
+  expandedMonthKeys: ReadonlySet<string>,
+): TransactionHistoryListItem[] {
+  return sections.flatMap((section) => [
+    {
+      kind: 'month' as const,
+      key: `month:${section.monthKey}`,
+      section,
+    },
+    ...(expandedMonthKeys.has(section.monthKey)
+      ? section.data.map((transaction, index) => ({
+          kind: 'transaction' as const,
+          key: `transaction:${section.monthKey}:${getTransactionIdentity(transaction)}:${index}`,
+          transaction,
+        }))
+      : []),
+  ]);
+}
+
 export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
-  type: 'all',
-  frequency: '',
   fund: '',
   orderId: '',
 };
 
-/**
- * Set the cadence, and the movement type it implies.
- *
- * Picking a cadence is picking SIP instalments — nothing else has one — so the
- * type moves with it rather than leaving the user to discover that
- * `Withdrawals + Daily` lists nothing. Clearing the cadence leaves the type
- * alone: they asked for SIPs, and they are still on SIPs.
- */
-export function withFrequencyFilter(
-  filters: WealthTransactionFilters,
-  frequency: WealthTransactionFrequencyFilter,
-): WealthTransactionFilters {
-  return {
-    ...filters,
-    frequency,
-    type: frequency ? 'sip' : filters.type,
-  };
-}
-
 export function countActiveTransactionFilters(
   filters: WealthTransactionFilters,
 ): number {
-  return (
-    (filters.type === 'all' ? 0 : 1) +
-    (filters.frequency ? 1 : 0) +
-    (filters.fund ? 1 : 0) +
-    (filters.orderId ? 1 : 0)
-  );
+  return (filters.fund ? 1 : 0) + (filters.orderId ? 1 : 0);
 }
 
 const UNKNOWN_MONTH_KEY = 'undated';
@@ -104,32 +115,7 @@ export {
   getTransactionFundLabel,
   getTransactionOrderId,
 } from '@/lib/wealth/transaction-identity';
-export type {
-  WealthTransactionFrequencyFilter,
-  WealthTransactionFrequencyOption,
-  WealthTransactionOrderOption,
-} from '@/lib/wealth/transaction-orders';
-
-export function isSipTransaction(transaction: WealthTransactionItem): boolean {
-  const type = normalizeText(transaction.type);
-  return (
-    type === 'sip' ||
-    type === 'investment' ||
-    type.includes('sip') ||
-    type.includes('purchase') ||
-    type.includes('investment')
-  );
-}
-
-function isWithdrawalTransaction(transaction: WealthTransactionItem): boolean {
-  const type = normalizeText(transaction.type);
-  return (
-    type === 'withdrawal' ||
-    type.includes('withdraw') ||
-    type.includes('redeem') ||
-    type.includes('redemption')
-  );
-}
+export type { WealthTransactionOrderOption } from '@/lib/wealth/transaction-orders';
 
 function getTransactionTimestamp(transaction: WealthTransactionItem): number {
   const timestamp = Date.parse(transaction.date);
@@ -161,15 +147,6 @@ function getMonthInfo(transaction: WealthTransactionItem): {
   );
 }
 
-function matchesTypeFilter(
-  transaction: WealthTransactionItem,
-  type: WealthTransactionTypeFilter,
-): boolean {
-  if (type === 'all') return true;
-  if (type === 'sip') return isSipTransaction(transaction);
-  return isWithdrawalTransaction(transaction);
-}
-
 function matchesFundFilter(
   transaction: WealthTransactionItem,
   selectedFund: string,
@@ -194,39 +171,12 @@ function matchesOrderFilter(
   return belongsToOrder(transaction, selectedOrderId);
 }
 
-/**
- * The cadence of the order a row was debited for.
- *
- * Resolved through the same join the option labels use, so a row can never be
- * filtered under a cadence its own label does not print. `''` covers both "not
- * a SIP" and "we cannot tell" — a row whose order the list omits (a cancelled
- * one) joins to nothing — and both are excluded, which is the honest outcome:
- * the alternative is listing a row under a cadence the app is guessing at.
- */
-function matchesFrequencyFilter(
-  transaction: WealthTransactionItem,
-  frequency: WealthTransactionFrequencyFilter,
-  orders: OrderIndex,
-): boolean {
-  if (!frequency) return true;
-  return (
-    orderFrequency(resolveOrder(transaction, orders)?.frequency) === frequency
-  );
-}
-
-function applyTransactionFilters(
+export function filterTransactions(
   transactions: WealthTransactionItem[],
   filters: WealthTransactionFilters,
-  orders: OrderIndex,
 ): WealthTransactionItem[] {
-  // A cadence is a SIP-only property, so it carries the type with it even if a
-  // stale `type` survived in state — see `withFrequencyFilter`.
-  const type = filters.frequency ? 'sip' : filters.type;
-
   return transactions.filter(
     (transaction) =>
-      matchesTypeFilter(transaction, type) &&
-      matchesFrequencyFilter(transaction, filters.frequency, orders) &&
       matchesFundFilter(transaction, filters.fund) &&
       matchesOrderFilter(transaction, filters.orderId),
   );
@@ -255,7 +205,7 @@ function buildFundOptions(
   );
 }
 
-function groupTransactionsByMonth(
+export function buildTransactionSections(
   transactions: WealthTransactionItem[],
 ): WealthTransactionSection[] {
   const sectionMap = new Map<string, WealthTransactionSection>();
@@ -266,12 +216,20 @@ function groupTransactionsByMonth(
 
     if (current) {
       current.data.push(transaction);
+      current.transactionCount += 1;
+      if (Number.isFinite(transaction.amount)) {
+        current.totalMovement += Math.abs(transaction.amount);
+      }
       continue;
     }
 
     sectionMap.set(monthInfo.key, {
       title: monthInfo.title,
       monthKey: monthInfo.key,
+      transactionCount: 1,
+      totalMovement: Number.isFinite(transaction.amount)
+        ? Math.abs(transaction.amount)
+        : 0,
       data: [transaction],
     });
   }
@@ -285,20 +243,6 @@ function groupTransactionsByMonth(
 
 export interface WealthTransactionsInitialFilters {
   orderId?: string | null;
-  type?: string | null;
-}
-
-/**
- * A route's `type` is untrusted text: anything but the two real filters has to
- * fall back to `all`, or a typo'd deep link would render an empty list that
- * looks like "you have no transactions".
- */
-function normalizeTypeFilter(
-  value: string | null | undefined,
-): WealthTransactionTypeFilter {
-  const type = normalizeText(value);
-  if (type === 'sip' || type === 'withdrawal') return type;
-  return 'all';
 }
 
 function buildInitialFilters(
@@ -307,24 +251,21 @@ function buildInitialFilters(
   return {
     ...DEFAULT_TRANSACTION_FILTERS,
     orderId: initial?.orderId?.trim() || '',
-    type: normalizeTypeFilter(initial?.type),
   };
 }
 
 /**
  * The transactions list and its filters.
  *
- * Only the *order* and the *type* can be preselected from a route. A fund or a
- * cadence can only be filtered from the drawer, whose options are built from
- * the rows on screen — the fund filter compares names exactly, so a name
- * sourced from anywhere but these rows matches nothing. See `historyRoute`.
+ * Only the investment order can be preselected from a route. Fund options are
+ * built from the rows on screen and compare names exactly, so a name sourced
+ * from anywhere but these rows would match nothing. See `historyRoute`.
  *
  * The orders list is read alongside the transactions: it is the only source of
- * an order's amount and cadence, which is what makes the order filter pickable
- * and the cadence filter possible at all. It is a shared query key the Invest
- * and SIP-list screens already hold, so this costs no extra request, and the
- * screen degrades rather than fails when it is unavailable — every row still
- * lists, and the cadence filter simply has nothing to offer.
+ * an order's amount and cadence, which makes the order filter useful. It is a
+ * shared query key the Invest and SIP-list screens already hold, so this costs
+ * no extra request, and the screen degrades rather than fails when it is
+ * unavailable — every row still lists.
  */
 export function useWealthTransactions(
   initial?: WealthTransactionsInitialFilters,
@@ -332,35 +273,27 @@ export function useWealthTransactions(
   const query = useTransactionsQuery();
   const ordersQuery = useWealthOrdersQuery();
   const initialOrderId = initial?.orderId;
-  const initialType = initial?.type;
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
     buildInitialFilters(initial),
   );
-  const routePreviouslyOwnedFilters = useRef(
-    Boolean(initialOrderId?.trim() || initialType?.trim()),
-  );
+  const routePreviouslyOwnedFilters = useRef(Boolean(initialOrderId?.trim()));
 
   useEffect(() => {
-    const routeOwnsFilters = Boolean(
-      initialOrderId?.trim() || initialType?.trim(),
-    );
+    const routeOwnsFilters = Boolean(initialOrderId?.trim());
     // Drawer filters are local History state. Leave them alone while the URL
     // has never owned a filter; if a filtered deep link is opened or cleared,
-    // however, both route-owned dimensions must move together so a stale
-    // withdrawal/order filter cannot intersect the new target.
+    // however, the route-owned order must move with it.
     if (!routeOwnsFilters && !routePreviouslyOwnedFilters.current) return;
     routePreviouslyOwnedFilters.current = routeOwnsFilters;
     const next = routeOwnsFilters
-      ? buildInitialFilters({ orderId: initialOrderId, type: initialType })
+      ? buildInitialFilters({ orderId: initialOrderId })
       : DEFAULT_TRANSACTION_FILTERS;
 
     setFilters((current) => {
-      if (current.orderId === next.orderId && current.type === next.type) {
-        return current;
-      }
-      return { ...current, orderId: next.orderId, type: next.type };
+      if (current.orderId === next.orderId) return current;
+      return { ...current, orderId: next.orderId };
     });
-  }, [initialOrderId, initialType]);
+  }, [initialOrderId]);
 
   const transactions = useMemo(
     () =>
@@ -393,18 +326,16 @@ export function useWealthTransactions(
 
   /**
    * The join going quiet is otherwise invisible: every label still renders, it
-   * simply loses its amount and cadence, and the cadence filter disables itself
-   * with nothing on screen to say why. The two ways that happens need different
-   * fixes — no orders came back at all, or they came back and nothing matched —
-   * so dev says which, rather than leaving both to look like the same silence.
+   * simply loses its amount and cadence. The two ways that happens need
+   * different fixes — no orders came back at all, or they came back and nothing
+   * matched — so dev says which, rather than leaving both to look the same.
    */
   useEffect(() => {
     if (!__DEV__ || !ordersQuery.isSuccess || !orderOptions.length) return;
     if (!orders.count) {
       logWarn(
         '[wealth] GET /wealth/investment-order returned no orders while the ' +
-          'history list has rows — order labels lose their amount and cadence, ' +
-          'and the frequency filter has nothing to offer.',
+          'history list has rows — order labels lose their amount and cadence.',
       );
       return;
     }
@@ -416,18 +347,13 @@ export function useWealthTransactions(
     );
   }, [orderOptions, orders.count, ordersQuery.isSuccess]);
 
-  const frequencyOptions = useMemo(
-    () => buildFrequencyOptions(orderOptions),
-    [orderOptions],
-  );
-
   const filteredTransactions = useMemo(
-    () => applyTransactionFilters(transactions, filters, orders),
-    [filters, orders, transactions],
+    () => filterTransactions(transactions, filters),
+    [filters, transactions],
   );
 
   const sections = useMemo(
-    () => groupTransactionsByMonth(filteredTransactions),
+    () => buildTransactionSections(filteredTransactions),
     [filteredTransactions],
   );
 
@@ -446,7 +372,6 @@ export function useWealthTransactions(
     sections,
     fundOptions,
     orderOptions,
-    frequencyOptions,
     filters,
     setFilters,
     resetFilters,

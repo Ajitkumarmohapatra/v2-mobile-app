@@ -16,7 +16,12 @@ import {
   transactionTone,
   transactionTypeLabel,
 } from '@/lib/wealth/transaction-display';
-import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react-native';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  X,
+} from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 /**
@@ -70,7 +75,7 @@ function StatusChip({
     >
       <Text
         className={cn(
-          'font-mulish-bold text-mobile-tertiary-text leading-[150%]',
+          'font-mulish-bold text-mobile-chip-text leading-[150%]',
           toneTextClass(tone),
         )}
       >
@@ -107,22 +112,22 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
       }
       accessibilityLabel={`${title}, ${subtitle}, ${amount}, ${statusLabel}`}
       accessibilityRole={onPress ? 'button' : 'text'}
-      className="w-full flex-row items-center gap-3 rounded-small-card bg-bg-card px-3 py-3 active:opacity-80"
+      className="h-fit w-full flex-1 flex-row items-start gap-2 rounded-small-card bg-bg-card px-3 py-3 active:opacity-80"
       disabled={!onPress}
       onPress={onPress}
     >
       <TransactionIcon tone={tone} type={transaction.type} />
 
-      <View className="min-w-0 flex-1 gap-0.5">
+      <View className="h-fit min-w-0 flex-1 items-start justify-between gap-0.5">
         <Text
-          className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary"
+          className="font-mulish text-mobile-body-text leading-[150%] text-text-primary"
           numberOfLines={1}
         >
           {title}
         </Text>
         {subtitle ? (
           <Text
-            className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+            className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
             numberOfLines={1}
           >
             <Numerals>{subtitle}</Numerals>
@@ -130,11 +135,18 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
         ) : null}
       </View>
 
-      <View className="shrink-0 items-end gap-1">
-        <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+      <View className="h-fit shrink-0 items-end gap-1">
+        <Text className="font-mulish-semibold text-mobile-body-text leading-[150%] text-text-primary">
           {amount}
         </Text>
         {statusLabel ? <StatusChip label={statusLabel} tone={tone} /> : null}
+      </View>
+      <View className="h-full w-fit shrink items-center justify-center gap-1">
+        <NativeWindLucideIcon
+          className="shrink-0 text-text-secondary"
+          icon={ChevronRight}
+          size={20}
+        />
       </View>
     </Pressable>
   );

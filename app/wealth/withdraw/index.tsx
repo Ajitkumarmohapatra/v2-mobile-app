@@ -318,7 +318,7 @@ function WithdrawFlow() {
             logEvent(
               ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSACTIONS_OPENED,
             );
-            router.push(historyRoute({ type: 'withdrawal' }));
+            router.push(historyRoute());
           }}
         />
         {transactionsLoading ? <CardSkeleton height={3} /> : null}
