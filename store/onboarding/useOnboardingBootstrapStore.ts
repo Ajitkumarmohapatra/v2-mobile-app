@@ -74,6 +74,7 @@ interface OnboardingBootstrapState extends OnboardingBootstrapSnapshot {
     guard: OnboardingOwnerGuard | null,
     syncedAt?: number,
   ) => boolean;
+  markMobileVerified: (guard: OnboardingOwnerGuard | null) => boolean;
   markEmailVerified: (guard: OnboardingOwnerGuard | null) => boolean;
   markEmailUnverified: (guard: OnboardingOwnerGuard | null) => boolean;
   setRuntimeOrderEvidence: (
@@ -248,6 +249,20 @@ export const useOnboardingBootstrapStore = create<OnboardingBootstrapState>()(
           'banks',
           facts,
           syncedAt,
+        );
+        if (updated === state) return false;
+        set({ ...updated });
+        return true;
+      },
+      markMobileVerified: (guard) => {
+        const state = get();
+        if (!state.profile.data) return true;
+        const updated = applyGuardedAuthoritativeSnapshotResource(
+          state,
+          state.ownerGeneration,
+          guard,
+          'profile',
+          { ...state.profile.data, mobileVerified: true },
         );
         if (updated === state) return false;
         set({ ...updated });
