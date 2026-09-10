@@ -87,11 +87,16 @@ function StatusChip({
 
 export interface TransactionRowProps {
   transaction: WealthTransactionItem;
+  showDivider: boolean;
   onPress?: () => void;
 }
 
 /** One transaction on the History list (`Transactions`, row spec). */
-export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
+export function TransactionRow({
+  transaction,
+  showDivider,
+  onPress,
+}: TransactionRowProps) {
   const title = resolveTransactionTitle(transaction);
   const date = formatTransactionDate(transaction.date);
   const typeLabel = transactionTypeLabel(transaction.type);
@@ -112,13 +117,13 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
       }
       accessibilityLabel={`${title}, ${subtitle}, ${amount}, ${statusLabel}`}
       accessibilityRole={onPress ? 'button' : 'text'}
-      className="h-fit w-full flex-1 flex-row items-start gap-2 rounded-small-card bg-bg-card px-3 py-3 active:opacity-80"
+      className="relative w-full flex-row items-center gap-2 px-4 py-4 active:opacity-80"
       disabled={!onPress}
       onPress={onPress}
     >
       <TransactionIcon tone={tone} type={transaction.type} />
 
-      <View className="h-full min-w-0 flex-1 items-start justify-between gap-0.5">
+      <View className="min-w-0 flex-1 items-start gap-0.5">
         <Text
           className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary"
           numberOfLines={1}
@@ -135,19 +140,22 @@ export function TransactionRow({ transaction, onPress }: TransactionRowProps) {
         ) : null}
       </View>
 
-      <View className="h-fit shrink-0 items-end gap-1">
+      <View className="shrink-0 items-end gap-1">
         <Text className="font-mulish-semibold text-mobile-secondary-text leading-[150%] text-text-primary">
           {amount}
         </Text>
         {statusLabel ? <StatusChip label={statusLabel} tone={tone} /> : null}
       </View>
-      <View className="h-full w-fit shrink items-center justify-center gap-1">
+      <View className="w-fit shrink items-center justify-center">
         <NativeWindLucideIcon
           className="shrink-0 text-text-secondary"
           icon={ChevronRight}
           size={20}
         />
       </View>
+      {showDivider ? (
+        <View className="absolute inset-x-4 bottom-0 h-px bg-border-subtle" />
+      ) : null}
     </Pressable>
   );
 }

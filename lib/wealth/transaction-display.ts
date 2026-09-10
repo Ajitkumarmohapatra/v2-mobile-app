@@ -346,6 +346,13 @@ export function formatTransactionAmount(amount: number): string {
   })}`;
 }
 
+export function formatTransactionMonthSummary(
+  transactionCount: number,
+  totalMovement: number,
+): string {
+  return `${transactionCount} transactions | ${formatTransactionAmount(totalMovement)} movement`;
+}
+
 /** Units, at the four decimals an AMC allots them in. */
 export function formatUnits(units: number | null | undefined): string | null {
   if (units == null || !Number.isFinite(units)) return null;

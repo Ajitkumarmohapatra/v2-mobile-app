@@ -21,6 +21,7 @@ import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { transactionDetailsRoute } from '@/lib/routes';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { getTransactionIdentity } from '@/lib/wealth/transaction-identity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -311,7 +312,7 @@ export function HistoryHome() {
       ) : (
         <FlatList
           className="w-full flex-1"
-          contentContainerClassName="grow gap-2 px-4 pb-bottom-nav"
+          contentContainerClassName="grow gap-3 px-4 pb-bottom-nav"
           data={historyItems}
           keyExtractor={(item) => item.key}
           ListEmptyComponent={
@@ -330,26 +331,31 @@ export function HistoryHome() {
             />
           }
           refreshing={transactions.isRefetching}
-          renderItem={({ item }) =>
-            item.kind === 'month' ? (
+          renderItem={({ item }) => (
+            <View className="w-full overflow-hidden rounded-small-card border-[1.5px] border-border bg-bg-card">
               <TransactionSectionHeader
-                expanded={visibleExpandedMonthKeys.has(item.section.monthKey)}
+                expanded={item.expanded}
                 title={item.section.title}
                 totalMovement={item.section.totalMovement}
                 transactionCount={item.section.transactionCount}
                 onToggle={() => toggleMonth(item.section.monthKey)}
               />
-            ) : (
-              <TransactionRow
-                transaction={item.transaction}
-                onPress={
-                  item.transaction.id
-                    ? () => openTransaction(item.transaction.id)
-                    : undefined
-                }
-              />
-            )
-          }
+              {item.expanded
+                ? item.section.data.map((transaction, index) => (
+                    <TransactionRow
+                      key={`${getTransactionIdentity(transaction)}:${index}`}
+                      showDivider={index < item.section.data.length - 1}
+                      transaction={transaction}
+                      onPress={
+                        transaction.id
+                          ? () => openTransaction(transaction.id)
+                          : undefined
+                      }
+                    />
+                  ))
+                : null}
+            </View>
+          )}
           showsVerticalScrollIndicator={false}
           onRefresh={() => retry('refresh')}
         />

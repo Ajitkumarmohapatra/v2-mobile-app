@@ -1,6 +1,6 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { formatTransactionAmount } from '@/lib/wealth/transaction-display';
+import { formatTransactionMonthSummary } from '@/lib/wealth/transaction-display';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
@@ -20,31 +20,40 @@ export function TransactionSectionHeader({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const movement = formatTransactionAmount(totalMovement);
+  const summary = formatTransactionMonthSummary(
+    transactionCount,
+    totalMovement,
+  );
+  const accessibilitySummary = summary.replace(' | ', ', ');
 
   return (
     <Pressable
-      accessibilityLabel={`${title}, ${transactionCount} transactions, ${movement} movement`}
+      accessibilityLabel={`${title}, ${accessibilitySummary}`}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      className="w-full flex-row items-center justify-between gap-3 rounded-small-card bg-bg-card px-3 py-3 active:opacity-80"
+      className="w-full px-4 py-4 active:opacity-80"
       onPress={onToggle}
     >
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-          {title}
-        </Text>
-        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-          <Numerals>
-            {`${transactionCount} transactions · ${movement} movement`}
-          </Numerals>
-        </Text>
+      <View className="w-full">
+        <View className="w-full flex-row items-center justify-between gap-2">
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+              {title}
+            </Text>
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+              <Numerals>{summary}</Numerals>
+            </Text>
+          </View>
+          <NativeWindLucideIcon
+            className="text-text-primary"
+            icon={expanded ? ChevronUp : ChevronDown}
+            size={20}
+          />
+        </View>
+        {expanded ? (
+          <View className="mt-3 h-px w-full bg-border-subtle" />
+        ) : null}
       </View>
-      <NativeWindLucideIcon
-        className="text-text-primary"
-        icon={expanded ? ChevronUp : ChevronDown}
-        size={20}
-      />
     </Pressable>
   );
 }

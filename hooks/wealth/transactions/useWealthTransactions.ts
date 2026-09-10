@@ -57,36 +57,21 @@ export function getExpandedMonthKeys(
     : new Set(getInitialExpandedMonthKeys(sections));
 }
 
-export type TransactionHistoryListItem =
-  | {
-      kind: 'month';
-      key: string;
-      section: WealthTransactionSection;
-    }
-  | {
-      kind: 'transaction';
-      key: string;
-      transaction: WealthTransactionItem;
-    };
+export interface TransactionHistoryListItem {
+  key: string;
+  section: WealthTransactionSection;
+  expanded: boolean;
+}
 
 export function buildVisibleTransactionHistoryItems(
   sections: WealthTransactionSection[],
   expandedMonthKeys: ReadonlySet<string>,
 ): TransactionHistoryListItem[] {
-  return sections.flatMap((section) => [
-    {
-      kind: 'month' as const,
-      key: `month:${section.monthKey}`,
-      section,
-    },
-    ...(expandedMonthKeys.has(section.monthKey)
-      ? section.data.map((transaction, index) => ({
-          kind: 'transaction' as const,
-          key: `transaction:${section.monthKey}:${getTransactionIdentity(transaction)}:${index}`,
-          transaction,
-        }))
-      : []),
-  ]);
+  return sections.map((section) => ({
+    key: `month:${section.monthKey}`,
+    section,
+    expanded: expandedMonthKeys.has(section.monthKey),
+  }));
 }
 
 export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
