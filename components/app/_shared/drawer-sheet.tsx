@@ -1,4 +1,7 @@
-import { Drawer } from '@/components/ui-v2/drawer';
+import {
+  Drawer,
+  type DrawerAnimationDuration,
+} from '@/components/ui-v2/drawer';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +16,8 @@ export interface DrawerSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Defaults to the Drawer's own `normal`. */
+  animationDuration?: DrawerAnimationDuration;
 }
 
 /**
@@ -31,11 +36,13 @@ export function DrawerSheet({
   children,
   footer,
   className,
+  animationDuration,
 }: DrawerSheetProps) {
   const colors = useThemeColors();
 
   return (
     <Drawer
+      animationDuration={animationDuration}
       className={cn('max-h-drawer bg-bg-page', className)}
       contentClassName="min-h-0 shrink gap-4 p-4 pb-0"
       maxHeight="custom"
