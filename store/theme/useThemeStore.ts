@@ -12,7 +12,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      themePreference: 'light',
+      themePreference: 'system',
       setThemePreference: (themePreference) => set({ themePreference }),
     }),
     {
