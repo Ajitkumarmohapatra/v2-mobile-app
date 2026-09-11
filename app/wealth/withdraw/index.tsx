@@ -49,6 +49,7 @@ import { openSupportWhatsApp } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
+import { loadedTransactions } from '@/lib/wealth/transaction-pages';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
@@ -116,7 +117,7 @@ function WithdrawFlow() {
    */
   const transactionsQuery = useTransactionsQuery();
   const settlingAmount = useMemo(() => {
-    const rows = transactionsQuery.data?.data ?? [];
+    const rows = loadedTransactions(transactionsQuery.data);
     const total = rows
       .filter(
         (item) =>

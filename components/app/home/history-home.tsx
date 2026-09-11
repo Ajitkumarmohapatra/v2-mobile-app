@@ -8,6 +8,7 @@ import { TransactionRow } from '@/components/app/wealth/transactions/transaction
 import { TransactionSectionHeader } from '@/components/app/wealth/transactions/transaction-section-header';
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
+import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
@@ -81,6 +82,30 @@ function EmptyTransactionsState({
           {hasFilters ? 'Reset filters' : 'Start a SIP'}
         </Button>
       </Card>
+    </View>
+  );
+}
+
+function LoadingMoreFooter() {
+  return (
+    <View className="w-full items-center py-4">
+      <LoadingSpinner
+        accessibilityLabel="Loading more transactions"
+        size={28}
+      />
+    </View>
+  );
+}
+
+function LoadMoreErrorFooter({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View className="w-full items-center gap-3 py-4">
+      <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+        Couldn’t load older transactions.
+      </Text>
+      <Button size="sm" variant="outline" onPress={onRetry}>
+        Try again
+      </Button>
     </View>
   );
 }
@@ -252,6 +277,29 @@ export function HistoryHome() {
     setFiltersOpen(true);
   };
 
+  const loadMore = (): void => {
+    if (!transactions.hasNextPage || transactions.isFetching) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_LOAD_MORE, {
+      loaded_rows: transactions.transactions.length,
+      total_rows: transactions.total,
+      filters_active: transactions.activeFilterCount > 0,
+    });
+    transactions.fetchNextPage();
+  };
+
+  const loadMoreOnEndReached = (): void => {
+    if (!transactions.isFetchNextPageError) loadMore();
+  };
+
+  const listFooter = transactions.isFetchingNextPage ? (
+    <LoadingMoreFooter />
+  ) : transactions.isFetchNextPageError ? (
+    <LoadMoreErrorFooter onRetry={loadMore} />
+  ) : null;
+
+  const filterPagesPending =
+    transactions.activeFilterCount > 0 && transactions.hasNextPage;
+
   const changeCategory = (next: HistoryCategory): void => {
     setCategory(next);
     if (next === 'borrowing') setFiltersOpen(false);
@@ -316,12 +364,15 @@ export function HistoryHome() {
           data={historyItems}
           keyExtractor={(item) => item.key}
           ListEmptyComponent={
-            <EmptyTransactionsState
-              hasFilters={transactions.activeFilterCount > 0}
-              onResetFilters={transactions.resetFilters}
-              onStartSip={startNewSip}
-            />
+            filterPagesPending ? null : (
+              <EmptyTransactionsState
+                hasFilters={transactions.activeFilterCount > 0}
+                onResetFilters={transactions.resetFilters}
+                onStartSip={startNewSip}
+              />
+            )
           }
+          ListFooterComponent={listFooter}
           ListHeaderComponent={
             <HistoryControls
               activeFilterCount={transactions.activeFilterCount}
@@ -330,7 +381,7 @@ export function HistoryHome() {
               onOpenFilters={openFilters}
             />
           }
-          refreshing={transactions.isRefetching}
+          refreshing={transactions.isRefreshing}
           renderItem={({ item }) => (
             <View className="w-full overflow-hidden rounded-small-card border-[1.5px] border-border bg-bg-card">
               <TransactionSectionHeader
@@ -357,6 +408,8 @@ export function HistoryHome() {
             </View>
           )}
           showsVerticalScrollIndicator={false}
+          onEndReached={loadMoreOnEndReached}
+          onEndReachedThreshold={0.5}
           onRefresh={() => retry('refresh')}
         />
       )}

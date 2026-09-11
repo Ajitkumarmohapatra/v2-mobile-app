@@ -790,31 +790,21 @@ function normalizeTransactionTimeline(raw: unknown): TransactionTimelineStep[] {
 export function normalizeWealthTransactionListResponse(
   raw: unknown,
 ): WealthTransactionListResponse {
-  if (Array.isArray(raw)) {
-    return {
-      data: raw.map(normalizeWealthTransactionItem),
-      total: raw.length,
-    };
-  }
-
-  const r = asRecord(raw);
+  const r = asRecord(Array.isArray(raw) ? { data: raw } : raw);
   if (!Array.isArray(r.data)) {
     throw new Error('Invalid transaction list response');
   }
-  const data = r.data;
-  const normalized = data.map(normalizeWealthTransactionItem);
+  const data = r.data.map(normalizeWealthTransactionItem);
+  const meta = asRecord(r.meta);
 
   return {
-    data: normalized,
-    total: pickNumber(
-      r,
-      ['total', 'totalCount', 'total_count'],
-      normalized.length,
-    ),
-    page:
-      pickNullableNumber(r, ['page', 'currentPage', 'current_page']) ??
-      undefined,
-    pageSize:
-      pickNullableNumber(r, ['pageSize', 'page_size', 'limit']) ?? undefined,
+    data,
+    total: pickNumber(r, ['total', 'totalCount', 'total_count'], data.length),
+    meta: {
+      page: pickNumber(meta, ['page'], 1),
+      pageSize: pickNumber(meta, ['pageSize'], data.length),
+      totalPages: pickNumber(meta, ['totalPages'], 1),
+      hasMore: meta.hasMore === true,
+    },
   };
 }

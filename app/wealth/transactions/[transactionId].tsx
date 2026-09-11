@@ -3,10 +3,9 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { TransactionDetailRows } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
 import { TransactionFundCard } from '@/components/app/wealth/transactions/detail/transaction-fund-card';
-import { TransactionNoteBanner } from '@/components/app/wealth/transactions/detail/transaction-note-banner';
 import { TransactionSectionCard } from '@/components/app/wealth/transactions/detail/transaction-section-card';
 import { TransactionStatusHero } from '@/components/app/wealth/transactions/detail/transaction-status-hero';
-import { TransactionTimeline } from '@/components/app/wealth/transactions/detail/transaction-timeline';
+import { TransactionTimelineCard } from '@/components/app/wealth/transactions/detail/transaction-timeline-card';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageHeader } from '@/components/ui-v2/page';
 import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
@@ -20,9 +19,10 @@ import {
   sipDetailsRoute,
   transactionDetailsRoute,
 } from '@/lib/routes';
+import { openSupportWhatsApp } from '@/lib/support';
 import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
 import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, FileText } from 'lucide-react-native';
+import { FileText } from 'lucide-react-native';
 import { useCallback, useEffect } from 'react';
 import { Text, View } from 'react-native';
 
@@ -125,6 +125,21 @@ export default function TransactionDetailScreen() {
     );
   }, [investmentOrderId, returnTo, transactionId]);
 
+  const status = view?.detail.status ?? null;
+  const orderId =
+    view?.detail.investmentOrderId ?? view?.detail.redemptionOrderId ?? null;
+  const openSupport = useCallback(() => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_SUPPORT_OPENED, {
+      transaction_id: transactionId,
+      status,
+    });
+    openSupportWhatsApp({
+      flow: FLOW,
+      screen: 'transaction_details',
+      reference: orderId,
+    });
+  }, [orderId, status, transactionId]);
+
   // A 404 is a verdict, not a blip: the id names no transaction on this
   // account, and offering Retry would only repeat the same answer.
   const notFound = !transactionId || getErrorStatus(error) === 404;
@@ -165,17 +180,9 @@ export default function TransactionDetailScreen() {
         <>
           <TransactionStatusHero
             amount={view.amount}
-            headline={view.detail.headline}
             statusLabel={view.statusLabel}
             tone={view.tone}
           />
-
-          {view.detail.actionBody ? (
-            <TransactionNoteBanner
-              body={view.detail.actionBody}
-              title={view.detail.actionTitle}
-            />
-          ) : null}
 
           <TransactionFundCard
             alias={view.fundDisplayName}
@@ -185,15 +192,14 @@ export default function TransactionDetailScreen() {
             onPress={investmentOrderId ? openInvestmentOrder : undefined}
           />
 
-          {view.detail.timeline.length ? (
-            <TransactionSectionCard
-              icon={CalendarDays}
-              title="Order status"
-              value="order-status"
-            >
-              <TransactionTimeline steps={view.detail.timeline} />
-            </TransactionSectionCard>
-          ) : null}
+          <TransactionTimelineCard
+            actionBody={view.detail.actionBody}
+            actionTitle={view.detail.actionTitle}
+            headline={view.headline}
+            items={view.timeline}
+            tone={view.tone}
+            onSupport={openSupport}
+          />
 
           <TransactionSectionCard
             icon={FileText}

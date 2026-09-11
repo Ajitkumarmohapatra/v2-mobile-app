@@ -12,6 +12,7 @@ import type { PaginatedResponse } from './shared.types';
 
 export enum TransactionDisplayStatus {
   SUCCESSFUL = 'successful',
+  SCHEDULED = 'scheduled',
   PAYMENT_RECEIVED = 'payment_received',
   INVESTED = 'invested',
   SUBMITTED = 'submitted',
@@ -102,9 +103,20 @@ export interface WealthTransactionItem {
   redemptionOrderId?: string | null;
 }
 
+export interface WealthTransactionListMeta {
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface WealthTransactionListParams {
+  page: number;
+  pageSize: number;
+}
+
 export interface WealthTransactionListResponse extends PaginatedResponse<WealthTransactionItem> {
-  page?: number;
-  pageSize?: number;
+  meta: WealthTransactionListMeta;
 }
 
 /**

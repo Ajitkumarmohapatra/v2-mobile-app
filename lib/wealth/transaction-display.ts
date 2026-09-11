@@ -2,7 +2,6 @@ import {
   TransactionDisplayStatus,
   TransactionDisplayType,
   TransactionOrderKind,
-  TransactionTimelineState,
   TransactionTone,
   type WealthTransactionItem,
 } from '@/api/types/wealth';
@@ -72,12 +71,12 @@ export function toneChipClass(tone: string | null | undefined): string {
  * The three families a status chip is coloured by, whatever tone arrived.
  *
  * The one place this module overrules core-server, and deliberately so: the
- * backend tones `cancelled`, `submitted`, `processing` and `payment_received`
- * all `info`, which paints an order that stopped the same neutral blue as one
- * still on its way. The product rule is three-way and reads at a glance —
- * money that stopped is an error, money in motion is a warning, money that
- * landed is a success — so it is applied here rather than left to a table that
- * cannot express it.
+ * backend tones `cancelled`, `scheduled`, `submitted`, `processing` and
+ * `payment_received` all `info`, which paints an order that stopped the same
+ * neutral blue as one still on its way. The product rule is three-way and
+ * reads at a glance — money that stopped is an error, money in motion is a
+ * warning, money that landed is a success — so it is applied here rather than
+ * left to a table that cannot express it.
  *
  * Matched on the *status*, through `statusToken`, so it holds for a legacy
  * payload carrying neither `tone` nor `statusLabel`, and for the provider's
@@ -111,6 +110,7 @@ const IN_PROCESS_STATUS_TOKENS = new Set([
   'submitted',
   'initiated',
   'pending',
+  'scheduled',
   'paymentreceived',
 ]);
 
@@ -127,9 +127,10 @@ function fixedStatusTone(
 
 /** Status copy per status, mirroring `TRANSACTION_STATUS_LABEL` on core-server. */
 const STATUS_FALLBACK_LABEL: Record<TransactionDisplayStatus, string> = {
-  [TransactionDisplayStatus.SUCCESSFUL]: 'Completed',
+  [TransactionDisplayStatus.SUCCESSFUL]: 'Processed',
   [TransactionDisplayStatus.INVESTED]: 'Invested',
-  [TransactionDisplayStatus.PAYMENT_RECEIVED]: 'Confirmed',
+  [TransactionDisplayStatus.SCHEDULED]: 'Scheduled',
+  [TransactionDisplayStatus.PAYMENT_RECEIVED]: 'Payment received',
   [TransactionDisplayStatus.SUBMITTED]: 'Processing',
   [TransactionDisplayStatus.PROCESSING]: 'Processing',
   [TransactionDisplayStatus.FAILED]: 'Failed',
@@ -219,37 +220,24 @@ export function orderKindLabel(kind: string | null | undefined): string {
  *
  * Built from the two fields core-server publishes, so a lumpsum reads
  * `LUMPSUM` and a redemption reads `REDEMPTION` without a frequency invented
- * for either.
+ * for either. A `sip` with no cadence is a one-off: core-server requires a
+ * frequency on every systematic order, and only labels a purchase `sip` by
+ * default when it could not resolve the order behind it — which is exactly
+ * the lumpsum case, since a lumpsum has no purchase plan to resolve through.
  */
 export function orderKindChipLabel(
   frequencyLabel: string | null | undefined,
   orderKind: string | null | undefined,
 ): string | null {
-  const parts = [frequencyLabel?.trim(), orderKindLabel(orderKind)].filter(
+  const frequency = frequencyLabel?.trim() || null;
+  const kind =
+    orderKind?.trim().toLowerCase() === TransactionOrderKind.SIP && !frequency
+      ? TransactionOrderKind.LUMPSUM
+      : orderKind;
+  const parts = [frequency, orderKindLabel(kind)].filter(
     (part): part is string => !!part,
   );
   return parts.length ? parts.join(' • ').toUpperCase() : null;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Timeline                                                                    */
-/* -------------------------------------------------------------------------- */
-
-export type TimelineMarkerKind = 'done' | 'failed' | 'pending';
-
-/**
- * How one timeline step draws its marker and the connector below it.
- *
- * `skipped` and any unknown state both draw as `pending`: a step that never
- * happened is an empty ring, never a tick and never a cross.
- */
-export function timelineMarkerKind(
-  state: string | null | undefined,
-): TimelineMarkerKind {
-  const value = state?.trim().toLowerCase();
-  if (value === TransactionTimelineState.DONE) return 'done';
-  if (value === TransactionTimelineState.FAILED) return 'failed';
-  return 'pending';
 }
 
 /* -------------------------------------------------------------------------- */

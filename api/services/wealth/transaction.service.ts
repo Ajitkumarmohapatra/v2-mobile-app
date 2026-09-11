@@ -1,6 +1,7 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
   WealthTransactionDetail,
+  WealthTransactionListParams,
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
 import {
@@ -10,9 +11,14 @@ import {
 import { wealthGet, wealthPath } from './wealth-http';
 
 export function getTransactionsApi(
+  params: WealthTransactionListParams,
   config?: CustomAxiosRequestConfig,
 ): Promise<WealthTransactionListResponse> {
-  return wealthGet<unknown>(wealthPath('/transactions'), config).then(
+  const query = new URLSearchParams({
+    page: String(params.page),
+    pageSize: String(params.pageSize),
+  });
+  return wealthGet<unknown>(wealthPath(`/transactions?${query}`), config).then(
     normalizeWealthTransactionListResponse,
   );
 }

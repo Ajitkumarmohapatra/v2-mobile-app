@@ -23,6 +23,10 @@ import {
   transactionStatusLabel,
   transactionTone,
 } from '@/lib/wealth/transaction-display';
+import {
+  buildTransactionTimeline,
+  type TransactionTimelineItem,
+} from '@/lib/wealth/transaction-timeline';
 import { useMemo } from 'react';
 
 export interface TransactionDetailView {
@@ -38,6 +42,8 @@ export interface TransactionDetailView {
   statusLabel: string;
   /** Backend `tone`, or the status's own tone on a legacy payload. */
   tone: TransactionTone | null;
+  headline: string;
+  timeline: TransactionTimelineItem[];
   /** The `Details` section, in design order. */
   rows: TransactionDetailRow[];
 }
@@ -139,6 +145,11 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       rows.push({ key: 'goal', label: 'Goal', value: goal, chip: true });
     }
 
+    const statusLabel = transactionStatusLabel(
+      detail.statusLabel,
+      detail.status,
+    );
+
     return {
       detail,
       amount: formatTransactionAmount(detail.amount),
@@ -147,8 +158,10 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
         ? fundDisplayName(fund, detail.fundName)
         : null,
       kindLabel: orderKindChipLabel(detail.frequencyLabel, detail.orderKind),
-      statusLabel: transactionStatusLabel(detail.statusLabel, detail.status),
+      statusLabel,
       tone: transactionTone(detail.tone, detail.status),
+      headline: detail.headline?.trim() || statusLabel,
+      timeline: buildTransactionTimeline(detail),
       rows,
     };
   }, [detail, fund, fundTags, goal]);

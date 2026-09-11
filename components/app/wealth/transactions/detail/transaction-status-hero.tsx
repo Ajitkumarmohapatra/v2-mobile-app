@@ -51,32 +51,28 @@ export interface TransactionStatusHeroProps {
   statusLabel: string;
   tone: TransactionTone | null;
   amount: string;
-  headline?: string | null;
 }
 
 export function TransactionStatusHero({
   statusLabel,
   tone,
   amount,
-  headline,
 }: TransactionStatusHeroProps) {
-  const verdict = headline?.trim() || statusLabel.trim();
-
   return (
     <View className="w-full items-center gap-3">
       <StatusBadge tone={tone} />
 
       <View className="w-full items-center gap-1">
+        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
+          {amount}
+        </Text>
         <Text
           className={cn(
-            'text-center font-mulish-bold text-mobile-heading-2 leading-[130%]',
+            'text-center font-mulish text-mobile-secondary-text leading-[130%]',
             toneTextClass(tone),
           )}
         >
-          <Numerals className="font-mulish-bold">{verdict}</Numerals>
-        </Text>
-        <Text className="text-center font-mulish-bold text-mobile-heading-1 leading-[120%] text-text-primary">
-          {amount}
+          <Numerals>{statusLabel}</Numerals>
         </Text>
       </View>
     </View>

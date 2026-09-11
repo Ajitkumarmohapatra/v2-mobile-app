@@ -14,7 +14,6 @@ import type {
   RedemptionInfoResponse,
   WealthHoldingsResponse,
   WealthKycStatusResponse,
-  WealthTransactionListResponse,
 } from '@/api/types/wealth';
 import {
   markStaleThenRecoverActive,
@@ -451,17 +450,6 @@ export function applyPortfolioAllocation(
     queryClient,
     WEALTH_QUERY_KEYS.portfolioAllocation,
     allocation,
-  );
-}
-
-export function applyWealthTransactions(
-  queryClient: QueryClient,
-  transactions: WealthTransactionListResponse,
-): WealthTransactionListResponse {
-  return publishRecord(
-    queryClient,
-    WEALTH_QUERY_KEYS.transactions,
-    transactions,
   );
 }
 

@@ -59,11 +59,14 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_TRANSACTIONS_FILTER_APPLIED: 'wealth_transactions_filter_applied',
   WEALTH_TRANSACTIONS_RETRY: 'wealth_transactions_retry',
   WEALTH_TRANSACTIONS_REFRESH: 'wealth_transactions_refresh',
+  WEALTH_TRANSACTIONS_LOAD_MORE: 'wealth_transactions_load_more',
   WEALTH_TRANSACTION_DETAIL_OPENED: 'wealth_transaction_detail_opened',
   WEALTH_TRANSACTION_DETAIL_RETRY: 'wealth_transaction_detail_retry',
   WEALTH_TRANSACTION_DETAIL_COPIED: 'wealth_transaction_detail_copied',
   WEALTH_TRANSACTION_DETAIL_ORDER_OPENED:
     'wealth_transaction_detail_order_opened',
+  WEALTH_TRANSACTION_DETAIL_SUPPORT_OPENED:
+    'wealth_transaction_detail_support_opened',
   WEALTH_SIP_DETAILS_RETRY: 'wealth_sip_details_retry',
   WEALTH_SIP_DETAILS_CONTINUE: 'wealth_sip_details_continue',
   WEALTH_SIP_DETAILS_INCREASE_AMOUNT: 'wealth_sip_details_increase_amount',

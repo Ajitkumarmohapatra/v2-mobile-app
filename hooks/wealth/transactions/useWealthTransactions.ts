@@ -8,13 +8,16 @@ import { getTransactionMonth } from '@/lib/wealth/transaction-display';
 import {
   belongsToOrder,
   getTransactionFundLabel,
-  getTransactionIdentity,
 } from '@/lib/wealth/transaction-identity';
 import {
   buildOrderOptions,
   EMPTY_ORDER_INDEX,
   indexOrders,
 } from '@/lib/wealth/transaction-orders';
+import {
+  loadedTransactions,
+  loadedTransactionsTotal,
+} from '@/lib/wealth/transaction-pages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface WealthTransactionFilters {
@@ -105,19 +108,6 @@ export type { WealthTransactionOrderOption } from '@/lib/wealth/transaction-orde
 function getTransactionTimestamp(transaction: WealthTransactionItem): number {
   const timestamp = Date.parse(transaction.date);
   return Number.isFinite(timestamp) ? timestamp : Number.NEGATIVE_INFINITY;
-}
-
-function dedupeTransactions(
-  transactions: WealthTransactionItem[],
-): WealthTransactionItem[] {
-  const seen = new Set<string>();
-
-  return transactions.filter((transaction) => {
-    const key = getTransactionIdentity(transaction);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 function getMonthInfo(transaction: WealthTransactionItem): {
@@ -282,12 +272,10 @@ export function useWealthTransactions(
 
   const transactions = useMemo(
     () =>
-      dedupeTransactions(query.data?.data ?? [])
-        .slice()
-        .sort(
-          (left, right) =>
-            getTransactionTimestamp(right) - getTransactionTimestamp(left),
-        ),
+      loadedTransactions(query.data).sort(
+        (left, right) =>
+          getTransactionTimestamp(right) - getTransactionTimestamp(left),
+      ),
     [query.data],
   );
 
@@ -346,9 +334,24 @@ export function useWealthTransactions(
     setFilters(DEFAULT_TRANSACTION_FILTERS);
   }, []);
 
-  const fetchNextPage = useCallback(() => {
-    return undefined;
-  }, []);
+  const {
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    fetchNextPage: fetchNextQueryPage,
+  } = query;
+  const fetchNextPage = useCallback((): void => {
+    if (!hasNextPage || isFetching) return;
+    void fetchNextQueryPage({ cancelRefetch: false });
+  }, [fetchNextQueryPage, hasNextPage, isFetching]);
+
+  const activeFilterCount = countActiveTransactionFilters(filters);
+  const drainingPagesForFilter =
+    activeFilterCount > 0 && hasNextPage && !isFetchNextPageError;
+
+  useEffect(() => {
+    if (drainingPagesForFilter && !isFetching) fetchNextPage();
+  }, [drainingPagesForFilter, fetchNextPage, isFetching]);
 
   return {
     ...query,
@@ -360,10 +363,9 @@ export function useWealthTransactions(
     filters,
     setFilters,
     resetFilters,
-    activeFilterCount: countActiveTransactionFilters(filters),
-    isRefreshing: query.isRefetching,
+    activeFilterCount,
+    total: loadedTransactionsTotal(query.data),
+    isRefreshing: query.isRefetching && !query.isFetchingNextPage,
     fetchNextPage,
-    hasNextPage: false,
-    isFetchingNextPage: false,
   };
 }

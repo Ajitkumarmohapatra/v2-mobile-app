@@ -14,7 +14,6 @@ import {
   applyPortfolioSummary,
   applyRedemptionInfo,
   applyWealthKycStatus,
-  applyWealthTransactions,
   cancelInvestmentOrderReads,
   dropMandateLink,
   invalidateInvestmentOrderPaymentReads,
@@ -95,6 +94,7 @@ import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
+  useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
@@ -492,15 +492,19 @@ export function usePaymentStatusQuery(
   });
 }
 
+const WEALTH_TRANSACTIONS_PAGE_SIZE = 100;
+
 export function useTransactionsQuery(options?: { enabled?: boolean }) {
-  const queryClient = useQueryClient();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: WEALTH_QUERY_KEYS.transactions,
-    queryFn: async ({ signal }) =>
-      applyWealthTransactions(
-        queryClient,
-        await getTransactionsApi({ signal }),
+    queryFn: ({ pageParam, signal }) =>
+      getTransactionsApi(
+        { page: pageParam, pageSize: WEALTH_TRANSACTIONS_PAGE_SIZE },
+        { signal },
       ),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.meta.hasMore ? lastPage.meta.page + 1 : undefined,
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
