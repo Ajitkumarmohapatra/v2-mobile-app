@@ -17,6 +17,10 @@ export function fullNameFromUser(
   return name || EMPTY_VALUE;
 }
 
+/**
+ * "Lokesh" → "LO", "Lokesh Kumar" → "LK", "Lokesh Kumar Reddy" → "LR".
+ * Empty when no name is known, so callers can fall back to something else.
+ */
 export function userDisplayInitials(
   user: Partial<User> | null | undefined,
 ): string {
