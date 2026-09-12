@@ -3,9 +3,9 @@ import {
   useTransactionDetailQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type {
+import {
   TransactionTone,
-  WealthTransactionDetail,
+  type WealthTransactionDetail,
 } from '@/api/types/wealth';
 import type { TransactionDetailRow } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
 import {
@@ -44,6 +44,8 @@ export interface TransactionDetailView {
   tone: TransactionTone | null;
   headline: string;
   timeline: TransactionTimelineItem[];
+  actionTitle: string | null;
+  actionBody: string | null;
   /** The `Details` section, in design order. */
   rows: TransactionDetailRow[];
 }
@@ -149,6 +151,8 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       detail.statusLabel,
       detail.status,
     );
+    const tone = transactionTone(detail.tone, detail.status);
+    const failed = tone === TransactionTone.ERROR;
 
     return {
       detail,
@@ -159,9 +163,11 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
         : null,
       kindLabel: orderKindChipLabel(detail.frequencyLabel, detail.orderKind),
       statusLabel,
-      tone: transactionTone(detail.tone, detail.status),
+      tone,
       headline: detail.headline?.trim() || statusLabel,
       timeline: buildTransactionTimeline(detail),
+      actionTitle: failed ? detail.actionTitle : null,
+      actionBody: failed ? detail.actionBody : null,
       rows,
     };
   }, [detail, fund, fundTags, goal]);

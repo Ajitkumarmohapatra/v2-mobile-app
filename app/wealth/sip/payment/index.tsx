@@ -464,6 +464,44 @@ function OneTimePaymentFlow() {
     router.replace(orderRoute(AppRoute.SipOrderFailed));
   }, [focused, orderRoute, phase]);
 
+  /**
+   * Client-side twin of the backend's `WEALTH_INVESTMENT_ORDER_PLACED`.
+   *
+   * The backend copy reaches analytics over the Measurement Protocol with
+   * no client context: no `app_theme`, no `appVersion`, no device, and only
+   * a user property if this device happened to identify first. Half the
+   * placed orders in the first days of `app_theme` were unattributable for
+   * that reason. This event fires from the app the moment the order goes
+   * live, so every base param travels with it. Once per order.
+   */
+  const placedLogged = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      placedLogged.current === investmentOrderId ||
+      !investmentOrderId ||
+      phase !== 'paid'
+    ) {
+      return;
+    }
+    placedLogged.current = investmentOrderId;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ORDER_PLACED, {
+      investment_order_id: investmentOrderId,
+      order_status: session.orderStatus || null,
+      payment_status: session.paymentStatus,
+      systematic: session.systematic,
+      frequency: session.frequency,
+      amount: session.amount,
+    });
+  }, [
+    investmentOrderId,
+    phase,
+    session.amount,
+    session.frequency,
+    session.orderStatus,
+    session.paymentStatus,
+    session.systematic,
+  ]);
+
   const leftForLiveInvestment = useRef<string | null>(null);
   useEffect(() => {
     if (

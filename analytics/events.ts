@@ -90,6 +90,7 @@ export const ANALYTICS_EVENT_NAMES = {
     'wealth_sip_payment_callback_intercepted',
   WEALTH_SIP_PAYMENT_CHECKOUT_STALLED: 'wealth_sip_payment_checkout_stalled',
   WEALTH_SIP_PAYMENT_VERDICT: 'wealth_sip_payment_verdict',
+  WEALTH_ORDER_PLACED: 'wealth_order_placed',
   WEALTH_SIP_PAYMENT_RECHECK: 'wealth_sip_payment_recheck',
   WEALTH_SIP_PAYMENT_SUPPORT_OPENED: 'wealth_sip_payment_support_opened',
   WEALTH_SIP_FIRST_CONGRATS_VIEWED: 'wealth_sip_first_congrats_viewed',

@@ -13,7 +13,7 @@ const ACTIVE_DOT_SIZE = 20;
 
 const MARKER_CLASS: Record<TimelineMarkerKind, string> = {
   done: 'bg-semantic-success',
-  active: 'bg-semantic-warning',
+  active: 'bg-semantic-info',
   failed: 'bg-semantic-error',
   pending: 'border border-border-strong bg-bg-card',
 };

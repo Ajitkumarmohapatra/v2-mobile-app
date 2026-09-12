@@ -193,8 +193,8 @@ export default function TransactionDetailScreen() {
           />
 
           <TransactionTimelineCard
-            actionBody={view.detail.actionBody}
-            actionTitle={view.detail.actionTitle}
+            actionBody={view.actionBody}
+            actionTitle={view.actionTitle}
             headline={view.headline}
             items={view.timeline}
             tone={view.tone}

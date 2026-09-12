@@ -5,9 +5,9 @@ import {
   type WealthTransactionDetail,
 } from '@/api/types/wealth';
 import {
+  formatDetailDate,
   formatNav,
   formatPaidFrom,
-  formatTimelineStamp,
   formatUnits,
 } from '@/lib/wealth/transaction-display';
 
@@ -21,6 +21,7 @@ export interface TransactionTimelineItem {
 }
 
 const DETAIL_SEPARATOR = ' • ';
+const IN_PROGRESS_DURATION = 'This usually takes 3–4 business days';
 
 function stepState(step: TransactionTimelineStep): string {
   return step.state?.trim().toLowerCase() ?? '';
@@ -35,7 +36,7 @@ function markerKind(step: TransactionTimelineStep): TimelineMarkerKind {
 
 function markerKinds(steps: TransactionTimelineStep[]): TimelineMarkerKind[] {
   const kinds = steps.map(markerKind);
-  if (kinds.includes('failed')) return kinds;
+  if (kinds.includes('failed') || !kinds.includes('done')) return kinds;
   const activeIndex = steps.findIndex(
     (step) => stepState(step) === TransactionTimelineState.PENDING,
   );
@@ -55,7 +56,8 @@ function stepFacts(
       subtitle === bank ? formatPaidFrom(bank, detail.accountLast4) : subtitle;
     return [paidFrom];
   }
-  if (kind !== 'done') return [subtitle];
+  if (kind === 'active') return [IN_PROGRESS_DURATION];
+  if (kind === 'pending') return [];
   if (step.key === TransactionTimelineKey.UNITS_ALLOTTING) {
     const nav = formatNav(detail.purchasedPrice);
     return [subtitle, nav && `NAV ${nav}`];
@@ -76,7 +78,7 @@ export function buildTransactionTimeline(
   return detail.timeline.map((step, index) => {
     const kind = kinds[index];
     const settled = kind === 'done' || kind === 'failed';
-    const stamp = settled ? formatTimelineStamp(step.at) : null;
+    const stamp = settled ? formatDetailDate(step.at) : null;
     const parts = [stamp, ...stepFacts(step, kind, detail)].filter(
       (part): part is string => !!part && !headline.includes(part),
     );

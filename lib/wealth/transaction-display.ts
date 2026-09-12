@@ -68,23 +68,25 @@ export function toneChipClass(tone: string | null | undefined): string {
 }
 
 /**
- * The three families a status chip is coloured by, whatever tone arrived.
+ * The four families a status is coloured by, whatever tone arrived.
  *
  * The one place this module overrules core-server, and deliberately so: the
  * backend tones `cancelled`, `scheduled`, `submitted`, `processing` and
- * `payment_received` all `info`, which paints an order that stopped the same
- * neutral blue as one still on its way. The product rule is three-way and
- * reads at a glance — money that stopped is an error, money in motion is a
- * warning, money that landed is a success — so it is applied here rather than
- * left to a table that cannot express it.
+ * `payment_received` all `info`, which paints an order that stopped, one not
+ * yet started and one still on its way the same blue. The product rule reads
+ * at a glance — money that stopped is an error, money not yet collected is
+ * neutral, money in motion is info, money that landed is a success — so it is
+ * applied here rather than left to a table that cannot express it.
  *
  * Matched on the *status*, through `statusToken`, so it holds for a legacy
  * payload carrying neither `tone` nor `statusLabel`, and for the provider's
  * habit of sending `Payment Received`, `payment_received` and `PAYMENT-RECEIVED`
- * for the same thing. A status outside all three families keeps whatever tone
+ * for the same thing. A status outside all four families keeps whatever tone
  * the backend published — an unknown status is still painted the way it was
  * meant, never reclassified by guesswork.
  */
+const SCHEDULED_STATUS_TOKENS = new Set(['scheduled']);
+
 const ERROR_STATUS_TOKENS = new Set([
   'cancelled',
   'canceled',
@@ -102,7 +104,7 @@ const SUCCESS_STATUS_TOKENS = new Set([
   'invested',
 ]);
 
-/** Placed, paid for, or part-way — anything the AMC has not finished. */
+/** Paid for, or part-way — money in motion that the AMC has not finished. */
 const IN_PROCESS_STATUS_TOKENS = new Set([
   'processing',
   'inprocess',
@@ -110,7 +112,6 @@ const IN_PROCESS_STATUS_TOKENS = new Set([
   'submitted',
   'initiated',
   'pending',
-  'scheduled',
   'paymentreceived',
 ]);
 
@@ -121,7 +122,7 @@ function fixedStatusTone(
   if (!value) return null;
   if (ERROR_STATUS_TOKENS.has(value)) return TransactionTone.ERROR;
   if (SUCCESS_STATUS_TOKENS.has(value)) return TransactionTone.SUCCESS;
-  if (IN_PROCESS_STATUS_TOKENS.has(value)) return TransactionTone.WARNING;
+  if (IN_PROCESS_STATUS_TOKENS.has(value)) return TransactionTone.INFO;
   return null;
 }
 
@@ -150,15 +151,17 @@ function asStatus(
 /**
  * The tone to paint a transaction with.
  *
- * The three fixed families first — see {@link fixedStatusTone} — then the
- * backend's own `tone` for anything outside them. Null only for a status this
- * build has never heard of *and* that arrived without a tone, which is what
- * keeps such a row neutral rather than mis-coloured.
+ * Null — the neutral treatment — for a scheduled order, whose money has not
+ * moved yet; the three coloured families next — see {@link fixedStatusTone};
+ * then the backend's own `tone` for anything outside them. A status this build
+ * has never heard of *and* that arrived without a tone also lands on null,
+ * which keeps such a row neutral rather than mis-coloured.
  */
 export function transactionTone(
   tone: string | null | undefined,
   status: string | null | undefined,
 ): TransactionTone | null {
+  if (SCHEDULED_STATUS_TOKENS.has(statusToken(status))) return null;
   return fixedStatusTone(status) ?? asTone(tone);
 }
 
@@ -253,13 +256,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 });
 
-const TIME_FORMAT = new Intl.DateTimeFormat('en-IN', {
-  timeZone: TRANSACTION_TIME_ZONE,
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', {
   timeZone: TRANSACTION_TIME_ZONE,
   month: 'long',
@@ -291,24 +287,6 @@ export function formatTransactionDate(
   const date = parseDate(value);
   if (!date) return '';
   return DATE_FORMAT.format(date).toUpperCase();
-}
-
-/**
- * A timeline timestamp, e.g. `18 Aug 2026 • 7:31 PM`.
- *
- * A date-only value (the provider sends `traded_on` as `YYYY-MM-DD`) prints
- * without a time rather than claiming the order settled at midnight.
- */
-export function formatTimelineStamp(
-  value: string | null | undefined,
-): string | null {
-  const date = parseDate(value);
-  if (!date) return null;
-  const day = DATE_FORMAT.format(date);
-  if (!hasTimeComponent(value)) return day;
-  // `en-IN` renders the day period lowercase (`7:31 pm`); the design sets it in
-  // caps, and `dayPeriod: 'short'` is not honoured consistently across engines.
-  return `${day} • ${TIME_FORMAT.format(date).toUpperCase()}`;
 }
 
 /** A detail row's date, e.g. `20 Aug 2026`. */
@@ -413,11 +391,6 @@ function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? new Date(timestamp) : null;
-}
-
-/** True when the wire value carries a clock time, not just a calendar day. */
-function hasTimeComponent(value: string | null | undefined): boolean {
-  return !!value && /\d{2}:\d{2}/.test(value);
 }
 
 function titleCase(value: string): string {

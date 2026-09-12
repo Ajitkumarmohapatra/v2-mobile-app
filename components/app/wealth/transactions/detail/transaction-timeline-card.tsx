@@ -15,12 +15,6 @@ export interface TransactionTimelineCardProps {
   onSupport: () => void;
 }
 
-function headlineClass(tone: TransactionTone | null): string {
-  return tone === TransactionTone.SUCCESS || tone === TransactionTone.ERROR
-    ? toneTextClass(tone)
-    : 'text-text-primary';
-}
-
 export function TransactionTimelineCard({
   headline,
   tone,
@@ -34,7 +28,7 @@ export function TransactionTimelineCard({
       <Text
         className={cn(
           'font-mulish text-mobile-body-text leading-[130%]',
-          headlineClass(tone),
+          toneTextClass(tone),
         )}
       >
         <Numerals>{headline}</Numerals>
