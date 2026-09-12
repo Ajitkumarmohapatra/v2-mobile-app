@@ -694,4 +694,5 @@ export const tailwindFontFamily: Record<string, string[]> =
 export const shadows = {
   card: '0 6px 24px rgba(15, 23, 42, 0.08)',
   modal: '0 -8px 32px rgba(15, 23, 42, 0.12)',
+  knob: '0 3px 8px rgba(15, 23, 42, 0.15)',
 } as const;
