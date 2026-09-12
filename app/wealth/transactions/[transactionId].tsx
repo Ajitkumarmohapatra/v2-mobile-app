@@ -197,7 +197,6 @@ export default function TransactionDetailScreen() {
             actionTitle={view.actionTitle}
             headline={view.headline}
             items={view.timeline}
-            tone={view.tone}
             onSupport={openSupport}
           />
 

@@ -9,11 +9,12 @@ import { Check, X } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 const MARKER_SIZE = 24;
-const ACTIVE_DOT_SIZE = 20;
+const ACTIVE_DOT_SIZE = 22;
+const ROW_PADDING_Y = 12;
 
 const MARKER_CLASS: Record<TimelineMarkerKind, string> = {
   done: 'bg-semantic-success',
-  active: 'bg-semantic-info',
+  active: 'bg-semantic-success',
   failed: 'bg-semantic-error',
   pending: 'border border-border-strong bg-bg-card',
 };
@@ -57,15 +58,21 @@ function TimelineRow({
       accessible
       accessibilityLabel={[item.label, item.detail].filter(Boolean).join('. ')}
       className="w-full flex-row gap-3"
+      style={{ paddingVertical: ROW_PADDING_Y }}
     >
-      <View className="items-center" style={{ width: MARKER_SIZE }}>
-        <TimelineMarker kind={item.kind} />
-        {last ? null : (
-          <View className="min-h-5 w-px flex-1 bg-border-strong" />
-        )}
-      </View>
+      {last ? null : (
+        <View
+          className="absolute w-px bg-border-strong"
+          style={{
+            left: (MARKER_SIZE - 1) / 2,
+            top: MARKER_SIZE,
+            bottom: -ROW_PADDING_Y,
+          }}
+        />
+      )}
+      <TimelineMarker kind={item.kind} />
 
-      <View className={cn('min-w-0 flex-1', last ? '' : 'pb-4')}>
+      <View className="min-w-0 flex-1">
         <Text
           className={cn(
             'font-mulish-bold text-mobile-body-text leading-[150%]',

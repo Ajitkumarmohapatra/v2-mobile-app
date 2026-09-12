@@ -1,5 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { TransactionDisplayType } from '@/api/types/wealth';
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
 import { SelectInput } from '@/components/ui-v2/input/select-input';
@@ -21,6 +22,12 @@ interface TransactionFiltersDrawerProps {
   onApply: (filters: WealthTransactionFilters) => void;
   onClose: () => void;
 }
+
+const TYPE_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: TransactionDisplayType.INVESTMENT, label: 'Investments' },
+  { value: TransactionDisplayType.WITHDRAWAL, label: 'Withdrawals' },
+];
 
 function withSelectedValue(
   options: { value: string; label: string }[],
@@ -104,11 +111,21 @@ export function TransactionFiltersDrawer({
             Filter history
           </Text>
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            Filter by fund scheme or investment order.
+            Filter by type, fund scheme or investment order.
           </Text>
         </View>
 
         <View className="gap-6">
+          <FilterSection title="Transaction type">
+            <SelectInput
+              options={TYPE_OPTIONS}
+              value={draft.type}
+              onValueChange={(type) =>
+                setDraft((current) => ({ ...current, type }))
+              }
+            />
+          </FilterSection>
+
           <FilterSection title="Investment order">
             <SelectInput
               disabled={orderSelectOptions.length <= 1}
@@ -141,6 +158,7 @@ export function TransactionFiltersDrawer({
                 ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_APPLIED,
                 {
                   active_filter_count: countActiveTransactionFilters(draft),
+                  has_type_filter: Boolean(draft.type),
                   has_fund_filter: Boolean(draft.fund),
                   has_order_filter: Boolean(draft.orderId),
                 },

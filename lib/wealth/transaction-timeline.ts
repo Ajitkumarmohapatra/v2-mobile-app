@@ -21,7 +21,6 @@ export interface TransactionTimelineItem {
 }
 
 const DETAIL_SEPARATOR = ' • ';
-const IN_PROGRESS_DURATION = 'This usually takes 3–4 business days';
 
 function stepState(step: TransactionTimelineStep): string {
   return step.state?.trim().toLowerCase() ?? '';
@@ -56,8 +55,7 @@ function stepFacts(
       subtitle === bank ? formatPaidFrom(bank, detail.accountLast4) : subtitle;
     return [paidFrom];
   }
-  if (kind === 'active') return [IN_PROGRESS_DURATION];
-  if (kind === 'pending') return [];
+  if (kind !== 'done') return [subtitle];
   if (step.key === TransactionTimelineKey.UNITS_ALLOTTING) {
     const nav = formatNav(detail.purchasedPrice);
     return [subtitle, nav && `NAV ${nav}`];

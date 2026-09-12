@@ -7,31 +7,6 @@ import {
 } from '@/api/types/wealth';
 import { statusToken } from '@/lib/wealth/transaction-identity';
 
-/**
- * How a transaction is *painted*, and nothing more.
- *
- * core-server decides what a transaction is: its status, its label, its tone,
- * its timeline states and every line of copy. This module only turns those
- * published values into design tokens. It deliberately contains no mapping from
- * a provider state to a status — that classification lives in
- * `transaction-display-status.enum.ts` on the backend, and duplicating it here
- * is how the two would drift and show a user two different answers.
- *
- * There are two exceptions. `tone` and `statusLabel` only exist on core-server
- * builds that carry the transaction detail work, and until that is deployed
- * every row arrives with both null, so this module names and colours those
- * rows itself. And the status chip's three colour families are fixed here by
- * product rather than taken from `tone` — see {@link transactionTone}.
- *
- * Every lookup is total: an unknown tone or state falls back to a neutral
- * treatment, so a status shipped by the backend before this app knows its name
- * still renders as a legible row instead of an unstyled or blank one.
- */
-
-/* -------------------------------------------------------------------------- */
-/* Tone                                                                        */
-/* -------------------------------------------------------------------------- */
-
 /** Neutral treatment for a tone this build does not recognise. */
 const NEUTRAL_TONE_TEXT = 'text-text-secondary';
 const NEUTRAL_TONE_CHIP = 'border-border-subtle bg-bg-chip';
@@ -67,26 +42,6 @@ export function toneChipClass(tone: string | null | undefined): string {
   return resolved ? TONE_CHIP_CLASS[resolved] : NEUTRAL_TONE_CHIP;
 }
 
-/**
- * The four families a status is coloured by, whatever tone arrived.
- *
- * The one place this module overrules core-server, and deliberately so: the
- * backend tones `cancelled`, `scheduled`, `submitted`, `processing` and
- * `payment_received` all `info`, which paints an order that stopped, one not
- * yet started and one still on its way the same blue. The product rule reads
- * at a glance — money that stopped is an error, money not yet collected is
- * neutral, money in motion is info, money that landed is a success — so it is
- * applied here rather than left to a table that cannot express it.
- *
- * Matched on the *status*, through `statusToken`, so it holds for a legacy
- * payload carrying neither `tone` nor `statusLabel`, and for the provider's
- * habit of sending `Payment Received`, `payment_received` and `PAYMENT-RECEIVED`
- * for the same thing. A status outside all four families keeps whatever tone
- * the backend published — an unknown status is still painted the way it was
- * meant, never reclassified by guesswork.
- */
-const SCHEDULED_STATUS_TOKENS = new Set(['scheduled']);
-
 const ERROR_STATUS_TOKENS = new Set([
   'cancelled',
   'canceled',
@@ -115,17 +70,6 @@ const IN_PROCESS_STATUS_TOKENS = new Set([
   'paymentreceived',
 ]);
 
-function fixedStatusTone(
-  status: string | null | undefined,
-): TransactionTone | null {
-  const value = statusToken(status);
-  if (!value) return null;
-  if (ERROR_STATUS_TOKENS.has(value)) return TransactionTone.ERROR;
-  if (SUCCESS_STATUS_TOKENS.has(value)) return TransactionTone.SUCCESS;
-  if (IN_PROCESS_STATUS_TOKENS.has(value)) return TransactionTone.INFO;
-  return null;
-}
-
 /** Status copy per status, mirroring `TRANSACTION_STATUS_LABEL` on core-server. */
 const STATUS_FALLBACK_LABEL: Record<TransactionDisplayStatus, string> = {
   [TransactionDisplayStatus.SUCCESSFUL]: 'Processed',
@@ -148,31 +92,18 @@ function asStatus(
     : null;
 }
 
-/**
- * The tone to paint a transaction with.
- *
- * Null — the neutral treatment — for a scheduled order, whose money has not
- * moved yet; the three coloured families next — see {@link fixedStatusTone};
- * then the backend's own `tone` for anything outside them. A status this build
- * has never heard of *and* that arrived without a tone also lands on null,
- * which keeps such a row neutral rather than mis-coloured.
- */
 export function transactionTone(
   tone: string | null | undefined,
   status: string | null | undefined,
 ): TransactionTone | null {
-  if (SCHEDULED_STATUS_TOKENS.has(statusToken(status))) return null;
-  return fixedStatusTone(status) ?? asTone(tone);
+  const token = statusToken(status);
+  if (token === TransactionDisplayStatus.SCHEDULED) return null;
+  if (ERROR_STATUS_TOKENS.has(token)) return TransactionTone.ERROR;
+  if (SUCCESS_STATUS_TOKENS.has(token)) return TransactionTone.SUCCESS;
+  if (IN_PROCESS_STATUS_TOKENS.has(token)) return TransactionTone.INFO;
+  return asTone(tone);
 }
 
-/**
- * The words on the status chip.
- *
- * The backend's `statusLabel` when present. Without it the raw status would be
- * printed as-is, which is how a chip came to read `payment_received`; the
- * mirrored table names it, and a status with no known name is title-cased so it
- * at least reads as English.
- */
 export function transactionStatusLabel(
   statusLabel: string | null | undefined,
   status: string | null | undefined,
@@ -182,10 +113,6 @@ export function transactionStatusLabel(
   const resolved = asStatus(status);
   return resolved ? STATUS_FALLBACK_LABEL[resolved] : titleCase(status ?? '');
 }
-
-/* -------------------------------------------------------------------------- */
-/* Type                                                                        */
-/* -------------------------------------------------------------------------- */
 
 export function isWithdrawal(type: string | null | undefined): boolean {
   return type?.trim().toLowerCase() === TransactionDisplayType.WITHDRAWAL;
@@ -218,16 +145,6 @@ export function orderKindLabel(kind: string | null | undefined): string {
     : titleCase(value ?? '');
 }
 
-/**
- * The cadence chip on the detail screen's fund card, e.g. `DAILY • SIP`.
- *
- * Built from the two fields core-server publishes, so a lumpsum reads
- * `LUMPSUM` and a redemption reads `REDEMPTION` without a frequency invented
- * for either. A `sip` with no cadence is a one-off: core-server requires a
- * frequency on every systematic order, and only labels a purchase `sip` by
- * default when it could not resolve the order behind it — which is exactly
- * the lumpsum case, since a lumpsum has no purchase plan to resolve through.
- */
 export function orderKindChipLabel(
   frequencyLabel: string | null | undefined,
   orderKind: string | null | undefined,
@@ -242,10 +159,6 @@ export function orderKindChipLabel(
   );
   return parts.length ? parts.join(' • ').toUpperCase() : null;
 }
-
-/* -------------------------------------------------------------------------- */
-/* Formatting                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const TRANSACTION_TIME_ZONE = 'Asia/Kolkata';
 
@@ -297,12 +210,6 @@ export function formatDetailDate(
   return date ? DATE_FORMAT.format(date) : null;
 }
 
-/**
- * Rupees with paise only when the amount has them.
- *
- * `toLocaleString` alone would print `₹1,500` and `₹1,500.5` from the same
- * screen; a money figure is either whole or two-decimal, never one.
- */
 export function formatTransactionAmount(amount: number): string {
   if (!Number.isFinite(amount)) return '';
   const fractionDigits = Number.isInteger(amount) ? 0 : 2;
@@ -337,12 +244,6 @@ export function formatNav(nav: number | null | undefined): string | null {
   })}`;
 }
 
-/**
- * The bank line, e.g. `HDFC Bank • xxxx1234`.
- *
- * Either half may be absent — a bank with no stored account still names the
- * bank, and a last-four with no bank name still identifies the account.
- */
 export function formatPaidFrom(
   bankName: string | null | undefined,
   accountLast4: string | null | undefined,
@@ -354,22 +255,6 @@ export function formatPaidFrom(
   return parts.length ? parts.join(' • ') : null;
 }
 
-/* -------------------------------------------------------------------------- */
-/* List row identity                                                           */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The title a list row shows.
- *
- * `GET /wealth/transactions` names the fund for purchases and redemptions
- * alike, resolved from the scheme's ISIN. It comes back null when that ISIN is
- * not in the funds table — a scheme bought before it was catalogued, or one
- * since removed — and the row then names the order it belongs to instead. An id
- * is not a fund name, but it is the one thing that still tells two rows apart
- * and gives support something to look the transaction up by.
- *
- * The type word is the last resort, for a row carrying no identity at all.
- */
 export function resolveTransactionTitle(
   transaction: WealthTransactionItem,
 ): string {
@@ -382,10 +267,6 @@ export function resolveTransactionTitle(
     transactionTypeLabel(transaction.type)
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Internals                                                                   */
-/* -------------------------------------------------------------------------- */
 
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;

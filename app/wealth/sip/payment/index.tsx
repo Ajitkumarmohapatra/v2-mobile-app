@@ -1,5 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { logAnalyticsEventOnce } from '@/analytics/once';
 import { WEALTH_PAYMENT_REDIRECT_POLL_MS } from '@/api/poll-intervals';
 import { WealthPaymentStatus } from '@/api/types/wealth';
 import {
@@ -443,19 +444,6 @@ function OneTimePaymentFlow() {
     terminal,
   ]);
 
-  /**
-   * A dead order belongs to the order-failed screen, not to this one.
-   *
-   * `order_closed` is `order_failed` / `order_cancelled` with no payment left
-   * standing: nothing to pay for, nothing to retry, and the only way forward is
-   * a fresh order — which is exactly what that screen says and offers. Its two
-   * sibling closed phases stay here on purpose: `paid_order_failed` has to tell
-   * the user money was taken, which the failure screen does not, and
-   * `closed_payment_live` is still watching a payment settle.
-   *
-   * Latched, because `replace` takes a frame and the phase settles again
-   * underneath it.
-   */
   const orderRoute = investmentOrder.route;
   const leftForFailure = useRef(false);
   useEffect(() => {
@@ -464,34 +452,21 @@ function OneTimePaymentFlow() {
     router.replace(orderRoute(AppRoute.SipOrderFailed));
   }, [focused, orderRoute, phase]);
 
-  /**
-   * Client-side twin of the backend's `WEALTH_INVESTMENT_ORDER_PLACED`.
-   *
-   * The backend copy reaches analytics over the Measurement Protocol with
-   * no client context: no `app_theme`, no `appVersion`, no device, and only
-   * a user property if this device happened to identify first. Half the
-   * placed orders in the first days of `app_theme` were unattributable for
-   * that reason. This event fires from the app the moment the order goes
-   * live, so every base param travels with it. Once per order.
-   */
-  const placedLogged = useRef<string | null>(null);
   useEffect(() => {
-    if (
-      placedLogged.current === investmentOrderId ||
-      !investmentOrderId ||
-      phase !== 'paid'
-    ) {
-      return;
-    }
-    placedLogged.current = investmentOrderId;
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ORDER_PLACED, {
-      investment_order_id: investmentOrderId,
-      order_status: session.orderStatus || null,
-      payment_status: session.paymentStatus,
-      systematic: session.systematic,
-      frequency: session.frequency,
-      amount: session.amount,
-    });
+    if (!investmentOrderId || phase !== 'paid') return;
+    logAnalyticsEventOnce(
+      ANALYTICS_EVENT_NAMES.WEALTH_ORDER_PLACED,
+      `order:${investmentOrderId}`,
+      'placed',
+      {
+        investment_order_id: investmentOrderId,
+        order_status: session.orderStatus || null,
+        payment_status: session.paymentStatus,
+        systematic: session.systematic,
+        frequency: session.frequency,
+        amount: session.amount,
+      },
+    );
   }, [
     investmentOrderId,
     phase,
@@ -708,8 +683,6 @@ function OneTimePaymentFlow() {
     return <SipOrderMissingState isSip={false} />;
   }
 
-  // One frame from being replaced by the order-failed screen: it waits under
-  // the skeleton rather than naming a verdict another screen is about to give.
   const handingOff = phase === 'order_closed';
   const copy =
     phase === 'loading' || handingOff ? undefined : PAYMENT_COPY[phase];
