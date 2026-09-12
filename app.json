@@ -2,7 +2,7 @@
   "expo": {
     "name": "BlinkMoney",
     "slug": "mobile-app",
-    "version": "2.1.8",
+    "version": "2.1.9",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "blinkmoney",
