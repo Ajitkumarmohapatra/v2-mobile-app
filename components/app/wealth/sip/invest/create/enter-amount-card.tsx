@@ -213,7 +213,7 @@ export function EnterAmountCard({
         </Animated.View>
 
         {goals.length > 0 ? (
-          <View className="mt-4 w-full gap-2">
+          <View className="mt-4 w-full gap-2" collapsable={false}>
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-heading">
               {goalsTitle}
             </Text>
