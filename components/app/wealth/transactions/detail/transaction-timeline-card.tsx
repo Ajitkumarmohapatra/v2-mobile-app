@@ -1,29 +1,18 @@
-import { TransactionTone } from '@/api/types/wealth';
 import { TransactionTimeline } from '@/components/app/wealth/transactions/detail/transaction-timeline';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { cn } from '@/lib/utils';
-import { toneTextClass } from '@/lib/wealth/transaction-display';
 import type { TransactionTimelineItem } from '@/lib/wealth/transaction-timeline';
 import { Pressable, Text, View } from 'react-native';
 
 export interface TransactionTimelineCardProps {
   headline: string;
-  tone: TransactionTone | null;
   items: TransactionTimelineItem[];
   actionTitle: string | null;
   actionBody: string | null;
   onSupport: () => void;
 }
 
-function headlineClass(tone: TransactionTone | null): string {
-  return tone === TransactionTone.SUCCESS || tone === TransactionTone.ERROR
-    ? toneTextClass(tone)
-    : 'text-text-primary';
-}
-
 export function TransactionTimelineCard({
   headline,
-  tone,
   items,
   actionTitle,
   actionBody,
@@ -31,12 +20,7 @@ export function TransactionTimelineCard({
 }: TransactionTimelineCardProps) {
   return (
     <View className="w-full gap-4 rounded-small-card bg-bg-card p-4">
-      <Text
-        className={cn(
-          'font-mulish text-mobile-body-text leading-[130%]',
-          headlineClass(tone),
-        )}
-      >
+      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
         <Numerals>{headline}</Numerals>
       </Text>
 
@@ -61,8 +45,8 @@ export function TransactionTimelineCard({
         hitSlop={8}
         onPress={onSupport}
       >
-        <Text className="font-mulish-bold text-mobile-hyperlinks leading-[150%] text-text-link">
-          {actionBody ? 'Talk to us' : 'Something wrong? Talk to us'}
+        <Text className="font-mulish-bold text-mobile-hyperlinks leading-[150%] text-text-link underline underline-offset-2">
+          Something wrong? Talk to us
         </Text>
       </Pressable>
     </View>

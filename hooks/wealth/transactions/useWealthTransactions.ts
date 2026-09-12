@@ -4,7 +4,10 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability';
-import { getTransactionMonth } from '@/lib/wealth/transaction-display';
+import {
+  getTransactionMonth,
+  isWithdrawal,
+} from '@/lib/wealth/transaction-display';
 import {
   belongsToOrder,
   getTransactionFundLabel,
@@ -21,6 +24,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface WealthTransactionFilters {
+  /** A `TransactionDisplayType`, or '' for all. Every filter is '' when off. */
+  type: string;
   fund: string;
   orderId: string;
 }
@@ -78,6 +83,7 @@ export function buildVisibleTransactionHistoryItems(
 }
 
 export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
+  type: '',
   fund: '',
   orderId: '',
 };
@@ -85,7 +91,7 @@ export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
 export function countActiveTransactionFilters(
   filters: WealthTransactionFilters,
 ): number {
-  return (filters.fund ? 1 : 0) + (filters.orderId ? 1 : 0);
+  return [filters.type, filters.fund, filters.orderId].filter(Boolean).length;
 }
 
 const UNKNOWN_MONTH_KEY = 'undated';
@@ -122,6 +128,15 @@ function getMonthInfo(transaction: WealthTransactionItem): {
   );
 }
 
+/** Two buckets, withdrawals and everything else, on both sides of the compare. */
+function matchesTypeFilter(
+  transaction: WealthTransactionItem,
+  selectedType: string,
+): boolean {
+  if (!selectedType) return true;
+  return isWithdrawal(transaction.type) === isWithdrawal(selectedType);
+}
+
 function matchesFundFilter(
   transaction: WealthTransactionItem,
   selectedFund: string,
@@ -152,6 +167,7 @@ export function filterTransactions(
 ): WealthTransactionItem[] {
   return transactions.filter(
     (transaction) =>
+      matchesTypeFilter(transaction, filters.type) &&
       matchesFundFilter(transaction, filters.fund) &&
       matchesOrderFilter(transaction, filters.orderId),
   );

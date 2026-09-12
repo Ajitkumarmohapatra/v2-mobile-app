@@ -5,9 +5,9 @@ import {
   type WealthTransactionDetail,
 } from '@/api/types/wealth';
 import {
+  formatDetailDate,
   formatNav,
   formatPaidFrom,
-  formatTimelineStamp,
   formatUnits,
 } from '@/lib/wealth/transaction-display';
 
@@ -35,7 +35,7 @@ function markerKind(step: TransactionTimelineStep): TimelineMarkerKind {
 
 function markerKinds(steps: TransactionTimelineStep[]): TimelineMarkerKind[] {
   const kinds = steps.map(markerKind);
-  if (kinds.includes('failed')) return kinds;
+  if (kinds.includes('failed') || !kinds.includes('done')) return kinds;
   const activeIndex = steps.findIndex(
     (step) => stepState(step) === TransactionTimelineState.PENDING,
   );
@@ -76,7 +76,7 @@ export function buildTransactionTimeline(
   return detail.timeline.map((step, index) => {
     const kind = kinds[index];
     const settled = kind === 'done' || kind === 'failed';
-    const stamp = settled ? formatTimelineStamp(step.at) : null;
+    const stamp = settled ? formatDetailDate(step.at) : null;
     const parts = [stamp, ...stepFacts(step, kind, detail)].filter(
       (part): part is string => !!part && !headline.includes(part),
     );

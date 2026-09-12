@@ -3,9 +3,9 @@ import {
   useTransactionDetailQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type {
+import {
   TransactionTone,
-  WealthTransactionDetail,
+  type WealthTransactionDetail,
 } from '@/api/types/wealth';
 import type { TransactionDetailRow } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
 import {
@@ -44,32 +44,20 @@ export interface TransactionDetailView {
   tone: TransactionTone | null;
   headline: string;
   timeline: TransactionTimelineItem[];
+  /** Backend guidance under the timeline; only shown once the order stopped. */
+  actionTitle: string | null;
+  actionBody: string | null;
   /** The `Details` section, in design order. */
   rows: TransactionDetailRow[];
 }
 
-/**
- * Everything the transaction detail screen renders.
- *
- * The view model does no classifying: status, tone, headline, action copy and
- * every timeline step arrive decided by core-server. What happens here is
- * formatting (rupees, units, NAV, dates) and one join — the goal, which lives
- * on the investment order rather than on the transaction.
- */
 export function useTransactionDetail(transactionId: string | null | undefined) {
   const query = useTransactionDetailQuery(transactionId);
   const detail = query.data ?? null;
-
-  // Only for the goal chip, and only for an investment: the orders list is
-  // already in cache on every route that reaches this screen, so this adds no
-  // request in practice and simply shows nothing if it has not loaded.
   const orders = useWealthOrdersQuery({
     enabled: !!detail?.investmentOrderId,
   });
 
-  // The detail endpoint publishes the fund house (`amcs`) but not the asset mix
-  // the card subtitles with. The mix is on the funds catalogue, which the
-  // invest flow already holds, keyed by the ISIN this transaction carries.
   const funds = useFundsQuery({ enabled: !!detail?.isin });
 
   const fund = useMemo(
@@ -79,10 +67,7 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
 
   const fundTags = useMemo(() => {
     const isin = detail?.isin?.trim().toUpperCase();
-    // Matched here rather than through `pickFundFromList`, which falls back to
-    // the default scheme when an ISIN is unknown. That fallback is right when
-    // choosing a fund to buy and wrong here: it would print another fund's
-    // asset mix under this transaction's own name.
+
     const fund = isin
       ? funds.data?.find((item) => item.isin?.trim().toUpperCase() === isin)
       : undefined;
@@ -121,8 +106,6 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       },
       {
         key: 'units',
-        // The same field carries units bought and units sold; only the word
-        // for it differs, and the backend does not send that word.
         label: withdrawal ? 'Units redeemed' : 'Units allotted',
         value: formatUnits(detail.allottedUnits),
       },
@@ -139,8 +122,6 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       },
     ];
 
-    // The goal belongs to the SIP, not to the withdrawal that sold its units,
-    // so the row only exists where it means something.
     if (!withdrawal) {
       rows.push({ key: 'goal', label: 'Goal', value: goal, chip: true });
     }
@@ -149,6 +130,8 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       detail.statusLabel,
       detail.status,
     );
+    const tone = transactionTone(detail.tone, detail.status);
+    const failed = tone === TransactionTone.ERROR;
 
     return {
       detail,
@@ -159,9 +142,11 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
         : null,
       kindLabel: orderKindChipLabel(detail.frequencyLabel, detail.orderKind),
       statusLabel,
-      tone: transactionTone(detail.tone, detail.status),
+      tone,
       headline: detail.headline?.trim() || statusLabel,
       timeline: buildTransactionTimeline(detail),
+      actionTitle: failed ? detail.actionTitle : null,
+      actionBody: failed ? detail.actionBody : null,
       rows,
     };
   }, [detail, fund, fundTags, goal]);

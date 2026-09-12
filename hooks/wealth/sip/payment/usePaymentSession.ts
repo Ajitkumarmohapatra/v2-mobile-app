@@ -383,6 +383,8 @@ export function usePaymentSession(input: PaymentSessionInput) {
     orderStatus,
     paymentStatus,
     amount: orderQuery.data?.amount ?? null,
+    systematic: orderQuery.data?.systematic ?? null,
+    frequency: orderQuery.data?.frequency ?? null,
     checking,
     errorLine,
     noticeLine,

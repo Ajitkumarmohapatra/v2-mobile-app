@@ -21,6 +21,7 @@ import {
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { transactionDetailsRoute } from '@/lib/routes';
+import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { getTransactionIdentity } from '@/lib/wealth/transaction-identity';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -193,9 +194,8 @@ export function HistoryHome() {
   });
 
   const expansionScope = useMemo(
-    () =>
-      JSON.stringify([transactions.filters.fund, transactions.filters.orderId]),
-    [transactions.filters.fund, transactions.filters.orderId],
+    () => stablePayloadKey(transactions.filters),
+    [transactions.filters],
   );
   const visibleExpandedMonthKeys = useMemo(
     () =>
