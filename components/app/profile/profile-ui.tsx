@@ -32,14 +32,14 @@ export function TogglePill({ enabled }: { enabled: boolean }) {
   return (
     <View
       className={cn(
-        'relative h-7 w-14 justify-center rounded-full p-1',
+        'relative h-8 w-[52px] justify-center rounded-full',
         enabled ? 'bg-brand-accent' : 'bg-bg-chip',
       )}
     >
       <View
         className={cn(
-          'absolute size-6 rounded-full bg-bg-card shadow-card',
-          enabled ? 'right-1' : 'left-1',
+          'absolute size-7 rounded-full bg-bg-card shadow-knob [elevation:3]',
+          enabled ? 'right-0.5' : 'left-0.5',
         )}
       />
     </View>
