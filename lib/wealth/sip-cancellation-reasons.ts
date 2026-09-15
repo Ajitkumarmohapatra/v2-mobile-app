@@ -84,7 +84,7 @@ export function normalizeCustomReason(raw: string): string {
  */
 export function customReasonError(raw: string): string | undefined {
   const reason = normalizeCustomReason(raw);
-  if (!reason) return 'Tell us why you are cancelling';
+  if (!reason) return 'Tell us why you are stopping';
   if (!/[\p{L}\p{N}]/u.test(reason)) return 'Use at least one letter or number';
   return undefined;
 }

@@ -27,7 +27,7 @@ export function SipCancelledScreen({ onGoHome }: SipCancelledScreenProps) {
 
           <PageHeading
             className="text-center"
-            highlightedText="cancelled"
+            highlightedText="stopped"
             leadingText="Your SIP is"
           />
 

@@ -196,7 +196,7 @@ function CancelPlanFlow() {
     <Page className="bg-bg-page" contentClassName="gap-6 py-6">
       <PageHeader
         faqPage={FAQPage.SIP_CANCEL}
-        pageName="Cancel my plan"
+        pageName="Stop my plan"
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
 
@@ -256,8 +256,8 @@ function CancelPlanFlow() {
         <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
           <Numerals>
             {finalPayment
-              ? `We'll ask why you're cancelling, then stop this plan. One final payment may still be deducted on ${finalPayment} if it is already in progress.`
-              : "We'll ask why you're cancelling, then stop this plan. One final payment may still be deducted if it is already in progress."}
+              ? `We'll ask why you're stopping, then stop this plan. One final payment may still be deducted on ${finalPayment} if it is already in progress.`
+              : "We'll ask why you're stopping, then stop this plan. One final payment may still be deducted if it is already in progress."}
           </Numerals>
         </Text>
       </View>
@@ -269,7 +269,7 @@ function CancelPlanFlow() {
             checked={acknowledged}
             label={
               <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                I understand cancelling is permanent and all future debits for
+                I understand stopping is permanent and all future debits for
                 this plan will stop.
               </Text>
             }
@@ -297,7 +297,7 @@ function CancelPlanFlow() {
               widthStyle="fill"
               onPress={openReasonStep}
             >
-              Cancel my SIP
+              Stop my SIP
             </Button>
           </View>
         </View>

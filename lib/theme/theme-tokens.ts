@@ -404,7 +404,7 @@ export const textStyles = withLineHeight({
   'mobile-body-text': {
     figmaName: 'Mobile/Body Text',
     fontFamily: fontFamilies.mulish.regular,
-    fontSize: 14,
+    fontSize: 12,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish',
@@ -413,7 +413,7 @@ export const textStyles = withLineHeight({
   'mobile-button-text': {
     figmaName: 'Mobile/Button Text',
     fontFamily: fontFamilies.mulish.bold,
-    fontSize: 16,
+    fontSize: 14,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish-bold',
@@ -422,7 +422,7 @@ export const textStyles = withLineHeight({
   'mobile-chip-text': {
     figmaName: 'Mobile/Chip Text',
     fontFamily: fontFamilies.mulish.regular,
-    fontSize: 8,
+    fontSize: 6,
     // Figma states "Auto" — Mulish's auto line box is ~120%.
     lineHeightPercent: 120,
     letterSpacing: 0,
@@ -432,7 +432,7 @@ export const textStyles = withLineHeight({
   'mobile-eyebrow-text': {
     figmaName: 'Mobile/Eyebrow text',
     fontFamily: fontFamilies.mulish.extrabold,
-    fontSize: 10,
+    fontSize: 8,
     lineHeightPercent: 150,
     letterSpacing: 2,
     textTransform: 'uppercase',
@@ -442,7 +442,7 @@ export const textStyles = withLineHeight({
   'mobile-h1-nos-only': {
     figmaName: 'Mobile/H1 No.s only',
     fontFamily: fontFamilies.mulish.bold,
-    fontSize: 32,
+    fontSize: 30,
     lineHeightPercent: 120,
     letterSpacing: 0,
     fontClassName: 'font-mulish-bold',
@@ -451,7 +451,7 @@ export const textStyles = withLineHeight({
   'mobile-heading-1': {
     figmaName: 'Mobile/Heading 1',
     fontFamily: fontFamilies.mulish.medium,
-    fontSize: 32,
+    fontSize: 30,
     lineHeightPercent: 120,
     letterSpacing: 0,
     fontClassName: 'font-mulish-medium',
@@ -460,7 +460,7 @@ export const textStyles = withLineHeight({
   'mobile-heading-2': {
     figmaName: 'Mobile/Heading 2',
     fontFamily: fontFamilies.mulish.medium,
-    fontSize: 24,
+    fontSize: 22,
     lineHeightPercent: 130,
     letterSpacing: 0,
     fontClassName: 'font-mulish-medium',
@@ -469,7 +469,7 @@ export const textStyles = withLineHeight({
   'mobile-heading-3': {
     figmaName: 'Mobile/Heading 3',
     fontFamily: fontFamilies.mulish.bold,
-    fontSize: 16,
+    fontSize: 14,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish-bold',
@@ -478,7 +478,7 @@ export const textStyles = withLineHeight({
   'mobile-hyperlinks': {
     figmaName: 'Mobile/Hyperlinks',
     fontFamily: fontFamilies.mulish.bold,
-    fontSize: 14,
+    fontSize: 12,
     lineHeightPercent: 150,
     letterSpacing: 0,
     textDecorationLine: 'underline',
@@ -488,7 +488,7 @@ export const textStyles = withLineHeight({
   'mobile-large-nos': {
     figmaName: 'Mobile/Large No.s',
     fontFamily: fontFamilies.mulish.bold,
-    fontSize: 30,
+    fontSize: 28,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish-bold',
@@ -497,7 +497,7 @@ export const textStyles = withLineHeight({
   'mobile-secondary-text': {
     figmaName: 'Mobile/Secondary text',
     fontFamily: fontFamilies.mulish.regular,
-    fontSize: 12,
+    fontSize: 10,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish',
@@ -506,7 +506,7 @@ export const textStyles = withLineHeight({
   'mobile-tertiary-text': {
     figmaName: 'Mobile/Tertiary text',
     fontFamily: fontFamilies.mulish.regular,
-    fontSize: 10,
+    fontSize: 8,
     lineHeightPercent: 150,
     letterSpacing: 0,
     fontClassName: 'font-mulish',

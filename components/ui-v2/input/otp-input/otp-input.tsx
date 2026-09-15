@@ -39,6 +39,7 @@ export interface OTPInputProps {
   autoFocus?: boolean;
   secureTextEntry?: boolean;
   className?: string;
+  boxVariant?: 'default' | 'outlined';
   boxClassName?: string;
   textClassName?: string;
   helperClassName?: string;
@@ -86,18 +87,25 @@ function getBoxClass({
   isActive,
   isInvalid,
   isSuccess,
+  outlined,
 }: {
   disabled: boolean;
   hasValue: boolean;
   isActive: boolean;
   isInvalid: boolean;
   isSuccess: boolean;
+  outlined: boolean;
 }) {
   if (disabled) return 'border-transparent bg-bg-elevated opacity-50';
   if (isInvalid) return 'border-semantic-error bg-semantic-error-bg';
   if (isSuccess) return 'border-semantic-success bg-semantic-succ-bg';
-  if (isActive) return 'border-border-focus bg-bg-input-field';
-  if (hasValue) return 'border-transparent bg-bg-card';
+  if (isActive)
+    return outlined
+      ? 'border-border-focus bg-bg-card'
+      : 'border-border-focus bg-bg-input-field';
+  if (outlined && hasValue)
+    return 'border-semantic-success bg-semantic-succ-bg';
+  if (outlined) return 'border-border bg-bg-card';
   return 'border-transparent bg-bg-card';
 }
 
@@ -118,6 +126,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
       autoFocus = false,
       secureTextEntry = false,
       className,
+      boxVariant = 'default',
       boxClassName,
       textClassName,
       helperClassName,
@@ -228,6 +237,7 @@ export const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(
                       isActive,
                       isInvalid,
                       isSuccess,
+                      outlined: boxVariant === 'outlined',
                     }),
                     boxClassName,
                   )}

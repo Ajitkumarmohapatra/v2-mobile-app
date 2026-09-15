@@ -1,12 +1,14 @@
 import { useGetUserBankAccountsQuery } from '@/api/queries/user/useUsersQueries';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
+  useFundsQuery,
   useInvestmentOrderQuery,
   useMandateStatusQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
+import { findFundByIsin } from '@/lib/wealth/fund-display-name';
 import {
   annualReturnDisclosure,
   resolveFundAnnualReturn,
@@ -33,6 +35,8 @@ export interface SipOrderSummary {
   frequencyLabel: string;
   contributionLabel: string;
   fundName: string | null;
+  /** Display-only basket name; the logo still keys off `fundName`. */
+  fundAlias: string | null;
   fundCategory: string | null;
   frequencyChipLabel: string | null;
   isSip: boolean;
@@ -102,6 +106,17 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
   const nextPaymentDate = resolveNextPaymentDate(order);
 
   const fundDetailsQuery = useFundInDepth(order?.isin);
+
+  const fundId = order?.fundId?.trim() || null;
+  const fundsQuery = useFundsQuery({
+    enabled: Boolean(order?.isin) || Boolean(fundId),
+  });
+  const aliasFund =
+    findFundByIsin(fundsQuery.data, order?.isin) ??
+    (fundId
+      ? fundsQuery.data?.find((fund) => fund.fundId?.trim() === fundId)
+      : undefined);
+  const fundAlias = aliasFund?.alias?.trim() || null;
   const annualReturn = resolveFundAnnualReturn(fundDetailsQuery.data);
   let projectionMode: 'daily' | 'monthly' | 'lumpsum' = 'lumpsum';
   if (isSip) projectionMode = frequency === 'monthly' ? 'monthly' : 'daily';
@@ -123,6 +138,7 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     frequencyLabel: formatSipFrequency(frequency),
     contributionLabel: formatSipContribution(amount, frequency, isSip),
     fundName: order?.fundName ?? null,
+    fundAlias,
     fundCategory: fundDetailsQuery.data?.summary.category?.trim() || null,
     isSip,
     frequencyChipLabel:

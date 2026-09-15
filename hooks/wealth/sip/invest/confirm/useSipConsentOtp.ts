@@ -15,14 +15,12 @@ import {
 import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
-import { sleep } from '@/lib/utils';
 import { useUserStore } from '@/store/user';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const FLOW = 'wealth_sip_consent';
 const RESEND_SECONDS = 30;
 const OTP_LENGTH = 6;
-const INITIAL_REQUEST_DELAY_MS = 2_500;
 /** Upper bound on a server-instructed cooldown, so a bad header can't strand the user. */
 const MAX_RESEND_SECONDS = 300;
 
@@ -94,6 +92,10 @@ export function useSipConsentOtp(
   const [success, setSuccess] = useState(false);
   /** Order has not reached `consent_pending` — a resend cannot help. */
   const [awaitingEarlierStep, setAwaitingEarlierStep] = useState(false);
+  // Consent places the order; SMS autofill must wait until the user opens the sheet.
+  const [otpOpen, setOtpOpen] = useState(false);
+  const otpOpenRef = useRef(false);
+  otpOpenRef.current = otpOpen;
 
   const submitRef = useRef<(code?: string) => Promise<void>>(async () => {});
   const pendingAutoOtp = useRef<string | null>(null);
@@ -110,9 +112,10 @@ export function useSipConsentOtp(
       // requestId would replay it and cost another attempt.
       if (success || attempts.isLocked) return;
       setOtpState(code);
-      // No live request yet — hold it until the trigger returns one. Arming it
+      // No live request yet, or the OTP sheet is dismissed — hold it until the
+      // trigger returns one and the user is back on the sheet. Arming it
       // unconditionally is what let a code from a previous round through.
-      if (!requestIdRef.current) {
+      if (!requestIdRef.current || !otpOpenRef.current) {
         pendingAutoOtp.current = code;
         return;
       }
@@ -152,9 +155,7 @@ export function useSipConsentOtp(
   const runRequestOtp = useCallback(
     async (action: 'initial' | 'resend' = 'initial') => {
       if (consented.current) return;
-      // Belt and braces with the effect below: no code is sent for a user whose
-      // investment account has not been confirmed as provisioned.
-      if (!ready) return;
+      if (!ready || !otpOpen) return;
       if (!investmentOrderId) {
         setActionError(ORDER_MISSING_COPY);
         return;
@@ -168,7 +169,6 @@ export function useSipConsentOtp(
         // Listen before the SMS is sent, and tell the backend which hash to
         // put on its last line — the same self-correcting path signup uses.
         const smsRetriever = await startListening();
-        if (action === 'initial') await sleep(INITIAL_REQUEST_DELAY_MS);
         const response = await trigger.mutateAsync({
           investmentOrderId,
           payload: {
@@ -224,6 +224,7 @@ export function useSipConsentOtp(
       attempts,
       investmentOrderId,
       markConsented,
+      otpOpen,
       ready,
       setActionError,
       startListening,
@@ -233,16 +234,13 @@ export function useSipConsentOtp(
 
   const guardedRequestOtp = useSubmitGuard(runRequestOtp);
 
-  // Trigger exactly once, when the persisted order is available *and* readiness
-  // has been confirmed. `ready` is a dependency so the send happens as soon as
-  // the check clears, rather than needing the user to tap resend.
+  // Failed sends require an explicit retry; mutation state must not re-trigger them.
   useEffect(() => {
-    if (!ready) return;
-    if (investmentOrderId && !requestId && !trigger.isPending && !error) {
-      void guardedRequestOtp();
-    }
+    if (!ready || !otpOpen || !investmentOrderId) return;
+    if (requestId || trigger.isPending || error) return;
+    void guardedRequestOtp();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [investmentOrderId, ready]);
+  }, [investmentOrderId, ready, otpOpen]);
 
   useEffect(() => {
     if (!requestId || seconds <= 0) return;
@@ -350,11 +348,11 @@ export function useSipConsentOtp(
   submitRef.current = submit;
 
   useEffect(() => {
-    if (!requestId || !pendingAutoOtp.current) return;
+    if (!otpOpen || !requestId || !pendingAutoOtp.current) return;
     const code = pendingAutoOtp.current;
     pendingAutoOtp.current = null;
     void submit(code);
-  }, [requestId, submit]);
+  }, [otpOpen, requestId, submit]);
 
   const resend = useCallback(() => {
     // With no live request there is nothing to wait for: the first send failed,
@@ -369,10 +367,16 @@ export function useSipConsentOtp(
     ? `+91 ••••••${digits.slice(-4)}`
     : 'your registered mobile';
 
+  const confirm = useCallback(() => setOtpOpen(true), []);
+  const dismiss = useCallback(() => setOtpOpen(false), []);
+
   return {
     otp,
     setOtp: (v: string) =>
       setOtpState(v.replace(/\D/g, '').slice(0, OTP_LENGTH)),
+    otpOpen,
+    confirm,
+    dismiss,
     requestId,
     seconds,
     error,
@@ -393,10 +397,12 @@ export function useSipConsentOtp(
      */
     canResend:
       ready &&
+      otpOpen &&
       !trigger.isPending &&
       !verify.isPending &&
       (requestId ? seconds <= 0 : Boolean(investmentOrderId)),
     loading: trigger.isPending || verify.isPending,
+    sending: trigger.isPending,
     canVerify: Boolean(
       requestId &&
       otp.length === OTP_LENGTH &&

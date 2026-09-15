@@ -16,7 +16,7 @@ export function FlowStepper({ className }: { className?: string }) {
         text: `Step ${position.currentStep} of ${position.totalSteps}`,
       }}
       className={cn(
-        'font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary',
+        'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary',
         className,
       )}
       numberOfLines={1}

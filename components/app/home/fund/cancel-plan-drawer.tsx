@@ -108,7 +108,7 @@ export function CancelPlanDrawer({
       <View className="mt-2 w-full gap-4">
         <PageHeading
           className="text-center"
-          leadingText="Cancel this"
+          leadingText="Stop this"
           highlightedText="plan?"
           highlightedTextClassName="text-semantic-error"
         />
@@ -119,7 +119,7 @@ export function CancelPlanDrawer({
 
         <View className="w-full gap-2">
           <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-            What gets cancelled
+            What stops
           </Text>
           <View className="w-full gap-3 rounded-[16px] bg-bg-surface-alt p-4">
             <Row label={`${formatSipFrequency(frequency)} amount`}>
@@ -175,7 +175,7 @@ export function CancelPlanDrawer({
           widthStyle="fill"
           onPress={onContinueCancel}
         >
-          Continue to cancel
+          Continue to stop
         </Button>
         <Button size="lg" widthStyle="fill" onPress={onClose}>
           Keep growing

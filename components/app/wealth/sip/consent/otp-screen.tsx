@@ -2,6 +2,7 @@ import { IconButton } from '@/components/app/_shared';
 import { InvestmentSummaryCard } from '@/components/app/wealth/sip/invest/confirm/investment-summary-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
+import { Drawer } from '@/components/ui-v2/drawer';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import {
@@ -37,6 +38,10 @@ export interface InvestmentOtpScreenProps {
   canResend: boolean;
   secondsRemaining: number;
   loading: boolean;
+  sending: boolean;
+  otpOpen: boolean;
+  onConfirm: () => void;
+  onDismissOtp: () => void;
   error?: string;
   /** Bumped on every error so an identical message still re-renders the input. */
   errorNonce?: number;
@@ -56,6 +61,10 @@ export function InvestmentOtpScreen({
   canResend,
   secondsRemaining,
   loading,
+  sending,
+  otpOpen,
+  onConfirm,
+  onDismissOtp,
   error,
   errorNonce = 0,
   locked = false,
@@ -69,23 +78,73 @@ export function InvestmentOtpScreen({
     lockWhileLoading: true,
     fallbackHref: href(AppRoute.Home),
   });
+  const closeOtp = () => {
+    if (!loading) onDismissOtp();
+  };
   return (
     <>
-      <Page keyboardAware contentClassName="gap-6">
+      <Page contentClassName="gap-6">
         <PageHeader
           faqPage={FAQPage.SIP_CONSENT_OTP}
-          pageName="Enter OTP"
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         />
 
-        <View className="gap-2">
-          <PageHeading
-            highlightedText="investment"
-            leadingText="Confirm your"
+        <PageHeading highlightedText="investment" leadingText="Confirm your" />
+
+        {summary.loading ? (
+          <CardSkeleton height={14} />
+        ) : (
+          <InvestmentSummaryCard
+            amount={summary.amountLabel}
+            bankLabel={summary.bankLabel}
+            bankLogo={summary.bankLogo}
+            firstPaymentDate={summary.firstPaymentDate}
+            frequency={summary.frequencyLabel}
+            fundAlias={summary.fundAlias}
+            fundName={summary.fundName ?? 'your fund'}
+            goal={summary.goalLabel}
+            unitAllocationDate={summary.unitAllocationDate}
           />
+        )}
+
+        <PageFooter>
+          <View className="w-full gap-4">
+            <Button
+              size="lg"
+              status={summary.loading ? 'disabled' : 'default'}
+              widthStyle="fill"
+              onPress={onConfirm}
+            >
+              Confirm
+            </Button>
+            <View className="flex-row items-center justify-center gap-1">
+              <NativeWindLucideIcon
+                className="text-brand-decorative"
+                icon={ShieldCheck}
+                size={16}
+                strokeWidth={1.8}
+              />
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                100% Secure payment
+              </Text>
+            </View>
+          </View>
+        </PageFooter>
+      </Page>
+
+      <Drawer
+        contentClassName="gap-6 px-6 pb-2 pt-4"
+        dismissable={!loading}
+        maxHeight="fit"
+        open={otpOpen}
+        padding="custom"
+        onClose={closeOtp}
+      >
+        <View className="gap-2">
+          <PageHeading highlightedText="OTP" leadingText="Verify" />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
             Enter the OTP sent to{' '}
-            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-primary">
+            <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               {mobileDisplay}
             </Text>
           </Text>
@@ -94,6 +153,7 @@ export function InvestmentOtpScreen({
         <View className="w-full gap-2">
           <OTPInput
             autoFocus={false}
+            boxVariant="outlined"
             disabled={locked}
             error={error}
             shakeSignal={errorNonce}
@@ -118,45 +178,15 @@ export function InvestmentOtpScreen({
           </Text>
         </View>
 
-        {summary.loading ? (
-          <CardSkeleton height={14} />
-        ) : (
-          <InvestmentSummaryCard
-            amount={summary.amountLabel}
-            bankLabel={summary.bankLabel}
-            bankLogo={summary.bankLogo}
-            firstPaymentDate={summary.firstPaymentDate}
-            frequency={summary.frequencyLabel}
-            fundName={summary.fundName ?? 'your fund'}
-            goal={summary.goalLabel}
-            unitAllocationDate={summary.unitAllocationDate}
-          />
-        )}
-
-        <PageFooter>
-          <View className="w-full gap-4">
-            <Button
-              size="lg"
-              status={canVerify && !loading ? 'default' : 'disabled'}
-              widthStyle="fill"
-              onPress={onVerify}
-            >
-              {loading ? 'Verifying…' : 'Verify OTP'}
-            </Button>
-            <View className="flex-row items-center justify-center gap-1">
-              <NativeWindLucideIcon
-                className="text-brand-decorative"
-                icon={ShieldCheck}
-                size={16}
-                strokeWidth={1.8}
-              />
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                Secure investment setup
-              </Text>
-            </View>
-          </View>
-        </PageFooter>
-      </Page>
+        <Button
+          size="lg"
+          status={canVerify && !loading ? 'default' : 'disabled'}
+          widthStyle="fill"
+          onPress={onVerify}
+        >
+          {sending ? 'Sending OTP…' : loading ? 'Verifying…' : 'Continue'}
+        </Button>
+      </Drawer>
     </>
   );
 }

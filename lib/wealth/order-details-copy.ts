@@ -41,7 +41,7 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
       "We couldn't resolve the current setup step. Your SIP is unaffected; check your connection and retry.",
     editAmountAction: 'Increase\namount',
     investAgainAction: 'Invest\nmore',
-    cancelPlanAction: 'Cancel Investment',
+    cancelPlanAction: 'Stop Investment',
     cadenceChipLabel: null,
     investedStatLabel: 'Invested value',
     amountStatLabel: null,

@@ -1,3 +1,4 @@
+import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -33,6 +34,8 @@ export interface InvestmentSummaryCardProps {
   /** Emoji + name of the picked goal. Row is dropped when absent. */
   goal?: string | null;
   fundName: string;
+  /** Shown in place of `fundName` when set; the logo still uses `fundName`. */
+  fundAlias?: string | null;
   bankLabel?: string | null;
   bankLogo?: { uri: string } | null;
   firstPaymentDate?: string | null;
@@ -46,6 +49,7 @@ export function InvestmentSummaryCard({
   frequency,
   goal,
   fundName,
+  fundAlias,
   bankLabel,
   bankLogo,
   firstPaymentDate,
@@ -80,8 +84,16 @@ export function InvestmentSummaryCard({
         <SummaryRow
           label="Growing in"
           value={
-            <View className="flex-1 flex-row items-start justify-end">
-              <Text className={`${valueClass} text-right`}>{fundName}</Text>
+            <View className="flex-1 flex-row items-center justify-end gap-1">
+              <View className="rounded-full border border-text-highlighted-text p-0.5">
+                <FundLogo fundName={fundName} size="sm" />
+              </View>
+              <Text
+                className={`${valueClass} shrink text-right`}
+                numberOfLines={1}
+              >
+                {fundAlias || fundName}
+              </Text>
             </View>
           }
         />

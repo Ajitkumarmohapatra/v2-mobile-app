@@ -38,7 +38,7 @@ import { Text, View } from 'react-native';
 const FLOW = 'wealth_sip_cancel';
 const CANCEL_API = 'wealth/investment-order/cancel';
 
-const CANCEL_FAILED_COPY = "We couldn't cancel this plan. Please try again.";
+const CANCEL_FAILED_COPY = "We couldn't stop this plan. Please try again.";
 
 /**
  * What to show for a cancellation that came back an error.
@@ -51,7 +51,7 @@ const CANCEL_FAILED_COPY = "We couldn't cancel this plan. Please try again.";
 function cancelErrorCopy(error: unknown): string {
   const status = getErrorStatus(error);
   if (status === 400) {
-    return 'This plan can no longer be cancelled. Open it again to see where it stands.';
+    return 'This plan can no longer be stopped. Open it again to see where it stands.';
   }
   if (status === 404) {
     return "We couldn't find this plan. Open it again from your dashboard.";
@@ -185,23 +185,20 @@ function CancelReasonFlow() {
       <PageHeader
         faqPage={FAQPage.SIP_CANCEL}
         leftContent={<IconButton variant="back" onPress={onBack} />}
-        pageName="Cancel my plan"
+        pageName="Stop my plan"
       />
 
       <View className="w-full gap-6">
         <View className="w-full gap-2">
-          <PageHeading
-            highlightedText="cancelling?"
-            leadingText="Why are you"
-          />
+          <PageHeading highlightedText="stopping?" leadingText="Why are you" />
           <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            We pass this on to the fund house with your cancellation.
+            We pass this on to the fund house with your request.
           </Text>
         </View>
 
         <View className="w-full gap-2">
           <RadioGroup
-            accessibilityLabel="Reason for cancelling"
+            accessibilityLabel="Reason for stopping"
             gap="sm"
             size="md"
             value={code}
@@ -223,7 +220,7 @@ function CancelReasonFlow() {
               autoFocus
               error={customError}
               maxLength={CUSTOM_REASON_MAX_LENGTH}
-              placeholder="Tell us what made you cancel"
+              placeholder="Tell us what made you stop"
               validation="external"
               value={customReason}
               onChangeText={onChangeCustomReason}
@@ -263,7 +260,7 @@ function CancelReasonFlow() {
             void submit();
           }}
         >
-          Confirm cancellation
+          Stop SIP
         </Button>
         {submitError ? (
           <Text className="text-center text-mobile-secondary-text leading-[150%] text-semantic-error">

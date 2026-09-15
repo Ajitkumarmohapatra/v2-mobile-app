@@ -72,7 +72,7 @@ function InvestmentConsentFlow() {
       !otp.success &&
       !readinessFailed &&
       !readinessBlocked &&
-      (!ready || (!otp.requestId && otp.loading)));
+      !ready);
   const investmentOrderId = investmentOrder.investmentOrderId;
 
   const toOrder = useCallback(
@@ -139,6 +139,10 @@ function InvestmentConsentFlow() {
       canResend={otp.canResend}
       secondsRemaining={otp.seconds}
       loading={otp.loading}
+      sending={otp.sending}
+      otpOpen={otp.otpOpen}
+      onConfirm={otp.confirm}
+      onDismissOtp={otp.dismiss}
       error={otp.error}
       errorNonce={otp.errorNonce}
       locked={otp.locked}
