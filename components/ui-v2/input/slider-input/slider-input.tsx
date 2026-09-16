@@ -585,7 +585,7 @@ export function SliderInput({
         </View>
       ) : null}
 
-      <View className="flex flex-row items-center gap-2">
+      <View className="w-full flex-row items-center gap-2">
         {showSteppers ? (
           <StepperButton
             className={stepperClassName}

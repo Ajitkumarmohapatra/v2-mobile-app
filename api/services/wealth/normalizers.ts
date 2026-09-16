@@ -17,6 +17,10 @@ import type {
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability/logging';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
+import {
+  normalizeDashboardOrder,
+  normalizeDashboardSummary,
+} from './dashboard-normalizers';
 
 /** Permissive wire shape for investment-order JSON before normalization. */
 export interface RawInvestmentOrder {
@@ -274,6 +278,7 @@ export function normalizeInvestmentOrderListItem(
   raw: Record<string, unknown>,
 ): InvestmentOrderListItem {
   return {
+    ...normalizeDashboardOrder(raw),
     id: pickListItemId(raw),
     fundId: pickNullableString(raw, 'fundId'),
     isin: pickNullableString(raw, 'isin'),
@@ -333,6 +338,7 @@ export function normalizePortfolioSummaryResponse(
   const r = asRecord(raw);
 
   return {
+    ...normalizeDashboardSummary(raw),
     totalInvestedAmount: pickRequiredNumber(r, [
       'totalInvestedAmount',
       'total_invested_amount',

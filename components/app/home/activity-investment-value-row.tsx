@@ -95,7 +95,7 @@ export function ActivityInvestmentValueRow({
             className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text"
             numberOfLines={1}
           >
-            {rupees(currentValue ?? 0)}
+            {currentValue === null ? '—' : rupees(currentValue)}
           </Text>
           {gainPercentage == null ? null : (
             <GainPill percentage={gainPercentage} />

@@ -13,7 +13,7 @@ import { useMemo } from 'react';
  * Data for the dashboard's total-value card.
  *
  * Summary and orders are already fetched for the dashboard, so deriving the
- * twelve-month projection here adds no network work.
+ * illustrative projection here adds no network work.
  */
 export function useTotalValueCard(): TotalValueModel {
   const summary = usePortfolioSummaryQuery();
@@ -21,14 +21,7 @@ export function useTotalValueCard(): TotalValueModel {
 
   const orderFacts = useMemo<OrderFacts[]>(
     () =>
-      (orders.data?.data ?? [])
-        .filter((order) => Boolean(order.id?.trim()))
-        .map((order) => ({
-          id: order.id,
-          sipAmount: order.sipAmount,
-          frequency: order.frequency,
-          status: order.status,
-        })),
+      (orders.data?.data ?? []).filter((order) => Boolean(order.id?.trim())),
     [orders.data?.data],
   );
 

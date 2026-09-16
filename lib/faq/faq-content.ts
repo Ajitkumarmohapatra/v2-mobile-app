@@ -191,9 +191,9 @@ export const HOME_INVEST_FAQ_ITEMS: readonly FaqItem[] = [
       'It describes how a diversified fund spreads your money across three asset types: equity, debt (worded as "FD" in plain language — it is the fund’s debt allocation, not a bank fixed deposit) and gold. Because the debt sits inside a mutual fund there is no lock-in and no fixed or guaranteed return. The mix is designed to help your investment hold up through market ups and downs, and it is actively managed, so it shifts over time.',
   },
   {
-    question: 'The calculator shows ~15% p.a.* — will I actually get that?',
+    question: 'The calculator shows ~12% a year — will I actually get that?',
     answer:
-      'No. 15% p.a.* is an approximation we use to illustrate how an investment could grow, based on historical returns. It is not a typical yearly return and not a promise. Mutual fund investments are subject to market risk, your actual return will differ, and it depends on the market and on how long you stay invested.',
+      'No. 12% a year is an approximation we use to illustrate how an investment could grow. It is not a typical yearly return and not a promise. Mutual fund investments are subject to market risk, your actual return will differ, and it depends on the market and on how long you stay invested.',
   },
   {
     question: 'How liquid is my money, and what does borrowing really cost?',

@@ -1,6 +1,10 @@
 import type { FundDetailsResponse } from '../../api/types/wealth/fund.types';
-import type { InvestmentOrderListItem } from '../../api/types/wealth/portfolio.types';
+import type {
+  GrowOrderState,
+  InvestmentOrderListItem,
+} from '../../api/types/wealth/portfolio.types';
 import { findFundByIsin, fundDisplayName } from './fund-display-name';
+import { resolveGrowOrderState } from './grow-dashboard-model';
 import { isSetupIncompleteSipStatus } from './sip-order-status';
 
 export type DashboardStatusTone = 'success' | 'warning' | 'danger' | 'muted';
@@ -27,6 +31,7 @@ export interface WealthDashboardSipItem {
   frequency: string;
   isSip: boolean;
   status: string;
+  orderState: GrowOrderState | null;
   statusLabel: string;
   statusTone: DashboardStatusTone;
   listSetup: DashboardListSetup | null;
@@ -141,7 +146,8 @@ export function buildDashboardSipItems(
     .filter(
       (order) =>
         Boolean(normalizeToken(order.id)) &&
-        normalizeToken(order.status) !== 'order_cancelled',
+        (normalizeToken(order.status) !== 'order_cancelled' ||
+          resolveGrowOrderState(order) === 'not_collecting'),
     )
     .map((order) => {
       const status = normalizeToken(order.status);
@@ -161,6 +167,7 @@ export function buildDashboardSipItems(
         frequency: order.frequency ?? '',
         isSip,
         status,
+        orderState: resolveGrowOrderState(order),
         statusLabel: statusMeta.label,
         statusTone: statusMeta.tone,
         listSetup: getListSetup(status, isSip),

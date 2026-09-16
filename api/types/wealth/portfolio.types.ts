@@ -12,6 +12,51 @@ export interface PortfolioSummaryResponse {
   cagr: number;
   xirr: number;
   pendingInvestmentAmount: number;
+  pendingPayments?: PendingPayment[];
+  earliestExpectedAllotmentAt?: string | null;
+  failedInvestmentAmount?: number;
+  failedPayments?: FailedPayment[];
+  withdrawalsInProgress?: WithdrawalInProgress[];
+}
+
+export type GrowOrderState =
+  | 'stopped'
+  | 'not_collecting'
+  | 'starts'
+  | 'needs_you'
+  | 'getting_invested'
+  | 'invested'
+  | 'active';
+export interface OrderCancellation {
+  source: 'user' | 'bank' | 'plan';
+  at: string | null;
+  code: string | null;
+}
+export interface PendingPayment {
+  transactionId: string;
+  investmentOrderId: string | null;
+  orderKind: 'daily' | 'monthly' | 'lumpsum' | null;
+  amount: number;
+  debitedOn: string | null;
+  expectedAllotmentAt: string | null;
+  latestAllotmentAt: string | null;
+  late: boolean;
+}
+export interface FailedPayment {
+  transactionId: string;
+  investmentOrderId: string | null;
+  amount: number;
+  failedOn: string | null;
+  code: 'insufficient_funds' | 'mandate_cancelled' | 'other';
+  retryable: boolean;
+}
+export interface WithdrawalInProgress {
+  redemptionOrderId: string;
+  transactionId: string | null;
+  amount: number;
+  requestedOn: string | null;
+  stage: 'requested' | 'sold' | 'credited';
+  expectedCreditOn: string | null;
 }
 
 export interface InvestmentOrderListItem {
@@ -27,6 +72,14 @@ export interface InvestmentOrderListItem {
   goal: string | null;
   investedAmount: number | null;
   currentValue: number | null;
+  startDate?: string | null;
+  nextInstallmentDate?: string | null;
+  pendingAmount?: number;
+  allottedCount?: number;
+  failedCount?: number;
+  cancellation?: OrderCancellation | null;
+  orderState?: GrowOrderState | null;
+  earliestExpectedAllotmentAt?: string | null;
 }
 
 export interface UnattributedHoldingValue {

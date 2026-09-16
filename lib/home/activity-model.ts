@@ -10,6 +10,13 @@ import {
 } from '@/lib/wealth/fund-display-name';
 import type { FundAnnualReturn } from '@/lib/wealth/fund-returns';
 import {
+  GROW_ORDER_LABEL,
+  isCollectingOrder,
+  orderDateLine,
+  orderValue,
+  resolveGrowOrderState,
+} from '@/lib/wealth/grow-dashboard-model';
+import {
   resolveInvestmentMoney,
   type InvestmentMoney,
 } from '@/lib/wealth/investment-money';
@@ -84,7 +91,7 @@ const CADENCE_TOTAL_SUFFIX: Record<ActivityCadence, string> = {
 /** Buckets whose items are investments rather than SIPs, for empty-state copy. */
 const LUMPSUM_KEYS = new Set<ActivityCadenceKey>(['one_time']);
 
-export const ASSUMED_DEBITS_PER_MONTH = 30;
+export const ASSUMED_DEBITS_PER_MONTH = 30.4;
 
 export function normalizeToken(value: string | null | undefined): string {
   return String(value ?? '')
@@ -151,6 +158,9 @@ export interface ActivitySipItem {
   cadenceLabel: string;
   sipAmount: number;
   instalmentText: string;
+  growStatusLabel: string | null;
+  dateLine: string | null;
+  collecting: boolean;
   investedValue: number | null;
   currentValue: number | null;
   gainAmount: number | null;
@@ -220,9 +230,14 @@ export function buildActivitySipItems(
     .filter((order) => Boolean(normalizeToken(order.id)))
     .map((order) => {
       const status = normalizeToken(order.status);
+      const orderState = resolveGrowOrderState(order);
+      const allottedCost =
+        order.investedAmount ?? (order.allottedCount === 0 ? 0 : null);
       const money = resolveInvestmentMoney(
-        order.investedAmount,
-        order.currentValue,
+        allottedCost === null
+          ? null
+          : allottedCost + (order.pendingAmount ?? 0),
+        orderValue(order),
       );
       const cadence = activityCadenceOf(order.frequency, order.systematic);
 
@@ -242,6 +257,9 @@ export function buildActivitySipItems(
           ? `${CADENCE_LABEL[cadence]} ${rupees(order.sipAmount)}`
           : rupees(order.sipAmount),
         ...money,
+        collecting: isCollectingOrder(order),
+        growStatusLabel: orderState ? GROW_ORDER_LABEL[orderState] : null,
+        dateLine: orderDateLine(order),
         goal: order.goal?.trim() || null,
       };
     });
@@ -301,8 +319,12 @@ export function filterByStatus(
 export function buildMonthlySavings(
   activeItems: readonly ActivitySipItem[],
 ): ActivityMonthlySavings {
-  const daily = activeItems.filter((item) => item.cadence === 'daily');
-  const monthly = activeItems.filter((item) => item.cadence === 'monthly');
+  const daily = activeItems.filter(
+    (item) => item.cadence === 'daily' && item.collecting,
+  );
+  const monthly = activeItems.filter(
+    (item) => item.cadence === 'monthly' && item.collecting,
+  );
 
   const dailyPerDay = daily.reduce((sum, item) => sum + item.sipAmount, 0);
   const monthlyPerMonth = monthly.reduce(

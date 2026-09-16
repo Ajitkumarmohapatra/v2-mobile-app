@@ -14,6 +14,7 @@ const CONTAINER: Record<SipSetupCardVariant, string> = {
 };
 
 const SURFACE: Record<HomeSipStatusTone, string> = {
+  info: 'border-semantic-info bg-semantic-info-bg',
   success: 'border-semantic-success/40 bg-semantic-succ-bg',
   warning: 'border-semantic-warning/40 bg-semantic-warn-bg',
   danger: 'border-semantic-error/40 bg-semantic-error-bg',
@@ -21,6 +22,7 @@ const SURFACE: Record<HomeSipStatusTone, string> = {
 };
 
 const ACTION: Record<HomeSipStatusTone, { fill: string; label: string }> = {
+  info: { fill: 'bg-semantic-info', label: 'text-bg-card' },
   success: { fill: 'bg-semantic-success', label: 'text-bg-card' },
   warning: { fill: 'bg-semantic-warning', label: 'text-bg-card' },
   danger: { fill: 'bg-semantic-error', label: 'text-bg-card' },
@@ -31,6 +33,11 @@ const PROGRESS: Record<
   HomeSipStatusTone,
   { fill: string; track: string; text: string }
 > = {
+  info: {
+    fill: 'bg-semantic-info',
+    track: 'bg-semantic-info-bg',
+    text: 'text-semantic-info',
+  },
   success: {
     fill: 'bg-semantic-success',
     track: 'bg-semantic-success/20',

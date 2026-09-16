@@ -4,7 +4,15 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
-import type { HomeSipItem } from './sip-basket-card';
+import type { HomeSipItem, HomeSipStatusTone } from './sip-basket-card';
+
+const STATUS_TEXT: Record<HomeSipStatusTone, string> = {
+  success: 'text-semantic-success',
+  warning: 'text-semantic-warning',
+  danger: 'text-semantic-error',
+  muted: 'text-text-secondary',
+  info: 'text-semantic-info',
+};
 
 export function SipActiveRow({
   item,
@@ -41,12 +49,31 @@ export function SipActiveRow({
           className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
           numberOfLines={1}
         >
-          <Numerals>{`${item.amount} · ${item.cadence.toLowerCase()}`}</Numerals>
+          <Numerals>{`${item.amount} ${item.cadence.toLowerCase()}`}</Numerals>
         </Text>
+        {item.dateLine ? (
+          <Text className="font-mulish text-mobile-tertiary-text leading-150 text-text-secondary">
+            {item.dateLine}
+          </Text>
+        ) : null}
       </View>
 
       <View className="shrink-0 flex-row items-center gap-3">
-        <View className="h-2 w-2 rounded-full bg-semantic-success" />
+        <View className="max-w-32 items-end gap-1">
+          <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
+            {item.value ?? '—'}
+          </Text>
+          {item.status ? (
+            <Text
+              className={cn(
+                'font-mulish-bold text-mobile-tertiary-text',
+                STATUS_TEXT[item.status.tone],
+              )}
+            >
+              {item.status.label}
+            </Text>
+          ) : null}
+        </View>
         <NativeWindLucideIcon
           className="text-text-secondary"
           icon={ChevronRight}

@@ -63,6 +63,8 @@ function orderListRow(
     goal: order.goal ?? existing.goal,
     investedAmount: order.investedAmount,
     currentValue: order.currentValue,
+    startDate: order.startDate,
+    nextInstallmentDate: order.nextInstallmentDate,
   };
 }
 

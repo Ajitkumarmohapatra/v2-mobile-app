@@ -72,6 +72,7 @@ export function ActivityTotalValueCard({
       {hasDaily || hasMonthly ? (
         <View className="w-full gap-2">
           <SectionLabel>ACTIVE SIP</SectionLabel>
+          <Text className="font-mulish text-mobile-secondary-text leading-150 text-text-secondary">{`About ${rupees(savings.total)} leaves your bank each month`}</Text>
           <View className="w-full flex-row  items-stretch rounded-xl border-[0.5px] border-border-subtle">
             <CadenceCell
               amount={hasDaily ? savings.dailyPerDay : 0}

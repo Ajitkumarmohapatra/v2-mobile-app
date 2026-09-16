@@ -1,22 +1,35 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared';
+import { AllSetCard } from '@/components/app/home/all-set-card';
+import { ConfirmBanner } from '@/components/app/home/confirm-banner';
+import {
+  GrowPaymentSheets,
+  GrowStrip,
+  type GrowSheet,
+} from '@/components/app/home/grow-payment-sheets';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
 import { InvestmentsSection } from '@/components/app/home/investments-section';
-import { RecentSipOrders } from '@/components/app/home/recent-sip-orders';
+import { LookingAhead } from '@/components/app/home/looking-ahead';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
+import { useGrowPayments } from '@/hooks/home/useGrowPayments';
 import { errorCopy } from '@/lib/errors';
 import { sipDetailsRoute } from '@/lib/routes';
+import {
+  growDate,
+  growMoney,
+  nextDebitDate,
+} from '@/lib/wealth/grow-dashboard-model';
 import { router } from 'expo-router';
-import { useCallback, useRef } from 'react';
-import { ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 function DashboardSkeleton() {
   return (
@@ -56,12 +69,43 @@ function pressSip(item: HomeSipItem, isPending: boolean): void {
 export function InvestHome() {
   const dashboard = useWealthDashboard();
   const totalValue = useTotalValueCard();
-  const scrollRef = useRef<ScrollView | null>(null);
-  const sipSectionY = useRef(0);
-
-  const onSipSectionLayout = useCallback((event: LayoutChangeEvent) => {
-    sipSectionY.current = event.nativeEvent.layout.y;
-  }, []);
+  const payments = useGrowPayments(dashboard.summary);
+  const [sheet, setSheet] = useState<{
+    type: Exclude<GrowSheet, null>;
+    open: boolean;
+  } | null>(null);
+  const nextDebit = nextDebitDate(dashboard.orders ?? []);
+  const allSet =
+    totalValue.invested.kind === 'amount' &&
+    totalValue.invested.value === 0 &&
+    nextDebit;
+  const pendingAmount = dashboard.summary?.pendingInvestmentAmount ?? 0;
+  const withdrawals = dashboard.summary?.withdrawalsInProgress;
+  const firstExpected =
+    dashboard.summary?.earliestExpectedAllotmentAt ??
+    payments.pending
+      ?.map((payment) => payment.expectedAllotmentAt)
+      .filter((date): date is string => !!date)
+      .sort()[0];
+  const pendingMatches =
+    payments.pending !== undefined &&
+    Math.abs(
+      payments.pending.reduce((sum, payment) => sum + payment.amount, 0) -
+        pendingAmount,
+    ) < 0.01;
+  const latePayment = payments.pending?.find((payment) => payment.late);
+  const expectedLabel = growDate(
+    latePayment ? latePayment.latestAllotmentAt : firstExpected,
+  );
+  const openSheet = (value: Exclude<GrowSheet, null>) => {
+    const event = {
+      transit: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED,
+      failed: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_FAILED_OPENED,
+      withdrawal: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAWAL_OPENED,
+    }[value];
+    logEvent(event);
+    setSheet({ type: value, open: true });
+  };
 
   if (dashboard.loading) return <DashboardSkeleton />;
 
@@ -90,27 +134,88 @@ export function InvestHome() {
   }
 
   return (
-    <PageScroll
-      {...HOME_BODY}
-      contentClassName="gap-6 py-6"
-      scrollRef={scrollRef}
-    >
-      <RecentSipOrders />
-      <TotalValueCard model={totalValue} />
+    <PageScroll {...HOME_BODY} contentClassName="gap-6 py-6">
+      <ConfirmBanner orders={dashboard.orders ?? []} />
+      {allSet ? (
+        <AllSetCard nextDebit={allSet} />
+      ) : (
+        <TotalValueCard
+          model={totalValue}
+          transit={
+            pendingAmount > 0 ? (
+              <GrowStrip
+                title={`${growMoney(pendingAmount)} of this is still getting invested`}
+                subtitle={
+                  pendingMatches
+                    ? `${payments.pending!.length} ${payments.pending!.length === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
+                    : 'View payment details'
+                }
+                onPress={() => openSheet('transit')}
+              />
+            ) : null
+          }
+        />
+      )}
+      {(payments.failedAmount ?? 0) > 0 ? (
+        <GrowStrip
+          tone="error"
+          title={`${growMoney(payments.failedAmount!)} didn't go through`}
+          subtitle={
+            payments.failed
+              ? `${payments.failed.length} ${payments.failed.length === 1 ? 'payment' : 'payments'} · ${payments.legacyFailures ? 'view details' : 'needs you'}`
+              : 'View payment details'
+          }
+          onPress={() => openSheet('failed')}
+        />
+      ) : null}
+      {withdrawals?.length ? (
+        <GrowStrip
+          title={`${growMoney(withdrawals.reduce((sum, item) => sum + item.amount, 0))} on its way to you`}
+          subtitle={
+            withdrawals.length === 1 &&
+            growDate(withdrawals[0].expectedCreditOn)
+              ? `In your bank by ${growDate(withdrawals[0].expectedCreditOn)}`
+              : `${withdrawals.length} withdrawals`
+          }
+          onPress={() => openSheet('withdrawal')}
+        />
+      ) : null}
+      <GrowPaymentSheets
+        sheet={sheet?.type ?? null}
+        open={sheet?.open ?? false}
+        onClose={() =>
+          setSheet((current) => (current ? { ...current, open: false } : null))
+        }
+        pending={payments.pending}
+        failed={payments.failed}
+        withdrawals={withdrawals}
+        loading={payments.loading}
+        refreshing={payments.refreshing}
+        error={payments.error}
+        retry={() => {
+          void payments.retry();
+        }}
+        legacyFailures={payments.legacyFailures}
+      />
       <HomeActionButtons />
 
-      {dashboard.hasError ? (
+      {dashboard.hasError || payments.error ? (
         <View className="gap-2 rounded-xl  bg-semantic-error-bg p-3">
           <Text className="text-mobile-body-text leading-[150%] text-semantic-error">
             Some dashboard data couldn&apos;t be refreshed.
           </Text>
           <Button
-            status={dashboard.refreshing ? 'loading' : 'default'}
+            status={
+              dashboard.refreshing || payments.refreshing
+                ? 'loading'
+                : 'default'
+            }
             onPress={() => {
               logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_RETRY, {
                 is_terminal: false,
               });
               void dashboard.retry();
+              if (payments.error) void payments.retry();
             }}
           >
             Retry
@@ -120,13 +225,16 @@ export function InvestHome() {
 
       <InvestmentsSection
         active={dashboard.active}
+        orders={dashboard.orders ?? []}
         ordersUnavailable={dashboard.ordersUnavailable}
         pending={dashboard.pending}
-        onLayout={onSipSectionLayout}
         onPressSip={pressSip}
       />
 
-      {/* <OverviewCarousel onDailySipPress={scrollToSips} /> */}
+      {(dashboard.summary?.totalInvestedAmount ?? 0) > 0 &&
+      totalValue.projection ? (
+        <LookingAhead projection={totalValue.projection} />
+      ) : null}
       <HomeFaq />
     </PageScroll>
   );
