@@ -4,6 +4,9 @@ import { formatTransactionMonthSummary } from '@/lib/wealth/transaction-display'
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
+// Hidden until the movement total from the API is correct.
+const SHOW_MONTH_MOVEMENT = false;
+
 /**
  * A collapsible month heading on the transactions list, e.g. `August 2026`.
  */
@@ -20,10 +23,9 @@ export function TransactionSectionHeader({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const summary = formatTransactionMonthSummary(
-    transactionCount,
-    totalMovement,
-  );
+  const summary = SHOW_MONTH_MOVEMENT
+    ? formatTransactionMonthSummary(transactionCount, totalMovement)
+    : `${transactionCount} transactions`;
   const accessibilitySummary = summary.replace(' | ', ', ');
 
   return (
