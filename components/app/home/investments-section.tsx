@@ -116,7 +116,7 @@ export function InvestmentsSection({
           ))}
         </View>
       ) : null}
-      {active.length ? (
+      {!isEmpty ? (
         <Button
           size="md"
           variant="outline"
