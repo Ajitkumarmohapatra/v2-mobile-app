@@ -253,14 +253,6 @@ const withParam = (
 export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
   routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
-/**
- * History home tab, optionally pre-filtered.
- *
- * `type` is a `TransactionDisplayType`, `status` a `TransactionDisplayStatus`;
- * `from`/`to` are inclusive IST day bounds as `YYYY-MM-DD`. Every filter here
- * is one the History drawer also offers, so what the link opens is exactly
- * what the user could have set.
- */
 export const historyRoute = (params?: {
   orderId?: string;
   type?: string;

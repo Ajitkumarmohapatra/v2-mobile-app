@@ -681,6 +681,16 @@ export function normalizeWealthTransactionItem(
       'redemptionOrderId',
       'redemption_order_id',
     ]),
+    orderKind: pickNullableStringFromKeys(r, ['orderKind', 'order_kind']),
+    failureCode: pickNullableStringFromKeys(r, ['failureCode', 'failure_code']),
+    failureReason: pickNullableStringFromKeys(r, [
+      'failureReason',
+      'failure_reason',
+    ]),
+    expectedAllotmentAt: pickNullableStringFromKeys(r, [
+      'expectedAllotmentAt',
+      'expected_allotment_at',
+    ]),
   };
 }
 

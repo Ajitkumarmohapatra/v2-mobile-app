@@ -61,11 +61,6 @@ const STATUS_OPTIONS = [
   })),
 ];
 
-/**
- * The ranges people actually reach for, resolved against today in IST so they
- * agree with the day the rows display. `custom` is the only one that shows
- * the two pickers; every other choice is one tap.
- */
 const DATE_PRESETS: { value: DatePreset; label: string }[] = [
   { value: 'any', label: 'Any time' },
   { value: 'last3', label: 'Last 3 days' },
@@ -100,7 +95,6 @@ function presetRange(preset: DatePreset, now = new Date()): DateRange {
   }
 }
 
-/** The preset a range came from, so a deep link reads as the choice it is. */
 function presetFor(range: DateRange, now = new Date()): DatePreset {
   if (!range.dateFrom && !range.dateTo) return 'any';
   for (const preset of ['last3', 'last7', 'last30', 'month'] as const) {
@@ -211,10 +205,6 @@ export function TransactionFiltersDrawer({
   const pickDatePreset = (value: string): void => {
     const preset = value as DatePreset;
     setDatePreset(preset);
-    // The pickers remount on every choice, so nothing half-typed under one
-    // preset can block Apply under the next. A preset owns both bounds; custom
-    // keeps whatever was there so switching to it from a preset starts from
-    // that range rather than from nothing.
     setTypedDates(NO_TYPED_DATES);
     setDateInputsKey((key) => key + 1);
     if (preset !== 'custom') {

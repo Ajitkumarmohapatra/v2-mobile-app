@@ -1,68 +1,85 @@
-import { useTransactionsQuery } from '@/api/queries/wealth/useWealthQueries';
+import { useTransactionDetailsMany } from '@/api/queries/wealth/useWealthQueries';
 import type {
   FailedPayment,
+  InvestmentOrderListItem,
   PendingPayment,
   PortfolioSummaryResponse,
+  WithdrawalInProgress,
 } from '@/api/types/wealth/portfolio.types';
-import { useEffect, useMemo } from 'react';
+import type { GrowTransactionRows } from '@/hooks/home/useGrowTransactions';
+import {
+  deriveFailedPayments,
+  derivePendingPayments,
+  deriveWithdrawalsInProgress,
+  withdrawalInProgressIds,
+} from '@/lib/wealth/grow-payments-model';
+import { useMemo } from 'react';
 
-/** Legacy transaction pages are only an interim source, never a partial aggregate. */
-export function useGrowPayments(summary: PortfolioSummaryResponse | undefined) {
-  const needsTransactions =
+const NO_IDS: string[] = [];
+
+export function summaryNeedsHistory(
+  summary: PortfolioSummaryResponse | undefined,
+): boolean {
+  return (
     !!summary &&
     (summary.pendingPayments === undefined ||
-      summary.failedPayments === undefined);
-  const transactions = useTransactionsQuery({ enabled: needsTransactions });
-  const { hasNextPage, isFetching, isError, fetchNextPage } = transactions;
-  useEffect(() => {
-    if (needsTransactions && hasNextPage && !isFetching && !isError)
-      void fetchNextPage();
-  }, [needsTransactions, hasNextPage, isFetching, isError, fetchNextPage]);
-  const complete = !!transactions.data && !hasNextPage && !isError;
-  const rows = useMemo(() => {
-    const unique = new Map(
-      transactions.data?.pages
-        .flatMap((page) => page.data)
-        .map((row) => [row.id, row]),
+      summary.failedPayments === undefined ||
+      summary.withdrawalsInProgress === undefined)
+  );
+}
+
+export function useGrowPayments(
+  summary: PortfolioSummaryResponse | undefined,
+  orders: readonly InvestmentOrderListItem[] | undefined,
+  history: GrowTransactionRows,
+) {
+  const needsTransactions = summaryNeedsHistory(summary);
+  const { rows, complete } = history;
+  const ordersById = useMemo(
+    () => new Map((orders ?? []).map((order) => [order.id, order])),
+    [orders],
+  );
+
+  const pending: PendingPayment[] | undefined = useMemo(
+    () =>
+      summary?.pendingPayments ??
+      (complete ? derivePendingPayments(rows, ordersById) : undefined),
+    [summary?.pendingPayments, complete, rows, ordersById],
+  );
+  const failed: FailedPayment[] | undefined = useMemo(
+    () =>
+      summary?.failedPayments ??
+      (complete ? deriveFailedPayments(rows) : undefined),
+    [summary?.failedPayments, complete, rows],
+  );
+
+  const withdrawalIds = useMemo(
+    () =>
+      summary?.withdrawalsInProgress === undefined && complete
+        ? withdrawalInProgressIds(rows)
+        : NO_IDS,
+    [summary?.withdrawalsInProgress, complete, rows],
+  );
+  const withdrawalDetails = useTransactionDetailsMany(withdrawalIds);
+  const withdrawals: WithdrawalInProgress[] | undefined = useMemo(() => {
+    if (summary?.withdrawalsInProgress !== undefined)
+      return summary.withdrawalsInProgress;
+    if (!complete) return undefined;
+    const expectedCreditOnById = new Map(
+      Array.from(withdrawalDetails, ([id, detail]) => [
+        id,
+        detail.expectedAllotmentAt,
+      ]),
     );
-    return [...unique.values()].filter((row) => row.type === 'investment');
-  }, [transactions.data]);
-  const pending: PendingPayment[] | undefined =
-    summary?.pendingPayments ??
-    (complete
-      ? rows
-          .filter((row) => row.status === 'payment_received')
-          .map((row) => ({
-            transactionId: row.id,
-            investmentOrderId: row.investmentOrderId ?? null,
-            orderKind: null,
-            amount: row.amount,
-            debitedOn: null,
-            expectedAllotmentAt: null,
-            latestAllotmentAt: null,
-            late: false,
-          }))
-      : undefined);
-  const failed: FailedPayment[] | undefined =
-    summary?.failedPayments ??
-    (complete
-      ? rows
-          .filter((row) => row.status === 'failed')
-          .map((row) => ({
-            transactionId: row.id,
-            investmentOrderId: row.investmentOrderId ?? null,
-            amount: row.amount,
-            // The row's date is the debit day, which is the day it failed.
-            failedOn: row.date,
-            code: 'other' as const,
-            retryable: false,
-          }))
-      : undefined);
+    return deriveWithdrawalsInProgress(rows, expectedCreditOnById);
+  }, [summary?.withdrawalsInProgress, complete, rows, withdrawalDetails]);
+
   return {
     pending,
     failed,
-    error: needsTransactions && isError,
-    refreshing: isFetching,
-    retry: () => transactions.refetch({ cancelRefetch: false }),
+    withdrawals,
+    error: needsTransactions && history.error,
+    refreshing: history.refreshing,
+    retry: history.retry,
   };
 }

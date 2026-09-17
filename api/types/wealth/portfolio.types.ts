@@ -35,7 +35,7 @@ export interface OrderCancellation {
 export interface PendingPayment {
   transactionId: string;
   investmentOrderId: string | null;
-  orderKind: 'daily' | 'monthly' | 'lumpsum' | null;
+  orderKind: 'daily' | 'monthly' | 'lumpsum' | 'sip' | null;
   amount: number;
   debitedOn: string | null;
   expectedAllotmentAt: string | null;
@@ -49,6 +49,7 @@ export interface FailedPayment {
   failedOn: string | null;
   code: 'insufficient_funds' | 'mandate_cancelled' | 'other';
   retryable: boolean;
+  reason?: string | null;
 }
 export interface WithdrawalInProgress {
   redemptionOrderId: string;

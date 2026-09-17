@@ -81,6 +81,7 @@ import type {
   VerifySipConsentOtpPayload,
   WealthKycStatusResponse,
   WealthPreVerificationResponse,
+  WealthTransactionDetail,
   WealthTransactionListParams,
 } from '@/api/types/wealth';
 import { WealthOrderStatus } from '@/api/types/wealth';
@@ -104,7 +105,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 export {
   applyInvestmentOrder,
@@ -279,6 +280,43 @@ export function useInvestmentOrderQuery(
     refetchInterval: options?.refetchInterval,
     retry: shouldRetryBlockingRead,
   });
+}
+
+export function useInvestmentOrderDetailsMany(
+  investmentOrderIds: readonly string[],
+): ReadonlyMap<string, InvestmentOrderDetailsResponse> {
+  const ids = useMemo(
+    () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
+    [investmentOrderIds],
+  );
+  const results = useQueries({
+    queries: ids.map((investmentOrderId) => ({
+      queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+      queryFn: ({ signal }: { signal?: AbortSignal }) =>
+        fetchInvestmentOrder(investmentOrderId, signal),
+      staleTime: WEALTH_QUERY_STALE_TIME_MS,
+      retry: false,
+      refetchOnReconnect: false,
+    })),
+  });
+  const dataKey = `${ids.join(',')}|${results
+    .map((result) => result.dataUpdatedAt)
+    .join(',')}`;
+  const cache = useRef<
+    | { key: string; map: ReadonlyMap<string, InvestmentOrderDetailsResponse> }
+    | undefined
+  >(undefined);
+  let current = cache.current;
+  if (!current || current.key !== dataKey) {
+    const map = new Map<string, InvestmentOrderDetailsResponse>();
+    ids.forEach((id, index) => {
+      const data = results[index]?.data;
+      if (data) map.set(id, data);
+    });
+    current = { key: dataKey, map };
+    cache.current = current;
+  }
+  return current.map;
 }
 
 export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
@@ -546,6 +584,43 @@ export function useTransactionDetailQuery(
     enabled: (options?.enabled ?? true) && !!id,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
+}
+
+export function useTransactionDetailsMany(
+  transactionIds: readonly string[],
+): ReadonlyMap<string, WealthTransactionDetail> {
+  const ids = useMemo(
+    () => Array.from(new Set(transactionIds.filter(Boolean))).sort(),
+    [transactionIds],
+  );
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: WEALTH_QUERY_KEYS.transactionDetail(id),
+      queryFn: ({ signal }: { signal?: AbortSignal }) =>
+        getTransactionDetailApi(id, { signal }),
+      staleTime: WEALTH_QUERY_STALE_TIME_MS,
+      retry: false,
+      refetchOnReconnect: false,
+    })),
+  });
+  const dataKey = `${ids.join(',')}|${results
+    .map((result) => result.dataUpdatedAt)
+    .join(',')}`;
+  const cache = useRef<
+    | { key: string; map: ReadonlyMap<string, WealthTransactionDetail> }
+    | undefined
+  >(undefined);
+  let current = cache.current;
+  if (!current || current.key !== dataKey) {
+    const map = new Map<string, WealthTransactionDetail>();
+    ids.forEach((id, index) => {
+      const data = results[index]?.data;
+      if (data) map.set(id, data);
+    });
+    current = { key: dataKey, map };
+    cache.current = current;
+  }
+  return current.map;
 }
 
 export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {

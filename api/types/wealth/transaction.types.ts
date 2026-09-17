@@ -101,6 +101,10 @@ export interface WealthTransactionItem {
   units?: number | null;
   investmentOrderId?: string | null;
   redemptionOrderId?: string | null;
+  orderKind?: TransactionOrderKind | string | null;
+  failureCode?: string | null;
+  failureReason?: string | null;
+  expectedAllotmentAt?: string | null;
 }
 
 export interface WealthTransactionMonth {

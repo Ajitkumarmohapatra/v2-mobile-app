@@ -3,13 +3,14 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useFundsQuery,
   usePortfolioSummaryQuery,
-  useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
 import type { InvestmentOrderListItem } from '@/api/types/wealth';
 import type {
   HomeSipItem,
   HomeSipStatusTone,
 } from '@/components/app/home/sip-basket-card';
+import { useGrowOrders } from '@/hooks/home/useGrowOrders';
+import { summaryNeedsHistory } from '@/hooks/home/useGrowPayments';
 import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
@@ -52,7 +53,11 @@ function formatInvestmentCadence(value: string, isSip: boolean): string {
 
 export function useWealthDashboard() {
   const summary = usePortfolioSummaryQuery();
-  const orders = useWealthOrdersQuery();
+  const growOrders = useGrowOrders({
+    historyWanted: summaryNeedsHistory(summary.data),
+  });
+  const orders = growOrders.query;
+  const orderRows = growOrders.data;
   const funds = useFundsQuery();
   const [retrying, setRetrying] = useState(false);
 
@@ -81,7 +86,7 @@ export function useWealthDashboard() {
   }, [orders.error, summary.error]);
 
   const invalidOrderCount =
-    orders.data?.data.filter((order) => !order.id?.trim()).length ?? 0;
+    orderRows?.filter((order) => !order.id?.trim()).length ?? 0;
   useEffect(() => {
     if (!invalidOrderCount) return;
     logApiError(new Error('Malformed investment-order response'), {
@@ -94,21 +99,19 @@ export function useWealthDashboard() {
   }, [invalidOrderCount]);
 
   const dashboardItems = useMemo(
-    () => buildDashboardSipItems(orders.data?.data ?? [], funds.data),
-    [orders.data?.data, funds.data],
+    () => buildDashboardSipItems(orderRows ?? [], funds.data),
+    [orderRows, funds.data],
   );
 
   const items = useMemo(() => {
     const ordersById = new Map<string, InvestmentOrderListItem>();
-    for (const order of orders.data?.data ?? []) {
+    for (const order of orderRows ?? []) {
       if (!ordersById.has(order.id)) ordersById.set(order.id, order);
     }
     return dashboardItems.map<HomeSipItem>((item) => {
       const setup = item.listSetup;
       const order = ordersById.get(item.id);
       const state = item.orderState;
-      // A row that has collected nothing yet carries no value and no status
-      // word — its right side is empty and its third line says when it starts.
       const notStarted = state === 'starts';
       const value = order && !notStarted ? orderValue(order) : null;
 
@@ -138,7 +141,7 @@ export function useWealthDashboard() {
           : undefined,
       };
     });
-  }, [dashboardItems, openOrder, orders.data]);
+  }, [dashboardItems, openOrder, orderRows]);
 
   /**
    * Setups the user can still finish — never the ones that are over.
@@ -163,10 +166,8 @@ export function useWealthDashboard() {
   );
   const active = useMemo(
     () =>
-      items.filter(
-        (_, index) =>
-          isLiveSipStatus(dashboardItems[index]?.status) ||
-          dashboardItems[index]?.orderState === 'not_collecting',
+      items.filter((_, index) =>
+        isLiveSipStatus(dashboardItems[index]?.status),
       ),
     [dashboardItems, items],
   );
@@ -196,7 +197,8 @@ export function useWealthDashboard() {
 
   return {
     summary: summary.data,
-    orders: orders.data?.data,
+    orders: orderRows,
+    history: growOrders.history,
     pending,
     active,
     loading:

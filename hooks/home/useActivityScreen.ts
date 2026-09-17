@@ -69,8 +69,12 @@ export function useActivityScreen(): UseActivityScreen {
   const [retrying, setRetrying] = useState(false);
 
   const items = useMemo(
-    () => buildActivitySipItems(orders.data?.data ?? [], funds.data),
-    [orders.data?.data, funds.data],
+    () =>
+      buildActivitySipItems(
+        dashboard.orders ?? orders.data?.data ?? [],
+        funds.data,
+      ),
+    [dashboard.orders, orders.data?.data, funds.data],
   );
 
   const otherInvestment = buildActivityOtherInvestment(orders.data?.other);

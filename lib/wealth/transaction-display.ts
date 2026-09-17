@@ -204,10 +204,6 @@ const DAY_KEY_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 });
 
-/**
- * The IST calendar day a transaction happened on, as `YYYY-MM-DD` — the same
- * day the row displays, so a date filter and the date under it agree.
- */
 export function getTransactionDayKey(
   value: string | Date | null | undefined,
 ): string | null {
@@ -219,7 +215,6 @@ export function getTransactionDayKey(
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-/** Today in IST minus `daysAgo` days, as a `YYYY-MM-DD` day key. */
 export function transactionDayKeyDaysAgo(daysAgo: number, now = new Date()) {
   return getTransactionDayKey(new Date(now.getTime() - daysAgo * 86_400_000));
 }

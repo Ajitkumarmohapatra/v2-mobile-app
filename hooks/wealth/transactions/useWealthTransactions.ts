@@ -33,9 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 export interface WealthTransactionFilters {
   /** A `TransactionDisplayType`, or '' for all. Every filter is '' when off. */
   type: string;
-  /** A `TRANSACTION_STATUS_FILTER_OPTIONS` value, or '' for all. */
   status: string;
-  /** Inclusive IST day bounds as `YYYY-MM-DD`; '' for open-ended. */
   dateFrom: string;
   dateTo: string;
   fund: string;
@@ -103,7 +101,6 @@ export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
   orderId: '',
 };
 
-/** The date range counts once: one filter, whether one bound is set or both. */
 export function countActiveTransactionFilters(
   filters: WealthTransactionFilters,
 ): number {
@@ -170,11 +167,6 @@ function matchesStatusFilter(
   return option?.statuses.includes(statusToken(transaction.status)) ?? false;
 }
 
-/**
- * Compared on the IST day the row displays, so a row dated 17 Sept is inside a
- * 17 Sept bound whatever the device clock says. A row with no readable date
- * cannot be claimed to be in any range.
- */
 function matchesDateFilter(
   transaction: WealthTransactionItem,
   dateFrom: string,
@@ -351,12 +343,6 @@ function dayKeyParam(value: string | null | undefined): string {
   return DAY_KEY.test(trimmed) ? trimmed : '';
 }
 
-/**
- * A route names a status; the drawer selects an option. Statuses that share a
- * label share one option (`submitted` and `processing` are both "Processing"),
- * so the deep link resolves to that option's value, and a status this build
- * does not know drops rather than filtering every row out.
- */
 function statusFilterParam(value: string | null | undefined): string {
   const selected = statusToken(value);
   if (!selected) return '';
@@ -367,7 +353,6 @@ function statusFilterParam(value: string | null | undefined): string {
   );
 }
 
-/** The filters a route can own. Anything else stays local drawer state. */
 function routeOwnedFilters(
   initial?: WealthTransactionsInitialFilters,
 ): Pick<
@@ -420,7 +405,6 @@ export function useWealthTransactions(
   useEffect(() => {
     // Drawer filters are local History state. Leave them alone while the URL
     // has never owned a filter; if a filtered deep link is opened or cleared,
-    // however, every route-owned filter must move with it.
     if (!routeOwnsFilters && !routePreviouslyOwnedFilters.current) return;
     routePreviouslyOwnedFilters.current = routeOwnsFilters;
     const next = {

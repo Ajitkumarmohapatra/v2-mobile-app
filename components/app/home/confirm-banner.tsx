@@ -62,14 +62,6 @@ function ConfirmedOrderRow({
   );
 }
 
-/**
- * Several orders confirmed together. One status page cannot speak for two
- * orders with different amounts and cadences, so the banner opens a sheet with
- * one row per order and each row opens its own status page.
- *
- * Navigation waits for `onClosed`: pushing while the sheet is still presented
- * lands the new screen behind a modal that is about to be torn down.
- */
 function ConfirmedOrdersDrawer({
   orders,
   open,
@@ -125,10 +117,6 @@ function ConfirmedOrdersDrawer({
   );
 }
 
-/**
- * "Order confirmed" receipt for every order that has not been allotted yet. One order opens its status page; several open the
- * sheet above.
- */
 export function ConfirmBanner({
   orders,
 }: {

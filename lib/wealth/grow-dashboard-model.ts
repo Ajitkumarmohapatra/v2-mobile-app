@@ -43,12 +43,6 @@ export function isCollectingOrder(
   );
 }
 
-/**
- * Confirmed and nothing allotted or failed yet. The banner is the receipt for
- * an order until its first units land — for a monthly SIP that is weeks, and
- * that is the point: nothing else on the screen says the order exists until
- * then.
- */
 export function isFreshOrder(order: InvestmentOrderListItem): boolean {
   return (
     isCollectingOrder(order) &&
@@ -58,7 +52,6 @@ export function isFreshOrder(order: InvestmentOrderListItem): boolean {
   );
 }
 
-/** The drawer row's one-line state for a fresh order. */
 export function confirmedOrderStatusLine(
   order: InvestmentOrderListItem,
 ): string {
@@ -103,7 +96,6 @@ export const GROW_ORDER_LABEL: Record<GrowOrderState, string> = {
 export function orderValue(order: InvestmentOrderListItem): number | null {
   if (order.currentValue !== null && Number.isFinite(order.currentValue))
     return order.currentValue + (order.pendingAmount ?? 0);
-  // A missing valuation on an allotted/shared folio is not zero held value.
   if (order.allottedCount === 0 && order.pendingAmount !== undefined)
     return order.pendingAmount;
   return null;
@@ -139,15 +131,6 @@ export function orderDateLine(order: InvestmentOrderListItem): string | null {
       .join(' · ') || null
   );
 }
-/**
- * The dated tail of a row's subtitle. A SIP has been running "Since 16 Sept";
- * a one-time order was "Invested on 1 Sept" — it has no ongoing life to date.
- *
- * SIP: the list's `createdAt` is the closest fact today (it can predate
- * placement by the days a setup sat unfinished) and moves to a placement date
- * once the backend publishes one. Lumpsum: `startDate` is the payment day
- * once the backend fills it (null today), else `createdAt`.
- */
 export function orderDateNote(order: InvestmentOrderListItem): string | null {
   if (order.systematic === false) {
     const investedOn = growDate(order.startDate ?? order.createdAt);
@@ -157,7 +140,6 @@ export function orderDateNote(order: InvestmentOrderListItem): string | null {
   return since ? `Since ${since}` : null;
 }
 
-/** The first debit of a SIP that has collected nothing yet, for "All set!". */
 export function orderFirstPaymentDate(
   order: InvestmentOrderListItem,
 ): string | null {
@@ -165,11 +147,6 @@ export function orderFirstPaymentDate(
   return growDate(order.nextInstallmentDate ?? order.startDate);
 }
 
-/**
- * The third line of a dashboard row. Only a row that has stopped collecting
- * earns one — a live row says everything in its subtitle and its right side,
- * and a row that has not started yet says it with the first-payment line.
- */
 export function orderStoppedLine(
   order: InvestmentOrderListItem,
 ): string | null {
@@ -198,20 +175,13 @@ export function confirmedCadence(
   ).join(' · ');
 }
 
-/**
- * How far back the "didn't go through" strip looks. A failed debit older than
- * this is history, not something to act on today — the strip was showing 89
- * payments and a lifetime total, which reads as a crisis rather than a nudge.
- */
 export const FAILED_PAYMENT_WINDOW_DAYS = 3;
 
 export interface FailedPaymentWindow {
-  /** Inclusive IST day keys, `YYYY-MM-DD`. */
   from: string;
   to: string;
 }
 
-/** The last `FAILED_PAYMENT_WINDOW_DAYS` days ending today, in IST. */
 export function failedPaymentWindow(now = new Date()): FailedPaymentWindow {
   return {
     from: transactionDayKeyDaysAgo(FAILED_PAYMENT_WINDOW_DAYS, now) ?? '',
@@ -219,10 +189,6 @@ export function failedPaymentWindow(now = new Date()): FailedPaymentWindow {
   };
 }
 
-/**
- * Failed payments inside the window. A payment with no readable `failedOn`
- * cannot be claimed as recent, so it stays out — and out of the sum.
- */
 export function recentFailedPayments(
   failed: readonly FailedPayment[],
   window: FailedPaymentWindow,

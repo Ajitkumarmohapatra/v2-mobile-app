@@ -72,14 +72,18 @@ function pressSip(item: HomeSipItem, isPending: boolean): void {
 export function InvestHome() {
   const dashboard = useWealthDashboard();
   const totalValue = useTotalValueCard();
-  const payments = useGrowPayments(dashboard.summary);
+  const payments = useGrowPayments(
+    dashboard.summary,
+    dashboard.orders,
+    dashboard.history,
+  );
   const nextDebit = nextDebitDate(dashboard.orders ?? []);
   const allSetNextDebit =
     totalValue.invested.kind === 'amount' && totalValue.invested.value === 0
       ? nextDebit
       : null;
   const pendingAmount = dashboard.summary?.pendingInvestmentAmount ?? 0;
-  const withdrawals = dashboard.summary?.withdrawalsInProgress;
+  const withdrawals = payments.withdrawals;
   const firstExpected =
     dashboard.summary?.earliestExpectedAllotmentAt ??
     payments.pending
@@ -94,8 +98,6 @@ export function InvestHome() {
     ) < 0.01;
   const pendingPaymentCount = payments.pending?.length ?? 0;
   const latePayment = payments.pending?.find((payment) => payment.late);
-  // Only the last few days count: the strip is a nudge about money that did
-  // not leave the bank this week, not a lifetime tally of every bounced debit.
   const failedWindow = useMemo(() => failedPaymentWindow(), []);
   const recentFailed = useMemo(
     () => recentFailedPayments(payments.failed ?? [], failedWindow),
@@ -109,9 +111,6 @@ export function InvestHome() {
     latePayment ? latePayment.latestAllotmentAt : firstExpected,
   );
 
-  // Every strip is a link into History, already narrowed to the rows it
-  // summed, so the number on the dashboard and the list it opens agree. No
-  // strip owns a surface of its own.
   const openTransit = () => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED, {
       pending_count: pendingPaymentCount,
@@ -141,8 +140,6 @@ export function InvestHome() {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAWAL_OPENED, {
       withdrawal_count: withdrawals?.length ?? 0,
     });
-    // A withdrawal in progress spans two statuses (submitted, processing), so
-    // the list is narrowed to withdrawals and lets the row chips say which.
     router.push(historyRoute({ type: TransactionDisplayType.WITHDRAWAL }));
   };
 

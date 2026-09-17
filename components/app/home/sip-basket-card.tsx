@@ -28,7 +28,6 @@ export type HomeSipItem = {
   amount: string;
   cadence: string;
   value?: string;
-  /** `Since 16 Sept` / `Invested on 1 Sept` — the subtitle's dated tail. */
   dateNote?: string | null;
   firstPayment?: string | null;
   dateLine?: string | null;

@@ -48,7 +48,7 @@ const summaryFields = z.object({
       z.object({
         transactionId: id,
         investmentOrderId: id.nullable(),
-        orderKind: z.enum(['daily', 'monthly', 'lumpsum']).nullable(),
+        orderKind: z.enum(['daily', 'monthly', 'lumpsum', 'sip']).nullable(),
         amount,
         debitedOn: date,
         expectedAllotmentAt: date,
@@ -69,6 +69,7 @@ const summaryFields = z.object({
         failedOn: date,
         code: failureCode,
         retryable: z.boolean(),
+        reason: z.string().nullable().optional().catch(undefined),
       }),
     )
     .optional()
