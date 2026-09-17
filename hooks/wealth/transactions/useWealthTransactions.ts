@@ -2,15 +2,22 @@ import {
   useTransactionsQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { WealthTransactionItem } from '@/api/types/wealth';
+import type {
+  WealthTransactionItem,
+  WealthTransactionMonth,
+} from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability';
 import {
+  getTransactionDay,
   getTransactionMonth,
   isWithdrawal,
+  sumTransactionMovement,
+  TRANSACTION_STATUS_FILTER_OPTIONS,
 } from '@/lib/wealth/transaction-display';
 import {
   belongsToOrder,
   getTransactionFundLabel,
+  statusToken,
 } from '@/lib/wealth/transaction-identity';
 import {
   buildOrderOptions,
@@ -26,6 +33,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 export interface WealthTransactionFilters {
   /** A `TransactionDisplayType`, or '' for all. Every filter is '' when off. */
   type: string;
+  status: string;
+  dateFrom: string;
+  dateTo: string;
   fund: string;
   orderId: string;
 }
@@ -40,7 +50,7 @@ export interface WealthTransactionSection {
   title: string;
   monthKey: string;
   transactionCount: number;
-  totalMovement: number;
+  totalMovement: number | null;
   data: WealthTransactionItem[];
 }
 
@@ -84,6 +94,9 @@ export function buildVisibleTransactionHistoryItems(
 
 export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
   type: '',
+  status: '',
+  dateFrom: '',
+  dateTo: '',
   fund: '',
   orderId: '',
 };
@@ -91,7 +104,13 @@ export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
 export function countActiveTransactionFilters(
   filters: WealthTransactionFilters,
 ): number {
-  return [filters.type, filters.fund, filters.orderId].filter(Boolean).length;
+  return [
+    filters.type,
+    filters.status,
+    filters.dateFrom || filters.dateTo,
+    filters.fund,
+    filters.orderId,
+  ].filter(Boolean).length;
 }
 
 const UNKNOWN_MONTH_KEY = 'undated';
@@ -137,6 +156,28 @@ function matchesTypeFilter(
   return isWithdrawal(transaction.type) === isWithdrawal(selectedType);
 }
 
+function matchesStatusFilter(
+  transaction: WealthTransactionItem,
+  selectedStatus: string,
+): boolean {
+  if (!selectedStatus) return true;
+  const option = TRANSACTION_STATUS_FILTER_OPTIONS.find(
+    ({ value }) => value === selectedStatus,
+  );
+  return option?.statuses.includes(statusToken(transaction.status)) ?? false;
+}
+
+function matchesDateFilter(
+  transaction: WealthTransactionItem,
+  dateFrom: string,
+  dateTo: string,
+): boolean {
+  if (!dateFrom && !dateTo) return true;
+  const day = getTransactionDay(transaction.date);
+  if (!day) return false;
+  return (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
+}
+
 function matchesFundFilter(
   transaction: WealthTransactionItem,
   selectedFund: string,
@@ -168,6 +209,8 @@ export function filterTransactions(
   return transactions.filter(
     (transaction) =>
       matchesTypeFilter(transaction, filters.type) &&
+      matchesStatusFilter(transaction, filters.status) &&
+      matchesDateFilter(transaction, filters.dateFrom, filters.dateTo) &&
       matchesFundFilter(transaction, filters.fund) &&
       matchesOrderFilter(transaction, filters.orderId),
   );
@@ -199,37 +242,90 @@ function buildFundOptions(
 export function buildTransactionSections(
   transactions: WealthTransactionItem[],
 ): WealthTransactionSection[] {
-  const sectionMap = new Map<string, WealthTransactionSection>();
+  const rowsByMonth = new Map<
+    string,
+    { title: string; data: WealthTransactionItem[] }
+  >();
 
   for (const transaction of transactions) {
-    const monthInfo = getMonthInfo(transaction);
-    const current = sectionMap.get(monthInfo.key);
-
-    if (current) {
-      current.data.push(transaction);
-      current.transactionCount += 1;
-      if (Number.isFinite(transaction.amount)) {
-        current.totalMovement += Math.abs(transaction.amount);
-      }
-      continue;
-    }
-
-    sectionMap.set(monthInfo.key, {
-      title: monthInfo.title,
-      monthKey: monthInfo.key,
-      transactionCount: 1,
-      totalMovement: Number.isFinite(transaction.amount)
-        ? Math.abs(transaction.amount)
-        : 0,
-      data: [transaction],
-    });
+    const { key, title } = getMonthInfo(transaction);
+    const month = rowsByMonth.get(key) ?? { title, data: [] };
+    month.data.push(transaction);
+    rowsByMonth.set(key, month);
   }
 
-  return [...sectionMap.values()].sort((left, right) => {
+  return sortSections(
+    [...rowsByMonth].map(([monthKey, { title, data }]) => ({
+      title,
+      monthKey,
+      transactionCount: data.length,
+      totalMovement: sumTransactionMovement(data),
+      data,
+    })),
+  );
+}
+
+function sortSections(
+  sections: WealthTransactionSection[],
+): WealthTransactionSection[] {
+  return sections.sort((left, right) => {
     if (left.monthKey === UNKNOWN_MONTH_KEY) return 1;
     if (right.monthKey === UNKNOWN_MONTH_KEY) return -1;
     return right.monthKey.localeCompare(left.monthKey);
   });
+}
+
+function withoutMovement(
+  sections: WealthTransactionSection[],
+): WealthTransactionSection[] {
+  return sections.map((section) => ({ ...section, totalMovement: null }));
+}
+
+function withKnownMonths(
+  sections: WealthTransactionSection[],
+  months: WealthTransactionMonth[],
+  partialMonthKey: string | null,
+): WealthTransactionSection[] {
+  const countByMonth = new Map(
+    months.map(({ month, count }) => [month, count]),
+  );
+  const loadedKeys = new Set(sections.map((section) => section.monthKey));
+
+  const known = sections.map((section) => {
+    const count = countByMonth.get(section.monthKey);
+    if (count !== undefined) return withKnownCount(section, count);
+    if (section.monthKey !== partialMonthKey) return section;
+    return { ...section, totalMovement: null };
+  });
+
+  const placeholders = months
+    .filter(({ month }) => !loadedKeys.has(month))
+    .flatMap(({ month, count }) => {
+      const info = getTransactionMonth(`${month}-01`);
+      if (!info) return [];
+      return [
+        {
+          title: info.title,
+          monthKey: month,
+          transactionCount: count,
+          totalMovement: null,
+          data: [],
+        },
+      ];
+    });
+
+  return sortSections([...known, ...placeholders]);
+}
+
+function withKnownCount(
+  section: WealthTransactionSection,
+  count: number,
+): WealthTransactionSection {
+  return {
+    ...section,
+    transactionCount: count,
+    totalMovement: section.data.length === count ? section.totalMovement : null,
+  };
 }
 
 export interface WealthTransactionsInitialFilters {
@@ -341,29 +437,50 @@ export function useWealthTransactions(
     [filters, transactions],
   );
 
-  const sections = useMemo(
-    () => buildTransactionSections(filteredTransactions),
-    [filteredTransactions],
-  );
-
-  const resetFilters = useCallback(() => {
-    setFilters(DEFAULT_TRANSACTION_FILTERS);
-  }, []);
-
   const {
     hasNextPage,
     isFetching,
     isFetchNextPageError,
     fetchNextPage: fetchNextQueryPage,
   } = query;
+  const activeFilterCount = countActiveTransactionFilters(filters);
+  const knownMonths = query.data?.pages[0]?.meta.months;
+  const oldestLoaded = transactions.at(-1);
+  const oldestLoadedDay = oldestLoaded
+    ? getTransactionDay(oldestLoaded.date)
+    : null;
+  const reachedDateStart = Boolean(
+    filters.dateFrom && oldestLoadedDay && oldestLoadedDay < filters.dateFrom,
+  );
+  const canLoadMore = hasNextPage && !reachedDateStart;
+  const filterPagesPending = activeFilterCount > 0 && canLoadMore;
+  const drainingPagesForFilter = filterPagesPending && !isFetchNextPageError;
+
+  const sections = useMemo(() => {
+    const loaded = buildTransactionSections(filteredTransactions);
+    if (activeFilterCount) {
+      return filterPagesPending ? withoutMovement(loaded) : loaded;
+    }
+    const partialMonthKey =
+      hasNextPage && oldestLoaded ? getMonthInfo(oldestLoaded).key : null;
+    return withKnownMonths(loaded, knownMonths ?? [], partialMonthKey);
+  }, [
+    activeFilterCount,
+    filterPagesPending,
+    filteredTransactions,
+    hasNextPage,
+    knownMonths,
+    oldestLoaded,
+  ]);
+
+  const resetFilters = useCallback(() => {
+    setFilters(DEFAULT_TRANSACTION_FILTERS);
+  }, []);
+
   const fetchNextPage = useCallback((): void => {
     if (!hasNextPage || isFetching) return;
     void fetchNextQueryPage({ cancelRefetch: false });
   }, [fetchNextQueryPage, hasNextPage, isFetching]);
-
-  const activeFilterCount = countActiveTransactionFilters(filters);
-  const drainingPagesForFilter =
-    activeFilterCount > 0 && hasNextPage && !isFetchNextPageError;
 
   useEffect(() => {
     if (drainingPagesForFilter && !isFetching) fetchNextPage();
@@ -380,6 +497,9 @@ export function useWealthTransactions(
     setFilters,
     resetFilters,
     activeFilterCount,
+    filterPagesPending,
+    canLoadMore,
+    supportsMonthNavigation: knownMonths !== undefined,
     total: loadedTransactionsTotal(query.data),
     isRefreshing: query.isRefetching && !query.isFetchingNextPage,
     fetchNextPage,

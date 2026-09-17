@@ -19,7 +19,7 @@ export function TransactionSectionHeader({
 }: {
   title: string;
   transactionCount: number;
-  totalMovement: number;
+  totalMovement: number | null;
   expanded: boolean;
   onToggle: () => void;
 }) {

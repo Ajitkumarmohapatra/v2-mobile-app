@@ -103,16 +103,23 @@ export interface WealthTransactionItem {
   redemptionOrderId?: string | null;
 }
 
+export interface WealthTransactionMonth {
+  month: string;
+  count: number;
+}
+
 export interface WealthTransactionListMeta {
   page: number;
   pageSize: number;
   totalPages: number;
   hasMore: boolean;
+  months?: WealthTransactionMonth[];
 }
 
 export interface WealthTransactionListParams {
   page: number;
   pageSize: number;
+  month?: string;
 }
 
 export interface WealthTransactionListResponse extends PaginatedResponse<WealthTransactionItem> {

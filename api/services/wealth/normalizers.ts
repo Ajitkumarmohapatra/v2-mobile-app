@@ -14,6 +14,7 @@ import type {
   WealthTransactionDetail,
   WealthTransactionItem,
   WealthTransactionListResponse,
+  WealthTransactionMonth,
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability/logging';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
@@ -805,6 +806,21 @@ export function normalizeWealthTransactionListResponse(
       pageSize: pickNumber(meta, ['pageSize'], data.length),
       totalPages: pickNumber(meta, ['totalPages'], 1),
       hasMore: meta.hasMore === true,
+      months: Array.isArray(meta.months)
+        ? meta.months.flatMap(normalizeWealthTransactionMonth)
+        : undefined,
     },
   };
+}
+
+const TRANSACTION_MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function normalizeWealthTransactionMonth(
+  raw: unknown,
+): WealthTransactionMonth[] {
+  const r = asRecord(raw);
+  const month = pickString(r, ['month'], '');
+  const count = pickNumber(r, ['count'], -1);
+  if (!TRANSACTION_MONTH_KEY.test(month) || count < 0) return [];
+  return [{ month, count }];
 }
