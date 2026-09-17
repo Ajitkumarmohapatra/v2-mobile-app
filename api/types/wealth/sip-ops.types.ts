@@ -1,4 +1,10 @@
 import type {
+  GrowOrderState,
+  OrderCancellation,
+  PendingInvestment,
+  RefundPendingPayment,
+} from './portfolio.types';
+import type {
   WealthCancellationCode,
   WealthFrequency,
   WealthOrderStatus,
@@ -44,6 +50,14 @@ export interface InvestmentOrderDetailsResponse {
   goal: string | null;
   investedAmount: number | null;
   currentValue: number | null;
+  /** Ledger build (core-server `4a0e63a`); absent on older builds. */
+  cancellation?: OrderCancellation | null;
+  firstAllotmentAt?: string | null;
+  pendingInvestmentAmount?: number;
+  refundPendingAmount?: number;
+  orderState?: GrowOrderState | null;
+  pendingInvestments?: PendingInvestment[];
+  refundPendingPayments?: RefundPendingPayment[];
 }
 
 export interface CancelInvestmentOrderPayload {

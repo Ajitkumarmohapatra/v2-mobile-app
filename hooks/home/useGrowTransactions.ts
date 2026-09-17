@@ -3,6 +3,8 @@ import type { WealthTransactionItem } from '@/api/types/wealth';
 import { useEffect, useMemo } from 'react';
 
 export interface GrowTransactionRows {
+  /** Whether this walk is running at all — off when nothing needs the full history. */
+  enabled: boolean;
   rows: WealthTransactionItem[];
   complete: boolean;
   error: boolean;
@@ -26,6 +28,7 @@ export function useGrowTransactions(enabled: boolean): GrowTransactionRows {
     return [...unique.values()];
   }, [transactions.data]);
   return {
+    enabled,
     rows,
     complete: !!transactions.data && !hasNextPage && !isError,
     error: enabled && isError,

@@ -233,10 +233,12 @@ export function buildActivitySipItems(
       const orderState = resolveGrowOrderState(order);
       const allottedCost =
         order.investedAmount ?? (order.allottedCount === 0 ? 0 : null);
+      // A ledger build's `investedAmount` already carries the pending money.
       const money = resolveInvestmentMoney(
         allottedCost === null
           ? null
-          : allottedCost + (order.pendingAmount ?? 0),
+          : allottedCost +
+              (order.valueIncludesPending ? 0 : (order.pendingAmount ?? 0)),
         orderValue(order),
       );
       const cadence = activityCadenceOf(order.frequency, order.systematic);

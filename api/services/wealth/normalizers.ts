@@ -21,6 +21,7 @@ import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 import {
   normalizeDashboardOrder,
   normalizeDashboardSummary,
+  normalizeOrderDetailsLedgerFields,
 } from './dashboard-normalizers';
 
 /** Permissive wire shape for investment-order JSON before normalization. */
@@ -272,6 +273,7 @@ export function normalizeInvestmentOrderDetailsResponse(
     goal: pickNullableString(r, 'goal'),
     investedAmount: pickNullableNumber(r, ['investedAmount']),
     currentValue: pickNullableNumber(r, ['currentValue']),
+    ...normalizeOrderDetailsLedgerFields(raw),
   };
 }
 
@@ -592,6 +594,16 @@ export function normalizeWealthHoldingsResponse(
       ['totalCurrentMarketValue', 'total_current_market_value'],
       holdings.reduce((sum, h) => sum + h.currentMarketValue, 0),
     ),
+    // Ledger build: in-transit money, already inside both totals above.
+    ...(pickNullableNumber(r, ['pendingInvestmentAmount']) !== null
+      ? {
+          pendingInvestmentAmount: pickNumber(
+            r,
+            ['pendingInvestmentAmount'],
+            0,
+          ),
+        }
+      : {}),
   };
 }
 

@@ -61,14 +61,20 @@ export function orderFactsFromRows(
   return facts;
 }
 
+/**
+ * True when at least one order is missing a count the history can supply and
+ * the backend has not said its state itself. The ledger build publishes
+ * `orderState` and `pendingAmount` on every order, so it never needs the walk.
+ */
 export function ordersNeedHistory(
   orders: readonly InvestmentOrderListItem[],
 ): boolean {
   return orders.some(
     (order) =>
-      order.allottedCount === undefined ||
-      order.failedCount === undefined ||
-      order.pendingAmount === undefined,
+      order.orderState === undefined &&
+      (order.allottedCount === undefined ||
+        order.failedCount === undefined ||
+        order.pendingAmount === undefined),
   );
 }
 

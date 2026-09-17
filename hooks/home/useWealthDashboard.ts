@@ -35,6 +35,7 @@ const FLOW = 'wealth_dashboard';
 const ORDER_STATE_TONE: Record<string, HomeSipStatusTone> = {
   getting_invested: 'info',
   needs_you: 'danger',
+  under_review: 'muted',
   starts: 'muted',
   stopped: 'muted',
   not_collecting: 'muted',

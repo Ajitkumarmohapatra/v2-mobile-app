@@ -31,8 +31,11 @@ function amount(value: number | undefined): AmountValue {
 }
 export function buildTotalValueModel(input: TotalValueInput): TotalValueModel {
   const summary = input.summaryFailed ? undefined : input.summary;
+  // The ledger build reports invested money with the in-transit part already
+  // inside; older builds report allotted money only, so it is added here.
   const invested = summary
-    ? summary.totalInvestedAmount + summary.pendingInvestmentAmount
+    ? summary.totalInvestedAmount +
+      (summary.investedIncludesPending ? 0 : summary.pendingInvestmentAmount)
     : undefined;
   const totalValue = amount(summary?.currentMarketValue);
   const returns = amount(summary?.returnsAndLoss);

@@ -43,13 +43,17 @@ export function isCollectingOrder(
   );
 }
 
+/**
+ * Confirmed and nothing allotted yet — the banner is the order's receipt until
+ * its first units land. The ledger build says so itself: `getting_invested`
+ * is its state for a placed order with no allotment on the books. Older
+ * builds and the fixture carry counts instead.
+ */
 export function isFreshOrder(order: InvestmentOrderListItem): boolean {
-  return (
-    isCollectingOrder(order) &&
-    order.allottedCount === 0 &&
-    order.failedCount === 0 &&
-    order.cancellation === null
-  );
+  if (!isCollectingOrder(order) || order.cancellation !== null) return false;
+  if (order.allottedCount !== undefined)
+    return order.allottedCount === 0 && order.failedCount === 0;
+  return order.orderState === 'getting_invested';
 }
 
 export function confirmedOrderStatusLine(
@@ -63,14 +67,33 @@ export function confirmedOrderStatusLine(
   const first = growDate(order.nextInstallmentDate ?? order.startDate);
   return first ? `First payment on ${first}` : 'No action needed';
 }
+/**
+ * The ledger build's `orderState` speaks a coarser dialect than this app's:
+ * `getting_invested` covers an order that has debited nothing yet (this
+ * app's `starts`), `active` covers an allotted lumpsum (`invested`), and
+ * `needs_you` means a setup still in progress — for which the setup line,
+ * not a state word, is the row's message. Only the live-order states are
+ * adopted; `under_review` (a failed SIP core-server is looking at) is the
+ * one non-live state with a word of its own.
+ */
+function refineBackendState(
+  order: InvestmentOrderListItem,
+  state: GrowOrderState,
+): GrowOrderState {
+  if (state === 'getting_invested' && !order.pendingAmount) return 'starts';
+  if (state === 'active' && order.systematic === false) return 'invested';
+  return state;
+}
+
 export function resolveGrowOrderState(
   order: InvestmentOrderListItem,
 ): GrowOrderState | null {
   if (order.cancellation)
     return order.cancellation.source === 'user' ? 'stopped' : 'not_collecting';
-  if (order.orderState) return order.orderState;
+  if (order.orderState === 'under_review') return 'under_review';
   if (!isLiveSipStatus(order.status) || order.status === 'order_paused')
     return null;
+  if (order.orderState) return refineBackendState(order, order.orderState);
   if (
     order.allottedCount === undefined ||
     order.failedCount === undefined ||
@@ -89,13 +112,22 @@ export const GROW_ORDER_LABEL: Record<GrowOrderState, string> = {
   not_collecting: 'Not collecting',
   starts: 'Starts',
   needs_you: 'Needs you',
+  under_review: 'Under review',
   getting_invested: 'Getting invested',
   invested: 'Invested',
   active: 'Active',
 };
+/**
+ * Allotted value plus money in transit. The ledger build already folds the
+ * pending amount into `currentValue` (`valueIncludesPending`); older builds
+ * report the folio alone and the pending money is added here.
+ */
 export function orderValue(order: InvestmentOrderListItem): number | null {
   if (order.currentValue !== null && Number.isFinite(order.currentValue))
-    return order.currentValue + (order.pendingAmount ?? 0);
+    return (
+      order.currentValue +
+      (order.valueIncludesPending ? 0 : (order.pendingAmount ?? 0))
+    );
   if (order.allottedCount === 0 && order.pendingAmount !== undefined)
     return order.pendingAmount;
   return null;
