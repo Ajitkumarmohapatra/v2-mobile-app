@@ -8,7 +8,7 @@ import type {
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability';
 import {
-  getTransactionDay,
+  getTransactionDayKey,
   getTransactionMonth,
   isWithdrawal,
   sumTransactionMovement,
@@ -173,7 +173,7 @@ function matchesDateFilter(
   dateTo: string,
 ): boolean {
   if (!dateFrom && !dateTo) return true;
-  const day = getTransactionDay(transaction.date);
+  const day = getTransactionDayKey(transaction.date);
   if (!day) return false;
   return (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
 }
@@ -330,15 +330,48 @@ function withKnownCount(
 
 export interface WealthTransactionsInitialFilters {
   orderId?: string | null;
+  type?: string | null;
+  status?: string | null;
+  from?: string | null;
+  to?: string | null;
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayKeyParam(value: string | null | undefined): string {
+  const trimmed = value?.trim() ?? '';
+  return DAY_KEY.test(trimmed) ? trimmed : '';
+}
+
+function statusFilterParam(value: string | null | undefined): string {
+  const selected = statusToken(value);
+  if (!selected) return '';
+  return (
+    TRANSACTION_STATUS_FILTER_OPTIONS.find(({ statuses }) =>
+      statuses.includes(selected),
+    )?.value ?? ''
+  );
+}
+
+function routeOwnedFilters(
+  initial?: WealthTransactionsInitialFilters,
+): Pick<
+  WealthTransactionFilters,
+  'orderId' | 'type' | 'status' | 'dateFrom' | 'dateTo'
+> {
+  return {
+    orderId: initial?.orderId?.trim() || '',
+    type: initial?.type?.trim().toLowerCase() || '',
+    status: statusFilterParam(initial?.status),
+    dateFrom: dayKeyParam(initial?.from),
+    dateTo: dayKeyParam(initial?.to),
+  };
 }
 
 function buildInitialFilters(
   initial?: WealthTransactionsInitialFilters,
 ): WealthTransactionFilters {
-  return {
-    ...DEFAULT_TRANSACTION_FILTERS,
-    orderId: initial?.orderId?.trim() || '',
-  };
+  return { ...DEFAULT_TRANSACTION_FILTERS, ...routeOwnedFilters(initial) };
 }
 
 /**
@@ -359,28 +392,49 @@ export function useWealthTransactions(
 ) {
   const query = useTransactionsQuery();
   const ordersQuery = useWealthOrdersQuery();
-  const initialOrderId = initial?.orderId;
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
     buildInitialFilters(initial),
   );
-  const routePreviouslyOwnedFilters = useRef(Boolean(initialOrderId?.trim()));
+  const routeFilters = routeOwnedFilters(initial);
+  const routeOwnsFilters = Object.values(routeFilters).some(Boolean);
+  const routePreviouslyOwnedFilters = useRef(routeOwnsFilters);
+  const { orderId: routeOrderId, type: routeType } = routeFilters;
+  const { status: routeStatus, dateFrom: routeFrom } = routeFilters;
+  const { dateTo: routeTo } = routeFilters;
 
   useEffect(() => {
-    const routeOwnsFilters = Boolean(initialOrderId?.trim());
     // Drawer filters are local History state. Leave them alone while the URL
     // has never owned a filter; if a filtered deep link is opened or cleared,
-    // however, the route-owned order must move with it.
     if (!routeOwnsFilters && !routePreviouslyOwnedFilters.current) return;
     routePreviouslyOwnedFilters.current = routeOwnsFilters;
-    const next = routeOwnsFilters
-      ? buildInitialFilters({ orderId: initialOrderId })
-      : DEFAULT_TRANSACTION_FILTERS;
+    const next = {
+      orderId: routeOrderId,
+      type: routeType,
+      status: routeStatus,
+      dateFrom: routeFrom,
+      dateTo: routeTo,
+    };
 
     setFilters((current) => {
-      if (current.orderId === next.orderId) return current;
-      return { ...current, orderId: next.orderId };
+      if (
+        current.orderId === next.orderId &&
+        current.type === next.type &&
+        current.status === next.status &&
+        current.dateFrom === next.dateFrom &&
+        current.dateTo === next.dateTo
+      ) {
+        return current;
+      }
+      return { ...current, ...next };
     });
-  }, [initialOrderId]);
+  }, [
+    routeOwnsFilters,
+    routeOrderId,
+    routeType,
+    routeStatus,
+    routeFrom,
+    routeTo,
+  ]);
 
   const transactions = useMemo(
     () =>
@@ -447,7 +501,7 @@ export function useWealthTransactions(
   const knownMonths = query.data?.pages[0]?.meta.months;
   const oldestLoaded = transactions.at(-1);
   const oldestLoadedDay = oldestLoaded
-    ? getTransactionDay(oldestLoaded.date)
+    ? getTransactionDayKey(oldestLoaded.date)
     : null;
   const reachedDateStart = Boolean(
     filters.dateFrom && oldestLoadedDay && oldestLoadedDay < filters.dateFrom,

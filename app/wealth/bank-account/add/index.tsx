@@ -29,7 +29,7 @@ import { useScreenBack, useScreenBackHandler } from '@/hooks/shared';
 import { useAddBankAccount } from '@/hooks/wealth/sip/bank-account/add';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
-import { AppRoute, href } from '@/lib/routes';
+import { AppRoute, href, routeWithSearchParams } from '@/lib/routes';
 import { isRpdBankFetchEnabled } from '@/lib/wealth/bank-fetch-status';
 import {
   parseBankAddEntryParam,
@@ -65,11 +65,18 @@ function AddBankForm() {
     selectHref: nextRoute,
   });
   const { onBack } = useScreenBack(backRoute);
-  const flow = useAddBankAccount(() => router.replace(nextRoute), {
-    bankAccountId: Array.isArray(bankAccountId)
-      ? bankAccountId[0]
-      : bankAccountId,
-  });
+  const flow = useAddBankAccount(
+    (account) => {
+      router.replace(
+        routeWithSearchParams(nextRoute, { verifyBankAccountId: account.id }),
+      );
+    },
+    {
+      bankAccountId: Array.isArray(bankAccountId)
+        ? bankAccountId[0]
+        : bankAccountId,
+    },
+  );
   const bankFetchOffered = isRpdBankFetchEnabled() && !flow.isEditing;
   const [manualEntryRequested, setManualEntryRequested] = useState(false);
   const showsManualEntry = !bankFetchOffered || manualEntryRequested;
@@ -104,6 +111,34 @@ function AddBankForm() {
     );
   }
   const fetched = flow.fetchedAccount;
+  if (flow.fetchNeedsSelection && !fetched) {
+    return (
+      <Page contentClassName="gap-6">
+        <PageHeader
+          faqPage={FAQPage.BANK_ACCOUNT_ADD}
+          pageName="Add bank account"
+          leftContent={<IconButton variant="back" onPress={onBack} />}
+        />
+        <PageHeading leadingText="Bank request" highlightedText="confirmed" />
+        <BankNote info>
+          Your ₹1 request succeeded. Choose the verified bank account you used
+          to continue.
+        </BankNote>
+        <PageFooter>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            onPress={() => {
+              flow.finishFetch();
+              router.replace(nextRoute);
+            }}
+          >
+            Choose linked bank account
+          </Button>
+        </PageFooter>
+      </Page>
+    );
+  }
   const waiting =
     flow.fetching ||
     flow.fetchUnconfirmed ||
@@ -171,6 +206,7 @@ function AddBankForm() {
               if (flow.fetchFailed && !flow.fetchReconciling) {
                 flow.resetFetch();
                 setManualEntryRequested(false);
+                void flow.fetchBank();
                 return;
               }
               void flow.recheckFetch();

@@ -18,6 +18,11 @@ import type {
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability/logging';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
+import {
+  normalizeDashboardOrder,
+  normalizeDashboardSummary,
+  normalizeOrderDetailsLedgerFields,
+} from './dashboard-normalizers';
 
 /** Permissive wire shape for investment-order JSON before normalization. */
 export interface RawInvestmentOrder {
@@ -268,6 +273,7 @@ export function normalizeInvestmentOrderDetailsResponse(
     goal: pickNullableString(r, 'goal'),
     investedAmount: pickNullableNumber(r, ['investedAmount']),
     currentValue: pickNullableNumber(r, ['currentValue']),
+    ...normalizeOrderDetailsLedgerFields(raw),
   };
 }
 
@@ -275,6 +281,7 @@ export function normalizeInvestmentOrderListItem(
   raw: Record<string, unknown>,
 ): InvestmentOrderListItem {
   return {
+    ...normalizeDashboardOrder(raw),
     id: pickListItemId(raw),
     fundId: pickNullableString(raw, 'fundId'),
     isin: pickNullableString(raw, 'isin'),
@@ -334,6 +341,7 @@ export function normalizePortfolioSummaryResponse(
   const r = asRecord(raw);
 
   return {
+    ...normalizeDashboardSummary(raw),
     totalInvestedAmount: pickRequiredNumber(r, [
       'totalInvestedAmount',
       'total_invested_amount',
@@ -586,6 +594,16 @@ export function normalizeWealthHoldingsResponse(
       ['totalCurrentMarketValue', 'total_current_market_value'],
       holdings.reduce((sum, h) => sum + h.currentMarketValue, 0),
     ),
+    // Ledger build: in-transit money, already inside both totals above.
+    ...(pickNullableNumber(r, ['pendingInvestmentAmount']) !== null
+      ? {
+          pendingInvestmentAmount: pickNumber(
+            r,
+            ['pendingInvestmentAmount'],
+            0,
+          ),
+        }
+      : {}),
   };
 }
 
@@ -674,6 +692,16 @@ export function normalizeWealthTransactionItem(
     redemptionOrderId: pickNullableStringFromKeys(r, [
       'redemptionOrderId',
       'redemption_order_id',
+    ]),
+    orderKind: pickNullableStringFromKeys(r, ['orderKind', 'order_kind']),
+    failureCode: pickNullableStringFromKeys(r, ['failureCode', 'failure_code']),
+    failureReason: pickNullableStringFromKeys(r, [
+      'failureReason',
+      'failure_reason',
+    ]),
+    expectedAllotmentAt: pickNullableStringFromKeys(r, [
+      'expectedAllotmentAt',
+      'expected_allotment_at',
     ]),
   };
 }

@@ -204,6 +204,21 @@ const DAY_KEY_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 });
 
+export function getTransactionDayKey(
+  value: string | Date | null | undefined,
+): string | null {
+  const date = value instanceof Date ? value : parseDate(value);
+  if (!date || Number.isNaN(date.getTime())) return null;
+  const parts = DAY_KEY_FORMAT.formatToParts(date);
+  const part = (type: string) =>
+    parts.find((entry) => entry.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+export function transactionDayKeyDaysAgo(daysAgo: number, now = new Date()) {
+  return getTransactionDayKey(new Date(now.getTime() - daysAgo * 86_400_000));
+}
+
 /** History groups use the same calendar month as the displayed transaction date. */
 export function getTransactionMonth(
   value: string | null | undefined,
@@ -214,17 +229,6 @@ export function getTransactionMonth(
   const year = parts.find((part) => part.type === 'year')?.value;
   const month = parts.find((part) => part.type === 'month')?.value;
   return { key: `${year}-${month}`, title: MONTH_FORMAT.format(date) };
-}
-
-export function getTransactionDay(
-  value: string | null | undefined,
-): string | null {
-  const date = parseDate(value);
-  if (!date) return null;
-  const parts = DAY_KEY_FORMAT.formatToParts(date);
-  const part = (type: string) =>
-    parts.find((entry) => entry.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 /** The list row's compact date, e.g. `12 JUN 2026`. */

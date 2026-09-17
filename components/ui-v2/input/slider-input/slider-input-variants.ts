@@ -254,8 +254,8 @@ export const widthClass: Record<SliderInputWidthStyle, string> = {
 
 export const trackWidthClass: Record<SliderInputWidthStyle, string> = {
   fit: 'w-space-96',
-  fill: 'flex-1',
-  fixed: 'flex-1',
+  fill: 'min-w-0 flex-1',
+  fixed: 'min-w-0 flex-1',
 };
 
 export const labelTextClass =

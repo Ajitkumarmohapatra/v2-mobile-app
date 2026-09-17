@@ -253,10 +253,19 @@ const withParam = (
 export const homeRoute = (screen: HomeScreenKey = DEFAULT_HOME_SCREEN): Href =>
   routeWithSearchParams(href(AppRoute.Home), { [HOME_SCREEN_PARAM]: screen });
 
-/** History home tab, optionally narrowed to one investment order. */
-export const historyRoute = (params?: { orderId?: string }): Href =>
+export const historyRoute = (params?: {
+  orderId?: string;
+  type?: string;
+  status?: string;
+  from?: string;
+  to?: string;
+}): Href =>
   routeWithSearchParams(homeRoute('history'), {
     orderId: params?.orderId || undefined,
+    type: params?.type || undefined,
+    status: params?.status || undefined,
+    from: params?.from || undefined,
+    to: params?.to || undefined,
   });
 
 /**

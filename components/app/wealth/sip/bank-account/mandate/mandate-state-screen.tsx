@@ -26,6 +26,7 @@ export interface MandateStateScreenProps {
   copy?: MandateStateCopy;
   phase?: 'pending' | 'approved' | 'failed';
   contribution?: string;
+  nextStep?: 'details' | 'setup';
   onBack?: () => void;
   bank?: MandateBankSummary;
   loading?: boolean;
@@ -40,6 +41,7 @@ export function MandateStateScreen({
   copy,
   phase,
   contribution,
+  nextStep,
   onBack,
   bank,
   loading = false,
@@ -110,6 +112,7 @@ export function MandateStateScreen({
               mode="mandate"
               verdict={verdict}
               contribution={contribution}
+              nextStep={nextStep}
             />
           ) : (
             <BankNote>{copy.body}</BankNote>
@@ -118,6 +121,12 @@ export function MandateStateScreen({
             <BankNote info>
               SIP is not setup yet. You need to first activate UPI AutoPay to
               start investing.
+            </BankNote>
+          ) : null}
+          {phase === 'approved' ? (
+            <BankNote info>
+              No money is invested yet. Your SIP investment begins after you
+              confirm with an OTP.
             </BankNote>
           ) : null}
           {errorLine ? (

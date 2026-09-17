@@ -72,6 +72,7 @@ export function BankVerdictBadge({
 const MARKER_SIZE = 28;
 
 type StepState = 'done' | 'pending' | 'next' | 'failed';
+type BankVerdict = 'pending' | 'success' | 'failed';
 interface BankStep {
   title: string;
   description: string;
@@ -79,40 +80,70 @@ interface BankStep {
   badge?: string;
 }
 
+function bankConfirmation(
+  mode: 'fetch' | 'manual',
+  verdict: BankVerdict,
+): Pick<BankStep, 'title' | 'description'> {
+  if (verdict === 'success') {
+    return {
+      title: 'Bank confirmed',
+      description: 'Your bank account is fetched successfully!',
+    };
+  }
+  if (verdict === 'failed') {
+    return mode === 'fetch'
+      ? {
+          title: 'Failed to fetch bank account',
+          description:
+            'Any amount deducted will be refunded to your bank account in 48 hrs.',
+        }
+      : {
+          title: 'Failed to verify bank account',
+          description: 'Failed to verify your bank details.',
+        };
+  }
+  return {
+    title: 'Waiting for bank confirmation',
+    description:
+      mode === 'fetch'
+        ? "We'll update this as soon as you pay ₹1 in your UPI app."
+        : 'We are verifying details with your bank.',
+  };
+}
+
 export function BankProgress({
   mode,
   verdict = 'pending',
   autopay = true,
   contribution,
+  nextStep,
 }: {
-  mode: 'fetch' | 'mandate';
-  verdict?: 'pending' | 'success' | 'failed';
+  mode: 'fetch' | 'manual' | 'mandate';
+  verdict?: BankVerdict;
   autopay?: boolean;
   contribution?: string;
+  nextStep?: 'details' | 'setup';
 }) {
   const success = verdict === 'success';
   const failed = verdict === 'failed';
   const outcome: StepState = success ? 'done' : failed ? 'failed' : 'pending';
   const badge = success ? undefined : failed ? 'Failed' : 'Pending';
   const steps: BankStep[] =
-    mode === 'fetch'
+    mode !== 'mandate'
       ? [
           {
-            title: 'Details fetched',
-            description: 'Bank details submitted.',
+            title:
+              mode === 'fetch'
+                ? '₹1 request sent for bank fetch'
+                : 'Details fetched',
+            description:
+              mode === 'fetch'
+                ? 'Payment initiated successfully!'
+                : 'Bank details submitted.',
             state: 'done',
           },
           {
-            title: success
-              ? 'Bank confirmed'
-              : failed
-                ? 'Failed to verify bank account'
-                : 'Waiting for bank confirmation',
-            description: success
-              ? 'Your bank account is fetched successfully!'
-              : failed
-                ? 'Failed to verify your bank details.'
-                : 'We are verifying details with your bank.',
+            ...bankConfirmation(mode, verdict),
             state: outcome,
             badge,
           },
@@ -150,6 +181,22 @@ export function BankProgress({
             state: outcome,
             badge,
           },
+          ...(success && nextStep
+            ? [
+                {
+                  title:
+                    nextStep === 'details'
+                      ? 'Fill additional details'
+                      : 'Confirm SIP setup',
+                  description:
+                    nextStep === 'details'
+                      ? 'Additional details required for your KYC.'
+                      : 'Complete the remaining checks and confirm with OTP.',
+                  state: 'next' as const,
+                  badge: 'Next',
+                },
+              ]
+            : []),
         ];
   return (
     <View className="w-full gap-4 rounded-xl border border-border-subtle bg-bg-card p-4">

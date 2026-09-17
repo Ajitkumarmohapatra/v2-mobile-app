@@ -3,14 +3,27 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
   useFundsQuery,
   usePortfolioSummaryQuery,
-  useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
+import type { InvestmentOrderListItem } from '@/api/types/wealth';
+import type {
+  HomeSipItem,
+  HomeSipStatusTone,
+} from '@/components/app/home/sip-basket-card';
+import { useGrowOrders } from '@/hooks/home/useGrowOrders';
+import { summaryNeedsHistory } from '@/hooks/home/useGrowPayments';
 import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
+import {
+  GROW_ORDER_LABEL,
+  growMoney,
+  orderDateNote,
+  orderFirstPaymentDate,
+  orderStoppedLine,
+  orderValue,
+} from '@/lib/wealth/grow-dashboard-model';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
 import {
   isLiveSipStatus,
@@ -19,6 +32,14 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_dashboard';
+const ORDER_STATE_TONE: Record<string, HomeSipStatusTone> = {
+  getting_invested: 'info',
+  needs_you: 'danger',
+  under_review: 'muted',
+  starts: 'muted',
+  stopped: 'muted',
+  not_collecting: 'muted',
+};
 
 function formatDashboardAmount(value: number): string {
   return `₹${Math.round(value).toLocaleString('en-IN')}`;
@@ -33,7 +54,11 @@ function formatInvestmentCadence(value: string, isSip: boolean): string {
 
 export function useWealthDashboard() {
   const summary = usePortfolioSummaryQuery();
-  const orders = useWealthOrdersQuery();
+  const growOrders = useGrowOrders({
+    historyWanted: summaryNeedsHistory(summary.data),
+  });
+  const orders = growOrders.query;
+  const orderRows = growOrders.data;
   const funds = useFundsQuery();
   const [retrying, setRetrying] = useState(false);
 
@@ -62,7 +87,7 @@ export function useWealthDashboard() {
   }, [orders.error, summary.error]);
 
   const invalidOrderCount =
-    orders.data?.data.filter((order) => !order.id?.trim()).length ?? 0;
+    orderRows?.filter((order) => !order.id?.trim()).length ?? 0;
   useEffect(() => {
     if (!invalidOrderCount) return;
     logApiError(new Error('Malformed investment-order response'), {
@@ -75,43 +100,55 @@ export function useWealthDashboard() {
   }, [invalidOrderCount]);
 
   const dashboardItems = useMemo(
-    () => buildDashboardSipItems(orders.data?.data ?? [], funds.data),
-    [orders.data?.data, funds.data],
+    () => buildDashboardSipItems(orderRows ?? [], funds.data),
+    [orderRows, funds.data],
   );
 
-  const items = useMemo(
-    () =>
-      dashboardItems.map<HomeSipItem>((item) => {
-        const setup = item.listSetup;
+  const items = useMemo(() => {
+    const ordersById = new Map<string, InvestmentOrderListItem>();
+    for (const order of orderRows ?? []) {
+      if (!ordersById.has(order.id)) ordersById.set(order.id, order);
+    }
+    return dashboardItems.map<HomeSipItem>((item) => {
+      const setup = item.listSetup;
+      const order = ordersById.get(item.id);
+      const state = item.orderState;
+      const notStarted = state === 'starts';
+      const value = order && !notStarted ? orderValue(order) : null;
 
-        return {
-          id: item.id,
-          name: item.name || 'Fund Basket',
-          displayName: item.displayName || item.name || 'Fund Basket',
-          amount: formatDashboardAmount(item.sipAmount),
-          cadence: formatInvestmentCadence(item.frequency, item.isSip),
-          status: {
-            label: item.statusLabel,
-            tone: item.statusTone,
-          },
-          setup: setup
-            ? {
-                label: setup.label,
-                tone: setup.tone,
-                step: setup.step,
-                onResume: () => openOrder(item),
-              }
-            : undefined,
-        };
-      }),
-    [dashboardItems, openOrder],
-  );
+      return {
+        id: item.id,
+        name: item.name || 'Fund Basket',
+        displayName: item.displayName || item.name || 'Fund Basket',
+        amount: formatDashboardAmount(item.sipAmount),
+        cadence: formatInvestmentCadence(item.frequency, item.isSip),
+        dateNote: order ? orderDateNote(order) : null,
+        firstPayment: order ? orderFirstPaymentDate(order) : null,
+        value: value === null ? undefined : growMoney(value),
+        dateLine: order ? orderStoppedLine(order) : null,
+        status: notStarted
+          ? undefined
+          : {
+              label: state ? GROW_ORDER_LABEL[state] : item.statusLabel,
+              tone: (state && ORDER_STATE_TONE[state]) || item.statusTone,
+            },
+        setup: setup
+          ? {
+              label: setup.label,
+              tone: setup.tone,
+              step: setup.step,
+              onResume: () => openOrder(item),
+            }
+          : undefined,
+      };
+    });
+  }, [dashboardItems, openOrder, orderRows]);
 
   /**
    * Setups the user can still finish — never the ones that are over.
    *
-   * A terminal order (`order_failed`, `payment_expired`; `order_cancelled` is
-   * dropped upstream) has nothing left to resume: the only way forward is a new
+   * A terminal order (`order_failed`, `payment_expired`, `order_cancelled`)
+   * has nothing left to resume: the only way forward is a new
    * order, which the empty state and the invest CTA already offer. Listing one
    * under "Pending SIP" behind a **Resume** button offers a continuation that
    * does not exist. The record of it is not lost — the investment list still
@@ -161,6 +198,8 @@ export function useWealthDashboard() {
 
   return {
     summary: summary.data,
+    orders: orderRows,
+    history: growOrders.history,
     pending,
     active,
     loading:

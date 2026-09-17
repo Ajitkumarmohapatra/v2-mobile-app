@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
-export type HomeSipStatusTone = 'success' | 'warning' | 'danger' | 'muted';
+export type HomeSipStatusTone =
+  'success' | 'warning' | 'danger' | 'muted' | 'info';
 
 /** The step line beside the instalment. Styled from the same tones as the chip. */
 export type HomeSipSetup = {
@@ -27,12 +28,19 @@ export type HomeSipItem = {
   amount: string;
   cadence: string;
   value?: string;
+  dateNote?: string | null;
+  firstPayment?: string | null;
+  dateLine?: string | null;
   returns?: string;
   status?: { label: string; tone: HomeSipStatusTone };
   setup?: HomeSipSetup;
 };
 
 const PILL: Record<HomeSipStatusTone, { box: string; text: string }> = {
+  info: {
+    box: 'border-semantic-info bg-semantic-info-bg',
+    text: 'text-semantic-info',
+  },
   success: {
     box: 'border-semantic-success bg-semantic-succ-bg',
     text: 'text-semantic-success',
@@ -49,6 +57,7 @@ const PILL: Record<HomeSipStatusTone, { box: string; text: string }> = {
 };
 
 const SETUP_TEXT: Record<HomeSipStatusTone, string> = {
+  info: 'text-semantic-info',
   success: 'text-semantic-success',
   warning: 'text-semantic-warning',
   danger: 'text-semantic-error',

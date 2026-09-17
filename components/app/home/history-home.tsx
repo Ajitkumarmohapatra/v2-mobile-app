@@ -196,8 +196,12 @@ function HistoryControls({
 /** The History state of Home, the app's only transactions surface. */
 export function HistoryHome() {
   const queryClient = useQueryClient();
-  const { orderId } = useLocalSearchParams<{
+  const { orderId, type, status, from, to } = useLocalSearchParams<{
     orderId?: string | string[];
+    type?: string | string[];
+    status?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
   }>();
   const [category, setCategory] = useState<HistoryCategory>('investments');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -205,6 +209,10 @@ export function HistoryHome() {
     useState<TransactionMonthExpansion | null>(null);
   const transactions = useWealthTransactions({
     orderId: getRouteParam(orderId),
+    type: getRouteParam(type),
+    status: getRouteParam(status),
+    from: getRouteParam(from),
+    to: getRouteParam(to),
   });
 
   const expansionScope = useMemo(

@@ -116,7 +116,13 @@ export function ActivitySipCard({
             <ColumnLabel>{item.cadenceLabel}</ColumnLabel>
           ) : null}
         </View>
-        {item.statusKey ? <StatusPill statusKey={item.statusKey} /> : null}
+        {item.growStatusLabel ? (
+          <Text className="font-mulish-bold text-mobile-tertiary-text text-text-secondary">
+            {item.growStatusLabel}
+          </Text>
+        ) : item.statusKey ? (
+          <StatusPill statusKey={item.statusKey} />
+        ) : null}
         {onPress ? (
           <NativeWindLucideIcon
             className="text-text-secondary"
@@ -132,6 +138,11 @@ export function ActivitySipCard({
         investedValue={item.investedValue}
       />
 
+      {item.dateLine ? (
+        <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
+          {item.dateLine}
+        </Text>
+      ) : null}
       {returns ? <ReturnsStrip line={returns} /> : null}
 
       <View className="h-px w-full bg-border-subtle" />

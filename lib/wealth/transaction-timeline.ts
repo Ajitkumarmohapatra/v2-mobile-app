@@ -48,12 +48,13 @@ function stepFacts(
   detail: WealthTransactionDetail,
 ): (string | null)[] {
   const subtitle = step.subtitle?.trim() || null;
-  if (kind === 'failed') return [detail.failureReason?.trim() || subtitle];
+  if (kind === 'failed')
+    return [detail.failureReason?.trim() || null, subtitle];
   if (step.key === TransactionTimelineKey.PAYMENT_RECEIVED) {
     const bank = detail.bankName?.trim() || null;
-    const paidFrom =
-      subtitle === bank ? formatPaidFrom(bank, detail.accountLast4) : subtitle;
-    return [paidFrom];
+    const composeBank =
+      subtitle === bank || (subtitle === null && kind === 'done');
+    return [composeBank ? formatPaidFrom(bank, detail.accountLast4) : subtitle];
   }
   if (kind !== 'done') return [subtitle];
   if (step.key === TransactionTimelineKey.UNITS_ALLOTTING) {
