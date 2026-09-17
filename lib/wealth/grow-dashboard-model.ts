@@ -47,7 +47,7 @@ export function isCollectingOrder(
  * Confirmed and nothing allotted yet — the banner is the order's receipt until
  * its first units land. The ledger build says so itself: `getting_invested`
  * is its state for a placed order with no allotment on the books. Older
- * builds and the fixture carry counts instead.
+ * builds carry counts instead.
  */
 export function isFreshOrder(order: InvestmentOrderListItem): boolean {
   if (!isCollectingOrder(order) || order.cancellation !== null) return false;

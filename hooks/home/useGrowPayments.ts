@@ -21,7 +21,7 @@ const NO_IDS: string[] = [];
 /**
  * True when the summary does not itemise money in transit, so the whole
  * history has to be walked for it. The ledger build (`pendingInvestments`,
- * folded onto `pendingPayments` by the normalizer) and the fixture both do.
+ * folded onto `pendingPayments` by the normalizer) does.
  */
 export function summaryNeedsHistory(
   summary: PortfolioSummaryResponse | undefined,

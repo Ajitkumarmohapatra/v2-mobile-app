@@ -5,11 +5,6 @@ import type {
   WealthHoldingsResponse,
 } from '@/api/types/wealth';
 import {
-  getGrowFixture,
-  growFixtureHoldings,
-  growFixtureResponse,
-} from './grow-dashboard.fixture';
-import {
   normalizePortfolioSummaryResponse,
   normalizeWealthHoldingsResponse,
 } from './normalizers';
@@ -19,21 +14,17 @@ import { wealthGet, wealthPath } from './wealth-http';
 export function getPortfolioSummaryApi(
   config?: CustomAxiosRequestConfig,
 ): Promise<PortfolioSummaryResponse> {
-  const fixture = getGrowFixture();
-  const response = fixture
-    ? growFixtureResponse(fixture.summary, config?.signal)
-    : wealthGet<unknown>(wealthPath('/portfolio/summary'), config);
-  return response.then(normalizePortfolioSummaryResponse);
+  return wealthGet<unknown>(wealthPath('/portfolio/summary'), config).then(
+    normalizePortfolioSummaryResponse,
+  );
 }
 
 export function getHoldingsApi(
   config?: CustomAxiosRequestConfig,
 ): Promise<WealthHoldingsResponse> {
-  const fixture = getGrowFixture();
-  const response = fixture
-    ? growFixtureResponse(growFixtureHoldings(fixture), config?.signal)
-    : wealthGet<unknown>(wealthPath('/holdings'), config);
-  return response.then(normalizeWealthHoldingsResponse);
+  return wealthGet<unknown>(wealthPath('/holdings'), config).then(
+    normalizeWealthHoldingsResponse,
+  );
 }
 
 export function getPortfolioAllocationApi(

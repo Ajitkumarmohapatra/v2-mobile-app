@@ -4,7 +4,6 @@ import type {
   WealthTransactionListParams,
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
-import { getGrowFixture, growFixtureResponse } from './grow-dashboard.fixture';
 import {
   normalizeWealthTransactionDetail,
   normalizeWealthTransactionListResponse,
@@ -15,22 +14,6 @@ export function getTransactionsApi(
   params: WealthTransactionListParams,
   config?: CustomAxiosRequestConfig,
 ): Promise<WealthTransactionListResponse> {
-  const fixture = getGrowFixture();
-  if (fixture) {
-    return growFixtureResponse(
-      {
-        data: fixture.transactions,
-        total: fixture.transactions.length,
-        meta: {
-          page: 1,
-          pageSize: params.pageSize,
-          totalPages: 1,
-          hasMore: false,
-        },
-      },
-      config?.signal,
-    ).then(normalizeWealthTransactionListResponse);
-  }
   const query = new URLSearchParams({
     page: String(params.page),
     pageSize: String(params.pageSize),

@@ -1,5 +1,4 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
-import { ApiError } from '@/api/errors';
 import type {
   CancelInvestmentOrderPayload,
   CancelInvestmentOrderResponse,
@@ -18,12 +17,6 @@ import type {
 } from '@/api/types/wealth';
 import { pickMandateUrl, readMandateLink } from '@/lib/wealth/mandate-url';
 import {
-  getGrowFixture,
-  growFixtureMandateStatus,
-  growFixtureOrderDetails,
-  growFixtureResponse,
-} from './grow-dashboard.fixture';
-import {
   normalizeInvestmentOrderDetailsResponse,
   normalizeInvestmentOrderListResponse,
   normalizeUpsertInvestmentOrderResponse,
@@ -33,10 +26,7 @@ import { investmentOrderPath, wealthGet, wealthPost } from './wealth-http';
 export async function getAllSipsApi(
   config?: CustomAxiosRequestConfig,
 ): Promise<InvestmentOrderListResponse> {
-  const fixture = getGrowFixture();
-  const response = fixture
-    ? await growFixtureResponse(fixture.orders, config?.signal)
-    : await wealthGet<unknown>(investmentOrderPath(), config);
+  const response = await wealthGet<unknown>(investmentOrderPath(), config);
   return normalizeInvestmentOrderListResponse(response);
 }
 
@@ -44,21 +34,6 @@ export async function getSipDetailsApi(
   investmentOrderId: string,
   config?: CustomAxiosRequestConfig,
 ): Promise<InvestmentOrderDetailsResponse> {
-  const fixture = getGrowFixture();
-  if (fixture) {
-    const details = growFixtureOrderDetails(fixture, investmentOrderId);
-    if (!details) {
-      throw new ApiError(
-        'Investment order not found',
-        404,
-        undefined,
-        'NOT_FOUND',
-      );
-    }
-    return normalizeInvestmentOrderDetailsResponse(
-      await growFixtureResponse(details, config?.signal),
-    );
-  }
   const response = await wealthGet<unknown>(
     investmentOrderPath(`/${investmentOrderId}`),
     config,
@@ -112,16 +87,6 @@ export function getMandateStatusApi(
   investmentOrderId: string,
   config?: CustomAxiosRequestConfig,
 ): Promise<MandateStatusResponse> {
-  const fixture = getGrowFixture();
-  if (fixture) {
-    const status = growFixtureMandateStatus(fixture, investmentOrderId);
-    if (!status) {
-      return Promise.reject(
-        new ApiError('mandate not found', 404, undefined, 'NOT_FOUND'),
-      );
-    }
-    return growFixtureResponse(status as MandateStatusResponse, config?.signal);
-  }
   return wealthGet<MandateStatusResponse>(
     investmentOrderPath(`/${investmentOrderId}/mandate/status`),
     config,
