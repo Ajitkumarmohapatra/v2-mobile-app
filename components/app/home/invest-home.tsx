@@ -75,10 +75,10 @@ export function InvestHome() {
     open: boolean;
   } | null>(null);
   const nextDebit = nextDebitDate(dashboard.orders ?? []);
-  const allSet =
-    totalValue.invested.kind === 'amount' &&
-    totalValue.invested.value === 0 &&
-    nextDebit;
+  const allSetNextDebit =
+    totalValue.invested.kind === 'amount' && totalValue.invested.value === 0
+      ? nextDebit
+      : null;
   const pendingAmount = dashboard.summary?.pendingInvestmentAmount ?? 0;
   const withdrawals = dashboard.summary?.withdrawalsInProgress;
   const firstExpected =
@@ -93,6 +93,7 @@ export function InvestHome() {
       payments.pending.reduce((sum, payment) => sum + payment.amount, 0) -
         pendingAmount,
     ) < 0.01;
+  const pendingPaymentCount = payments.pending?.length ?? 0;
   const latePayment = payments.pending?.find((payment) => payment.late);
   const expectedLabel = growDate(
     latePayment ? latePayment.latestAllotmentAt : firstExpected,
@@ -136,8 +137,8 @@ export function InvestHome() {
   return (
     <PageScroll {...HOME_BODY} contentClassName="gap-6 py-6">
       <ConfirmBanner orders={dashboard.orders ?? []} />
-      {allSet ? (
-        <AllSetCard nextDebit={allSet} />
+      {allSetNextDebit ? (
+        <AllSetCard nextDebit={allSetNextDebit} />
       ) : (
         <TotalValueCard
           model={totalValue}
@@ -147,7 +148,7 @@ export function InvestHome() {
                 title={`${growMoney(pendingAmount)} of this is still getting invested`}
                 subtitle={
                   pendingMatches
-                    ? `${payments.pending!.length} ${payments.pending!.length === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
+                    ? `${pendingPaymentCount} ${pendingPaymentCount === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
                     : 'View payment details'
                 }
                 onPress={() => openSheet('transit')}
@@ -159,7 +160,7 @@ export function InvestHome() {
       {(payments.failedAmount ?? 0) > 0 ? (
         <GrowStrip
           tone="error"
-          title={`${growMoney(payments.failedAmount!)} didn't go through`}
+          title={`${growMoney(payments.failedAmount ?? 0)} didn't go through`}
           subtitle={
             payments.failed
               ? `${payments.failed.length} ${payments.failed.length === 1 ? 'payment' : 'payments'} · ${payments.legacyFailures ? 'view details' : 'needs you'}`

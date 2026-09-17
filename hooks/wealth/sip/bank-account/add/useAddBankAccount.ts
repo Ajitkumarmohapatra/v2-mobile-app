@@ -1,3 +1,4 @@
+import { BANK_ROW_WATCH_MS } from '@/api/poll-intervals';
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import {
   reconcileUserBankAccounts,
@@ -21,6 +22,7 @@ import {
   validateReAccountNumber,
 } from '@/lib/wealth/bank-account-input';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
+import { resolveBankFetchAccount } from '@/lib/wealth/bank-fetch-status';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
 import {
@@ -53,7 +55,7 @@ export interface UseAddBankAccountOptions {
 }
 
 export function useAddBankAccount(
-  onCreated: () => void,
+  onCreated: (account: BankAccountResponseDto) => void,
   options: UseAddBankAccountOptions = {},
 ) {
   const queryClient = useQueryClient();
@@ -103,11 +105,11 @@ export function useAddBankAccount(
     userId,
     onSuccess: haptics.success,
     reconcileSuccess: useCallback(async () => {
-      if (!userId) return false;
+      if (!userId) return 'waiting' as const;
       const guard = useOnboardingBootstrapStore
         .getState()
         .ensureOwnerGuard(userId);
-      if (!guard || guard.ownerUserId !== userId) return false;
+      if (!guard || guard.ownerUserId !== userId) return 'waiting' as const;
       const banks = await reconcileUserBankAccounts(queryClient, userId, guard);
       const current = useOnboardingBootstrapStore
         .getState()
@@ -116,16 +118,22 @@ export function useAddBankAccount(
         current?.ownerUserId !== guard.ownerUserId ||
         current.ownerGeneration !== guard.ownerGeneration
       )
-        return false;
+        return 'waiting' as const;
       const baseline = readBankFetchReconciliationBaseline(userId);
-      if (!baseline) return false;
-      const account = banks.find(
-        (bank) => bank.isVerified && !baseline.includes(bank.id),
+      if (!baseline) return 'waiting' as const;
+      const completedAt =
+        useWealthBankFetchStore.getState().lastCompletion.completedAt;
+      const allowExistingSelection =
+        completedAt != null && Date.now() - completedAt >= BANK_ROW_WATCH_MS;
+      const result = resolveBankFetchAccount(
+        banks,
+        baseline,
+        allowExistingSelection,
       );
-      if (!account) return false;
-      setFetchedAccount(account);
+      if (result.kind !== 'verified') return result.kind;
+      setFetchedAccount(result.account);
       clearBankFetchCompletion();
-      return true;
+      return 'verified' as const;
     }, [clearBankFetchCompletion, queryClient, userId]),
   });
   // Masked account numbers must be re-entered when editing.
@@ -209,8 +217,9 @@ export function useAddBankAccount(
         fail(SESSION_EXPIRED_COPY);
         return;
       }
+      let savedAccount: BankAccountResponseDto;
       if (isEditing) {
-        await updateMutation.mutateAsync({
+        savedAccount = await updateMutation.mutateAsync({
           bankAccountId,
           data: {
             accountNumber: trimmedAccountNumber,
@@ -222,7 +231,7 @@ export function useAddBankAccount(
           },
         });
       } else {
-        await createMutation.mutateAsync({
+        savedAccount = await createMutation.mutateAsync({
           id: userId,
           data: {
             accountNumber: trimmedAccountNumber,
@@ -243,7 +252,7 @@ export function useAddBankAccount(
       ) {
         return;
       }
-      onCreated();
+      onCreated(savedAccount);
     } catch (cause) {
       logApiError(cause, {
         api,
@@ -459,6 +468,7 @@ export function useAddBankAccount(
     fetchedAccount,
     fetchFailed: bankFetch.failed,
     fetchReconciling: bankFetch.reconciliationRequired,
+    fetchNeedsSelection: bankFetch.selectionRequired,
     /** The account being edited, once the list has loaded. */
     editedAccount,
     holderName,

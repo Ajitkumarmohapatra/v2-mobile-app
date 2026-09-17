@@ -21,12 +21,12 @@ const cancellation = z.object({
   code: z.string().nullable(),
 });
 const orderFields = z.object({
-  startDate: date.optional(),
-  nextInstallmentDate: date.optional(),
-  pendingAmount: amount.optional(),
-  allottedCount: amount.int().optional(),
-  failedCount: amount.int().optional(),
-  cancellation: cancellation.nullable().optional(),
+  startDate: date.optional().catch(undefined),
+  nextInstallmentDate: date.optional().catch(undefined),
+  pendingAmount: amount.optional().catch(undefined),
+  allottedCount: amount.int().optional().catch(undefined),
+  failedCount: amount.int().optional().catch(undefined),
+  cancellation: cancellation.nullable().optional().catch(undefined),
   orderState: z
     .enum([
       'stopped',
@@ -38,8 +38,9 @@ const orderFields = z.object({
       'active',
     ])
     .nullable()
-    .optional(),
-  earliestExpectedAllotmentAt: date.optional(),
+    .optional()
+    .catch(undefined),
+  earliestExpectedAllotmentAt: date.optional().catch(undefined),
 });
 const summaryFields = z.object({
   pendingPayments: z
@@ -55,9 +56,10 @@ const summaryFields = z.object({
         late: z.boolean(),
       }),
     )
-    .optional(),
-  earliestExpectedAllotmentAt: date.optional(),
-  failedInvestmentAmount: amount.optional(),
+    .optional()
+    .catch(undefined),
+  earliestExpectedAllotmentAt: date.optional().catch(undefined),
+  failedInvestmentAmount: amount.optional().catch(undefined),
   failedPayments: z
     .array(
       z.object({
@@ -69,7 +71,8 @@ const summaryFields = z.object({
         retryable: z.boolean(),
       }),
     )
-    .optional(),
+    .optional()
+    .catch(undefined),
   withdrawalsInProgress: z
     .array(
       z.object({
@@ -81,7 +84,8 @@ const summaryFields = z.object({
         expectedCreditOn: date,
       }),
     )
-    .optional(),
+    .optional()
+    .catch(undefined),
 });
 export function normalizeDashboardOrder(
   raw: unknown,

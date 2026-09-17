@@ -1,8 +1,18 @@
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
+import { IconButton } from '@/components/app/_shared';
+import { BankNote } from '@/components/app/wealth/sip/bank-account/bank-progress';
 import { autopayContribution } from '@/components/app/wealth/sip/bank-account/mandate/autopay-summary';
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
+import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -17,7 +27,9 @@ import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { resolveVerificationRoute } from '@/lib/wealth/sip-stage';
 import { router, useIsFocused } from 'expo-router';
+import { Check, FileText, ShieldCheck } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_mandate';
 
@@ -29,6 +41,7 @@ function MandateSuccess() {
   // Display only — names the account the approved mandate is now tied to.
   const bank = useMandateBank(sipOrder.investmentOrderId);
   const navigated = useRef(false);
+  const [showSetupSummary, setShowSetupSummary] = useState(false);
   // Only the focused screen hands off; anything else would replace whatever
   // route happens to be above this one.
   const focused = useIsFocused();
@@ -64,7 +77,13 @@ function MandateSuccess() {
   }, [sipOrder.investmentOrderId]);
 
   useScreenBackHandler(
-    sipOrder.missingOrderId ? undefined : nextStepFailed ? leave : null,
+    sipOrder.missingOrderId
+      ? undefined
+      : showSetupSummary
+        ? () => setShowSetupSummary(false)
+        : nextStepFailed
+          ? leave
+          : null,
   );
 
   useEffect(() => {
@@ -129,6 +148,113 @@ function MandateSuccess() {
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
+  if (showSetupSummary && approved) {
+    const needsDetails = detailsQuery.data?.complete === false;
+    return (
+      <Page contentClassName="gap-6">
+        <PageHeader
+          faqPage={FAQPage.MANDATE_SUCCESS}
+          pageName="Investment setup"
+          leftContent={
+            <IconButton
+              variant="back"
+              onPress={() => setShowSetupSummary(false)}
+            />
+          }
+        />
+        <View className="flex-row items-center gap-2 rounded-xl border border-semantic-success bg-semantic-succ-bg p-3">
+          <NativeWindLucideIcon
+            icon={Check}
+            size={18}
+            className="text-semantic-success"
+          />
+          <Text className="font-mulish-bold text-mobile-secondary-text text-semantic-success">
+            UPI AutoPay is active
+          </Text>
+        </View>
+        <PageHeading
+          leadingText="Continue to start your"
+          highlightedText="SIP"
+        />
+        <Text className="font-mulish text-mobile-body-text text-text-secondary">
+          Your SIP is not active yet.
+        </Text>
+        <View className="gap-4 rounded-xl bg-bg-card p-4">
+          <View className="flex-row items-center gap-3">
+            <NativeWindLucideIcon
+              icon={Check}
+              size={20}
+              className="text-semantic-success"
+            />
+            <Text className="flex-1 font-mulish-bold text-mobile-body-text text-text-primary">
+              UPI AutoPay · Active
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-3">
+            <NativeWindLucideIcon
+              icon={FileText}
+              size={20}
+              className="text-text-secondary"
+            />
+            <Text className="flex-1 font-mulish text-mobile-body-text text-text-primary">
+              {needsDetails
+                ? 'Fill additional details'
+                : 'Complete remaining checks'}{' '}
+              · Next
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-3">
+            <NativeWindLucideIcon
+              icon={ShieldCheck}
+              size={20}
+              className="text-text-secondary"
+            />
+            <Text className="flex-1 font-mulish text-mobile-body-text text-text-primary">
+              Confirm investment with OTP · Last step
+            </Text>
+          </View>
+        </View>
+        <BankNote>
+          Your SIP starts only after these steps are completed.
+        </BankNote>
+        {nextStepFailed ? (
+          <Text className="font-mulish text-mobile-secondary-text text-semantic-error">
+            We couldn&apos;t confirm the next step. Check again to continue.
+          </Text>
+        ) : null}
+        <PageFooter>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={
+              nextStepFailed
+                ? 'disabled'
+                : retrying || !nextRoute
+                  ? 'loading'
+                  : 'default'
+            }
+            onPress={() => {
+              if (!nextRoute || navigated.current) return;
+              navigated.current = true;
+              router.replace(orderRoute(nextRoute));
+            }}
+          >
+            Continue to SIP setup
+          </Button>
+          {nextStepFailed ? (
+            <Button
+              variant="link"
+              widthStyle="fill"
+              onPress={() => void retry()}
+            >
+              Check again
+            </Button>
+          ) : null}
+        </PageFooter>
+      </Page>
+    );
+  }
+
   /*
     Until the approval is read back this screen has nothing to confirm, so it
     waits under its skeleton — inside the same page it will settle into, never a
@@ -159,14 +285,20 @@ function MandateSuccess() {
                 onPress: () => {
                   if (!approved || !nextRoute || !focused || navigated.current)
                     return;
-                  navigated.current = true;
-                  router.replace(orderRoute(nextRoute));
+                  setShowSetupSummary(true);
                 },
               },
             ]
       }
       phase="approved"
       contribution={autopayContribution(sipOrder.order)}
+      nextStep={
+        nextStepResolved
+          ? detailsQuery.data?.complete === false
+            ? 'details'
+            : 'setup'
+          : undefined
+      }
       bank={bank}
       copy={approved ? MANDATE_COPY.approved : undefined}
       loading={!approved}

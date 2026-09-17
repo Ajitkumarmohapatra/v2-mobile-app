@@ -32,7 +32,7 @@ const UNREADABLE =
 interface UseBankFetchParams {
   userId: string | undefined;
   onSuccess: () => void;
-  reconcileSuccess: () => Promise<boolean>;
+  reconcileSuccess: () => Promise<'verified' | 'select_existing' | 'waiting'>;
 }
 
 /** Owns initiation and bank-list reconciliation; the status owner owns the deadline. */
@@ -49,6 +49,7 @@ export function useBankFetch({
   const [dismissed, setDismissed] = useState(false);
   const [recheckMessage, setRecheckMessage] = useState<string>();
   const [reconciling, setReconciling] = useState(false);
+  const [selectionRequired, setSelectionRequired] = useState(false);
   const reconcilingRef = useRef(false);
   const reconciliationRequired = Boolean(
     userId && completion.ownerUserId === userId && completion.completedAt,
@@ -87,11 +88,18 @@ export function useBankFetch({
     setReconciling(true);
     setError(undefined);
     try {
-      const accepted = await reconcileSuccess();
+      const result = await reconcileSuccess();
       if (!isCurrent(guard)) return;
-      if (accepted) {
+      if (result === 'verified') {
         setFailed(false);
+        setSelectionRequired(false);
         onSuccess();
+        return;
+      }
+      if (result === 'select_existing') {
+        setSelectionRequired(true);
+        setFailed(false);
+        setError(undefined);
         return;
       }
       setError(
@@ -125,7 +133,7 @@ export function useBankFetch({
       setError(
         outcome.status === 'EXPIRED'
           ? 'We couldn’t confirm your bank account before the verification window ended. Any amount deducted will be refunded in 48 hrs.'
-          : 'We couldn’t fetch your bank account. Try again, or enter your bank details manually.',
+          : 'We couldn’t fetch your bank account. Any amount deducted will be refunded to your bank account in 48 hrs. Try again or enter your bank details manually.',
       );
       haptics.error();
     },
@@ -148,10 +156,12 @@ export function useBankFetch({
       const live = useWealthBankFetchStore.getState().lastCompletion;
       if (live.transactionId !== completion.transactionId) return;
       if (Date.now() < deadline) return;
-      setFailed(true);
-      setError(
-        'Your ₹1 request succeeded, but we couldn’t confirm the bank account within four minutes. Check status again or choose a linked account.',
-      );
+      if (!selectionRequired) {
+        setFailed(true);
+        setError(
+          'Your ₹1 request succeeded, but we couldn’t confirm the bank account within four minutes. Check status again or choose a linked account.',
+        );
+      }
     };
     expire();
     const poll = setInterval(() => {
@@ -180,6 +190,7 @@ export function useBankFetch({
     focused,
     reconcile,
     reconciliationRequired,
+    selectionRequired,
   ]);
 
   const openLink = useCallback(
@@ -206,6 +217,7 @@ export function useBankFetch({
       setError(undefined);
       setRecheckMessage(undefined);
       setFailed(false);
+      setSelectionRequired(false);
       setDismissed(false);
       const store = useWealthBankFetchStore.getState();
       const live = store.session;
@@ -271,6 +283,7 @@ export function useBankFetch({
   }, [reconcile, reconciliationRequired, status]);
   const reset = useCallback(() => {
     setFailed(false);
+    setSelectionRequired(false);
     setError(undefined);
     setRecheckMessage(undefined);
     setDismissed(true);
@@ -282,6 +295,7 @@ export function useBankFetch({
       reconciling ||
       (status.active && !dismissed && !status.unconfirmed && !status.degraded),
     failed,
+    selectionRequired,
     unconfirmed: status.unconfirmed && !dismissed,
     degraded: status.degraded && !dismissed,
     degradedMessage: UNREADABLE,

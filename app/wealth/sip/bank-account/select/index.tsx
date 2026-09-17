@@ -5,7 +5,11 @@ import {
 } from '@/components/app/_shared';
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { BankPicker } from '@/components/app/wealth/sip/bank-account/accounts/bank-picker';
-import { BankNote } from '@/components/app/wealth/sip/bank-account/bank-progress';
+import {
+  BankNote,
+  BankProgress,
+  BankVerdictBadge,
+} from '@/components/app/wealth/sip/bank-account/bank-progress';
 import {
   AutoPaySummary,
   autopayContribution,
@@ -52,7 +56,7 @@ import {
   resolveSipSetupBackHref,
   sipSetupBackLabel,
 } from '@/lib/wealth/sip-setup-back';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { Landmark, TriangleAlert, WifiOff } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -108,6 +112,18 @@ interface RecoveryAction {
 }
 
 function BankAccountSelectionFlow() {
+  const { verifyBankAccountId, selectedBankAccountId } = useLocalSearchParams<{
+    verifyBankAccountId?: string;
+    selectedBankAccountId?: string;
+  }>();
+  const manualVerificationId = Array.isArray(verifyBankAccountId)
+    ? verifyBankAccountId[0]
+    : verifyBankAccountId;
+  const preferredBankAccountId =
+    manualVerificationId ??
+    (Array.isArray(selectedBankAccountId)
+      ? selectedBankAccountId[0]
+      : selectedBankAccountId);
   const investmentOrder = useSipInvestmentOrderRoute({
     fallbackToContext: true,
   });
@@ -158,6 +174,7 @@ function BankAccountSelectionFlow() {
     orderError: investmentOrder.orderQuery.isError,
     retryOrder: investmentOrder.orderQuery.refetch,
     mandateLocked,
+    preferredBankAccountId,
     screenFocused,
   });
   const accountsLoaded = !flow.loading && !flow.error;
@@ -427,6 +444,129 @@ function BankAccountSelectionFlow() {
           },
         ]}
       />
+    );
+  }
+
+  const manualAccount =
+    manualVerificationId && flow.selectedId === manualVerificationId
+      ? flow.selected
+      : undefined;
+  if (manualAccount && screenState === 'accounts') {
+    const verdict = flow.isVerified
+      ? 'success'
+      : flow.verificationFailed
+        ? 'failed'
+        : 'pending';
+    return (
+      <Page contentClassName="gap-6">
+        <PageHeader
+          faqPage={FAQPage.BANK_ACCOUNT_ADD}
+          pageName="Add bank account"
+          leftContent={<IconButton variant="back" onPress={goBackToOrder} />}
+        />
+        {verdict === 'failed' ? <BankVerdictBadge failed /> : null}
+        <PageHeading
+          icon={
+            verdict === 'success' ? (
+              <BankVerdictBadge variant="inline" />
+            ) : undefined
+          }
+          leadingText={
+            verdict === 'success'
+              ? 'Bank account'
+              : verdict === 'failed'
+                ? 'Failed to fetch your'
+                : 'Checking your'
+          }
+          highlightedText={
+            verdict === 'success'
+              ? 'verified'
+              : verdict === 'failed'
+                ? 'Bank Account'
+                : 'bank'
+          }
+          className={verdict === 'failed' ? 'text-center' : undefined}
+          highlightedTextClassName={
+            verdict === 'failed' ? 'text-semantic-error' : undefined
+          }
+        />
+        {verdict === 'pending' ? (
+          <Text className="font-mulish text-mobile-secondary-text text-text-primary">
+            Mandated by SEBI to re-confirm details of the account holder
+          </Text>
+        ) : null}
+        {verdict === 'success' ? (
+          <BankAccountCard
+            account={{
+              id: manualAccount.id,
+              holderName: manualAccount.accountHolderName,
+              bankName: manualAccount.bankName,
+              bankAcc: manualAccount.accountNumber,
+              logo: getBankLogoSource(
+                manualAccount.ifscCode,
+                manualAccount.bankName,
+              ),
+              verified: true,
+            }}
+          />
+        ) : null}
+        <BankProgress
+          mode="manual"
+          verdict={verdict}
+          autopay={mandateRequired}
+        />
+        {verdict === 'pending' ? (
+          <BankNote info>
+            This usually takes 10-15 seconds, keep this screen open while we
+            confirm with your bank
+          </BankNote>
+        ) : null}
+        {flow.verificationMessage || flow.actionError ? (
+          <Text className="font-mulish text-mobile-secondary-text text-semantic-error">
+            {flow.verificationMessage ?? flow.actionError}
+          </Text>
+        ) : null}
+        <PageFooter>
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={
+              flow.verificationActionLoading || flow.selectionSubmitting
+                ? 'loading'
+                : 'default'
+            }
+            onPress={() => {
+              if (verdict === 'success') {
+                router.replace(
+                  routeWithSearchParams(
+                    investmentOrder.route(AppRoute.SipBankAccountSelect),
+                    { selectedBankAccountId: manualAccount.id },
+                  ),
+                );
+              } else {
+                void flow.recheckVerification();
+              }
+            }}
+          >
+            {verdict === 'success'
+              ? mandateRequired
+                ? 'Setup UPI AutoPay'
+                : 'Continue'
+              : verdict === 'failed'
+                ? 'Try again'
+                : 'Check status'}
+          </Button>
+          {verdict === 'failed' && flow.canEditSelected ? (
+            <Button
+              variant="link"
+              widthStyle="fill"
+              onPress={editSelectedAccount}
+            >
+              Edit bank details
+            </Button>
+          ) : null}
+        </PageFooter>
+      </Page>
     );
   }
 

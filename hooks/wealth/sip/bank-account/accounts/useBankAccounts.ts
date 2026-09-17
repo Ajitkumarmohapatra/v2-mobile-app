@@ -1,5 +1,6 @@
 import { USERS_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
+  USERS_QUERY_KEYS,
   useBankVerificationStatuses,
   useGetUserBankAccountsQuery,
 } from '@/api/queries/user/useUsersQueries';
@@ -21,6 +22,7 @@ import {
 } from '@/lib/wealth/bank-verification-status';
 import { useUserStore } from '@/store/user';
 import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const FLOW = 'wealth_bank_setup';
@@ -52,6 +54,7 @@ export function useBankAccounts({
   orderError,
   retryOrder,
   mandateLocked = false,
+  preferredBankAccountId = '',
   screenFocused,
 }: {
   investmentOrderId: string;
@@ -65,16 +68,19 @@ export function useBankAccounts({
    * was created for is the only one that can go forward.
    */
   mandateLocked?: boolean;
+  preferredBankAccountId?: string;
   /** Only the visible bank screen may own background polling. */
   screenFocused: boolean;
 }) {
   const userId = useUserStore((s) => s.user?.id);
+  const queryClient = useQueryClient();
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
   const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
+  const preferredSelectionApplied = useRef(false);
   const [actionError, setActionError] = useState<string>();
 
   const lockedBankId = mandateLocked ? (order?.bankId?.trim() ?? '') : '';
@@ -228,10 +234,24 @@ export function useBankAccounts({
       if (selectedId !== locked.id) setSelectedId(locked.id);
       return;
     }
+    if (
+      !preferredSelectionApplied.current &&
+      preferredBankAccountId &&
+      rawAccounts.some((account) => account.id === preferredBankAccountId)
+    ) {
+      preferredSelectionApplied.current = true;
+      setSelectedId(preferredBankAccountId);
+      return;
+    }
     if (rawAccounts.some((a) => a.id === selectedId)) return;
-
     setSelectedId(rawAccounts[0].id);
-  }, [lockedBankId, rawAccounts, selectedId, setSelectedId]);
+  }, [
+    lockedBankId,
+    preferredBankAccountId,
+    rawAccounts,
+    selectedId,
+    setSelectedId,
+  ]);
 
   useEffect(() => {
     if (accountsQuery.error) {
@@ -265,8 +285,19 @@ export function useBankAccounts({
     if (selectedState !== 'verified') {
       await requestVerification(selectedId);
     }
+    await queryClient.refetchQueries({
+      queryKey: USERS_QUERY_KEYS.bankVerificationStatus(selectedId),
+      exact: true,
+      type: 'active',
+    });
     await accountsQuery.refetch();
-  }, [accountsQuery, requestVerification, selectedId, selectedState]);
+  }, [
+    accountsQuery,
+    queryClient,
+    requestVerification,
+    selectedId,
+    selectedState,
+  ]);
 
   const remarks = sanitizeVerificationRemarks(selectedStatusEntry?.remarks);
 

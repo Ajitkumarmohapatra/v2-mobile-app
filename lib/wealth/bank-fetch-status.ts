@@ -1,8 +1,34 @@
-import type { BankFetchStatus } from '@/api/types/user.types';
+import type {
+  BankAccountResponseDto,
+  BankFetchStatus,
+} from '@/api/types/user.types';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 
 export function isRpdBankFetchEnabled(): boolean {
   return ConfigService.getBool(CONFIG_KEYS.rpdBankFetchEnabled, true);
+}
+
+export function resolveBankFetchAccount(
+  accounts: readonly BankAccountResponseDto[],
+  baselineIds: readonly string[],
+  allowExistingSelection = true,
+):
+  | { kind: 'verified'; account: BankAccountResponseDto }
+  | { kind: 'select_existing' }
+  | { kind: 'waiting' } {
+  const newAccount = accounts.find(
+    (account) => account.isVerified && !baselineIds.includes(account.id),
+  );
+  if (newAccount) return { kind: 'verified', account: newAccount };
+  if (
+    allowExistingSelection &&
+    accounts.some(
+      (account) => account.isVerified && baselineIds.includes(account.id),
+    )
+  ) {
+    return { kind: 'select_existing' };
+  }
+  return { kind: 'waiting' };
 }
 
 const openedThisRun = new Set<string>();
