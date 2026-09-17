@@ -14,6 +14,7 @@ import { HomeFaq } from '@/components/app/home/home-faq';
 import { InvestmentsSection } from '@/components/app/home/investments-section';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
+import { TransitDrawer } from '@/components/app/home/transit-drawer';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { PageScroll } from '@/components/ui-v2/page';
@@ -30,7 +31,7 @@ import {
   recentFailedPayments,
 } from '@/lib/wealth/grow-dashboard-model';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 function DashboardSkeleton() {
@@ -76,6 +77,7 @@ export function InvestHome() {
     dashboard.orders,
     dashboard.history,
   );
+  const [transitOpen, setTransitOpen] = useState(false);
   const nextDebit = nextDebitDate(dashboard.orders ?? []);
   const allSetNextDebit =
     totalValue.invested.kind === 'amount' && totalValue.invested.value === 0
@@ -114,12 +116,7 @@ export function InvestHome() {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED, {
       pending_count: pendingPaymentCount,
     });
-    router.push(
-      historyRoute({
-        type: TransactionDisplayType.INVESTMENT,
-        status: TransactionDisplayStatus.PAYMENT_RECEIVED,
-      }),
-    );
+    setTransitOpen(true);
   };
   const openRecentFailures = () => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_FAILED_OPENED, {
@@ -211,6 +208,19 @@ export function InvestHome() {
           onPress={openWithdrawals}
         />
       ) : null}
+      <TransitDrawer
+        open={transitOpen}
+        onClose={() => setTransitOpen(false)}
+        pending={payments.pending}
+        amount={pendingAmount}
+        orders={dashboard.orders ?? []}
+        loading={payments.pending === undefined && !payments.error}
+        error={payments.error}
+        refreshing={payments.refreshing}
+        retry={() => {
+          void payments.retry();
+        }}
+      />
       <HomeActionButtons />
 
       {dashboard.hasError || payments.error ? (

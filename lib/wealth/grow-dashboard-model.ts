@@ -2,6 +2,7 @@ import type {
   FailedPayment,
   GrowOrderState,
   InvestmentOrderListItem,
+  PendingPayment,
 } from '../../api/types/wealth/portfolio.types';
 import { isLiveSipStatus } from './sip-order-status';
 import {
@@ -229,4 +230,39 @@ export function recentFailedPayments(
     const day = getTransactionDayKey(payment.failedOn);
     return day !== null && day >= window.from && day <= window.to;
   });
+}
+
+/** Saturday or Sunday, from a `YYYY-MM-DD` day key. */
+export function isWeekendDayKey(dayKey: string): boolean {
+  const day = new Date(`${dayKey}T00:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}
+
+const PAYMENT_KIND_LABEL = {
+  daily: 'Daily SIP',
+  monthly: 'Monthly SIP',
+  lumpsum: 'One-time',
+} as const;
+
+/**
+ * "Daily SIP" / "Monthly SIP" / "One-time" for a payment in transit. The
+ * backend stamps `orderKind`; the interim source does not, so the owning order
+ * is looked up instead. Unknown stays a plain "Investment".
+ */
+export function paymentKindLabel(
+  payment: Pick<PendingPayment, 'orderKind' | 'investmentOrderId'>,
+  orders: readonly InvestmentOrderListItem[],
+): string {
+  const kind = payment.orderKind;
+  if (kind === 'daily' || kind === 'monthly' || kind === 'lumpsum') {
+    return PAYMENT_KIND_LABEL[kind];
+  }
+  // 'sip' or unknown: the cadence lives on the owning order.
+  const order = orders.find((row) => row.id === payment.investmentOrderId);
+  if (!order) return kind === 'sip' ? 'SIP' : 'Investment';
+  if (order.systematic === false) return PAYMENT_KIND_LABEL.lumpsum;
+  const frequency = order.frequency?.toLowerCase();
+  return frequency === 'monthly'
+    ? PAYMENT_KIND_LABEL.monthly
+    : PAYMENT_KIND_LABEL.daily;
 }

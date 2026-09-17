@@ -1,7 +1,7 @@
 import type { PortfolioSummaryResponse } from '../../api/types/wealth/portfolio.types';
 import {
-  monthlyContribution,
-  projectPortfolio,
+  buildPortfolioProjection,
+  type PortfolioProjection,
   type ProjectionOrder,
 } from './projection';
 
@@ -16,7 +16,7 @@ export interface TotalValueInput {
 }
 export type AmountValue =
   { kind: 'amount'; value: number } | { kind: 'unknown' };
-export type PortfolioProjection = ReturnType<typeof projectPortfolio>;
+export type { PortfolioProjection } from './projection';
 export interface TotalValueModel {
   totalValue: AmountValue;
   invested: AmountValue;
@@ -53,6 +53,6 @@ export function buildTotalValueModel(input: TotalValueInput): TotalValueModel {
     projection:
       input.ordersUnavailable || totalValue.kind !== 'amount'
         ? null
-        : projectPortfolio(totalValue.value, monthlyContribution(input.orders)),
+        : buildPortfolioProjection(totalValue.value, input.orders),
   };
 }

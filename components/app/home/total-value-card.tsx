@@ -6,10 +6,12 @@ import {
 } from '@/components/ui-v2/accordion';
 import { Card } from '@/components/ui-v2/card';
 import { SliderInput } from '@/components/ui-v2/input/slider-input';
+import { Numerals } from '@/components/ui-v2/numerals';
 import { growMoney } from '@/lib/wealth/grow-dashboard-model';
 import {
+  estimateFor,
   GROW_PROJECTION_YEARS,
-  projectPortfolio,
+  PROJECTION_SLIDER_RANGE,
 } from '@/lib/wealth/projection';
 import type {
   AmountValue,
@@ -24,90 +26,92 @@ function amountText(value: AmountValue): string {
 }
 function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
   const [years, setYears] = useState(3);
-  const estimate = projectPortfolio(
-    projection.currentValue,
-    projection.monthlyContribution,
-    years,
-  );
+  const plan = projection.plan;
+  // The what-if: the slider starts at what the user actually puts in and
+  // resets there whenever their live SIPs change under it.
+  const [instalment, setInstalment] = useState(plan?.amount ?? 0);
+  const [seededFrom, setSeededFrom] = useState(plan?.amount ?? 0);
+  if (plan && plan.amount !== seededFrom) {
+    setSeededFrom(plan.amount);
+    setInstalment(plan.amount);
+  }
+  const estimate = estimateFor(projection, years, instalment);
+  const range = plan ? PROJECTION_SLIDER_RANGE[plan.cadence] : null;
+  const unit = plan?.cadence === 'daily' ? 'a day' : 'a month';
+  const yearsLabel = years === 1 ? 'a year' : `${years} years`;
+
   return (
     <Accordion size="custom" variant="custom" className="rounded-none bg-none">
       <AccordionItem value="projection">
         <AccordionTrigger accessibilityLabel="Illustrative portfolio projection">
           <View className="flex min-w-0 flex-row flex-wrap items-start justify-start gap-1">
-            <Text className="font-mulish text-mobile-body-text text-text-primary">{`If you keep this up for ${years} ${years === 1 ? 'year' : 'years'}`}</Text>
+            <Text className="font-mulish text-mobile-body-text text-text-primary">{`If you keep this up for ${yearsLabel}`}</Text>
             <Text className="font-mulish-bold text-mobile-body-text text-text-highlighted-text">
-              {growMoney(estimate.total)}
+              <Numerals className="font-mulish-bold">
+                {growMoney(estimate.total)}
+              </Numerals>
             </Text>
           </View>
         </AccordionTrigger>
         <AccordionContent innerClassName="gap-4 pt-4 w-full" className="w-full">
-          <View>
-            <View className="w-full flex-row gap-2 rounded-3xl bg-bg-elevated p-px">
-              {GROW_PROJECTION_YEARS.map((year) => (
-                <Pressable
-                  key={year}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: years === year }}
-                  onPress={() => setYears(year)}
+          <View className="w-full flex-row gap-2 rounded-3xl bg-bg-elevated p-px">
+            {GROW_PROJECTION_YEARS.map((year) => (
+              <Pressable
+                key={year}
+                accessibilityRole="button"
+                accessibilityState={{ selected: years === year }}
+                onPress={() => setYears(year)}
+                className={
+                  years === year
+                    ? 'flex-1 items-center rounded-3xl bg-text-highlighted-text p-2'
+                    : 'flex-1 items-center p-2'
+                }
+              >
+                <Text
                   className={
                     years === year
-                      ? 'flex-1 items-center rounded-3xl bg-text-highlighted-text p-2'
-                      : 'flex-1 items-center p-2'
+                      ? 'font-mulish-bold text-mobile-body-text text-bg-card'
+                      : 'font-mulish-bold text-mobile-body-text text-text-primary'
                   }
-                >
-                  <Text
-                    className={
-                      years === year
-                        ? 'font-mulish-bold text-mobile-body-text text-bg-card'
-                        : 'font-mulish-bold text-mobile-body-text text-text-primary'
-                    }
-                  >{`${year} year${year === 1 ? '' : 's'}`}</Text>
-                </Pressable>
-              ))}
-            </View>
+                >{`${year} year${year === 1 ? '' : 's'}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {plan && range ? (
             <SliderInput
-              accessibilityLabel="Projection years"
-              min={1}
-              max={5}
-              step={1}
-              value={years}
-              onValueChange={setYears}
-              formatValue={(value) => `${value} years`}
+              accessibilityLabel="Adjust your instalment"
+              min={range[0]}
+              max={range[1]}
+              step={range[2]}
+              value={Math.min(Math.max(instalment, range[0]), range[1])}
+              onValueChange={setInstalment}
+              minLabel={growMoney(range[0])}
+              maxLabel={growMoney(range[1])}
+              formatValue={(value) => `${growMoney(value)} ${unit}`}
               thumbClassName="bg-bg-elevated"
               trackClassName="bg-bg-page"
-              valueClassName="hidden"
+              valueClassName="w-full flex-1 text-center text-text-primary font-mulish-bold text-mobile-body-text"
             />
+          ) : null}
+
+          <View className="w-full flex-row items-center justify-between gap-3">
+            <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-150 text-text-secondary">
+              <Numerals>{`You'd put in ${growMoney(estimate.put)}`}</Numerals>
+            </Text>
+            <Text className="shrink-0 font-mulish-bold text-mobile-secondary-text leading-150 text-text-link">
+              <Numerals className="font-mulish-bold">
+                {`Growth ${growMoney(estimate.growth)}`}
+              </Numerals>
+            </Text>
           </View>
-          <ProjectionLine label="Value today" value={projection.currentValue} />
-          <ProjectionLine
-            label="You could add"
-            value={estimate.contributions}
-          />
-          <ProjectionLine
-            label="Illustrative growth at 12% a year"
-            value={estimate.growth}
-          />
-          <ProjectionLine label="Projected total" value={estimate.total} />
           <Text className="font-mulish text-mobile-tertiary-text leading-150 text-text-secondary">
-            One-time investments are counted in today&apos;s value. We
-            don&apos;t assume you&apos;ll add another. Illustrative only;
-            returns aren&apos;t guaranteed.
+            Assumes 12% a year. Markets move, so this is a guide and not a
+            promise.
           </Text>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
-  );
-}
-function ProjectionLine({ label, value }: { label: string; value: number }) {
-  return (
-    <View className="flex-row justify-between gap-3">
-      <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text text-text-secondary">
-        {label}
-      </Text>
-      <Text className="font-mulish-bold text-mobile-secondary-text text-text-primary">
-        {growMoney(value)}
-      </Text>
-    </View>
   );
 }
 export function TotalValueCard({
