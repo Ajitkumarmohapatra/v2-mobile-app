@@ -28,6 +28,9 @@ export const WEALTH_QUERY_KEYS = {
   paymentStatus: (investmentOrderId: string) =>
     ['wealth', 'payment-status', investmentOrderId] as const,
   transactions: ['wealth', 'transactions'] as const,
+  transactionMonths: ['wealth', 'transactions', 'month'] as const,
+  transactionMonth: (month: string) =>
+    ['wealth', 'transactions', 'month', month] as const,
   /** One transaction's detail, keyed by the provider id the list row carries. */
   transactionDetail: (transactionId: string) =>
     ['wealth', 'transactions', transactionId] as const,

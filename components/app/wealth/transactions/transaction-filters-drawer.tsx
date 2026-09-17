@@ -1,9 +1,6 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import {
-  TransactionDisplayStatus,
-  TransactionDisplayType,
-} from '@/api/types/wealth';
+import { TransactionDisplayType } from '@/api/types/wealth';
 import { Button } from '@/components/ui-v2/button';
 import { DateInput } from '@/components/ui-v2/date-input';
 import { Drawer } from '@/components/ui-v2/drawer';
@@ -16,10 +13,22 @@ import {
   type WealthTransactionOrderOption,
 } from '@/hooks/wealth/transactions/useWealthTransactions';
 import {
+  displayDateToIso,
+  isCompleteDisplayDate,
+  toIsoDate,
+} from '@/lib/utils/iso-date';
+import {
   getTransactionDayKey,
+  TRANSACTION_STATUS_FILTER_OPTIONS,
   transactionDayKeyDaysAgo,
 } from '@/lib/wealth/transaction-display';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Text, View } from 'react-native';
 
 interface TransactionFiltersDrawerProps {
@@ -31,38 +40,26 @@ interface TransactionFiltersDrawerProps {
   onClose: () => void;
 }
 
+type DateField = 'dateFrom' | 'dateTo';
+type DateIssue = 'incomplete' | 'invalid' | null;
+type DateRange = Pick<WealthTransactionFilters, DateField>;
+type DatePreset = 'any' | 'last3' | 'last7' | 'last30' | 'month' | 'custom';
+
+const NO_TYPED_DATES: Record<DateField, string> = { dateFrom: '', dateTo: '' };
+
 const TYPE_OPTIONS = [
   { value: '', label: 'All' },
   { value: TransactionDisplayType.INVESTMENT, label: 'Investments' },
   { value: TransactionDisplayType.WITHDRAWAL, label: 'Withdrawals' },
 ];
 
-/** The statuses core-server publishes, in lifecycle order. */
 const STATUS_OPTIONS = [
-  { value: '', label: 'All' },
-  { value: TransactionDisplayStatus.SCHEDULED, label: 'Scheduled' },
-  {
-    value: TransactionDisplayStatus.PAYMENT_RECEIVED,
-    label: 'Getting invested',
-  },
-  { value: TransactionDisplayStatus.PROCESSING, label: 'Processing' },
-  { value: TransactionDisplayStatus.INVESTED, label: 'Invested' },
-  { value: TransactionDisplayStatus.SUCCESSFUL, label: 'Processed' },
-  { value: TransactionDisplayStatus.FAILED, label: 'Failed' },
-  { value: TransactionDisplayStatus.CANCELLED, label: 'Cancelled' },
-  { value: TransactionDisplayStatus.REVERSED, label: 'Reversed' },
+  { value: '', label: 'All statuses' },
+  ...TRANSACTION_STATUS_FILTER_OPTIONS.map(({ value, label }) => ({
+    value,
+    label,
+  })),
 ];
-
-/** A picked calendar day as the `YYYY-MM-DD` key the filter compares on. */
-function dayKey(date: Date | null): string {
-  if (!date) return '';
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-type DateRange = Pick<WealthTransactionFilters, 'from' | 'to'>;
-type DatePreset = 'any' | 'last3' | 'last7' | 'last30' | 'month' | 'custom';
 
 /**
  * The ranges people actually reach for, resolved against today in IST so they
@@ -82,28 +79,62 @@ function presetRange(preset: DatePreset, now = new Date()): DateRange {
   const today = getTransactionDayKey(now) ?? '';
   switch (preset) {
     case 'last3':
-      return { from: transactionDayKeyDaysAgo(3, now) ?? '', to: today };
+      return {
+        dateFrom: transactionDayKeyDaysAgo(3, now) ?? '',
+        dateTo: today,
+      };
     case 'last7':
-      return { from: transactionDayKeyDaysAgo(7, now) ?? '', to: today };
+      return {
+        dateFrom: transactionDayKeyDaysAgo(7, now) ?? '',
+        dateTo: today,
+      };
     case 'last30':
-      return { from: transactionDayKeyDaysAgo(30, now) ?? '', to: today };
+      return {
+        dateFrom: transactionDayKeyDaysAgo(30, now) ?? '',
+        dateTo: today,
+      };
     case 'month':
-      return { from: `${today.slice(0, 7)}-01`, to: today };
+      return { dateFrom: `${today.slice(0, 7)}-01`, dateTo: today };
     default:
-      return { from: '', to: '' };
+      return { dateFrom: '', dateTo: '' };
   }
 }
 
 /** The preset a range came from, so a deep link reads as the choice it is. */
 function presetFor(range: DateRange, now = new Date()): DatePreset {
-  if (!range.from && !range.to) return 'any';
+  if (!range.dateFrom && !range.dateTo) return 'any';
   for (const preset of ['last3', 'last7', 'last30', 'month'] as const) {
     const candidate = presetRange(preset, now);
-    if (candidate.from === range.from && candidate.to === range.to) {
+    if (
+      candidate.dateFrom === range.dateFrom &&
+      candidate.dateTo === range.dateTo
+    ) {
       return preset;
     }
   }
   return 'custom';
+}
+
+function typedDateIssue(formattedValue: string): DateIssue {
+  if (!formattedValue.replace(/-/g, '')) return null;
+  return isCompleteDisplayDate(formattedValue) ? 'invalid' : 'incomplete';
+}
+
+function typedDateError(
+  field: DateField,
+  formattedValue: string,
+  draft: WealthTransactionFilters,
+): string {
+  const iso = displayDateToIso(formattedValue);
+  if (!iso) return 'Enter a valid date.';
+  if (field === 'dateFrom' && draft.dateTo && iso > draft.dateTo) {
+    return 'Start date must be on or before the end date.';
+  }
+  if (field === 'dateTo' && draft.dateFrom && iso < draft.dateFrom) {
+    return 'End date must be on or after the start date.';
+  }
+  if (iso > toIsoDate(new Date())) return 'Date can’t be in the future.';
+  return 'Enter a valid date.';
 }
 
 function withSelectedValue(
@@ -134,6 +165,23 @@ function FilterSection({
   );
 }
 
+function DateRangeField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <View className="gap-1">
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
 export function TransactionFiltersDrawer({
   open,
   filters,
@@ -146,18 +194,29 @@ export function TransactionFiltersDrawer({
   const [datePreset, setDatePreset] = useState<DatePreset>(() =>
     presetFor(filters),
   );
+  const [typedDates, setTypedDates] = useState(NO_TYPED_DATES);
+  const [dateInputsKey, setDateInputsKey] = useState(0);
+
+  const resetDraft = useCallback((next: WealthTransactionFilters): void => {
+    setDraft(next);
+    setDatePreset(presetFor(next));
+    setTypedDates(NO_TYPED_DATES);
+    setDateInputsKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
-    setDraft(filters);
-    setDatePreset(presetFor(filters));
-  }, [filters, open]);
+    if (open) resetDraft(filters);
+  }, [filters, open, resetDraft]);
 
-  const pickDatePreset = (value: string) => {
+  const pickDatePreset = (value: string): void => {
     const preset = value as DatePreset;
     setDatePreset(preset);
-    // A preset owns both bounds; custom keeps whatever was there so switching
-    // to it from a preset starts from that range rather than from nothing.
+    // The pickers remount on every choice, so nothing half-typed under one
+    // preset can block Apply under the next. A preset owns both bounds; custom
+    // keeps whatever was there so switching to it from a preset starts from
+    // that range rather than from nothing.
+    setTypedDates(NO_TYPED_DATES);
+    setDateInputsKey((key) => key + 1);
     if (preset !== 'custom') {
       setDraft((current) => ({ ...current, ...presetRange(preset) }));
     }
@@ -195,6 +254,38 @@ export function TransactionFiltersDrawer({
     [draft.orderId, orderOptions],
   );
 
+  const changeDate =
+    (field: DateField) => (date: Date | null, formattedValue: string) => {
+      setTypedDates((current) => ({ ...current, [field]: formattedValue }));
+      setDraft((current) => ({
+        ...current,
+        [field]: date ? toIsoDate(date) : '',
+      }));
+    };
+
+  const dateIssue = (field: DateField): DateIssue =>
+    draft[field] ? null : typedDateIssue(typedDates[field]);
+
+  const dateError = (field: DateField): string | undefined =>
+    dateIssue(field) === 'invalid'
+      ? typedDateError(field, typedDates[field], draft)
+      : undefined;
+
+  const applyDraft = (): void => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_APPLIED, {
+      active_filter_count: countActiveTransactionFilters(draft),
+      has_date_filter: Boolean(draft.dateFrom || draft.dateTo),
+      has_type_filter: Boolean(draft.type),
+      has_status_filter: Boolean(draft.status),
+      has_fund_filter: Boolean(draft.fund),
+      has_order_filter: Boolean(draft.orderId),
+    });
+    onApply(draft);
+    onClose();
+  };
+
+  const canApply = !dateIssue('dateFrom') && !dateIssue('dateTo');
+
   return (
     <Drawer maxHeight="screen-safe" open={open} scrollable onClose={onClose}>
       <View className="gap-4 pb-2">
@@ -203,11 +294,39 @@ export function TransactionFiltersDrawer({
             Filter history
           </Text>
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            Filter by type, status, date, fund scheme or investment order.
+            Find transactions by date, status, type, fund or investment order.
           </Text>
         </View>
 
         <View className="gap-6">
+          <FilterSection title="Date range">
+            <SelectInput
+              options={DATE_PRESETS}
+              value={datePreset}
+              onValueChange={pickDatePreset}
+            />
+            {datePreset === 'custom' ? (
+              <View key={dateInputsKey} className="gap-3 pt-2">
+                <DateRangeField label="From">
+                  <DateInput
+                    defaultValue={draft.dateFrom || null}
+                    error={dateError('dateFrom')}
+                    maxDate={draft.dateTo || undefined}
+                    onChange={changeDate('dateFrom')}
+                  />
+                </DateRangeField>
+                <DateRangeField label="To">
+                  <DateInput
+                    defaultValue={draft.dateTo || null}
+                    error={dateError('dateTo')}
+                    minDate={draft.dateFrom || undefined}
+                    onChange={changeDate('dateTo')}
+                  />
+                </DateRangeField>
+              </View>
+            ) : null}
+          </FilterSection>
+
           <FilterSection title="Transaction type">
             <SelectInput
               options={TYPE_OPTIONS}
@@ -218,7 +337,7 @@ export function TransactionFiltersDrawer({
             />
           </FilterSection>
 
-          <FilterSection title="Status">
+          <FilterSection title="Transaction status">
             <SelectInput
               options={STATUS_OPTIONS}
               value={draft.status}
@@ -226,45 +345,6 @@ export function TransactionFiltersDrawer({
                 setDraft((current) => ({ ...current, status }))
               }
             />
-          </FilterSection>
-
-          <FilterSection title="Date range">
-            <SelectInput
-              options={DATE_PRESETS}
-              value={datePreset}
-              onValueChange={pickDatePreset}
-            />
-            {datePreset === 'custom' ? (
-              <View className="gap-3 pt-2">
-                <View className="gap-1">
-                  <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                    From
-                  </Text>
-                  <DateInput
-                    maxDate={draft.to || undefined}
-                    value={draft.from || null}
-                    onChange={(date) =>
-                      setDraft((current) => ({
-                        ...current,
-                        from: dayKey(date),
-                      }))
-                    }
-                  />
-                </View>
-                <View className="gap-1">
-                  <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                    To
-                  </Text>
-                  <DateInput
-                    minDate={draft.from || undefined}
-                    value={draft.to || null}
-                    onChange={(date) =>
-                      setDraft((current) => ({ ...current, to: dayKey(date) }))
-                    }
-                  />
-                </View>
-              </View>
-            ) : null}
           </FilterSection>
 
           <FilterSection title="Investment order">
@@ -294,21 +374,8 @@ export function TransactionFiltersDrawer({
           <Button
             className="flex-1"
             size="lg"
-            onPress={() => {
-              logEvent(
-                ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_FILTER_APPLIED,
-                {
-                  active_filter_count: countActiveTransactionFilters(draft),
-                  has_type_filter: Boolean(draft.type),
-                  has_fund_filter: Boolean(draft.fund),
-                  has_order_filter: Boolean(draft.orderId),
-                  has_status_filter: Boolean(draft.status),
-                  has_date_filter: Boolean(draft.from || draft.to),
-                },
-              );
-              onApply(draft);
-              onClose();
-            }}
+            status={canApply ? 'default' : 'disabled'}
+            onPress={applyDraft}
           >
             Apply
           </Button>
@@ -321,10 +388,7 @@ export function TransactionFiltersDrawer({
                 : 'default'
             }
             variant="outline"
-            onPress={() => {
-              setDraft(DEFAULT_TRANSACTION_FILTERS);
-              setDatePreset('any');
-            }}
+            onPress={() => resetDraft(DEFAULT_TRANSACTION_FILTERS)}
           >
             Reset
           </Button>

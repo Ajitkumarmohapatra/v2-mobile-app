@@ -43,6 +43,8 @@ function moneyKeys(): QueryKey[] {
   ];
 }
 
+const MONEY_PREFIX_KEYS: QueryKey[] = [WEALTH_QUERY_KEYS.transactionMonths];
+
 const orderIsFresher = orderByStatusRank<InvestmentOrderDetailsResponse>(
   (order) => sipOrderStatusRank(order.status),
 );
@@ -100,6 +102,7 @@ export function applyInvestmentOrder(
 
   if (previous?.status !== order.status && orderMovesMoney(order.status)) {
     markStaleThenRecoverActive(queryClient, moneyKeys(), {
+      prefixKeys: MONEY_PREFIX_KEYS,
       context: RECOVERY_CONTEXT,
     });
   }
@@ -341,7 +344,7 @@ export function applyPaymentStatus(
     markStaleThenRecoverActive(
       queryClient,
       [WEALTH_QUERY_KEYS.order(id), WEALTH_QUERY_KEYS.orders, ...moneyKeys()],
-      { context: RECOVERY_CONTEXT },
+      { prefixKeys: MONEY_PREFIX_KEYS, context: RECOVERY_CONTEXT },
     );
   }
 
@@ -466,7 +469,10 @@ export function invalidateRedemptionState(queryClient: QueryClient): void {
   markStaleThenRecoverActive(
     queryClient,
     [...moneyKeys(), WEALTH_QUERY_KEYS.orders],
-    { context: { ...RECOVERY_CONTEXT, flow: 'wealth_withdraw' } },
+    {
+      prefixKeys: MONEY_PREFIX_KEYS,
+      context: { ...RECOVERY_CONTEXT, flow: 'wealth_withdraw' },
+    },
   );
 }
 

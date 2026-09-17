@@ -7,6 +7,12 @@ import {
 } from '@/api/types/wealth';
 import { statusToken } from '@/lib/wealth/transaction-identity';
 
+export interface TransactionStatusFilterOption {
+  value: string;
+  label: string;
+  statuses: string[];
+}
+
 /** Neutral treatment for a tone this build does not recognise. */
 const NEUTRAL_TONE_TEXT = 'text-text-secondary';
 const NEUTRAL_TONE_CHIP = 'border-border-subtle bg-bg-chip';
@@ -82,6 +88,16 @@ const STATUS_FALLBACK_LABEL: Record<TransactionDisplayStatus, string> = {
   [TransactionDisplayStatus.CANCELLED]: 'Cancelled',
   [TransactionDisplayStatus.REVERSED]: 'Reversed',
 };
+
+export const TRANSACTION_STATUS_FILTER_OPTIONS = Object.values(
+  TransactionDisplayStatus,
+).reduce<TransactionStatusFilterOption[]>((options, status) => {
+  const label = STATUS_FALLBACK_LABEL[status];
+  const existing = options.find((option) => option.label === label);
+  if (existing) existing.statuses.push(statusToken(status));
+  else options.push({ value: status, label, statuses: [statusToken(status)] });
+  return options;
+}, []);
 
 function asStatus(
   status: string | null | undefined,
@@ -181,11 +197,11 @@ const MONTH_KEY_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 });
 
-const DAY_KEY_FORMAT = new Intl.DateTimeFormat('en-CA', {
+const DAY_KEY_FORMAT = new Intl.DateTimeFormat('en-IN', {
   timeZone: TRANSACTION_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
   day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
 });
 
 /**
@@ -197,7 +213,10 @@ export function getTransactionDayKey(
 ): string | null {
   const date = value instanceof Date ? value : parseDate(value);
   if (!date || Number.isNaN(date.getTime())) return null;
-  return DAY_KEY_FORMAT.format(date);
+  const parts = DAY_KEY_FORMAT.formatToParts(date);
+  const part = (type: string) =>
+    parts.find((entry) => entry.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 /** Today in IST minus `daysAgo` days, as a `YYYY-MM-DD` day key. */
@@ -243,11 +262,23 @@ export function formatTransactionAmount(amount: number): string {
   })}`;
 }
 
+export function sumTransactionMovement(
+  transactions: WealthTransactionItem[],
+): number {
+  return transactions.reduce(
+    (total, { amount }) =>
+      total + (Number.isFinite(amount) ? Math.abs(amount) : 0),
+    0,
+  );
+}
+
 export function formatTransactionMonthSummary(
   transactionCount: number,
-  totalMovement: number,
+  totalMovement: number | null,
 ): string {
-  return `${transactionCount} transactions | ${formatTransactionAmount(totalMovement)} movement`;
+  const count = `${transactionCount} transactions`;
+  if (totalMovement == null) return count;
+  return `${count} | ${formatTransactionAmount(totalMovement)} movement`;
 }
 
 /** Units, at the four decimals an AMC allots them in. */

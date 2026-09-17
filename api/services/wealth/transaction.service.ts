@@ -35,6 +35,7 @@ export function getTransactionsApi(
     page: String(params.page),
     pageSize: String(params.pageSize),
   });
+  if (params.month) query.set('month', params.month);
   return wealthGet<unknown>(wealthPath(`/transactions?${query}`), config).then(
     normalizeWealthTransactionListResponse,
   );

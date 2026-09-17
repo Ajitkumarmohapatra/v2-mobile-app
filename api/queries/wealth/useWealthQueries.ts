@@ -81,6 +81,7 @@ import type {
   VerifySipConsentOtpPayload,
   WealthKycStatusResponse,
   WealthPreVerificationResponse,
+  WealthTransactionListParams,
 } from '@/api/types/wealth';
 import { WealthOrderStatus } from '@/api/types/wealth';
 import { getErrorStatus } from '@/lib/errors';
@@ -94,12 +95,14 @@ import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
+  infiniteQueryOptions,
   useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
+  type QueryKey,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -493,20 +496,42 @@ export function usePaymentStatusQuery(
 }
 
 const WEALTH_TRANSACTIONS_PAGE_SIZE = 100;
+const WEALTH_TRANSACTION_MONTH_PAGE_SIZE = 20;
 
-export function useTransactionsQuery(options?: { enabled?: boolean }) {
-  return useInfiniteQuery({
-    queryKey: WEALTH_QUERY_KEYS.transactions,
+function transactionPagesQueryOptions(
+  queryKey: QueryKey,
+  params: Omit<WealthTransactionListParams, 'page'>,
+) {
+  return infiniteQueryOptions({
+    queryKey,
     queryFn: ({ pageParam, signal }) =>
-      getTransactionsApi(
-        { page: pageParam, pageSize: WEALTH_TRANSACTIONS_PAGE_SIZE },
-        { signal },
-      ),
+      getTransactionsApi({ ...params, page: pageParam }, { signal }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasMore ? lastPage.meta.page + 1 : undefined,
-    enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
+  });
+}
+
+export function useTransactionsQuery(options?: { enabled?: boolean }) {
+  return useInfiniteQuery({
+    ...transactionPagesQueryOptions(WEALTH_QUERY_KEYS.transactions, {
+      pageSize: WEALTH_TRANSACTIONS_PAGE_SIZE,
+    }),
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useTransactionMonthQuery(
+  month: string,
+  options?: { enabled?: boolean },
+) {
+  return useInfiniteQuery({
+    ...transactionPagesQueryOptions(WEALTH_QUERY_KEYS.transactionMonth(month), {
+      pageSize: WEALTH_TRANSACTION_MONTH_PAGE_SIZE,
+      month,
+    }),
+    enabled: options?.enabled ?? true,
   });
 }
 

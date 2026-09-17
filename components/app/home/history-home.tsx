@@ -1,11 +1,11 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/useWealthQueries';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
 import { TransactionFiltersDrawer } from '@/components/app/wealth/transactions/transaction-filters-drawer';
-import { TransactionRow } from '@/components/app/wealth/transactions/transaction-row';
-import { TransactionSectionHeader } from '@/components/app/wealth/transactions/transaction-section-header';
+import { TransactionMonthCard } from '@/components/app/wealth/transactions/transaction-month-card';
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
@@ -15,21 +15,34 @@ import { useSubmitGuard } from '@/hooks/shared';
 import {
   buildVisibleTransactionHistoryItems,
   getExpandedMonthKeys,
-  type TransactionMonthExpansion,
   useWealthTransactions,
+  type TransactionHistoryListItem,
+  type TransactionMonthExpansion,
 } from '@/hooks/wealth/transactions/useWealthTransactions';
 import { errorCopy } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import { transactionDetailsRoute } from '@/lib/routes';
 import { stablePayloadKey } from '@/lib/utils/stable-payload-key';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
-import { getTransactionIdentity } from '@/lib/wealth/transaction-identity';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import {
+  FlatList,
+  LayoutAnimation,
+  Pressable,
+  Text,
+  View,
+  type ListRenderItem,
+} from 'react-native';
 
 const FLOW = 'wealth_transactions';
+const MONTH_TOGGLE_ANIMATION = LayoutAnimation.create(
+  200,
+  LayoutAnimation.Types.easeInEaseOut,
+  LayoutAnimation.Properties.opacity,
+);
 type HistoryCategory = 'investments' | 'borrowing';
 
 const HISTORY_CATEGORIES = [
@@ -182,6 +195,7 @@ function HistoryControls({
 
 /** The History state of Home, the app's only transactions surface. */
 export function HistoryHome() {
+  const queryClient = useQueryClient();
   const { orderId, type, status, from, to } = useLocalSearchParams<{
     orderId?: string | string[];
     type?: string | string[];
@@ -225,6 +239,7 @@ export function HistoryHome() {
 
   const toggleMonth = useCallback(
     (monthKey: string): void => {
+      LayoutAnimation.configureNext(MONTH_TOGGLE_ANIMATION);
       setMonthExpansion((current) => {
         const next = new Set(
           getExpandedMonthKeys(transactions.sections, current, expansionScope),
@@ -249,7 +264,13 @@ export function HistoryHome() {
 
   const runRefetch = useCallback(async () => {
     try {
-      await transactions.refetch({ throwOnError: true });
+      await Promise.all([
+        transactions.refetch({ throwOnError: true }),
+        queryClient.invalidateQueries(
+          { queryKey: WEALTH_QUERY_KEYS.transactionMonths },
+          { throwOnError: true },
+        ),
+      ]);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/transactions',
@@ -258,7 +279,7 @@ export function HistoryHome() {
         action: 'retry',
       });
     }
-  }, [transactions]);
+  }, [queryClient, transactions]);
   const guardedRefetch = useSubmitGuard(runRefetch);
 
   const retry = useCallback(
@@ -286,7 +307,7 @@ export function HistoryHome() {
   };
 
   const loadMore = (): void => {
-    if (!transactions.hasNextPage || transactions.isFetching) return;
+    if (!transactions.canLoadMore || transactions.isFetching) return;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTIONS_LOAD_MORE, {
       loaded_rows: transactions.transactions.length,
       total_rows: transactions.total,
@@ -305,8 +326,22 @@ export function HistoryHome() {
     <LoadMoreErrorFooter onRetry={loadMore} />
   ) : null;
 
-  const filterPagesPending =
-    transactions.activeFilterCount > 0 && transactions.hasNextPage;
+  const fetchesOwnRows =
+    transactions.supportsMonthNavigation &&
+    transactions.activeFilterCount === 0;
+
+  const renderMonth = useCallback<ListRenderItem<TransactionHistoryListItem>>(
+    ({ item }) => (
+      <TransactionMonthCard
+        expanded={item.expanded}
+        fetchesOwnRows={fetchesOwnRows}
+        section={item.section}
+        onOpenTransaction={openTransaction}
+        onToggle={toggleMonth}
+      />
+    ),
+    [fetchesOwnRows, openTransaction, toggleMonth],
+  );
 
   const changeCategory = (next: HistoryCategory): void => {
     setCategory(next);
@@ -372,7 +407,7 @@ export function HistoryHome() {
           data={historyItems}
           keyExtractor={(item) => item.key}
           ListEmptyComponent={
-            filterPagesPending ? null : (
+            transactions.filterPagesPending ? null : (
               <EmptyTransactionsState
                 hasFilters={transactions.activeFilterCount > 0}
                 onResetFilters={transactions.resetFilters}
@@ -390,31 +425,7 @@ export function HistoryHome() {
             />
           }
           refreshing={transactions.isRefreshing}
-          renderItem={({ item }) => (
-            <View className="w-full overflow-hidden rounded-small-card border-[1.5px] border-border bg-bg-card">
-              <TransactionSectionHeader
-                expanded={item.expanded}
-                title={item.section.title}
-                totalMovement={item.section.totalMovement}
-                transactionCount={item.section.transactionCount}
-                onToggle={() => toggleMonth(item.section.monthKey)}
-              />
-              {item.expanded
-                ? item.section.data.map((transaction, index) => (
-                    <TransactionRow
-                      key={`${getTransactionIdentity(transaction)}:${index}`}
-                      showDivider={index < item.section.data.length - 1}
-                      transaction={transaction}
-                      onPress={
-                        transaction.id
-                          ? () => openTransaction(transaction.id)
-                          : undefined
-                      }
-                    />
-                  ))
-                : null}
-            </View>
-          )}
+          renderItem={renderMonth}
           showsVerticalScrollIndicator={false}
           onEndReached={loadMoreOnEndReached}
           onEndReachedThreshold={0.5}
