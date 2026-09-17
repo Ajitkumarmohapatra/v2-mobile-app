@@ -12,7 +12,6 @@ import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
 import { InvestmentsSection } from '@/components/app/home/investments-section';
-import { LookingAhead } from '@/components/app/home/looking-ahead';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { Button } from '@/components/ui-v2/button';
@@ -245,11 +244,6 @@ export function InvestHome() {
         pending={dashboard.pending}
         onPressSip={pressSip}
       />
-
-      {(dashboard.summary?.totalInvestedAmount ?? 0) > 0 &&
-      totalValue.projection ? (
-        <LookingAhead projection={totalValue.projection} />
-      ) : null}
       <HomeFaq />
     </PageScroll>
   );
