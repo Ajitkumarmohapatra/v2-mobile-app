@@ -1,13 +1,13 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import {
+  TransactionDisplayStatus,
+  TransactionDisplayType,
+} from '@/api/types/wealth';
 import { FeedbackState } from '@/components/app/_shared';
 import { AllSetCard } from '@/components/app/home/all-set-card';
 import { ConfirmBanner } from '@/components/app/home/confirm-banner';
-import {
-  GrowPaymentSheets,
-  GrowStrip,
-  type GrowSheet,
-} from '@/components/app/home/grow-payment-sheets';
+import { GrowStrip } from '@/components/app/home/grow-strip';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
@@ -21,14 +21,17 @@ import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { useGrowPayments } from '@/hooks/home/useGrowPayments';
 import { errorCopy } from '@/lib/errors';
-import { sipDetailsRoute } from '@/lib/routes';
+import { historyRoute, sipDetailsRoute } from '@/lib/routes';
 import {
+  FAILED_PAYMENT_WINDOW_DAYS,
+  failedPaymentWindow,
   growDate,
   growMoney,
   nextDebitDate,
+  recentFailedPayments,
 } from '@/lib/wealth/grow-dashboard-model';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 
 function DashboardSkeleton() {
@@ -70,10 +73,6 @@ export function InvestHome() {
   const dashboard = useWealthDashboard();
   const totalValue = useTotalValueCard();
   const payments = useGrowPayments(dashboard.summary);
-  const [sheet, setSheet] = useState<{
-    type: Exclude<GrowSheet, null>;
-    open: boolean;
-  } | null>(null);
   const nextDebit = nextDebitDate(dashboard.orders ?? []);
   const allSetNextDebit =
     totalValue.invested.kind === 'amount' && totalValue.invested.value === 0
@@ -95,17 +94,56 @@ export function InvestHome() {
     ) < 0.01;
   const pendingPaymentCount = payments.pending?.length ?? 0;
   const latePayment = payments.pending?.find((payment) => payment.late);
+  // Only the last few days count: the strip is a nudge about money that did
+  // not leave the bank this week, not a lifetime tally of every bounced debit.
+  const failedWindow = useMemo(() => failedPaymentWindow(), []);
+  const recentFailed = useMemo(
+    () => recentFailedPayments(payments.failed ?? [], failedWindow),
+    [failedWindow, payments.failed],
+  );
+  const recentFailedAmount = recentFailed.reduce(
+    (sum, payment) => sum + payment.amount,
+    0,
+  );
   const expectedLabel = growDate(
     latePayment ? latePayment.latestAllotmentAt : firstExpected,
   );
-  const openSheet = (value: Exclude<GrowSheet, null>) => {
-    const event = {
-      transit: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED,
-      failed: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_FAILED_OPENED,
-      withdrawal: ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAWAL_OPENED,
-    }[value];
-    logEvent(event);
-    setSheet({ type: value, open: true });
+
+  // Every strip is a link into History, already narrowed to the rows it
+  // summed, so the number on the dashboard and the list it opens agree. No
+  // strip owns a surface of its own.
+  const openTransit = () => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED, {
+      pending_count: pendingPaymentCount,
+    });
+    router.push(
+      historyRoute({
+        type: TransactionDisplayType.INVESTMENT,
+        status: TransactionDisplayStatus.PAYMENT_RECEIVED,
+      }),
+    );
+  };
+  const openRecentFailures = () => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_FAILED_OPENED, {
+      failed_count: recentFailed.length,
+      window_days: FAILED_PAYMENT_WINDOW_DAYS,
+    });
+    router.push(
+      historyRoute({
+        type: TransactionDisplayType.INVESTMENT,
+        status: TransactionDisplayStatus.FAILED,
+        from: failedWindow.from,
+        to: failedWindow.to,
+      }),
+    );
+  };
+  const openWithdrawals = () => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAWAL_OPENED, {
+      withdrawal_count: withdrawals?.length ?? 0,
+    });
+    // A withdrawal in progress spans two statuses (submitted, processing), so
+    // the list is narrowed to withdrawals and lets the row chips say which.
+    router.push(historyRoute({ type: TransactionDisplayType.WITHDRAWAL }));
   };
 
   if (dashboard.loading) return <DashboardSkeleton />;
@@ -151,22 +189,18 @@ export function InvestHome() {
                     ? `${pendingPaymentCount} ${pendingPaymentCount === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
                     : 'View payment details'
                 }
-                onPress={() => openSheet('transit')}
+                onPress={openTransit}
               />
             ) : null
           }
         />
       )}
-      {(payments.failedAmount ?? 0) > 0 ? (
+      {recentFailed.length ? (
         <GrowStrip
           tone="error"
-          title={`${growMoney(payments.failedAmount ?? 0)} didn't go through`}
-          subtitle={
-            payments.failed
-              ? `${payments.failed.length} ${payments.failed.length === 1 ? 'payment' : 'payments'} · ${payments.legacyFailures ? 'view details' : 'needs you'}`
-              : 'View payment details'
-          }
-          onPress={() => openSheet('failed')}
+          title={`${growMoney(recentFailedAmount)} didn't go through`}
+          subtitle={`${recentFailed.length} ${recentFailed.length === 1 ? 'payment' : 'payments'} in the last ${FAILED_PAYMENT_WINDOW_DAYS} days · not deducted`}
+          onPress={openRecentFailures}
         />
       ) : null}
       {withdrawals?.length ? (
@@ -178,26 +212,9 @@ export function InvestHome() {
               ? `In your bank by ${growDate(withdrawals[0].expectedCreditOn)}`
               : `${withdrawals.length} withdrawals`
           }
-          onPress={() => openSheet('withdrawal')}
+          onPress={openWithdrawals}
         />
       ) : null}
-      <GrowPaymentSheets
-        sheet={sheet?.type ?? null}
-        open={sheet?.open ?? false}
-        onClose={() =>
-          setSheet((current) => (current ? { ...current, open: false } : null))
-        }
-        pending={payments.pending}
-        failed={payments.failed}
-        withdrawals={withdrawals}
-        loading={payments.loading}
-        refreshing={payments.refreshing}
-        error={payments.error}
-        retry={() => {
-          void payments.retry();
-        }}
-        legacyFailures={payments.legacyFailures}
-      />
       <HomeActionButtons />
 
       {dashboard.hasError || payments.error ? (

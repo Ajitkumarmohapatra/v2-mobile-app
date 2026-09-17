@@ -1,5 +1,10 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
 import type { FundDetailsResponse } from '@/api/types/wealth';
+import {
+  getGrowFixture,
+  growFixtureFunds,
+  growFixtureResponse,
+} from './grow-dashboard.fixture';
 import { normalizeFundDetailsResponse } from './normalizers';
 import { wealthGet, wealthPath } from './wealth-http';
 
@@ -20,10 +25,9 @@ export async function getFundsApi(
   if (options?.forceSync) search.set('forceSync', 'true');
   const q = search.toString();
   const suffix = q ? `?${q}` : '';
-  const response = await wealthGet<unknown>(
-    wealthPath(`/funds${suffix}`),
-    config,
-  );
+  const response = getGrowFixture()
+    ? await growFixtureResponse(growFixtureFunds(), config?.signal)
+    : await wealthGet<unknown>(wealthPath(`/funds${suffix}`), config);
   if (!Array.isArray(response)) return [];
   return response.map((item) => normalizeFundDetailsResponse(asRecord(item)));
 }

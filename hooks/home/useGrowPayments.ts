@@ -52,7 +52,8 @@ export function useGrowPayments(summary: PortfolioSummaryResponse | undefined) {
             transactionId: row.id,
             investmentOrderId: row.investmentOrderId ?? null,
             amount: row.amount,
-            failedOn: null,
+            // The row's date is the debit day, which is the day it failed.
+            failedOn: row.date,
             code: 'other' as const,
             retryable: false,
           }))
@@ -60,11 +61,6 @@ export function useGrowPayments(summary: PortfolioSummaryResponse | undefined) {
   return {
     pending,
     failed,
-    failedAmount:
-      summary?.failedInvestmentAmount ??
-      failed?.reduce((sum, row) => sum + row.amount, 0),
-    legacyFailures: summary?.failedPayments === undefined,
-    loading: needsTransactions && !complete && !isError,
     error: needsTransactions && isError,
     refreshing: isFetching,
     retry: () => transactions.refetch({ cancelRefetch: false }),

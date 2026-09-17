@@ -67,13 +67,15 @@ function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
           <SliderInput
             accessibilityLabel="Projection years"
             min={1}
-            max={5}
+            max={7}
             step={1}
             value={years}
             onValueChange={setYears}
             minLabel="1 year"
-            maxLabel="5 years"
+            maxLabel="7 years"
             formatValue={(value) => `${value} years`}
+            thumbClassName="bg-bg-elevated"
+            trackClassName="bg-bg-page"
           />
           <ProjectionLine label="Value today" value={projection.currentValue} />
           <ProjectionLine
@@ -119,12 +121,12 @@ export function TotalValueCard({
     returns === null ? '—' : `${returns < 0 ? '−' : '+'}${growMoney(returns)}`;
   return (
     <Card bg="card" className="rounded-xl" contentClassName="gap-4 p-4">
-      <View className="w-full gap-1">
-        <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase tracking-wide text-text-secondary">
+      <View className="w-full gap-0">
+        <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-[100%] tracking-wide text-text-secondary">
           Total value
         </Text>
         <Text
-          className="font-mulish-bold text-mobile-h1-nos-only leading-120 text-text-primary"
+          className="font-mulish-extrabold text-[3rem] leading-[120%] text-text-primary"
           adjustsFontSizeToFit
           numberOfLines={1}
         >
@@ -145,16 +147,20 @@ export function TotalValueCard({
           <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
             Total returns
           </Text>
-          <Text
-            className={
-              returns !== null && returns < 0
-                ? 'font-mulish-bold text-mobile-body-text text-semantic-error'
-                : 'font-mulish-bold text-mobile-body-text text-text-link'
-            }
-          >
-            {returnsText}
-            {model.gainPct === null ? '' : ` · ${model.gainPct.toFixed(2)}%`}
-          </Text>
+          <View className="flex w-fit flex-row items-end justify-start gap-1">
+            <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
+              {returnsText}
+            </Text>
+            <Text
+              className={
+                returns !== null && returns < 0
+                  ? 'font-mulish-bold text-mobile-secondary-text text-semantic-error'
+                  : 'font-mulish-bold text-mobile-secondary-text text-text-link'
+              }
+            >
+              {model.gainPct === null ? '' : `${model.gainPct.toFixed(2)}%`}
+            </Text>
+          </View>
         </View>
       </View>
       {model.projection ? (

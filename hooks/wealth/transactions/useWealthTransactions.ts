@@ -5,6 +5,7 @@ import {
 import type { WealthTransactionItem } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability';
 import {
+  getTransactionDayKey,
   getTransactionMonth,
   isWithdrawal,
 } from '@/lib/wealth/transaction-display';
@@ -28,6 +29,11 @@ export interface WealthTransactionFilters {
   type: string;
   fund: string;
   orderId: string;
+  /** A `TransactionDisplayStatus`, or '' for all. */
+  status: string;
+  /** Inclusive IST day bounds as `YYYY-MM-DD`; '' for open-ended. */
+  from: string;
+  to: string;
 }
 
 export interface WealthTransactionFundOption {
@@ -86,12 +92,22 @@ export const DEFAULT_TRANSACTION_FILTERS: WealthTransactionFilters = {
   type: '',
   fund: '',
   orderId: '',
+  status: '',
+  from: '',
+  to: '',
 };
 
+/** The date range counts once: one filter, whether one bound is set or both. */
 export function countActiveTransactionFilters(
   filters: WealthTransactionFilters,
 ): number {
-  return [filters.type, filters.fund, filters.orderId].filter(Boolean).length;
+  return [
+    filters.type,
+    filters.fund,
+    filters.orderId,
+    filters.status,
+    filters.from || filters.to,
+  ].filter(Boolean).length;
 }
 
 const UNKNOWN_MONTH_KEY = 'undated';
@@ -161,6 +177,32 @@ function matchesOrderFilter(
   return belongsToOrder(transaction, selectedOrderId);
 }
 
+function matchesStatusFilter(
+  transaction: WealthTransactionItem,
+  selectedStatus: string,
+): boolean {
+  if (!selectedStatus) return true;
+  return normalizeText(transaction.status) === normalizeText(selectedStatus);
+}
+
+/**
+ * Compared on the IST day the row displays, so a row dated 17 Sept is inside a
+ * 17 Sept bound whatever the device clock says. A row with no readable date
+ * cannot be claimed to be in any range.
+ */
+function matchesDateFilter(
+  transaction: WealthTransactionItem,
+  from: string,
+  to: string,
+): boolean {
+  if (!from && !to) return true;
+  const day = getTransactionDayKey(transaction.date);
+  if (!day) return false;
+  if (from && day < from) return false;
+  if (to && day > to) return false;
+  return true;
+}
+
 export function filterTransactions(
   transactions: WealthTransactionItem[],
   filters: WealthTransactionFilters,
@@ -169,7 +211,9 @@ export function filterTransactions(
     (transaction) =>
       matchesTypeFilter(transaction, filters.type) &&
       matchesFundFilter(transaction, filters.fund) &&
-      matchesOrderFilter(transaction, filters.orderId),
+      matchesOrderFilter(transaction, filters.orderId) &&
+      matchesStatusFilter(transaction, filters.status) &&
+      matchesDateFilter(transaction, filters.from, filters.to),
   );
 }
 
@@ -234,15 +278,39 @@ export function buildTransactionSections(
 
 export interface WealthTransactionsInitialFilters {
   orderId?: string | null;
+  type?: string | null;
+  status?: string | null;
+  from?: string | null;
+  to?: string | null;
+}
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayKeyParam(value: string | null | undefined): string {
+  const trimmed = value?.trim() ?? '';
+  return DAY_KEY.test(trimmed) ? trimmed : '';
+}
+
+/** The filters a route can own. Anything else stays local drawer state. */
+function routeOwnedFilters(
+  initial?: WealthTransactionsInitialFilters,
+): Pick<
+  WealthTransactionFilters,
+  'orderId' | 'type' | 'status' | 'from' | 'to'
+> {
+  return {
+    orderId: initial?.orderId?.trim() || '',
+    type: initial?.type?.trim().toLowerCase() || '',
+    status: initial?.status?.trim().toLowerCase() || '',
+    from: dayKeyParam(initial?.from),
+    to: dayKeyParam(initial?.to),
+  };
 }
 
 function buildInitialFilters(
   initial?: WealthTransactionsInitialFilters,
 ): WealthTransactionFilters {
-  return {
-    ...DEFAULT_TRANSACTION_FILTERS,
-    orderId: initial?.orderId?.trim() || '',
-  };
+  return { ...DEFAULT_TRANSACTION_FILTERS, ...routeOwnedFilters(initial) };
 }
 
 /**
@@ -263,28 +331,49 @@ export function useWealthTransactions(
 ) {
   const query = useTransactionsQuery();
   const ordersQuery = useWealthOrdersQuery();
-  const initialOrderId = initial?.orderId;
   const [filters, setFilters] = useState<WealthTransactionFilters>(() =>
     buildInitialFilters(initial),
   );
-  const routePreviouslyOwnedFilters = useRef(Boolean(initialOrderId?.trim()));
+  const routeFilters = routeOwnedFilters(initial);
+  const routeOwnsFilters = Object.values(routeFilters).some(Boolean);
+  const routePreviouslyOwnedFilters = useRef(routeOwnsFilters);
+  const { orderId: routeOrderId, type: routeType } = routeFilters;
+  const { status: routeStatus, from: routeFrom, to: routeTo } = routeFilters;
 
   useEffect(() => {
-    const routeOwnsFilters = Boolean(initialOrderId?.trim());
     // Drawer filters are local History state. Leave them alone while the URL
     // has never owned a filter; if a filtered deep link is opened or cleared,
-    // however, the route-owned order must move with it.
+    // however, every route-owned filter must move with it.
     if (!routeOwnsFilters && !routePreviouslyOwnedFilters.current) return;
     routePreviouslyOwnedFilters.current = routeOwnsFilters;
-    const next = routeOwnsFilters
-      ? buildInitialFilters({ orderId: initialOrderId })
-      : DEFAULT_TRANSACTION_FILTERS;
+    const next = {
+      orderId: routeOrderId,
+      type: routeType,
+      status: routeStatus,
+      from: routeFrom,
+      to: routeTo,
+    };
 
     setFilters((current) => {
-      if (current.orderId === next.orderId) return current;
-      return { ...current, orderId: next.orderId };
+      if (
+        current.orderId === next.orderId &&
+        current.type === next.type &&
+        current.status === next.status &&
+        current.from === next.from &&
+        current.to === next.to
+      ) {
+        return current;
+      }
+      return { ...current, ...next };
     });
-  }, [initialOrderId]);
+  }, [
+    routeOwnsFilters,
+    routeOrderId,
+    routeType,
+    routeStatus,
+    routeFrom,
+    routeTo,
+  ]);
 
   const transactions = useMemo(
     () =>

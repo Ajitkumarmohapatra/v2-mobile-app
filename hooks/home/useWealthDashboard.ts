@@ -18,7 +18,9 @@ import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
 import {
   GROW_ORDER_LABEL,
   growMoney,
-  orderDateLine,
+  orderDateNote,
+  orderFirstPaymentDate,
+  orderStoppedLine,
   orderValue,
 } from '@/lib/wealth/grow-dashboard-model';
 import { openSipDetails } from '@/lib/wealth/sip-navigation';
@@ -105,7 +107,10 @@ export function useWealthDashboard() {
       const setup = item.listSetup;
       const order = ordersById.get(item.id);
       const state = item.orderState;
-      const value = order ? orderValue(order) : null;
+      // A row that has collected nothing yet carries no value and no status
+      // word — its right side is empty and its third line says when it starts.
+      const notStarted = state === 'starts';
+      const value = order && !notStarted ? orderValue(order) : null;
 
       return {
         id: item.id,
@@ -113,12 +118,16 @@ export function useWealthDashboard() {
         displayName: item.displayName || item.name || 'Fund Basket',
         amount: formatDashboardAmount(item.sipAmount),
         cadence: formatInvestmentCadence(item.frequency, item.isSip),
+        dateNote: order ? orderDateNote(order) : null,
+        firstPayment: order ? orderFirstPaymentDate(order) : null,
         value: value === null ? undefined : growMoney(value),
-        dateLine: order ? orderDateLine(order) : null,
-        status: {
-          label: state ? GROW_ORDER_LABEL[state] : item.statusLabel,
-          tone: (state && ORDER_STATE_TONE[state]) || item.statusTone,
-        },
+        dateLine: order ? orderStoppedLine(order) : null,
+        status: notStarted
+          ? undefined
+          : {
+              label: state ? GROW_ORDER_LABEL[state] : item.statusLabel,
+              tone: (state && ORDER_STATE_TONE[state]) || item.statusTone,
+            },
         setup: setup
           ? {
               label: setup.label,

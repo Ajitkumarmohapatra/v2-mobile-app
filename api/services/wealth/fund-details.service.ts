@@ -14,6 +14,11 @@ import {
   isValidIsin,
   normalizeFundInDepth,
 } from './fund-details.normalizer';
+import {
+  getGrowFixture,
+  growFixtureFundInDepth,
+  growFixtureResponse,
+} from './grow-dashboard.fixture';
 import { wealthGet, wealthPath } from './wealth-http';
 
 export function getFundInDepthApi(
@@ -28,6 +33,17 @@ export function getFundInDepthApi(
     );
   }
 
+  if (getGrowFixture()) {
+    const body = growFixtureFundInDepth(code);
+    if (!body) {
+      return Promise.reject(
+        new ApiError('Fund not found', 404, undefined, 'NOT_FOUND'),
+      );
+    }
+    return growFixtureResponse(body, config?.signal).then((raw) =>
+      normalizeFundInDepth(raw, code),
+    );
+  }
   return wealthGet<unknown>(
     wealthPath(`/funds/${encodeURIComponent(code)}/details`),
     config,

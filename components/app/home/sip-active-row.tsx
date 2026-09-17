@@ -47,11 +47,24 @@ export function SipActiveRow({
         </Text>
         <Text
           className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary"
-          numberOfLines={1}
+          numberOfLines={2}
         >
-          <Numerals>{`${item.amount} ${item.cadence.toLowerCase()}`}</Numerals>
+          <Numerals>
+            {[item.amount, item.cadence.toLowerCase(), item.dateNote]
+              .filter(Boolean)
+              .join(' · ')}
+          </Numerals>
         </Text>
-        {item.dateLine ? (
+        {item.firstPayment ? (
+          <Text className="font-mulish text-mobile-tertiary-text leading-150 text-text-secondary">
+            All set! First payment on{' '}
+            <Text className="font-mulish-bold text-text-primary">
+              <Numerals className="font-mulish-bold">
+                {item.firstPayment}
+              </Numerals>
+            </Text>
+          </Text>
+        ) : item.dateLine ? (
           <Text className="font-mulish text-mobile-tertiary-text leading-150 text-text-secondary">
             {item.dateLine}
           </Text>
@@ -59,21 +72,25 @@ export function SipActiveRow({
       </View>
 
       <View className="shrink-0 flex-row items-center gap-3">
-        <View className="max-w-32 items-end gap-1">
-          <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
-            {item.value ?? '—'}
-          </Text>
-          {item.status ? (
-            <Text
-              className={cn(
-                'font-mulish-bold text-mobile-tertiary-text',
-                STATUS_TEXT[item.status.tone],
-              )}
-            >
-              {item.status.label}
-            </Text>
-          ) : null}
-        </View>
+        {item.value || item.status ? (
+          <View className="max-w-32 items-end gap-1">
+            {item.value ? (
+              <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
+                <Numerals className="font-mulish-bold">{item.value}</Numerals>
+              </Text>
+            ) : null}
+            {item.status ? (
+              <Text
+                className={cn(
+                  'font-mulish-bold text-mobile-tertiary-text',
+                  STATUS_TEXT[item.status.tone],
+                )}
+              >
+                {item.status.label}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         <NativeWindLucideIcon
           className="text-text-secondary"
           icon={ChevronRight}

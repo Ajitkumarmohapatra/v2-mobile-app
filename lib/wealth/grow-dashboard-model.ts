@@ -1,8 +1,13 @@
 import type {
+  FailedPayment,
   GrowOrderState,
   InvestmentOrderListItem,
 } from '../../api/types/wealth/portfolio.types';
 import { isLiveSipStatus } from './sip-order-status';
+import {
+  getTransactionDayKey,
+  transactionDayKeyDaysAgo,
+} from './transaction-display';
 
 export function growMoney(value: number): string {
   const absoluteValue = Math.abs(value);
@@ -115,6 +120,49 @@ export function orderDateLine(order: InvestmentOrderListItem): string | null {
       .join(' · ') || null
   );
 }
+/**
+ * The dated tail of a row's subtitle. A SIP has been running "Since 16 Sept";
+ * a one-time order was "Invested on 1 Sept" — it has no ongoing life to date.
+ *
+ * SIP: the list's `createdAt` is the closest fact today (it can predate
+ * placement by the days a setup sat unfinished) and moves to a placement date
+ * once the backend publishes one. Lumpsum: `startDate` is the payment day
+ * once the backend fills it (null today), else `createdAt`.
+ */
+export function orderDateNote(order: InvestmentOrderListItem): string | null {
+  if (order.systematic === false) {
+    const investedOn = growDate(order.startDate ?? order.createdAt);
+    return investedOn ? `Invested on ${investedOn}` : null;
+  }
+  const since = growDate(order.createdAt);
+  return since ? `Since ${since}` : null;
+}
+
+/** The first debit of a SIP that has collected nothing yet, for "All set!". */
+export function orderFirstPaymentDate(
+  order: InvestmentOrderListItem,
+): string | null {
+  if (resolveGrowOrderState(order) !== 'starts') return null;
+  return growDate(order.nextInstallmentDate ?? order.startDate);
+}
+
+/**
+ * The third line of a dashboard row. Only a row that has stopped collecting
+ * earns one — a live row says everything in its subtitle and its right side,
+ * and a row that has not started yet says it with the first-payment line.
+ */
+export function orderStoppedLine(
+  order: InvestmentOrderListItem,
+): string | null {
+  const state = resolveGrowOrderState(order);
+  if (state === 'stopped') {
+    const stopped = growDate(order.cancellation?.at);
+    return stopped ? `Stopped ${stopped} · no next debit` : 'No next debit';
+  }
+  if (state === 'not_collecting') return 'No next debit';
+  return null;
+}
+
 export function confirmedCadence(
   orders: readonly InvestmentOrderListItem[],
 ): string {
@@ -129,4 +177,39 @@ export function confirmedCadence(
     amounts,
     ([cadence, amount]) => `₹${amount.toLocaleString('en-IN')} ${cadence}`,
   ).join(' · ');
+}
+
+/**
+ * How far back the "didn't go through" strip looks. A failed debit older than
+ * this is history, not something to act on today — the strip was showing 89
+ * payments and a lifetime total, which reads as a crisis rather than a nudge.
+ */
+export const FAILED_PAYMENT_WINDOW_DAYS = 3;
+
+export interface FailedPaymentWindow {
+  /** Inclusive IST day keys, `YYYY-MM-DD`. */
+  from: string;
+  to: string;
+}
+
+/** The last `FAILED_PAYMENT_WINDOW_DAYS` days ending today, in IST. */
+export function failedPaymentWindow(now = new Date()): FailedPaymentWindow {
+  return {
+    from: transactionDayKeyDaysAgo(FAILED_PAYMENT_WINDOW_DAYS, now) ?? '',
+    to: getTransactionDayKey(now) ?? '',
+  };
+}
+
+/**
+ * Failed payments inside the window. A payment with no readable `failedOn`
+ * cannot be claimed as recent, so it stays out — and out of the sum.
+ */
+export function recentFailedPayments(
+  failed: readonly FailedPayment[],
+  window: FailedPaymentWindow,
+): FailedPayment[] {
+  return failed.filter((payment) => {
+    const day = getTransactionDayKey(payment.failedOn);
+    return day !== null && day >= window.from && day <= window.to;
+  });
 }
