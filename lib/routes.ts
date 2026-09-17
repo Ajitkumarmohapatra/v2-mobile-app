@@ -97,7 +97,6 @@ export enum AppRoute {
 
   // ── Wealth: portfolio ────────────────────────────────────────────────────
   WealthSipList = '/wealth/sip/list',
-  WealthConfirmedOrders = '/wealth/sip/confirmed',
   /** Compatibility-only path; redirects to {@link homeRoute} History. */
   WealthTransactions = '/wealth/transactions',
   /** Pattern — use {@link transactionDetailsRoute}. */

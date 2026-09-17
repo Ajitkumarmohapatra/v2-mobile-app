@@ -41,42 +41,43 @@ function ProjectionCard({ projection }: { projection: PortfolioProjection }) {
           </View>
         </AccordionTrigger>
         <AccordionContent innerClassName="gap-4 pt-4 w-full" className="w-full">
-          <View className="w-full flex-row gap-2 rounded-3xl bg-bg-elevated p-px">
-            {GROW_PROJECTION_YEARS.map((year) => (
-              <Pressable
-                key={year}
-                accessibilityRole="button"
-                accessibilityState={{ selected: years === year }}
-                onPress={() => setYears(year)}
-                className={
-                  years === year
-                    ? 'flex-1 items-center rounded-3xl bg-text-highlighted-text p-2'
-                    : 'flex-1 items-center p-2'
-                }
-              >
-                <Text
+          <View>
+            <View className="w-full flex-row gap-2 rounded-3xl bg-bg-elevated p-px">
+              {GROW_PROJECTION_YEARS.map((year) => (
+                <Pressable
+                  key={year}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: years === year }}
+                  onPress={() => setYears(year)}
                   className={
                     years === year
-                      ? 'font-mulish-bold text-mobile-body-text text-bg-card'
-                      : 'font-mulish-bold text-mobile-body-text text-text-primary'
+                      ? 'flex-1 items-center rounded-3xl bg-text-highlighted-text p-2'
+                      : 'flex-1 items-center p-2'
                   }
-                >{`${year} year${year === 1 ? '' : 's'}`}</Text>
-              </Pressable>
-            ))}
+                >
+                  <Text
+                    className={
+                      years === year
+                        ? 'font-mulish-bold text-mobile-body-text text-bg-card'
+                        : 'font-mulish-bold text-mobile-body-text text-text-primary'
+                    }
+                  >{`${year} year${year === 1 ? '' : 's'}`}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <SliderInput
+              accessibilityLabel="Projection years"
+              min={1}
+              max={5}
+              step={1}
+              value={years}
+              onValueChange={setYears}
+              formatValue={(value) => `${value} years`}
+              thumbClassName="bg-bg-elevated"
+              trackClassName="bg-bg-page"
+              valueClassName="hidden"
+            />
           </View>
-          <SliderInput
-            accessibilityLabel="Projection years"
-            min={1}
-            max={7}
-            step={1}
-            value={years}
-            onValueChange={setYears}
-            minLabel="1 year"
-            maxLabel="7 years"
-            formatValue={(value) => `${value} years`}
-            thumbClassName="bg-bg-elevated"
-            trackClassName="bg-bg-page"
-          />
           <ProjectionLine label="Value today" value={projection.currentValue} />
           <ProjectionLine
             label="You could add"
@@ -122,11 +123,11 @@ export function TotalValueCard({
   return (
     <Card bg="card" className="rounded-xl" contentClassName="gap-4 p-4">
       <View className="w-full gap-0">
-        <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-[100%] tracking-wide text-text-secondary">
+        <Text className="font-mulish-bold text-mobile-eyebrow-text uppercase leading-[100%] tracking-wide text-text-secondary">
           Total value
         </Text>
         <Text
-          className="font-mulish-extrabold text-[3rem] leading-[120%] text-text-primary"
+          className="font-mulish-bold text-[3rem] leading-[120%] text-text-primary"
           adjustsFontSizeToFit
           numberOfLines={1}
         >

@@ -43,6 +43,12 @@ export function isCollectingOrder(
   );
 }
 
+/**
+ * Confirmed and nothing allotted or failed yet. The banner is the receipt for
+ * an order until its first units land — for a monthly SIP that is weeks, and
+ * that is the point: nothing else on the screen says the order exists until
+ * then.
+ */
 export function isFreshOrder(order: InvestmentOrderListItem): boolean {
   return (
     isCollectingOrder(order) &&
@@ -50,6 +56,19 @@ export function isFreshOrder(order: InvestmentOrderListItem): boolean {
     order.failedCount === 0 &&
     order.cancellation === null
   );
+}
+
+/** The drawer row's one-line state for a fresh order. */
+export function confirmedOrderStatusLine(
+  order: InvestmentOrderListItem,
+): string {
+  if (order.pendingAmount) {
+    const expected = growDate(order.earliestExpectedAllotmentAt);
+    const collected = `${growMoney(order.pendingAmount)} collected`;
+    return expected ? `${collected} · invested by ${expected}` : collected;
+  }
+  const first = growDate(order.nextInstallmentDate ?? order.startDate);
+  return first ? `First payment on ${first}` : 'No action needed';
 }
 export function resolveGrowOrderState(
   order: InvestmentOrderListItem,
