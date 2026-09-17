@@ -85,6 +85,7 @@ export function InvestmentOtpScreen({
     <>
       <Page contentClassName="gap-6">
         <PageHeader
+          pageName="Confirm Investment"
           faqPage={FAQPage.SIP_CONSENT_OTP}
           leftContent={<IconButton variant="back" onPress={sipBack.onBack} />}
         />
