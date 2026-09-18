@@ -93,6 +93,7 @@ import {
   type MandateLookupState,
 } from '@/lib/wealth/mandate-status';
 import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
+import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -111,16 +112,10 @@ export {
   applyInvestmentOrder,
   invalidateInvestmentOrderState,
 } from '@/api/queries/wealth/wealth-cache';
+
 export { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/wealth-query-keys';
 
 const WEALTH_QUERY_STALE_TIME_MS = 30_000;
-/**
- * The fund catalogue changes when an AMC is onboarded, not while a user is
- * looking at it. At the default 30 s it was refetched by every screen that
- * mounted more than half a minute after the last — the dashboard, the list, the
- * order summary — for the same handful of rows. Against a 20-request-a-minute
- * backend budget that is a call spent on nothing.
- */
 const FUNDS_STALE_TIME_MS = 60 * 60 * 1000;
 
 function normalizeStatus(status: string | null | undefined): string {
@@ -265,6 +260,35 @@ async function fetchInvestmentOrder(
   }
 }
 
+function logInvestmentOrderPlaced(
+  previous: InvestmentOrderDetailsResponse | undefined,
+  order: InvestmentOrderDetailsResponse,
+): void {
+  if (!previous || isLiveSipStatus(previous.status)) return;
+  if (!isLiveSipStatus(order.status)) return;
+  const investmentOrderId = order.investmentOrderId?.trim();
+  if (!investmentOrderId) return;
+  logAnalyticsEventOnce(
+    DomainEventName.WEALTH_INVESTMENT_ORDER_PLACED,
+    `order:${investmentOrderId}`,
+    'placed',
+    {
+      investment_order_id: investmentOrderId,
+      order_status: String(order.status),
+      previous_status: String(previous.status),
+      systematic: order.systematic,
+      frequency: order.frequency,
+      amount: order.amount,
+      fund_id: order.fundId,
+      isin: order.isin,
+      goal: order.goal,
+      // GA4 → Google Ads conversion value.
+      value: order.amount,
+      currency: 'INR',
+    },
+  );
+}
+
 export function investmentOrderQueryOptions(
   queryClient: QueryClient,
   investmentOrderId: string,
@@ -272,8 +296,13 @@ export function investmentOrderQueryOptions(
   return {
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
+      const previous = queryClient.getQueryData<InvestmentOrderDetailsResponse>(
+        WEALTH_QUERY_KEYS.order(investmentOrderId),
+      );
       const order = await fetchInvestmentOrder(investmentOrderId, signal);
-      return applyInvestmentOrder(queryClient, order);
+      const effective = applyInvestmentOrder(queryClient, order);
+      logInvestmentOrderPlaced(previous, effective);
+      return effective;
     },
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   };
