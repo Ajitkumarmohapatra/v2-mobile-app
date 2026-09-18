@@ -22,6 +22,7 @@ import {
 } from '@/lib/home/activity-model';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
+import { ordersCarryFundAlias } from '@/lib/wealth/fund-display-name';
 import {
   resolveFundAnnualReturn,
   type FundAnnualReturn,
@@ -64,7 +65,10 @@ export interface UseActivityScreen {
 export function useActivityScreen(): UseActivityScreen {
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
-  const funds = useFundsQuery();
+  const funds = useFundsQuery({
+    enabled:
+      orders.data !== undefined && !ordersCarryFundAlias(orders.data.data),
+  });
   const dashboard = useWealthDashboard();
   const [retrying, setRetrying] = useState(false);
 

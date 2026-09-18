@@ -102,6 +102,13 @@ export interface InvestmentOrderListItem {
   isin: string | null;
   status: WealthOrderStatus | string;
   fundName: string;
+  /**
+   * The fund's display alias ("InstaGrowth Fund Basket"), once the list carries
+   * it. Until then the app reads `GET /wealth/funds` for the same string, so a
+   * backend that sends this field — null included — spares the home screen
+   * that read.
+   */
+  fundAlias?: string | null;
   sipAmount: number;
   frequency: WealthFrequency | string | null;
   systematic: boolean;

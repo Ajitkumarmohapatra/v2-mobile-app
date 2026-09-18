@@ -4,10 +4,7 @@ import type {
   UnattributedHoldingValue,
 } from '@/api/types/wealth/portfolio.types';
 import { FD_BENCHMARK, formatRatePercent } from '@/lib/wealth/benchmarks';
-import {
-  findFundByIsin,
-  fundDisplayName,
-} from '@/lib/wealth/fund-display-name';
+import { orderDisplayName } from '@/lib/wealth/fund-display-name';
 import type { FundAnnualReturn } from '@/lib/wealth/fund-returns';
 import {
   GROW_ORDER_LABEL,
@@ -248,7 +245,7 @@ export function buildActivitySipItems(
       return {
         id: order.id,
         name,
-        displayName: fundDisplayName(findFundByIsin(funds, order.isin), name),
+        displayName: orderDisplayName(order, funds, name),
         isin: order.isin ?? null,
         status,
         statusKey: activityStatusOf(status),

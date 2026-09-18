@@ -3,6 +3,7 @@ import {
   AuthError,
   NetworkError,
   RateLimitError,
+  TimeoutError,
 } from '@/api/errors';
 import { subscribeConnectivity } from '@/lib/device/network';
 import { onlineManager, QueryClient } from '@tanstack/react-query';
@@ -12,6 +13,11 @@ const MAX_QUERY_RETRIES = 2;
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) return false;
   if (error instanceof NetworkError) return false;
+  // The server was reached and did not answer in time. Asking again
+  // immediately is another 30 s wait on a server that is already slow, and
+  // one more request on whatever is slowing it. The screen's own Retry is
+  // the user's decision to make.
+  if (error instanceof TimeoutError) return false;
   if (error instanceof AuthError) return false;
   if (error instanceof RateLimitError) return false;
   if (
@@ -40,6 +46,7 @@ export function shouldRetryBlockingRead(
   error: unknown,
 ): boolean {
   if (error instanceof NetworkError) return failureCount < 1;
+  if (error instanceof TimeoutError) return false;
   return shouldRetry(failureCount, error);
 }
 

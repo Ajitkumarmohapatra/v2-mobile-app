@@ -251,8 +251,21 @@ apiClient.interceptors.response.use(
       );
     }
 
+    // React Native's fetch does not carry axios's abort reason through: when
+    // the client's own `timeout` fires, the request rejects as a bare
+    // `DOMException('Aborted')` with no code, indistinguishable by shape from
+    // a caller's cancel. The clock tells them apart — an abort that arrives
+    // once the timeout has elapsed is the timeout.
+    const elapsed = elapsedMs(config);
+    const abortedAtDeadline =
+      /aborted/i.test(error.message ?? '') &&
+      elapsed >= 0 &&
+      elapsed >= (config?.timeout ?? apiClient.defaults.timeout ?? 0);
     const timeout =
-      error.code === 'ECONNABORTED' || /timeout/i.test(error.message ?? '');
+      error.code === 'ECONNABORTED' ||
+      error.code === 'ETIMEDOUT' ||
+      /timeout/i.test(error.message ?? '') ||
+      abortedAtDeadline;
 
     if (!error.response) {
       const failure = timeout

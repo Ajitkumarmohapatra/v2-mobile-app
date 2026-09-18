@@ -114,6 +114,14 @@ export {
 export { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/wealth-query-keys';
 
 const WEALTH_QUERY_STALE_TIME_MS = 30_000;
+/**
+ * The fund catalogue changes when an AMC is onboarded, not while a user is
+ * looking at it. At the default 30 s it was refetched by every screen that
+ * mounted more than half a minute after the last — the dashboard, the list, the
+ * order summary — for the same handful of rows. Against a 20-request-a-minute
+ * backend budget that is a call spent on nothing.
+ */
+const FUNDS_STALE_TIME_MS = 60 * 60 * 1000;
 
 function normalizeStatus(status: string | null | undefined): string {
   return (status ?? '').trim().toLowerCase();
@@ -217,6 +225,8 @@ export function useFundsQuery(options?: {
       return applyFunds(queryClient, data);
     },
     enabled: options?.enabled ?? true,
+    staleTime: FUNDS_STALE_TIME_MS,
+    gcTime: FUNDS_STALE_TIME_MS,
   });
 }
 

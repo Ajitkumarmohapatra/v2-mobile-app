@@ -160,7 +160,7 @@ export function buildDashboardSipItems(
       return {
         id: order.id,
         name,
-        displayName: fundDisplayName(fund, name),
+        displayName: order.fundAlias?.trim() || fundDisplayName(fund, name),
         fundId: order.fundId ?? null,
         isin: order.isin ?? null,
         sipAmount: order.sipAmount,

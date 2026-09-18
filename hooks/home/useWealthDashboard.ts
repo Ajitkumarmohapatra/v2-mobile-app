@@ -16,6 +16,7 @@ import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
+import { ordersCarryFundAlias } from '@/lib/wealth/fund-display-name';
 import {
   GROW_ORDER_LABEL,
   growMoney,
@@ -59,7 +60,13 @@ export function useWealthDashboard() {
   });
   const orders = growOrders.query;
   const orderRows = growOrders.data;
-  const funds = useFundsQuery();
+  // The catalogue is read for one thing here: the alias on each row. A list
+  // that names its own aliases makes that read unnecessary, so it waits for the
+  // list to say — the rows are not drawn before the list lands anyway.
+  const funds = useFundsQuery({
+    enabled:
+      orders.data !== undefined && !ordersCarryFundAlias(orders.data.data),
+  });
   const [retrying, setRetrying] = useState(false);
 
   useRefetchOnRefocus(orders.refetch);
