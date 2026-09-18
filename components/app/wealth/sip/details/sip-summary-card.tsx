@@ -1,4 +1,4 @@
-import { AllSetContent } from '@/components/app/home/all-set-card';
+import { AllSetBody, AllSetContent } from '@/components/app/home/all-set-card';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { Card } from '@/components/ui-v2/card';
@@ -22,8 +22,15 @@ export interface SipSummaryCardProps {
   gainPercentage: number | null;
   /** The "still getting invested" strip, when there is money in transit. */
   transit?: ReactNode;
+  isSip: boolean;
   /** Replaces the value figures while the order has none yet. */
   awaitingValueLabel: string;
+  /** `YYYY-MM-DD` the paid-but-unallotted money is expected to land. */
+  pendingExpectedDate: string | null;
+  /** First column of the stats row: `Started` / `Invested on`. */
+  startedStatLabel: string;
+  /** Last column: `Instalment` / `One-time amount`. */
+  amountStatLabel: string;
   /** `YYYY-MM-DD` the order's first debit ran on. */
   startDate: string | null;
   /** `YYYY-MM-DD` of the next scheduled debit. */
@@ -112,7 +119,11 @@ export function SipSummaryCard({
   gainAmount,
   gainPercentage,
   transit,
+  isSip,
   awaitingValueLabel,
+  pendingExpectedDate,
+  startedStatLabel,
+  amountStatLabel,
   startDate,
   nextDebitDate,
   amount,
@@ -177,9 +188,19 @@ export function SipSummaryCard({
 
       <View className="h-px w-full bg-border-subtle" />
 
-      {currentValue == null && nextDebitDate ? (
+      {currentValue == null && isSip && nextDebitDate ? (
         <View className="w-full items-center gap-4 py-2">
           <AllSetContent nextDebit={nextDebitDate} />
+        </View>
+      ) : currentValue == null && !isSip && pendingExpectedDate ? (
+        <View className="w-full items-center gap-4 py-2">
+          <AllSetBody title="Getting invested">
+            Nothing to do. Your money reaches the fund by{' '}
+            <Text className="font-mulish-bold">
+              {dayMonth(pendingExpectedDate)}
+            </Text>
+            .
+          </AllSetBody>
         </View>
       ) : (
         <>
@@ -228,6 +249,7 @@ export function SipSummaryCard({
                       gainUp ? 'text-semantic-success' : 'text-semantic-error',
                     )}
                   >
+                    {gainUp ? '' : '-'}
                     {Math.abs(gainPercentage ?? 0).toFixed(2)}%
                   </Text>
                 </View>
@@ -242,9 +264,11 @@ export function SipSummaryCard({
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full flex-row">
-        <Stat label="Started" value={dayMonth(startDate)} />
-        <Stat divider label="Next debit" value={debitDay(nextDebitDate)} />
-        <Stat divider label="Instalment" value={formatSipAmount(amount)} />
+        <Stat label={startedStatLabel} value={dayMonth(startDate)} />
+        {isSip ? (
+          <Stat divider label="Next debit" value={debitDay(nextDebitDate)} />
+        ) : null}
+        <Stat divider label={amountStatLabel} value={formatSipAmount(amount)} />
       </View>
     </Card>
   );

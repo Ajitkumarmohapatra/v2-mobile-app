@@ -478,8 +478,17 @@ function InvestmentOrderDetails() {
             alias={fundDisplayName(data.fund, fundName)}
             amount={amount}
             assetClasses={assetClasses}
+            amountStatLabel={copy.amountStatLabel ?? 'Instalment'}
             awaitingValueLabel={copy.awaitingFirstValue}
             cadenceLabel={copy.cadenceChipLabel ?? frequency}
+            isSip={isSip}
+            pendingExpectedDate={
+              pendingPayments
+                ?.map((payment) => payment.expectedAllotmentAt)
+                .filter((date): date is string => !!date)
+                .sort()[0] ?? null
+            }
+            startedStatLabel={copy.startedStatLabel}
             currentValue={currentValue}
             fundName={fundName}
             gainAmount={gain}

@@ -15,6 +15,8 @@ export interface OrderDetailsCopy {
   goalSaveError: string;
   cadenceChipLabel: string | null;
   investedStatLabel: string;
+  /** First column of the details stats row. */
+  startedStatLabel: string;
   amountStatLabel: string | null;
   nextPaymentStatLabel: string | null;
   awaitingFirstValue: string;
@@ -47,6 +49,7 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
       "We couldn't save your goal just now. Your SIP is unaffected; check your connection and try again.",
     cadenceChipLabel: null,
     investedStatLabel: 'Invested value',
+    startedStatLabel: 'Started',
     amountStatLabel: null,
     nextPaymentStatLabel: 'Next payment',
     awaitingFirstValue: 'Awaiting first instalment',
@@ -80,6 +83,7 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
       "We couldn't save your goal just now. Your order is unaffected; check your connection and try again.",
     cadenceChipLabel: 'One-time',
     investedStatLabel: 'Invested value',
+    startedStatLabel: 'Invested on',
     amountStatLabel: 'One-time amount',
     nextPaymentStatLabel: null,
     awaitingFirstValue: 'Awaiting unit allotment',
