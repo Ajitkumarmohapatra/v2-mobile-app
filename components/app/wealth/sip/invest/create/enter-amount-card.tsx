@@ -13,7 +13,7 @@ import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 

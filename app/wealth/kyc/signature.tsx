@@ -30,7 +30,7 @@ function SignatureFrame() {
     <View
       className="justify-center px-6"
       pointerEvents="none"
-      style={StyleSheet.absoluteFillObject}
+      style={StyleSheet.absoluteFill}
     >
       <View className="gap-6 rounded-xl  border border-white/60 bg-black/10 px-4 py-6">
         <View className="h-px w-full bg-white/60" />
@@ -189,7 +189,7 @@ function SignatureFlow() {
             <CameraView
               ref={cameraRef}
               facing="back"
-              style={StyleSheet.absoluteFillObject}
+              style={StyleSheet.absoluteFill}
             />
             <SignatureFrame />
           </View>

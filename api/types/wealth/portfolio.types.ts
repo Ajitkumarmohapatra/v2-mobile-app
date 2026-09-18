@@ -20,9 +20,6 @@ export interface PortfolioSummaryResponse {
   pendingInvestmentAmount: number;
   pendingPayments?: PendingPayment[];
   earliestExpectedAllotmentAt?: string | null;
-  failedInvestmentAmount?: number;
-  failedPayments?: FailedPayment[];
-  withdrawalsInProgress?: WithdrawalInProgress[];
   /** Ledger build: every debit that has not been allotted, itemised. */
   pendingInvestments?: PendingInvestment[];
   /** Ledger build: debited money whose purchase then failed and is coming back. */
@@ -78,24 +75,6 @@ export interface PendingPayment {
   latestAllotmentAt: string | null;
   late: boolean;
 }
-export interface FailedPayment {
-  transactionId: string;
-  investmentOrderId: string | null;
-  amount: number;
-  failedOn: string | null;
-  code: 'insufficient_funds' | 'mandate_cancelled' | 'other';
-  retryable: boolean;
-  reason?: string | null;
-}
-export interface WithdrawalInProgress {
-  redemptionOrderId: string;
-  transactionId: string | null;
-  amount: number;
-  requestedOn: string | null;
-  stage: 'requested' | 'sold' | 'credited';
-  expectedCreditOn: string | null;
-}
-
 export interface InvestmentOrderListItem {
   id: string;
   fundId: string | null;

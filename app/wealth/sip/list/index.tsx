@@ -15,7 +15,7 @@ function ListInvestmentsFlow() {
     <Page className="px-0" contentClassName="px-0 py-4">
       <PageHeader
         faqPage={FAQPage.SIP_LIST}
-        pageName="List Investments"
+        pageName="All investments"
         leftContent={<IconButton variant="back" onPress={onBack} />}
       />
       <ListInvestments />

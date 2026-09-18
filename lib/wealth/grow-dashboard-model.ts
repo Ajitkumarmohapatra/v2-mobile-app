@@ -1,14 +1,9 @@
 import type {
-  FailedPayment,
   GrowOrderState,
   InvestmentOrderListItem,
   PendingPayment,
 } from '../../api/types/wealth/portfolio.types';
 import { isLiveSipStatus } from './sip-order-status';
-import {
-  getTransactionDayKey,
-  transactionDayKeyDaysAgo,
-} from './transaction-display';
 
 export function growMoney(value: number): string {
   const absoluteValue = Math.abs(value);
@@ -206,30 +201,6 @@ export function confirmedCadence(
     amounts,
     ([cadence, amount]) => `₹${amount.toLocaleString('en-IN')} ${cadence}`,
   ).join(' · ');
-}
-
-export const FAILED_PAYMENT_WINDOW_DAYS = 3;
-
-export interface FailedPaymentWindow {
-  from: string;
-  to: string;
-}
-
-export function failedPaymentWindow(now = new Date()): FailedPaymentWindow {
-  return {
-    from: transactionDayKeyDaysAgo(FAILED_PAYMENT_WINDOW_DAYS, now) ?? '',
-    to: getTransactionDayKey(now) ?? '',
-  };
-}
-
-export function recentFailedPayments(
-  failed: readonly FailedPayment[],
-  window: FailedPaymentWindow,
-): FailedPayment[] {
-  return failed.filter((payment) => {
-    const day = getTransactionDayKey(payment.failedOn);
-    return day !== null && day >= window.from && day <= window.to;
-  });
 }
 
 /** Saturday or Sunday, from a `YYYY-MM-DD` day key. */

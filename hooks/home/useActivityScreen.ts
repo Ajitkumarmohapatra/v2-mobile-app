@@ -1,127 +1,118 @@
-import { useFundInDepthList } from '@/api/queries/wealth/useFundInDepth';
+import { readCachedOrderHydration } from '@/api/queries/wealth/read-order-hydration';
 import {
   useFundsQuery,
   usePortfolioSummaryQuery,
   useWealthOrdersQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import { useWealthDashboard } from '@/hooks/home/useWealthDashboard';
+import type { HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import {
-  buildActivityOtherInvestment,
-  buildActivitySipItems,
-  buildCadenceBuckets,
-  buildMonthlySavings,
-  buildReturnsLine,
-  buildTotalValue,
-  type ActivityCadenceBucket,
-  type ActivityMonthlySavings,
-  type ActivityOtherInvestment,
-  type ActivityReturnsLine,
-  type ActivitySipItem,
-  type ActivityTotalValue,
+  buildActivityCards,
+  buildActivityOverview,
+  isSetupOrder,
+  type ActivityCard,
+  type ActivityOverview,
 } from '@/lib/home/activity-model';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
+import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
 import { ordersCarryFundAlias } from '@/lib/wealth/fund-display-name';
-import {
-  resolveFundAnnualReturn,
-  type FundAnnualReturn,
-} from '@/lib/wealth/fund-returns';
+import { openSipDetails } from '@/lib/wealth/sip-navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_sip_list';
 
 export interface UseActivityScreen {
-  totalValue: ActivityTotalValue;
-  savings: ActivityMonthlySavings;
-  /** One per cadence tab, in tab order. Empty tabs included, counts and all. */
-  cadences: ActivityCadenceBucket[];
-  otherInvestment: ActivityOtherInvestment | null;
-  /**
-   * Unfinished setups, already carrying their stage label and resume handler.
-   * Borrowed from the Invest dashboard so both screens describe a half-finished
-   * SIP in exactly the same words. Terminal orders are not among them — the
-   * dashboard drops them, and this screen lists them in the cadence tabs.
-   */
-  needsAttention: ReturnType<typeof useWealthDashboard>['pending'];
-  /** The `≈x% p.a. · vs FD` line for one SIP, or null when its ISIN is unknown. */
-  returnsFor: (item: ActivitySipItem) => ActivityReturnsLine | null;
+  overview: ActivityOverview;
+  cards: ActivityCard[];
+  /** Terminal orders must not offer a setup resume action. */
+  setups: HomeSipItem[];
   loading: boolean;
-  /** Order membership is unavailable, so no list or empty bucket is truthful. */
+  /** Order membership is unavailable, so no list or empty state is truthful. */
   fatalError: boolean;
-  /** Something failed, but enough arrived to draw the screen. */
   hasError: boolean;
   error: unknown;
   refreshing: boolean;
   retry: () => Promise<void>;
 }
 
-/**
- * Everything the standalone investment-list screen renders.
- *
- * Every query here is one the Invest dashboard already holds, keyed
- * identically, so the duplicate observers share the same aggregate requests.
- */
+function formatAmount(value: number): string {
+  return `₹${Math.round(value).toLocaleString('en-IN')}`;
+}
+
+function formatCadence(frequency: string, isSip: boolean): string {
+  if (!isSip) return 'One-time';
+  const normalized = frequency.trim().toLowerCase();
+  if (!normalized) return 'Daily';
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+/** Share dashboard queries; read optional enrichment from cache to avoid fan-out. */
 export function useActivityScreen(): UseActivityScreen {
+  const queryClient = useQueryClient();
   const summary = usePortfolioSummaryQuery();
   const orders = useWealthOrdersQuery();
+  // The catalogue is read only for a name the list did not carry itself.
   const funds = useFundsQuery({
     enabled:
       orders.data !== undefined && !ordersCarryFundAlias(orders.data.data),
   });
-  const dashboard = useWealthDashboard();
   const [retrying, setRetrying] = useState(false);
-
-  const items = useMemo(
-    () =>
-      buildActivitySipItems(
-        dashboard.orders ?? orders.data?.data ?? [],
-        funds.data,
-      ),
-    [dashboard.orders, orders.data?.data, funds.data],
-  );
-
-  const otherInvestment = buildActivityOtherInvestment(orders.data?.other);
 
   // A screen a user can sit on across a webhook or the 2 AM reconcile. The
   // orders key is shared, so this refetch settles every mounted observer.
   useRefetchOnRefocus(orders.refetch);
 
-  const cadences = useMemo(() => buildCadenceBuckets(items), [items]);
-
-  const needsAttention = dashboard.pending;
-
-  const isins = useMemo(
-    () =>
-      items.filter((item) => item.statusKey != null).map((item) => item.isin),
-    [items],
+  const rawOrders = orders.data?.data;
+  const hydrated = useMemo(
+    () => (rawOrders ? readCachedOrderHydration(queryClient, rawOrders) : []),
+    // Re-read the cache whenever the list itself changes; a detail or history
+    // read that lands later is picked up on the next list refresh, which the
+    // refocus refetch above provides.
+    [queryClient, rawOrders],
   );
-  const fundDetails = useFundInDepthList(isins);
 
-  const returnsFor = useMemo(() => {
-    const cache = new Map<string, ActivityReturnsLine>();
-    return (item: ActivitySipItem): ActivityReturnsLine | null => {
-      const isin = item.isin?.trim().toUpperCase();
-      if (!isin) return null;
-      const cached = cache.get(isin);
-      if (cached) return cached;
-      // A missing sheet is not a missing line: `resolveFundAnnualReturn` falls
-      // back to the house rate and marks it, so the card can say the figure is
-      // indicative instead of dropping the comparison altogether.
-      const annual: FundAnnualReturn = resolveFundAnnualReturn(
-        fundDetails[isin],
-      );
-      const line = buildReturnsLine(annual);
-      cache.set(isin, line);
-      return line;
-    };
-  }, [fundDetails]);
+  // A setup still in progress is a resume card above the list, never a card
+  // in it — the backend files it under `needs_you` like a failed order, and
+  // without this split it would be drawn twice.
+  const cards = useMemo(
+    () =>
+      buildActivityCards(
+        hydrated.filter((order) => !isSetupOrder(order)),
+        {
+          funds: funds.data,
+          pending: summary.data?.pendingPayments,
+        },
+      ),
+    [hydrated, funds.data, summary.data?.pendingPayments],
+  );
 
-  // The savings card speaks for the whole screen, not the open tab: it is what
-  // the user is putting away in total, whichever cadence they are looking at.
-  const activeItems = useMemo(
-    () => items.filter((item) => item.statusKey === 'active'),
-    [items],
+  const overview = useMemo(
+    () => buildActivityOverview(summary.data, hydrated, cards),
+    [summary.data, hydrated, cards],
+  );
+
+  const setups = useMemo<HomeSipItem[]>(
+    () =>
+      buildDashboardSipItems(hydrated.filter(isSetupOrder), funds.data).map(
+        (item) => ({
+          id: item.id,
+          name: item.name || 'Fund Basket',
+          displayName: item.displayName || item.name || 'Fund Basket',
+          amount: formatAmount(item.sipAmount),
+          cadence: formatCadence(item.frequency, item.isSip),
+          setup: item.listSetup
+            ? {
+                label: item.listSetup.label,
+                tone: item.listSetup.tone,
+                step: item.listSetup.step,
+                onResume: () => openSipDetails(item.id),
+              }
+            : undefined,
+        }),
+      ),
+    [hydrated, funds.data],
   );
 
   useEffect(() => {
@@ -162,12 +153,9 @@ export function useActivityScreen(): UseActivityScreen {
   }, [guardedRetry]);
 
   return {
-    totalValue: buildTotalValue(summary.data ?? {}),
-    savings: buildMonthlySavings(activeItems),
-    cadences,
-    otherInvestment,
-    needsAttention,
-    returnsFor,
+    overview,
+    cards,
+    setups,
     loading:
       (summary.data === undefined && summary.isLoading) ||
       (orders.data === undefined && orders.isLoading),

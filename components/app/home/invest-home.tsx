@@ -1,9 +1,5 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import {
-  TransactionDisplayStatus,
-  TransactionDisplayType,
-} from '@/api/types/wealth';
 import { FeedbackState } from '@/components/app/_shared';
 import { AllSetCard } from '@/components/app/home/all-set-card';
 import { ConfirmBanner } from '@/components/app/home/confirm-banner';
@@ -21,17 +17,14 @@ import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { useGrowPayments } from '@/hooks/home/useGrowPayments';
 import { errorCopy } from '@/lib/errors';
-import { historyRoute, sipDetailsRoute } from '@/lib/routes';
+import { sipDetailsRoute } from '@/lib/routes';
 import {
-  FAILED_PAYMENT_WINDOW_DAYS,
-  failedPaymentWindow,
   growDate,
   growMoney,
   nextDebitDate,
-  recentFailedPayments,
 } from '@/lib/wealth/grow-dashboard-model';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 function DashboardSkeleton() {
@@ -84,7 +77,6 @@ export function InvestHome() {
       ? nextDebit
       : null;
   const pendingAmount = dashboard.summary?.pendingInvestmentAmount ?? 0;
-  const withdrawals = payments.withdrawals;
   const firstExpected =
     dashboard.summary?.earliestExpectedAllotmentAt ??
     payments.pending
@@ -99,15 +91,6 @@ export function InvestHome() {
     ) < 0.01;
   const pendingPaymentCount = payments.pending?.length ?? 0;
   const latePayment = payments.pending?.find((payment) => payment.late);
-  const failedWindow = useMemo(() => failedPaymentWindow(), []);
-  const recentFailed = useMemo(
-    () => recentFailedPayments(payments.failed ?? [], failedWindow),
-    [failedWindow, payments.failed],
-  );
-  const recentFailedAmount = recentFailed.reduce(
-    (sum, payment) => sum + payment.amount,
-    0,
-  );
   const expectedLabel = growDate(
     latePayment ? latePayment.latestAllotmentAt : firstExpected,
   );
@@ -117,26 +100,6 @@ export function InvestHome() {
       pending_count: pendingPaymentCount,
     });
     setTransitOpen(true);
-  };
-  const openRecentFailures = () => {
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_FAILED_OPENED, {
-      failed_count: recentFailed.length,
-      window_days: FAILED_PAYMENT_WINDOW_DAYS,
-    });
-    router.push(
-      historyRoute({
-        type: TransactionDisplayType.INVESTMENT,
-        status: TransactionDisplayStatus.FAILED,
-        from: failedWindow.from,
-        to: failedWindow.to,
-      }),
-    );
-  };
-  const openWithdrawals = () => {
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_WITHDRAWAL_OPENED, {
-      withdrawal_count: withdrawals?.length ?? 0,
-    });
-    router.push(historyRoute({ type: TransactionDisplayType.WITHDRAWAL }));
   };
 
   if (dashboard.loading) return <DashboardSkeleton />;
@@ -188,26 +151,6 @@ export function InvestHome() {
           }
         />
       )}
-      {recentFailed.length ? (
-        <GrowStrip
-          tone="error"
-          title={`${growMoney(recentFailedAmount)} didn't go through`}
-          subtitle={`${recentFailed.length} ${recentFailed.length === 1 ? 'payment' : 'payments'} in the last ${FAILED_PAYMENT_WINDOW_DAYS} days · not deducted`}
-          onPress={openRecentFailures}
-        />
-      ) : null}
-      {withdrawals?.length ? (
-        <GrowStrip
-          title={`${growMoney(withdrawals.reduce((sum, item) => sum + item.amount, 0))} on its way to you`}
-          subtitle={
-            withdrawals.length === 1 &&
-            growDate(withdrawals[0].expectedCreditOn)
-              ? `In your bank by ${growDate(withdrawals[0].expectedCreditOn)}`
-              : `${withdrawals.length} withdrawals`
-          }
-          onPress={openWithdrawals}
-        />
-      ) : null}
       <TransitDrawer
         open={transitOpen}
         onClose={() => setTransitOpen(false)}

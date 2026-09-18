@@ -14,11 +14,6 @@ const date = z
   )
   .nullable();
 const id = z.string().trim().min(1);
-const failureCode = z.enum([
-  'insufficient_funds',
-  'mandate_cancelled',
-  'other',
-]);
 const cancellation = z.object({
   source: z.enum(['user', 'bank', 'plan']),
   at: date,
@@ -86,34 +81,6 @@ const summaryFields = z.object({
     .optional()
     .catch(undefined),
   earliestExpectedAllotmentAt: date.optional().catch(undefined),
-  failedInvestmentAmount: amount.optional().catch(undefined),
-  failedPayments: z
-    .array(
-      z.object({
-        transactionId: id,
-        investmentOrderId: id.nullable(),
-        amount,
-        failedOn: date,
-        code: failureCode,
-        retryable: z.boolean(),
-        reason: z.string().nullable().optional().catch(undefined),
-      }),
-    )
-    .optional()
-    .catch(undefined),
-  withdrawalsInProgress: z
-    .array(
-      z.object({
-        redemptionOrderId: id,
-        transactionId: id.nullable(),
-        amount,
-        requestedOn: date,
-        stage: z.enum(['requested', 'sold', 'credited']),
-        expectedCreditOn: date,
-      }),
-    )
-    .optional()
-    .catch(undefined),
   // Ledger build (core-server 4a0e63a) spellings.
   pendingInvestments: z.array(pendingInvestment).optional().catch(undefined),
   refundPendingAmount: amount.optional().catch(undefined),

@@ -151,6 +151,8 @@
     "plugins": [
       "expo-router",
       "expo-web-browser",
+      "expo-font",
+      "expo-status-bar",
       [
         "expo-camera",
         {
@@ -174,6 +176,9 @@
       [
         "expo-build-properties",
         {
+          "ios": {
+            "enableSceneSupport": true
+          },
           "android": {
             "minSdkVersion": 29,
             "compileSdkVersion": 36,

@@ -2,15 +2,6 @@
 /* global __dirname */
 'use strict';
 
-/**
- * Thin wrapper that runs Expo / EAS commands with the correct APP_ENV for a
- * given channel (dev | uat | prod). Keeps env wiring in one place.
- *
- *   node scripts/eas-profile-command.cjs config <dev|uat|prod>
- *   node scripts/eas-profile-command.cjs build <android|ios|all> <dev|uat|prod> [--local]
- *   node scripts/eas-profile-command.cjs update <uat|prod>
- */
-
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,12 +24,6 @@ function assertProfile(value) {
   return value;
 }
 
-/**
- * Resolve the EAS binary. `npx eas` does not work: npm resolves the bare name
- * to a registry package called `eas` (which ships no executable) and never
- * looks at globally installed bins. Prefer the local install, then a global
- * `eas` on PATH, and only fall back to fetching `eas-cli` through npx.
- */
 function easCommand() {
   const local = path.join(
     __dirname,
@@ -59,7 +44,7 @@ function easCommand() {
   return ['npx', ['eas-cli']];
 }
 
-function run(bin, runArgs, profile) {
+function run(bin, runArgs, profile, { after } = {}) {
   const result = spawnSync(bin, runArgs, {
     stdio: 'inherit',
     shell: process.platform === 'win32',
@@ -70,7 +55,28 @@ function run(bin, runArgs, profile) {
       EAS_BUILD_PROFILE: profile,
     },
   });
+  if (result.status === 0 && after) after();
   process.exit(result.status ?? 1);
+}
+
+function iosSdkGuard(command, ...guardArgs) {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(__dirname, 'ios-sdk-guard.cjs'), command, ...guardArgs],
+    { stdio: 'inherit' },
+  );
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+function newestIpaSince(startedAt) {
+  const root = path.join(__dirname, '..');
+  const candidates = fs
+    .readdirSync(root)
+    .filter((name) => name.endsWith('.ipa'))
+    .map((name) => path.join(root, name))
+    .filter((file) => fs.statSync(file).mtimeMs >= startedAt)
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  return candidates[0] ?? null;
 }
 
 if (command === 'config') {
@@ -82,10 +88,28 @@ if (command === 'config') {
   const local = args.includes('--local') ? ['--local'] : [];
   if (!['android', 'ios', 'all'].includes(platform)) usage();
   const [bin, prefix] = easCommand();
+
+  const guardIos = local.length > 0 && platform !== 'android';
+  if (guardIos) iosSdkGuard('preflight', profile);
+  const startedAt = Date.now();
+
   run(
     bin,
     [...prefix, 'build', '-p', platform, '--profile', profile, ...local],
     profile,
+    {
+      after: () => {
+        if (!guardIos) return;
+        const ipa = newestIpaSince(startedAt);
+        if (!ipa) {
+          console.warn(
+            '[eas-profile-command] No .ipa found to verify; check the build output path.',
+          );
+          return;
+        }
+        iosSdkGuard('verify', ipa);
+      },
+    },
   );
 } else if (command === 'update') {
   const profile = assertProfile(args[0]);

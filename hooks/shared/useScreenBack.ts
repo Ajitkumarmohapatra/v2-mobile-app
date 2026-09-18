@@ -1,10 +1,10 @@
 import { returnToScreen } from '@/lib/navigation/back-routing';
+import { useFocusEffect, type Href } from 'expo-router';
 import {
   useNavigation,
   usePreventRemoveContext,
   useRoute,
-} from '@react-navigation/native';
-import { useFocusEffect, type Href } from 'expo-router';
+} from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
 
