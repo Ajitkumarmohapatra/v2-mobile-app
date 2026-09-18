@@ -40,6 +40,16 @@ export function seedInvestmentOrderDetails(input: {
       previous?.status || listRow?.status || WealthOrderStatus.AMOUNT_SELECTED,
     bankId: response.bankId || payload.bankId || previous?.bankId || null,
     goal: payload.goal || response.goal || previous?.goal || null,
+    goalTargetDate:
+      response.goalTargetDate ??
+      payload.goalTargetDate ??
+      previous?.goalTargetDate ??
+      null,
+    goalTargetAmount:
+      response.goalTargetAmount ??
+      payload.goalTargetAmount ??
+      previous?.goalTargetAmount ??
+      null,
     investedAmount: money?.investedAmount ?? null,
     currentValue: money?.currentValue ?? null,
   };

@@ -13,6 +13,8 @@ export interface ReturnsComparisonRow {
 }
 
 export interface ReturnsComparisonCardProps {
+  /** Section heading drawn above the card; replaces the in-card `title`. */
+  heading?: string;
   title?: string;
   rows: ReturnsComparisonRow[];
   /** Says where the highlighted figure came from. Sits under the bars. */
@@ -80,6 +82,7 @@ function ComparisonRow({
  * quote a number no other screen agrees with.
  */
 export function ReturnsComparisonCard({
+  heading,
   title,
   rows,
   disclosure,
@@ -94,19 +97,21 @@ export function ReturnsComparisonCard({
   const subject = usable.find((row) => row.highlighted);
   const comparison = usable.find((row) => !row.highlighted);
 
-  return (
+  const card = (
     <View
       className={cn(
         'w-full gap-4  rounded-xl border-[0.5px] border-border-subtle bg-bg-card p-6',
         className,
       )}
     >
-      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-        {title ??
-          (subject && comparison
-            ? `${subject.label} vs ${comparison.label.toLowerCase()}`
-            : 'How this compares')}
-      </Text>
+      {heading ? null : (
+        <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+          {title ??
+            (subject && comparison
+              ? `${subject.label} vs ${comparison.label.toLowerCase()}`
+              : 'How this compares')}
+        </Text>
+      )}
 
       <View className="w-full gap-2">
         {usable.map((row) => (
@@ -119,6 +124,16 @@ export function ReturnsComparisonCard({
           {disclosure ? `${disclosure} ${BASE_DISCLOSURE}` : BASE_DISCLOSURE}
         </Numerals>
       </Text>
+    </View>
+  );
+
+  if (!heading) return card;
+  return (
+    <View className="w-full gap-2">
+      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+        {heading}
+      </Text>
+      {card}
     </View>
   );
 }

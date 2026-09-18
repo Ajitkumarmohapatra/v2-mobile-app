@@ -20,6 +20,10 @@ export interface UpsertInvestmentOrderPayload {
   systematic?: boolean | null;
   /** Free-text goal this SIP is being made towards. */
   goal?: string | null;
+  /** `YYYY-MM-DD`; omit or null leaves the saved value unchanged. */
+  goalTargetDate?: string | null;
+  /** Whole rupees; omit or null leaves the saved value unchanged. */
+  goalTargetAmount?: number | null;
 }
 
 export interface UpsertInvestmentOrderResponse {
@@ -31,6 +35,8 @@ export interface UpsertInvestmentOrderResponse {
   startDate: string | null;
   bankId: string | null;
   goal: string | null;
+  goalTargetDate?: string | null;
+  goalTargetAmount?: number | null;
   resumedFromInvestmentOrderId?: string | null;
 }
 
@@ -48,6 +54,10 @@ export interface InvestmentOrderDetailsResponse {
   status: WealthOrderStatus | string;
   bankId: string | null;
   goal: string | null;
+  /** `YYYY-MM-DD`. Null on orders created before core-server stored targets. */
+  goalTargetDate?: string | null;
+  /** Whole rupees. Null on orders created before core-server stored targets. */
+  goalTargetAmount?: number | null;
   investedAmount: number | null;
   currentValue: number | null;
   /** Ledger build (core-server `4a0e63a`); absent on older builds. */

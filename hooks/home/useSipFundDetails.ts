@@ -7,6 +7,7 @@ import {
 import type {
   FundDetailsResponse,
   InvestmentOrderDetailsResponse,
+  InvestmentOrderListItem,
   WealthHolding,
 } from '@/api/types/wealth';
 import { useRefetchOnRefocus } from '@/hooks/shared';
@@ -84,10 +85,14 @@ export interface UseSipFundDetails {
    * funds list look like a SIP the user could no longer continue.
    */
   order: InvestmentOrderDetailsResponse | undefined;
+  /** Every order of the user, as the list reports them. Empty until read. */
+  orders: readonly InvestmentOrderListItem[];
   /** True while a manual refresh is in flight over already-rendered data. */
   refreshing: boolean;
   refetch: () => Promise<void>;
 }
+
+const NO_ORDERS: readonly InvestmentOrderListItem[] = [];
 
 export function useSipFundDetails(orderId: string): UseSipFundDetails {
   const enabled = Boolean(orderId);
@@ -187,10 +192,25 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
 
     if (!fund) return { kind: 'fund-unavailable' };
 
-    const money = resolveInvestmentMoney(
-      orderQuery.data.investedAmount,
-      orderQuery.data.currentValue,
-    );
+    // Per-order money comes from core-server's folio attribution and is null
+    // until the folio is linked. The fund-wide holding is exact for that order
+    // only while it is the user's sole order on the fund; otherwise it would
+    // count every sibling's money too, so it stays null.
+    const attributed = orderQuery.data.investedAmount != null;
+    const soleOrderOnFund =
+      (ordersQuery.data?.data.filter(
+        (row) => normalizeIsin(row.isin) === resolvedIsin,
+      ).length ?? 0) <= 1;
+    const money =
+      !attributed && holding && soleOrderOnFund
+        ? resolveInvestmentMoney(
+            holding.investedAmount,
+            holding.currentMarketValue,
+          )
+        : resolveInvestmentMoney(
+            orderQuery.data.investedAmount,
+            orderQuery.data.currentValue,
+          );
 
     const allocation =
       fund.allocation && fund.allocation.length > 0
@@ -250,5 +270,11 @@ export function useSipFundDetails(orderId: string): UseSipFundDetails {
     }
   };
 
-  return { state, order: orderQuery.data, refreshing, refetch };
+  return {
+    state,
+    order: orderQuery.data,
+    orders: ordersQuery.data?.data ?? NO_ORDERS,
+    refreshing,
+    refetch,
+  };
 }

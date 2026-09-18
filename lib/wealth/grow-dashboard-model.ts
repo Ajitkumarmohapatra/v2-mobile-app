@@ -24,6 +24,40 @@ export function growDate(value: string | null | undefined): string | null {
         timeZone: 'Asia/Kolkata',
       });
 }
+/**
+ * The "still getting invested" strip's two lines, from the amount the summary
+ * (or order) reports and the itemised payments behind it. The count is only
+ * quoted when the rows actually add up to the amount; otherwise the strip
+ * points at the sheet instead of stating a number the sheet would contradict.
+ */
+export function pendingTransitCopy(
+  pendingAmount: number,
+  pending: readonly PendingPayment[] | undefined,
+  earliestExpectedAllotmentAt?: string | null,
+): { title: string; subtitle: string } {
+  const title = `${growMoney(pendingAmount)} of this is still getting invested`;
+  const matches =
+    pending !== undefined &&
+    Math.abs(
+      pending.reduce((sum, payment) => sum + payment.amount, 0) - pendingAmount,
+    ) < 0.01;
+  if (!matches || !pending) return { title, subtitle: 'View payment details' };
+
+  const late = pending.find((payment) => payment.late);
+  const firstExpected =
+    earliestExpectedAllotmentAt ??
+    pending
+      .map((payment) => payment.expectedAllotmentAt)
+      .filter((date): date is string => !!date)
+      .sort()[0];
+  const expectedLabel = growDate(late ? late.latestAllotmentAt : firstExpected);
+  const count = `${pending.length} ${pending.length === 1 ? 'payment' : 'payments'}`;
+  const when = expectedLabel
+    ? ` · ${late ? 'with you by' : 'first one invested by'} ${expectedLabel}`
+    : '';
+  return { title, subtitle: `${count}${when}` };
+}
+
 export function isCollectingOrder(
   order: Pick<
     InvestmentOrderListItem,

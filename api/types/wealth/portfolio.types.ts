@@ -93,6 +93,8 @@ export interface InvestmentOrderListItem {
   systematic: boolean;
   createdAt: string | null;
   goal: string | null;
+  goalTargetDate?: string | null;
+  goalTargetAmount?: number | null;
   investedAmount: number | null;
   currentValue: number | null;
   startDate?: string | null;

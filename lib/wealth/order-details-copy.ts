@@ -12,6 +12,7 @@ export interface OrderDetailsCopy {
   editAmountAction: string;
   investAgainAction: string;
   cancelPlanAction: string | null;
+  goalSaveError: string;
   cadenceChipLabel: string | null;
   investedStatLabel: string;
   amountStatLabel: string | null;
@@ -42,6 +43,8 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
     editAmountAction: 'Increase\namount',
     investAgainAction: 'Invest\nmore',
     cancelPlanAction: 'Stop Investment',
+    goalSaveError:
+      "We couldn't save your goal just now. Your SIP is unaffected; check your connection and try again.",
     cadenceChipLabel: null,
     investedStatLabel: 'Invested value',
     amountStatLabel: null,
@@ -73,6 +76,8 @@ const COPY: Record<'sip' | 'lumpsum', OrderDetailsCopy> = {
     editAmountAction: 'Change\namount',
     investAgainAction: 'Invest\nagain',
     cancelPlanAction: null,
+    goalSaveError:
+      "We couldn't save your goal just now. Your order is unaffected; check your connection and try again.",
     cadenceChipLabel: 'One-time',
     investedStatLabel: 'Invested value',
     amountStatLabel: 'One-time amount',

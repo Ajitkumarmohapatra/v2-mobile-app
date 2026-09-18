@@ -189,6 +189,9 @@ const NEXT_INSTALLMENT_DATE_KEYS = [
  * this file does not read is indistinguishable from one the backend never sent,
  * and both render as "once the fund house processes this order".
  */
+const GOAL_TARGET_DATE_KEYS = ['goalTargetDate', 'goal_target_date'] as const;
+const GOAL_TARGET_AMOUNT_KEYS = ['goalTargetAmount', 'goal_target_amount'];
+
 const UNITS_ALLOCATION_DATE_KEYS = [
   'unitsAllocationDate',
   'units_allocation_date',
@@ -271,6 +274,8 @@ export function normalizeInvestmentOrderDetailsResponse(
     status,
     bankId: pickNullableString(r, 'bankId'),
     goal: pickNullableString(r, 'goal'),
+    goalTargetDate: pickDateValue(r, GOAL_TARGET_DATE_KEYS),
+    goalTargetAmount: pickNullableNumber(r, GOAL_TARGET_AMOUNT_KEYS),
     investedAmount: pickNullableNumber(r, ['investedAmount']),
     currentValue: pickNullableNumber(r, ['currentValue']),
     ...normalizeOrderDetailsLedgerFields(raw),
@@ -294,6 +299,8 @@ export function normalizeInvestmentOrderListItem(
       pickNullableString(raw, 'createdAt') ??
       pickNullableString(raw, 'created_at'),
     goal: pickNullableString(raw, 'goal'),
+    goalTargetDate: pickDateValue(raw, GOAL_TARGET_DATE_KEYS),
+    goalTargetAmount: pickNullableNumber(raw, GOAL_TARGET_AMOUNT_KEYS),
     investedAmount: pickNullableNumber(raw, ['investedAmount']),
     currentValue: pickNullableNumber(raw, ['currentValue']),
   };
@@ -383,6 +390,8 @@ export function normalizeUpsertInvestmentOrderResponse(
     startDate: pickDateValue(raw, START_DATE_KEYS),
     bankId: pickNullableString(raw, 'bankId'),
     goal: pickNullableString(raw, 'goal'),
+    goalTargetDate: pickDateValue(raw, GOAL_TARGET_DATE_KEYS),
+    goalTargetAmount: pickNullableNumber(raw, GOAL_TARGET_AMOUNT_KEYS),
     resumedFromInvestmentOrderId:
       typeof raw.resumedFromInvestmentOrderId === 'string'
         ? raw.resumedFromInvestmentOrderId

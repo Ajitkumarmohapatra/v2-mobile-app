@@ -165,6 +165,8 @@ export interface DrawerProps {
    */
   onClosed?: () => void;
   children: ReactNode;
+  /** Rendered below the body, outside its scroll, so it stays put while the body scrolls. */
+  footer?: ReactNode;
   /** Sheet surface overrides. */
   className?: string;
   /** Inner content-wrapper overrides. */
@@ -219,6 +221,7 @@ export function Drawer({
   onClose,
   onClosed,
   children,
+  footer,
   className,
   contentClassName,
   backdropClassName,
@@ -488,9 +491,13 @@ export function Drawer({
                 }}
               >
                 {body}
+                {footer}
               </View>
             ) : (
-              body
+              <>
+                {body}
+                {footer}
+              </>
             )}
           </DrawerLayer>
         </DrawerLayer>

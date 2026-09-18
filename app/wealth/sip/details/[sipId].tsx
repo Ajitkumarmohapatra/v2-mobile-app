@@ -4,16 +4,26 @@ import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
   useAdditionalDetailsEvaluationQuery,
   useMandateStatusQuery,
+  useUpsertInvestmentOrderMutation,
   useWealthKycEvaluationQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import { toPendingPayment } from '@/api/services/wealth/dashboard-normalizers';
 import {
   getSipCapabilities,
   getSipLifecyclePhase,
 } from '@/api/services/wealth/sip-status-policy';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
+import { GrowStrip } from '@/components/app/home/grow-strip';
+import { TransitDrawer } from '@/components/app/home/transit-drawer';
+import {
+  EditGoalDrawer,
+  type GoalDraft,
+} from '@/components/app/wealth/sip/details/edit-goal-drawer';
+import { GoalProgressCard } from '@/components/app/wealth/sip/details/goal-progress-card';
 import { ReturnsComparisonCard } from '@/components/app/wealth/sip/details/returns-comparison-card';
 import { SipOrderCard } from '@/components/app/wealth/sip/details/sip-order-card';
+import { SipSummaryCard } from '@/components/app/wealth/sip/details/sip-summary-card';
 import { WhatsInsideCard } from '@/components/app/wealth/sip/details/whats-inside-card';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
@@ -34,13 +44,23 @@ import {
   parseReturnToParam,
   sipCancellationRoute,
 } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import { FD_BENCHMARK } from '@/lib/wealth/benchmarks';
 import { toAllocationSlices } from '@/lib/wealth/fund-allocation';
 import { fundDisplayName } from '@/lib/wealth/fund-display-name';
 import { resolveFundAnnualReturn } from '@/lib/wealth/fund-returns';
+import {
+  defaultGoalTargetDate,
+  GOAL_TARGET_AMOUNT_DEFAULT,
+} from '@/lib/wealth/goal-defaults';
+import { pendingTransitCopy } from '@/lib/wealth/grow-dashboard-model';
 import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
-import { formatNextPaymentDate } from '@/lib/wealth/next-payment-date';
+import {
+  formatNextPaymentDate,
+  resolveNextPaymentDate,
+} from '@/lib/wealth/next-payment-date';
 import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
+import { monthlyFor } from '@/lib/wealth/projection';
 import {
   continueSip,
   sipOrderScopedRoute,
@@ -77,12 +97,15 @@ function ActionRow({
   label,
   onPress,
   showDivider,
+  tone = 'default',
 }: {
   Icon: LucideIcon;
   label: string;
   onPress?: () => void;
   showDivider?: boolean;
+  tone?: 'default' | 'destructive';
 }) {
+  const destructive = tone === 'destructive';
   return (
     <>
       <Pressable
@@ -92,14 +115,26 @@ function ActionRow({
         onPress={onPress}
       >
         <View className="min-w-0 flex-1 flex-row items-center gap-4">
-          <View className="size-9 items-center justify-center rounded-[6.5px] bg-bg-elevated">
+          <View
+            className={cn(
+              'size-9 items-center justify-center rounded-[6.5px]',
+              destructive ? 'bg-semantic-error-bg' : 'bg-bg-elevated',
+            )}
+          >
             <NativeWindLucideIcon
-              className="text-brand-secondary"
+              className={
+                destructive ? 'text-semantic-error' : 'text-brand-secondary'
+              }
               icon={Icon}
               size={16}
             />
           </View>
-          <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
+          <Text
+            className={cn(
+              'font-mulish-bold text-mobile-body-text leading-[150%]',
+              destructive ? 'text-semantic-error' : 'text-text-primary',
+            )}
+          >
             {label}
           </Text>
         </View>
@@ -120,11 +155,16 @@ function InvestmentOrderDetails() {
     returnTo?: string;
   }>();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
-  const { state, order, refreshing, refetch } = useSipFundDetails(orderId);
+  const { state, order, orders, refreshing, refetch } =
+    useSipFundDetails(orderId);
   const isSip = order?.systematic !== false;
   const isLumpsum = !isSip;
   const copy = getOrderDetailsCopy(isSip);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [transitOpen, setTransitOpen] = useState(false);
+  const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
+  const upsertOrder = useUpsertInvestmentOrderMutation();
   const pendingExit = useRef<'cancel' | 'home' | null>(null);
   const runPendingExit = useCallback(() => {
     const exit = pendingExit.current;
@@ -345,10 +385,52 @@ function InvestmentOrderDetails() {
   const canEditAmount = capabilities.canEditAmount;
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
+  const cadence: 'daily' | 'monthly' =
+    frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
+  // Orders from before core-server stored targets carry nulls; stand in with
+  // the same defaults it now assigns new orders.
+  const goalDraft: GoalDraft | null = details.goal
+    ? {
+        goal: details.goal,
+        targetAmount: details.goalTargetAmount ?? GOAL_TARGET_AMOUNT_DEFAULT,
+        targetDate: details.goalTargetDate ?? defaultGoalTargetDate(),
+      }
+    : null;
+  const pendingAmount = details.pendingInvestmentAmount ?? 0;
+  const pendingPayments = details.pendingInvestments?.map(toPendingPayment);
+  const transitCopy = pendingTransitCopy(pendingAmount, pendingPayments);
 
   const openFundDetails = (): void => {
     if (!data.isin) return;
     router.push(fundDetailsRoute(data.isin, { sipId: orderId }));
+  };
+
+  const saveGoal = async (draft: GoalDraft): Promise<void> => {
+    const fundId = details.fundId ?? data.fund.fundId;
+    if (!fundId) {
+      setGoalSaveError(copy.goalSaveError);
+      return;
+    }
+    setGoalSaveError(null);
+    try {
+      await upsertOrder.mutateAsync({
+        investmentOrderId: details.investmentOrderId || orderId,
+        fundId,
+        goal: draft.goal,
+        goalTargetDate: draft.targetDate,
+        goalTargetAmount: draft.targetAmount,
+      });
+      setGoalOpen(false);
+    } catch (cause) {
+      logApiError(cause, {
+        api: 'wealth/investment-order',
+        flow: FLOW,
+        screen: 'details',
+        action: 'save_goal',
+        safePayload: { investment_order_id: orderId },
+      });
+      setGoalSaveError(copy.goalSaveError);
+    }
   };
 
   const increaseAmount = (): void => {
@@ -391,24 +473,61 @@ function InvestmentOrderDetails() {
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
 
-        <SipOrderCard
-          alias={fundDisplayName(data.fund, fundName)}
-          amount={amount}
-          assetClasses={assetClasses}
-          checkingMandate={mandateStatusQuery.isLoading}
-          currentValue={currentValue}
-          frequency={frequency}
-          fundName={fundName}
-          gainAmount={gain}
-          gainPercentage={gainPercentage}
-          goal={details.goal}
-          investedValue={investedValue}
-          nextPayment={nextPayment}
-          setupStage={setupStage}
-          isSip={isSip}
-          onContinueSetup={continueSetup}
-          onOpenFund={data.isin ? openFundDetails : undefined}
-        />
+        {setupStage ? null : (
+          <SipSummaryCard
+            alias={fundDisplayName(data.fund, fundName)}
+            amount={amount}
+            assetClasses={assetClasses}
+            awaitingValueLabel={copy.awaitingFirstValue}
+            cadenceLabel={copy.cadenceChipLabel ?? frequency}
+            currentValue={currentValue}
+            fundName={fundName}
+            gainAmount={gain}
+            gainPercentage={gainPercentage}
+            investedValue={investedValue}
+            nextDebitDate={isSip ? resolveNextPaymentDate(details) : null}
+            startDate={details.startDate ?? null}
+            transit={
+              pendingAmount > 0 ? (
+                <GrowStrip
+                  title={transitCopy.title}
+                  subtitle={transitCopy.subtitle}
+                  onPress={() => {
+                    logEvent(
+                      ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_TRANSIT_OPENED,
+                      {
+                        pending_count: pendingPayments?.length ?? 0,
+                        source: 'sip_details',
+                      },
+                    );
+                    setTransitOpen(true);
+                  }}
+                />
+              ) : null
+            }
+            onOpenFund={data.isin ? openFundDetails : undefined}
+          />
+        )}
+        {setupStage ? (
+          <SipOrderCard
+            alias={fundDisplayName(data.fund, fundName)}
+            amount={amount}
+            assetClasses={assetClasses}
+            checkingMandate={mandateStatusQuery.isLoading}
+            currentValue={currentValue}
+            frequency={frequency}
+            fundName={fundName}
+            gainAmount={gain}
+            gainPercentage={gainPercentage}
+            goal={details.goal}
+            investedValue={investedValue}
+            nextPayment={nextPayment}
+            setupStage={setupStage}
+            isSip={isSip}
+            onContinueSetup={continueSetup}
+            onOpenFund={data.isin ? openFundDetails : undefined}
+          />
+        ) : null}
         {setupResolutionError ? (
           <View className="w-full gap-2  rounded-xl bg-semantic-error-bg p-4">
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
@@ -423,7 +542,24 @@ function InvestmentOrderDetails() {
             </Button>
           </View>
         ) : null}
+        {goalDraft ? (
+          <GoalProgressCard
+            currentValue={currentValue}
+            goal={goalDraft.goal}
+            monthlyContribution={
+              isSip && isLive ? monthlyFor(cadence, amount) : 0
+            }
+            targetAmount={goalDraft.targetAmount}
+            targetDate={goalDraft.targetDate}
+            onEditGoal={() => {
+              haptics.selection();
+              setGoalSaveError(null);
+              setGoalOpen(true);
+            }}
+          />
+        ) : null}
         <ReturnsComparisonCard
+          heading="How it compares"
           disclosure={
             annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
           }
@@ -449,75 +585,84 @@ function InvestmentOrderDetails() {
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Quick actions
             </Text>
-            <View className="w-full flex-row gap-2">
-              {[
-                {
-                  label: canEditAmount
-                    ? copy.editAmountAction
-                    : copy.investAgainAction,
-                  Icon: MoveUpRight,
-                  onPress: increaseAmount,
-                },
-                ...(canCancelSip && copy.cancelPlanAction
-                  ? [
-                      {
-                        label: copy.cancelPlanAction,
-                        Icon: X,
-                        onPress: () => {
-                          logEvent(
-                            ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
-                          );
-                          haptics.warning();
-                          setCancelOpen(true);
-                        },
-                      },
-                    ]
-                  : []),
-              ].map((action) => (
-                <Pressable
-                  key={action.label}
-                  accessibilityRole="button"
-                  className="min-h-20 flex-1 justify-center rounded-xl border-[0.5px] border-border bg-bg-card p-4"
-                  onPress={action.onPress}
-                >
-                  <View className="min-w-0 flex-row items-center gap-2">
-                    <View className="size-9 shrink-0 items-center justify-center rounded-[6.5px] bg-bg-elevated">
-                      <NativeWindLucideIcon
-                        className="text-brand-icons"
-                        icon={action.Icon}
-                        size={16}
-                      />
-                    </View>
-                    <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-                      {action.label}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
+            <View className="w-full rounded-xl border-[0.5px] border-border-subtle bg-bg-card px-4">
+              <ActionRow
+                Icon={List}
+                label="View all transactions"
+                onPress={() => {
+                  logEvent(
+                    ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
+                  );
+                  router.push(
+                    historyRoute({
+                      orderId: details.investmentOrderId || orderId,
+                    }),
+                  );
+                }}
+              />
             </View>
+            {canCancelSip && copy.cancelPlanAction ? (
+              <View className="w-full rounded-xl border-[0.5px] border-border-subtle bg-bg-card px-4">
+                <ActionRow
+                  Icon={X}
+                  label={copy.cancelPlanAction}
+                  tone="destructive"
+                  onPress={() => {
+                    logEvent(
+                      ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CANCEL_OPENED,
+                    );
+                    haptics.warning();
+                    setCancelOpen(true);
+                  }}
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
 
         {isLive ? (
-          <View className="w-full rounded-xl  border-[0.5px] border-border-subtle bg-bg-card px-4">
-            <ActionRow
-              Icon={List}
-              label="View all transactions"
-              showDivider
-              onPress={() => {
-                logEvent(
-                  ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_TRANSACTIONS_OPENED,
-                );
-                router.push(
-                  historyRoute({
-                    orderId: details.investmentOrderId || orderId,
-                  }),
-                );
-              }}
-            />
-          </View>
+          <PageFooter>
+            <Button
+              icon={MoveUpRight}
+              iconPosition="left"
+              size="lg"
+              widthStyle="fill"
+              onPress={increaseAmount}
+            >
+              {(canEditAmount
+                ? copy.editAmountAction
+                : copy.investAgainAction
+              ).replace('\n', ' ')}
+            </Button>
+          </PageFooter>
         ) : null}
       </Page>
+
+      <TransitDrawer
+        amount={pendingAmount}
+        error={false}
+        loading={pendingPayments === undefined}
+        open={transitOpen}
+        orders={orders}
+        pending={pendingPayments}
+        refreshing={refreshing}
+        retry={() => void refetch()}
+        onClose={() => setTransitOpen(false)}
+      />
+
+      {goalDraft ? (
+        <EditGoalDrawer
+          cadence={cadence}
+          currentValue={currentValue}
+          instalment={isSip && isLive ? amount : 0}
+          error={goalSaveError}
+          saving={upsertOrder.isPending}
+          value={goalDraft}
+          visible={goalOpen}
+          onClose={() => setGoalOpen(false)}
+          onSave={saveGoal}
+        />
+      ) : null}
 
       <CancelPlanDrawer
         amount={money(amount)}
