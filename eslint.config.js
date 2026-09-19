@@ -10,6 +10,19 @@ module.exports = defineConfig([
   },
   {
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Image', 'ImageBackground'],
+              message:
+                'Use Image from @/components/ui-v2/nativewind-image (expo-image).',
+            },
+          ],
+        },
+      ],
       'react-hooks/immutability': 'warn',
       'react-hooks/preserve-manual-memoization': 'warn',
       'react-hooks/purity': 'warn',

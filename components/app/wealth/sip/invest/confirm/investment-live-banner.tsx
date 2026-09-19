@@ -3,9 +3,10 @@ import {
   findVideo,
   useVideoManifest,
 } from '@/api/queries/useVideoManifest';
+import { Image } from '@/components/ui-v2/nativewind-image';
 import { AppRoute, href } from '@/lib/routes';
 import { router } from 'expo-router';
-import { Image, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
 
 /** First-SIP video thumbnail shown after the investment goes live. */
 export function InvestmentLiveBanner() {
@@ -26,7 +27,7 @@ export function InvestmentLiveBanner() {
     >
       <Image
         accessibilityIgnoresInvertColors
-        resizeMode="cover"
+        contentFit="cover"
         source={{ uri: videoThumbnailUrl }}
         style={{ width: '100%', aspectRatio: 1440 / 491 }}
       />

@@ -2,6 +2,7 @@ import { useUploadSignatureMutation } from '@/api/queries/wealth/useWealthQuerie
 import { IconButton } from '@/components/app/_shared';
 import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { Image } from '@/components/ui-v2/nativewind-image';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSubmitGuard } from '@/hooks/shared';
 import { useCameraPermissionGate } from '@/hooks/wealth/kyc/useCameraPermissionGate';
@@ -21,7 +22,7 @@ import { useWealthKycSessionStore } from '@/store/wealth';
 import { CameraView, type CameraCapturedPicture } from 'expo-camera';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 const FLOW = 'wealth_kyc';
 
@@ -181,7 +182,7 @@ function SignatureFlow() {
         captured ? (
           <Image
             className="aspect-[4/3] w-full  rounded-xl bg-bg-card"
-            resizeMode="contain"
+            contentFit="contain"
             source={{ uri: prepared?.uri ?? captured.uri }}
           />
         ) : (
