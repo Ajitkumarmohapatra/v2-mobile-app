@@ -197,11 +197,8 @@ export function invalidateInvestmentOrderState(
   ]);
   markStaleThenRecoverActive(
     queryClient,
-    [...commonKeys, ...readableOrderKeys],
-    {
-      refetchKeys: [...commonKeys, ...readableOrderKeys],
-      context: RECOVERY_CONTEXT,
-    },
+    [...readableOrderKeys, ...commonKeys],
+    { context: RECOVERY_CONTEXT },
   );
 
   for (const investmentOrderId of ids) {
@@ -272,7 +269,9 @@ export function applyMandateStatus(
   if (effective !== mandate) return effective;
 
   const becameTerminal =
-    isMandateTerminal(mandate.status) && !isMandateTerminal(previous?.status);
+    previous !== undefined &&
+    isMandateTerminal(mandate.status) &&
+    !isMandateTerminal(previous.status);
   if (becameTerminal) {
     markStaleThenRecoverActive(
       queryClient,

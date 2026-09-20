@@ -22,6 +22,7 @@ import {
   type RequestGroupAvailability,
   type RequestRateLimitGroup,
   type ScheduledRequestClass,
+  type ScheduledRequestPriority,
 } from '@/api/request-scheduler';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
@@ -51,18 +52,13 @@ export {
   TimeoutError,
 } from '@/api/errors';
 
-/** Per-request options layered on top of axios config. */
 export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
-  /** Attach the bearer token. Default true. */
   requiresAuth?: boolean;
-  /** Encrypt the JSON body with the hybrid envelope. Default true. */
   encryptPayload?: boolean;
-  /** How to handle a 401. `default` clears session + opens login. */
   unauthorizedHandling?: 'default' | 'passthrough';
-  /** Explicitly enable bounded transport replay for an idempotent GET. */
   rateLimitReplay?: RateLimitReplayPolicy;
-  /** Explicit non-PII handler template used by the admission scheduler. */
   schedulerRouteKey?: string;
+  priority?: ScheduledRequestPriority;
 }
 
 interface CustomInternalConfig extends InternalAxiosRequestConfig {
@@ -71,7 +67,6 @@ interface CustomInternalConfig extends InternalAxiosRequestConfig {
   unauthorizedHandling?: 'default' | 'passthrough';
   rateLimitReplay?: RateLimitReplayPolicy;
   schedulerRouteKey?: string;
-  /** Per-request timing seam for the API logger. */
   metadata?: { startTime: number };
 }
 
@@ -114,9 +109,6 @@ function applyHeaders(config: CustomInternalConfig): void {
   }
 }
 
-// ── Instance ────────────────────────────────────────────────────────────────
-// Bootstrap base URL is a build-time secret default; ConfigService may supply a
-// live override (`api_url_override`) applied per request below — zero rebuild.
 export const apiClient = create({
   baseURL: SecretsService.get('apiUrl'),
   adapter: Platform.OS === 'web' ? undefined : 'fetch',
@@ -137,8 +129,6 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
   if (override) config.baseURL = override;
 
-  // Captured before encryption: after `maybeEncryptRequestBody` the body is an
-  // RSA/AES envelope, so logging it there would only ever print ciphertext.
   const plaintextBody = config.data;
 
   await maybeEncryptRequestBody(config);
@@ -207,8 +197,6 @@ apiClient.interceptors.response.use(
     const config = error.config as CustomInternalConfig | undefined;
     const data = error.response?.data as Record<string, unknown> | undefined;
 
-    // Axios cancellation is expected control flow. Preserve its identity so
-    // TanStack can discard it without recording a false network failure.
     if (isRequestCanceled(error)) return Promise.reject(error);
 
     if (status === 401) {
@@ -224,24 +212,20 @@ apiClient.interceptors.response.use(
       const now = Date.now();
       const parsed = parseRetryAfter(header, now);
       const routeKey = schedulerRoute(config);
-      // A rate limit reported nothing at all until now, which made it the one
-      // failure the app could not see: the transport swallows the ones it can
-      // wait out, and the ones it cannot reach the user as somebody else's
-      // error copy. Whether a screen died on a 429 or a 500 is not something to
-      // find out by reading code.
+
       logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
         method: (config?.method ?? 'GET').toUpperCase(),
         status: 429,
         has_response: true,
       });
+
       if (__DEV__) {
         logWarn(
           `[api] ✗ 429 ${reqLabel(config)} (${elapsedMs(config)}ms)`,
           parsed ? `retry-at=${parsed.retryAt}` : 'no valid retry-after',
         );
       }
-      // The fallback stays a minute: it is what the resend timers count down
-      // when an OTP endpoint rate-limits without a header.
+
       return Promise.reject(
         new RateLimitError(parsed?.retryAfter ?? 60, parsed !== null, {
           retryAt: parsed?.retryAt ?? now + 60_000,
@@ -251,11 +235,6 @@ apiClient.interceptors.response.use(
       );
     }
 
-    // React Native's fetch does not carry axios's abort reason through: when
-    // the client's own `timeout` fires, the request rejects as a bare
-    // `DOMException('Aborted')` with no code, indistinguishable by shape from
-    // a caller's cancel. The clock tells them apart — an abort that arrives
-    // once the timeout has elapsed is the timeout.
     const elapsed = elapsedMs(config);
     const abortedAtDeadline =
       /aborted/i.test(error.message ?? '') &&
@@ -309,8 +288,6 @@ apiClient.interceptors.response.use(
       has_response: true,
     });
 
-    // Every environment, with the response body: a failure you cannot see the
-    // body of is the one that costs the most time to diagnose.
     logWarn(
       `[api] ✗ ${status ?? 'ERR'} ${reqLabel(config)} (${elapsedMs(config)}ms) ` +
         `code=${error.code ?? '-'} msg=${message} body=${forLog(data)}`,
@@ -325,12 +302,6 @@ apiClient.interceptors.response.use(
   },
 );
 
-// ── Typed request helper ──────────────────────────────────────────────────────
-/**
- * The backend exposes GET and POST only — updates are POSTs, not PATCH/PUT.
- * Enforced here so a stray verb fails loudly in dev instead of 404ing in
- * production.
- */
 const ALLOWED_METHODS = new Set(['GET', 'POST']);
 
 export const USERS_CONTROLLER_RATE_LIMIT_GROUP = {
@@ -341,13 +312,6 @@ export const USERS_CONTROLLER_RATE_LIMIT_GROUP = {
   maxQueued: 5,
 } as const satisfies RequestRateLimitGroup;
 
-/**
- * When the shared `/api/v1/users` budget would next let a request start.
- *
- * The budget is the app's own, not the server's, so a screen that makes the
- * user wait on it can say so — and count down against the pool's real deadline
- * — instead of showing a spinner that reads as a slow backend.
- */
 export function usersControllerAdmission(
   requestClass: ScheduledRequestClass = 'mutation',
 ): RequestGroupAvailability {
@@ -397,6 +361,7 @@ export function apiRequest<TResponse, TPayload = undefined>(
   config?: CustomAxiosRequestConfig,
 ): Promise<TResponse> {
   const normalizedMethod = String(method).toUpperCase();
+
   if (!ALLOWED_METHODS.has(normalizedMethod)) {
     return Promise.reject(
       new ApiError(
@@ -404,12 +369,11 @@ export function apiRequest<TResponse, TPayload = undefined>(
       ),
     );
   }
+
   if (!apiClient.defaults.baseURL) {
     return Promise.reject(new ApiError('Missing API URL in configuration.'));
   }
-  // Every call in the app funnels through here, which makes this the one place
-  // that can keep a launch burst from tripping the rate limiter — see
-  // `scheduleRequest`.
+
   const usersControllerPolicy = usersControllerSchedulePolicy(
     endpoint,
     normalizedMethod,
@@ -430,6 +394,7 @@ export function apiRequest<TResponse, TPayload = undefined>(
         usersControllerPolicy?.rateLimitReplay ?? config?.rateLimitReplay,
       rateLimitGroup: usersControllerPolicy?.rateLimitGroup,
       requestClass: usersControllerPolicy?.requestClass,
+      priority: config?.priority,
     },
   );
 }

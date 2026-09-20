@@ -1,6 +1,7 @@
 import { logEvent as logAnalyticsEvent } from '@/analytics/analytics';
 import { DomainEventName } from '@/analytics/domain-events';
 import { logAnalyticsEventOnce } from '@/analytics/once';
+import type { CustomAxiosRequestConfig } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import {
   applyAdditionalDetailsEvaluation,
@@ -106,8 +107,9 @@ import {
   useQueryClient,
   type QueryClient,
   type QueryKey,
+  type UseQueryResult,
 } from '@tanstack/react-query';
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 
 export {
   applyInvestmentOrder,
@@ -243,10 +245,10 @@ export function useWealthFundQuery(
 
 async function fetchInvestmentOrder(
   investmentOrderId: string,
-  signal?: AbortSignal,
+  config?: CustomAxiosRequestConfig,
 ): Promise<InvestmentOrderDetailsResponse> {
   try {
-    return await getSipDetailsApi(investmentOrderId, { signal });
+    return await getSipDetailsApi(investmentOrderId, config);
   } catch (error) {
     const transportFailure = error instanceof ApiError;
     logApiError(error, {
@@ -283,11 +285,35 @@ function logInvestmentOrderPlaced(
       fund_id: order.fundId,
       isin: order.isin,
       goal: order.goal,
-      // GA4 → Google Ads conversion value.
       value: order.amount,
       currency: 'INR',
     },
   );
+}
+
+/**
+ * Read one order from the server and publish it through the cache seam.
+ *
+ * The one path a fresh read of an order takes into the cache, whether the
+ * query machinery asked for it or a screen's own watcher did: the seam orders
+ * the write against what is cached, patches the list row, and the placed
+ * transition is witnessed here and nowhere else.
+ */
+export async function readInvestmentOrder(
+  queryClient: QueryClient,
+  investmentOrderId: string,
+  config?: CustomAxiosRequestConfig,
+): Promise<InvestmentOrderDetailsResponse> {
+  const previous = queryClient.getQueryData<InvestmentOrderDetailsResponse>(
+    WEALTH_QUERY_KEYS.order(investmentOrderId),
+  );
+  const order = await fetchInvestmentOrder(investmentOrderId, {
+    priority: 'interactive',
+    ...config,
+  });
+  const effective = applyInvestmentOrder(queryClient, order);
+  logInvestmentOrderPlaced(previous, effective);
+  return effective;
 }
 
 export function investmentOrderQueryOptions(
@@ -296,15 +322,8 @@ export function investmentOrderQueryOptions(
 ) {
   return {
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
-    queryFn: async ({ signal }: { signal?: AbortSignal }) => {
-      const previous = queryClient.getQueryData<InvestmentOrderDetailsResponse>(
-        WEALTH_QUERY_KEYS.order(investmentOrderId),
-      );
-      const order = await fetchInvestmentOrder(investmentOrderId, signal);
-      const effective = applyInvestmentOrder(queryClient, order);
-      logInvestmentOrderPlaced(previous, effective);
-      return effective;
-    },
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+      readInvestmentOrder(queryClient, investmentOrderId, { signal }),
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   };
 }
@@ -329,34 +348,32 @@ export function useInvestmentOrderDetailsMany(
     () => Array.from(new Set(investmentOrderIds.filter(Boolean))).sort(),
     [investmentOrderIds],
   );
-  const results = useQueries({
+
+  const combine = useCallback(
+    (results: UseQueryResult<InvestmentOrderDetailsResponse>[]) => {
+      const byId: Record<string, InvestmentOrderDetailsResponse> = {};
+      results.forEach((result, index) => {
+        const id = ids[index];
+        if (id && result.data) byId[id] = result.data;
+      });
+      return byId;
+    },
+    [ids],
+  );
+
+  const byId = useQueries({
     queries: ids.map((investmentOrderId) => ({
       queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
       queryFn: ({ signal }: { signal?: AbortSignal }) =>
-        fetchInvestmentOrder(investmentOrderId, signal),
+        fetchInvestmentOrder(investmentOrderId, { signal }),
       staleTime: WEALTH_QUERY_STALE_TIME_MS,
       retry: false,
       refetchOnReconnect: false,
     })),
+    combine,
   });
-  const dataKey = `${ids.join(',')}|${results
-    .map((result) => result.dataUpdatedAt)
-    .join(',')}`;
-  const cache = useRef<
-    | { key: string; map: ReadonlyMap<string, InvestmentOrderDetailsResponse> }
-    | undefined
-  >(undefined);
-  let current = cache.current;
-  if (!current || current.key !== dataKey) {
-    const map = new Map<string, InvestmentOrderDetailsResponse>();
-    ids.forEach((id, index) => {
-      const data = results[index]?.data;
-      if (data) map.set(id, data);
-    });
-    current = { key: dataKey, map };
-    cache.current = current;
-  }
-  return current.map;
+
+  return useMemo(() => new Map(Object.entries(byId)), [byId]);
 }
 
 export function usePortfolioSummaryQuery(options?: { enabled?: boolean }) {
@@ -462,7 +479,10 @@ export function mandateStatusQueryOptions(
   return {
     queryKey: WEALTH_QUERY_KEYS.mandateStatus(investmentOrderId),
     queryFn: async ({ signal }: { signal?: AbortSignal }) => {
-      const data = await getMandateStatusApi(investmentOrderId, { signal });
+      const data = await getMandateStatusApi(investmentOrderId, {
+        signal,
+        priority: 'interactive',
+      });
       logMandateStatus(investmentOrderId, data);
       return applyMandateStatus(queryClient, investmentOrderId, data);
     },
@@ -565,7 +585,10 @@ export function usePaymentStatusQuery(
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.paymentStatus(investmentOrderId),
     queryFn: async ({ signal }) => {
-      const data = await getPaymentStatusApi(investmentOrderId, { signal });
+      const data = await getPaymentStatusApi(investmentOrderId, {
+        signal,
+        priority: 'interactive',
+      });
       return applyPaymentStatus(queryClient, investmentOrderId, data);
     },
     enabled: (options?.enabled ?? true) && !!investmentOrderId,

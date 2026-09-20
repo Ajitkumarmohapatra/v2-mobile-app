@@ -7,6 +7,7 @@ import {
 import { logDebug } from '@/lib/observability/logging';
 
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 4;
+const DEFAULT_INTERACTIVE_RESERVE = 1;
 const DEFAULT_MAX_PER_ROUTE = 1;
 const DEFAULT_MAX_RATE_LIMIT_RETRIES = 2;
 /** Longest server-stated cooldown a safe GET may replay automatically. */
@@ -19,6 +20,7 @@ const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 export type RateLimitReplayPolicy = 'safe' | 'never';
 export type ScheduledRequestClass = 'background-read' | 'mutation';
+export type ScheduledRequestPriority = 'background' | 'interactive';
 
 export interface RequestRateLimitGroup {
   key: string;
@@ -50,6 +52,7 @@ export interface ScheduleRequestOptions {
   rateLimitReplay?: RateLimitReplayPolicy;
   rateLimitGroup?: RequestRateLimitGroup;
   requestClass?: ScheduledRequestClass;
+  priority?: ScheduledRequestPriority;
 }
 
 export type RequestSchedulerState = 'normal' | 'open' | 'half-open';
@@ -76,6 +79,7 @@ export interface RequestGroupAvailability {
 
 export interface RequestSchedulerConfig {
   maxConcurrent?: number;
+  interactiveReserve?: number;
   maxPerRoute?: number;
   maxRateLimitRetries?: number;
   maxBackoffMs?: number;
@@ -120,6 +124,7 @@ interface PendingRequest {
   rateLimitReplay: RateLimitReplayPolicy;
   rateLimitGroup?: RequestRateLimitGroup;
   requestClass: ScheduledRequestClass;
+  priority: ScheduledRequestPriority;
   attempt: number;
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
@@ -245,11 +250,18 @@ export function routeKeyFor(method: string, endpoint: string): string {
   return `${method.toUpperCase()} ${normalized}`;
 }
 
+function defaultPriorityFor(
+  requestClass: ScheduledRequestClass,
+): ScheduledRequestPriority {
+  return requestClass === 'mutation' ? 'interactive' : 'background';
+}
+
 function normalizeOptions(
   options: ScheduleRequestOptions | string | undefined,
 ): Required<Pick<ScheduleRequestOptions, 'method' | 'rateLimitReplay'>> &
   Pick<ScheduleRequestOptions, 'routeKey' | 'signal' | 'rateLimitGroup'> & {
     requestClass: ScheduledRequestClass;
+    priority: ScheduledRequestPriority;
   } {
   if (typeof options === 'string') {
     return {
@@ -257,19 +269,22 @@ function normalizeOptions(
       routeKey: options,
       rateLimitReplay: 'never',
       requestClass: 'background-read',
+      priority: 'background',
     };
   }
 
   const method = (options?.method ?? 'GET').toUpperCase();
+  const requestClass =
+    options?.requestClass ??
+    (method === 'GET' ? 'background-read' : 'mutation');
   return {
     method,
     routeKey: options?.routeKey,
     signal: options?.signal,
     rateLimitReplay: options?.rateLimitReplay ?? 'never',
     rateLimitGroup: options?.rateLimitGroup,
-    requestClass:
-      options?.requestClass ??
-      (method === 'GET' ? 'background-read' : 'mutation'),
+    requestClass,
+    priority: options?.priority ?? defaultPriorityFor(requestClass),
   };
 }
 
@@ -297,6 +312,11 @@ export function createRequestScheduler(
   const maxPerRoute = positiveInteger(
     config.maxPerRoute,
     DEFAULT_MAX_PER_ROUTE,
+  );
+  const maxBackgroundConcurrent = Math.max(
+    1,
+    maxConcurrent -
+      nonNegativeNumber(config.interactiveReserve, DEFAULT_INTERACTIVE_RESERVE),
   );
   const maxRateLimitRetries = nonNegativeNumber(
     config.maxRateLimitRetries,
@@ -580,8 +600,22 @@ export function createRequestScheduler(
     };
     request.abortListener = onAbort;
     request.signal?.addEventListener?.('abort', onAbort, { once: true });
-    if (front) queued.unshift(request);
-    else queued.push(request);
+    if (front) {
+      queued.unshift(request);
+      return;
+    }
+    if (request.priority === 'background') {
+      queued.push(request);
+      return;
+    }
+    const firstBackground = queued.findIndex(
+      ({ priority }) => priority === 'background',
+    );
+    queued.splice(
+      firstBackground < 0 ? queued.length : firstBackground,
+      0,
+      request,
+    );
   }
 
   function releaseAdmission(request: PendingRequest): void {
@@ -733,9 +767,33 @@ export function createRequestScheduler(
       completeFailure(request, admission, error);
       return;
     }
+
+    // The slot is released by whichever comes first: the request settling, or
+    // the caller giving up on it. A transport that does not honour an abort
+    // keeps its promise pending, and a slot held by a promise that never
+    // settles is a slot lost for the life of the process — four of those and
+    // nothing dispatches again.
+    let settled = false;
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      request.signal?.removeEventListener?.('abort', onAbort);
+      completeFailure(request, admission, abortError());
+    };
+    request.signal?.addEventListener?.('abort', onAbort, { once: true });
     sent.then(
-      (value) => completeSuccess(request, admission, value),
-      (error) => completeFailure(request, admission, error),
+      (value) => {
+        if (settled) return;
+        settled = true;
+        request.signal?.removeEventListener?.('abort', onAbort);
+        completeSuccess(request, admission, value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        request.signal?.removeEventListener?.('abort', onAbort);
+        completeFailure(request, admission, error);
+      },
     );
   }
 
@@ -744,6 +802,18 @@ export function createRequestScheduler(
     now: number,
   ): Admission | null {
     if (
+      request.priority === 'background' &&
+      inFlight >= maxBackgroundConcurrent
+    ) {
+      return null;
+    }
+
+    // The per-route cap keeps a screen's fan-out from stampeding one handler.
+    // An interactive request is never part of a fan-out, and the cap would
+    // otherwise park it behind a background read of the same handler for as
+    // long as that read takes — or for good, if it never returns.
+    if (
+      request.priority === 'background' &&
       request.routeKey &&
       (routeInFlight.get(request.routeKey) ?? 0) >= maxPerRoute
     ) {
@@ -868,9 +938,14 @@ export function createRequestScheduler(
     }
 
     // Work already waiting in this group goes first, and the pool admits at
-    // most `maxConcurrent` at a time. Neither has a deadline to count down.
+    // most `maxConcurrent` at a time — fewer for a background read, which may
+    // not take the interactive lane. Neither has a deadline to count down.
+    const poolCap =
+      defaultPriorityFor(requestClass) === 'interactive'
+        ? maxConcurrent
+        : maxBackgroundConcurrent;
     if (
-      inFlight >= maxConcurrent ||
+      inFlight >= poolCap ||
       queued.some(({ rateLimitGroup }) => rateLimitGroup?.key === group.key)
     ) {
       blocked = true;
@@ -916,6 +991,7 @@ export function createRequestScheduler(
           rateLimitReplay: normalized.rateLimitReplay,
           rateLimitGroup: normalized.rateLimitGroup,
           requestClass: normalized.requestClass,
+          priority: normalized.priority,
           attempt: 0,
           resolve: (value) => resolve(value as T),
           reject,
