@@ -8,6 +8,7 @@ import type {
   MandateUrlResponse,
   PaymentStatusResponse,
   PaymentUrlResponse,
+  RateInvestmentOrderPayload,
   TriggerSipConsentOtpPayload,
   TriggerSipConsentOtpResponse,
   UpsertInvestmentOrderPayload,
@@ -121,4 +122,14 @@ export function cancelSipApi(
     CancelInvestmentOrderResponse,
     CancelInvestmentOrderPayload
   >(investmentOrderPath(`/${investmentOrderId}/cancel`), payload);
+}
+
+export function rateSipApi(
+  investmentOrderId: string,
+  payload: RateInvestmentOrderPayload,
+): Promise<void> {
+  return wealthPost<void, RateInvestmentOrderPayload>(
+    investmentOrderPath(`/${investmentOrderId}/rating`),
+    payload,
+  );
 }

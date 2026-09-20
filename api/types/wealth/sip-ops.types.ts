@@ -58,6 +58,7 @@ export interface InvestmentOrderDetailsResponse {
   goalTargetDate?: string | null;
   /** Whole rupees. Null on orders created before core-server stored targets. */
   goalTargetAmount?: number | null;
+  rating?: number | null;
   investedAmount: number | null;
   currentValue: number | null;
   /** Ledger build (core-server `4a0e63a`); absent on older builds. */
@@ -68,6 +69,11 @@ export interface InvestmentOrderDetailsResponse {
   orderState?: GrowOrderState | null;
   pendingInvestments?: PendingInvestment[];
   refundPendingPayments?: RefundPendingPayment[];
+}
+
+export interface RateInvestmentOrderPayload {
+  rating: number;
+  comment?: string;
 }
 
 export interface CancelInvestmentOrderPayload {

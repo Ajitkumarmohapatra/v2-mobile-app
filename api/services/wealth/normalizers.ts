@@ -276,6 +276,7 @@ export function normalizeInvestmentOrderDetailsResponse(
     goal: pickNullableString(r, 'goal'),
     goalTargetDate: pickDateValue(r, GOAL_TARGET_DATE_KEYS),
     goalTargetAmount: pickNullableNumber(r, GOAL_TARGET_AMOUNT_KEYS),
+    rating: pickNullableNumber(r, ['rating']),
     investedAmount: pickNullableNumber(r, ['investedAmount']),
     currentValue: pickNullableNumber(r, ['currentValue']),
     ...normalizeOrderDetailsLedgerFields(raw),

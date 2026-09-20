@@ -22,16 +22,93 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { FAQPage } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { resolveVerificationRoute } from '@/lib/wealth/sip-stage';
 import { router, useIsFocused } from 'expo-router';
-import { Check, FileText, ShieldCheck } from 'lucide-react-native';
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_mandate';
+
+function SuccessBadge({
+  className,
+  iconSize,
+  icon = Check,
+}: {
+  className: string;
+  iconSize: number;
+  icon?: LucideIcon;
+}) {
+  return (
+    <View
+      className={cn(
+        'items-center justify-center rounded-full bg-semantic-success',
+        className,
+      )}
+    >
+      <NativeWindLucideIcon
+        icon={icon}
+        size={iconSize}
+        strokeWidth={3}
+        className="text-neutrals-white"
+      />
+    </View>
+  );
+}
+
+function SetupStepCard({
+  icon,
+  label,
+  trailing,
+  done = false,
+}: {
+  icon: LucideIcon;
+  label: string;
+  trailing: string;
+  done?: boolean;
+}) {
+  return (
+    <View className="flex-row items-center gap-3 rounded-large-card bg-bg-card p-4">
+      <View className="size-12 items-center justify-center rounded-xl bg-bg-icon-bg">
+        {done ? (
+          <SuccessBadge className="size-7" iconSize={16} icon={icon} />
+        ) : (
+          <NativeWindLucideIcon
+            icon={icon}
+            size={22}
+            strokeWidth={2}
+            className="text-text-primary"
+          />
+        )}
+      </View>
+      <Text className="flex-1 font-mulish-bold text-mobile-body-text text-text-primary">
+        {label}
+      </Text>
+      {done ? (
+        <View className="flex-row items-center gap-1.5 rounded-pill bg-semantic-succ-bg py-1 pl-1.5 pr-3">
+          <SuccessBadge className="size-5" iconSize={12} />
+          <Text className="font-mulish-bold text-mobile-secondary-text text-semantic-success">
+            {trailing}
+          </Text>
+        </View>
+      ) : (
+        <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
+          {trailing}
+        </Text>
+      )}
+    </View>
+  );
+}
 
 // Continue resolves the details gate; the following readiness step owns KYC.
 function MandateSuccess() {
@@ -162,57 +239,42 @@ function MandateSuccess() {
             />
           }
         />
-        <View className="flex-row items-center gap-2 rounded-xl border border-semantic-success bg-semantic-succ-bg p-3">
-          <NativeWindLucideIcon
-            icon={Check}
-            size={18}
-            className="text-semantic-success"
-          />
+        <View className="flex-row items-center gap-2 rounded-small-card border border-semantic-success bg-semantic-succ-bg p-3">
+          <SuccessBadge className="size-6" iconSize={14} />
           <Text className="font-mulish-bold text-mobile-secondary-text text-semantic-success">
             UPI AutoPay is active
           </Text>
         </View>
-        <PageHeading
-          leadingText="Continue to start your"
-          highlightedText="SIP"
-        />
-        <Text className="font-mulish text-mobile-body-text text-text-secondary">
-          Your SIP is not active yet.
-        </Text>
-        <View className="gap-4 rounded-xl bg-bg-card p-4">
-          <View className="flex-row items-center gap-3">
-            <NativeWindLucideIcon
-              icon={Check}
-              size={20}
-              className="text-semantic-success"
-            />
-            <Text className="flex-1 font-mulish-bold text-mobile-body-text text-text-primary">
-              UPI AutoPay · Active
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-3">
-            <NativeWindLucideIcon
-              icon={FileText}
-              size={20}
-              className="text-text-secondary"
-            />
-            <Text className="flex-1 font-mulish text-mobile-body-text text-text-primary">
-              {needsDetails
+        <View className="gap-1">
+          <PageHeading
+            leadingText="Continue to start your"
+            highlightedText="SIP"
+          />
+          <Text className="font-mulish text-mobile-body-text text-text-secondary">
+            Your SIP is not active yet.
+          </Text>
+        </View>
+        <View className="gap-3">
+          <SetupStepCard
+            icon={Check}
+            label="UPI AutoPay"
+            done
+            trailing="Done"
+          />
+          <SetupStepCard
+            icon={FileText}
+            label={
+              needsDetails
                 ? 'Fill additional details'
-                : 'Complete remaining checks'}{' '}
-              · Next
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-3">
-            <NativeWindLucideIcon
-              icon={ShieldCheck}
-              size={20}
-              className="text-text-secondary"
-            />
-            <Text className="flex-1 font-mulish text-mobile-body-text text-text-primary">
-              Confirm investment with OTP · Last step
-            </Text>
-          </View>
+                : 'Complete remaining checks'
+            }
+            trailing="Next"
+          />
+          <SetupStepCard
+            icon={ShieldCheck}
+            label="Confirm investment with OTP"
+            trailing="Last step"
+          />
         </View>
         <BankNote>
           Your SIP starts only after these steps are completed.
@@ -238,6 +300,7 @@ function MandateSuccess() {
               navigated.current = true;
               router.replace(orderRoute(nextRoute));
             }}
+            icon={ArrowRight}
           >
             Continue to SIP setup
           </Button>

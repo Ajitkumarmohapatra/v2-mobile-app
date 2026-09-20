@@ -1,9 +1,7 @@
 import { Button } from '@/components/ui-v2/button';
 import { Drawer } from '@/components/ui-v2/drawer';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { Info } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, Text } from 'react-native';
 import {
   BankAccountCard,
   type BankAccountItem,
@@ -43,16 +41,8 @@ export function MandateReminder({
       onClose={cancel}
       onClosed={() => (cancelled.current ? onCancel() : onContinue())}
       maxHeight="fit"
-      showHandle={false}
       contentClassName="gap-4"
     >
-      <View className="items-center">
-        <NativeWindLucideIcon
-          icon={Info}
-          size={56}
-          className="text-semantic-warning"
-        />
-      </View>
       <Text className="text-center font-mulish-bold text-mobile-heading-2 leading-[150%] text-text-primary">
         Use the same bank account to setup your UPI AutoPay
       </Text>

@@ -9,6 +9,7 @@ import { OrderTimelineCard } from '@/components/app/wealth/sip/invest/confirm/or
 import { SipDetailsCard } from '@/components/app/wealth/sip/invest/confirm/sip-details-card';
 import { SipFundCard } from '@/components/app/wealth/sip/invest/confirm/sip-fund-card';
 import { SipLiveHero } from '@/components/app/wealth/sip/invest/confirm/sip-live-hero';
+import { SipRatingDrawer } from '@/components/app/wealth/sip/rating/sip-rating-drawer';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
@@ -17,6 +18,7 @@ import {
   useSipOrderOutcome,
   useSipOrderSummary,
 } from '@/hooks/wealth/sip/invest/confirm';
+import { useSipOrderRating } from '@/hooks/wealth/sip/rating/useSipOrderRating';
 import { FAQPage } from '@/lib/faq';
 import {
   AppRoute,
@@ -49,6 +51,16 @@ export function InvestmentSuccessScreen({
   const { isSip } = summary;
   const isLumpsum = !isSip;
   const { onBack: goHome } = useScreenBack(homeRoute('invest'));
+  const paymentPending =
+    outcome.status?.trim().toLowerCase() === WealthOrderStatus.PAYMENT_PENDING;
+  const rating = useSipOrderRating(investmentOrderId, {
+    enabled:
+      !paymentPending &&
+      outcome.outcome === 'succeeded' &&
+      !outcome.error &&
+      !summary.loading &&
+      !summary.error,
+  });
 
   const openOrderDetails = useCallback(() => {
     router.push(
@@ -104,9 +116,7 @@ export function InvestmentSuccessScreen({
     </>
   );
 
-  if (
-    outcome.status?.trim().toLowerCase() === WealthOrderStatus.PAYMENT_PENDING
-  ) {
+  if (paymentPending) {
     return (
       <Page contentClassName="gap-6 py-6">
         {header}
@@ -239,6 +249,13 @@ export function InvestmentSuccessScreen({
           {DISTRIBUTOR_FOOTER_LINE}
         </Text>
       ) : null}
+      <SipRatingDrawer
+        error={rating.error}
+        open={rating.open}
+        submitting={rating.submitting}
+        onClose={rating.dismiss}
+        onSubmit={rating.submit}
+      />
     </>,
   );
 }

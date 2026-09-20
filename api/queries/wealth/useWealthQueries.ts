@@ -36,6 +36,7 @@ import {
   getPaymentStatusApi,
   getPaymentUrlApi,
   getSipDetailsApi,
+  rateSipApi,
   triggerSipConsentOtpApi,
   upsertSipApi,
   verifySipConsentOtpApi,
@@ -73,6 +74,7 @@ import type {
   InvestmentOrderListResponse,
   MandateStatusResponse,
   NomineeItem,
+  RateInvestmentOrderPayload,
   TriggerRedemptionPayload,
   TriggerSipConsentOtpPayload,
   UploadSignatureBase64Payload,
@@ -828,6 +830,26 @@ export function useCancelSipMutation() {
     onSuccess: (_data, { investmentOrderId }) => {
       invalidateInvestmentOrderState(queryClient, investmentOrderId);
     },
+  });
+}
+
+export function useRateSipMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      investmentOrderId,
+      payload,
+    }: {
+      investmentOrderId: string;
+      payload: RateInvestmentOrderPayload;
+    }) => rateSipApi(investmentOrderId, payload),
+    onSuccess: (_data, { investmentOrderId, payload }) =>
+      queryClient.setQueryData<InvestmentOrderDetailsResponse>(
+        WEALTH_QUERY_KEYS.order(investmentOrderId),
+        (previous) =>
+          previous ? { ...previous, rating: payload.rating } : previous,
+      ),
   });
 }
 
