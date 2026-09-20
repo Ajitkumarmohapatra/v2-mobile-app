@@ -600,22 +600,16 @@ export function createRequestScheduler(
     };
     request.abortListener = onAbort;
     request.signal?.addEventListener?.('abort', onAbort, { once: true });
-    if (front) {
-      queued.unshift(request);
-      return;
-    }
-    if (request.priority === 'background') {
-      queued.push(request);
-      return;
-    }
+    queued.splice(queueInsertIndex(request, front), 0, request);
+  }
+
+  function queueInsertIndex(request: PendingRequest, front: boolean): number {
+    if (front) return 0;
+    if (request.priority === 'background') return queued.length;
     const firstBackground = queued.findIndex(
       ({ priority }) => priority === 'background',
     );
-    queued.splice(
-      firstBackground < 0 ? queued.length : firstBackground,
-      0,
-      request,
-    );
+    return firstBackground < 0 ? queued.length : firstBackground;
   }
 
   function releaseAdmission(request: PendingRequest): void {
@@ -768,32 +762,31 @@ export function createRequestScheduler(
       return;
     }
 
-    // The slot is released by whichever comes first: the request settling, or
-    // the caller giving up on it. A transport that does not honour an abort
-    // keeps its promise pending, and a slot held by a promise that never
-    // settles is a slot lost for the life of the process — four of those and
-    // nothing dispatches again.
     let settled = false;
-    const onAbort = () => {
+    const settle = (complete: () => void): void => {
       if (settled) return;
       settled = true;
-      request.signal?.removeEventListener?.('abort', onAbort);
-      completeFailure(request, admission, abortError());
+      detachAbort(request);
+      complete();
     };
-    request.signal?.addEventListener?.('abort', onAbort, { once: true });
+    request.abortListener = () =>
+      settle(() => completeFailure(request, admission, abortError()));
+    request.signal?.addEventListener?.('abort', request.abortListener, {
+      once: true,
+    });
     sent.then(
-      (value) => {
-        if (settled) return;
-        settled = true;
-        request.signal?.removeEventListener?.('abort', onAbort);
-        completeSuccess(request, admission, value);
-      },
-      (error) => {
-        if (settled) return;
-        settled = true;
-        request.signal?.removeEventListener?.('abort', onAbort);
-        completeFailure(request, admission, error);
-      },
+      (value) => settle(() => completeSuccess(request, admission, value)),
+      (error) => settle(() => completeFailure(request, admission, error)),
+    );
+  }
+
+  function backgroundAdmissionBlocked(request: PendingRequest): boolean {
+    if (request.priority !== 'background') return false;
+    if (inFlight >= maxBackgroundConcurrent) return true;
+    const { routeKey } = request;
+    return (
+      routeKey !== undefined &&
+      (routeInFlight.get(routeKey) ?? 0) >= maxPerRoute
     );
   }
 
@@ -801,25 +794,7 @@ export function createRequestScheduler(
     request: PendingRequest,
     now: number,
   ): Admission | null {
-    if (
-      request.priority === 'background' &&
-      inFlight >= maxBackgroundConcurrent
-    ) {
-      return null;
-    }
-
-    // The per-route cap keeps a screen's fan-out from stampeding one handler.
-    // An interactive request is never part of a fan-out, and the cap would
-    // otherwise park it behind a background read of the same handler for as
-    // long as that read takes — or for good, if it never returns.
-    if (
-      request.priority === 'background' &&
-      request.routeKey &&
-      (routeInFlight.get(request.routeKey) ?? 0) >= maxPerRoute
-    ) {
-      return null;
-    }
-
+    if (backgroundAdmissionBlocked(request)) return null;
     if (!groupHasCapacity(request, now)) return null;
 
     let globalProbe = false;
@@ -937,9 +912,6 @@ export function createRequestScheduler(
       else if (circuit.retryAt > now) holdUntil(circuit.retryAt);
     }
 
-    // Work already waiting in this group goes first, and the pool admits at
-    // most `maxConcurrent` at a time — fewer for a background read, which may
-    // not take the interactive lane. Neither has a deadline to count down.
     const poolCap =
       defaultPriorityFor(requestClass) === 'interactive'
         ? maxConcurrent

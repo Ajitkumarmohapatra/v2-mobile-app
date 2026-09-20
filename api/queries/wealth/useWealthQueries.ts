@@ -291,25 +291,17 @@ function logInvestmentOrderPlaced(
   );
 }
 
-/**
- * Read one order from the server and publish it through the cache seam.
- *
- * The one path a fresh read of an order takes into the cache, whether the
- * query machinery asked for it or a screen's own watcher did: the seam orders
- * the write against what is cached, patches the list row, and the placed
- * transition is witnessed here and nowhere else.
- */
 export async function readInvestmentOrder(
   queryClient: QueryClient,
   investmentOrderId: string,
-  config?: CustomAxiosRequestConfig,
+  signal?: AbortSignal,
 ): Promise<InvestmentOrderDetailsResponse> {
   const previous = queryClient.getQueryData<InvestmentOrderDetailsResponse>(
     WEALTH_QUERY_KEYS.order(investmentOrderId),
   );
   const order = await fetchInvestmentOrder(investmentOrderId, {
+    signal,
     priority: 'interactive',
-    ...config,
   });
   const effective = applyInvestmentOrder(queryClient, order);
   logInvestmentOrderPlaced(previous, effective);
@@ -323,7 +315,7 @@ export function investmentOrderQueryOptions(
   return {
     queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
-      readInvestmentOrder(queryClient, investmentOrderId, { signal }),
+      readInvestmentOrder(queryClient, investmentOrderId, signal),
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   };
 }

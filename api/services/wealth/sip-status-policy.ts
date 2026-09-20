@@ -168,6 +168,13 @@ export function getSipOrderOutcome(
   }
 }
 
+export function isSipOrderDecided(
+  status: WealthOrderStatus | string | null | undefined,
+): boolean {
+  if (getSipOrderOutcome(status) !== 'settling') return true;
+  return normalizeStatus(status ?? '') === WealthOrderStatus.PAYMENT_PENDING;
+}
+
 /**
  * `systematic` defaults to `true` — the SIP reading — for the same reason
  * `normalizers.ts` defaults the field that way: an order that arrives without
