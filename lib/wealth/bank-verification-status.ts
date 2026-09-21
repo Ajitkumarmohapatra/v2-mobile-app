@@ -90,7 +90,7 @@ export function bankVerificationRecovery(
   failureCode: BankAccountVerificationFailureCode | null | undefined,
 ): 'edit_or_add' | 'add_only' {
   const editCannotHelp =
-    failureCode === 'NAME_MISMATCH' || failureCode === 'ATTEMPTS_EXCEEDED';
+    failureCode === 'NAME_MATCH_FAILED' || failureCode === 'ATTEMPTS_EXCEEDED';
   return editCannotHelp ? 'add_only' : 'edit_or_add';
 }
 

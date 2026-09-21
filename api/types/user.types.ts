@@ -314,7 +314,7 @@ export interface UpdateBankAccountDto {
 }
 
 export type BankAccountVerificationFailureCode =
-  'NAME_MISMATCH' | 'BANK_REJECTED' | 'ATTEMPTS_EXCEEDED';
+  'NAME_MATCH_FAILED' | 'BANK_REJECTED' | 'ATTEMPTS_EXCEEDED';
 
 export type BankAccountVerificationStatus = 'PENDING' | 'VERIFIED' | 'FAILED';
 
@@ -324,6 +324,7 @@ export interface BankAccountVerificationDto {
   nameOnPan: string | null;
   nameAtBank: string | null;
   message: string | null;
+  reasons: string[];
 }
 
 /** GET /users/:userId/bank-accounts — aligned with Nest BankAccountResponseDto. */

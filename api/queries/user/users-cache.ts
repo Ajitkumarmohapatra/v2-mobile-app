@@ -182,6 +182,7 @@ function markBankRowVerified(
       nameOnPan: row.verification?.nameOnPan ?? null,
       nameAtBank: row.verification?.nameAtBank ?? null,
       message: null,
+      reasons: [],
     },
   };
 }

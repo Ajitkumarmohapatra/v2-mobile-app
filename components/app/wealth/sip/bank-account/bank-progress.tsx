@@ -111,11 +111,13 @@ interface BankStep {
   description: string;
   state: StepState;
   badge?: string;
+  reasons?: string[];
   names?: { pan: string; bank: string };
 }
 
 interface BankProgressFailure {
   message: string;
+  reasons?: string[] | null;
   nameOnPan?: string | null;
   nameAtBank?: string | null;
 }
@@ -156,6 +158,35 @@ function bankConfirmation(
 function mismatchedNames(failure?: BankProgressFailure): BankStep['names'] {
   if (!failure?.nameOnPan || !failure.nameAtBank) return undefined;
   return { pan: failure.nameOnPan, bank: failure.nameAtBank };
+}
+
+function failureReasons(failure?: BankProgressFailure): string[] | undefined {
+  const reasons = failure?.reasons?.map((r) => r.trim()).filter(Boolean);
+  return reasons?.length ? reasons : undefined;
+}
+
+export function BankFailureReasons({
+  reasons,
+  className,
+}: {
+  reasons: readonly string[];
+  className?: string;
+}) {
+  if (!reasons.length) return null;
+  return (
+    <View className={cn('gap-1', className)}>
+      {reasons.map((reason) => (
+        <View key={reason} className="flex-row gap-2">
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+            •
+          </Text>
+          <Text className="min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+            <Numerals>{reason}</Numerals>
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function NameRow({ label, value }: { label: string; value: string }) {
@@ -211,6 +242,7 @@ export function BankProgress({
             ...bankConfirmation(mode, verdict, failure),
             state: outcome,
             badge,
+            reasons: failed ? failureReasons(failure) : undefined,
             names: failed ? mismatchedNames(failure) : undefined,
           },
           ...(autopay
@@ -335,6 +367,9 @@ export function BankProgress({
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
               <Numerals>{step.description}</Numerals>
             </Text>
+            {step.reasons ? (
+              <BankFailureReasons reasons={step.reasons} className="mt-1" />
+            ) : null}
             {step.names ? (
               <View className="mt-1 gap-1 rounded-lg bg-bg-surface-alt p-3">
                 <NameRow label="Name on PAN" value={step.names.pan} />

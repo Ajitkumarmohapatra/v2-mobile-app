@@ -6,6 +6,7 @@ import {
 import { BankAccountCard } from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { BankPicker } from '@/components/app/wealth/sip/bank-account/accounts/bank-picker';
 import {
+  BankFailureReasons,
   BankNote,
   BankProgress,
   BankVerdictBadge,
@@ -291,7 +292,7 @@ function BankAccountSelectionFlow() {
     router.push(addBankRoute);
   }, [addBankRoute]);
   const addBankLabel =
-    flow.selectedFailureCode === 'NAME_MISMATCH'
+    flow.selectedFailureCode === 'NAME_MATCH_FAILED'
       ? 'Add a bank account in your name'
       : 'Add a different bank account';
   const canRecheckVerification =
@@ -523,6 +524,7 @@ function BankAccountSelectionFlow() {
                   message: flow.verificationMessage,
                   nameOnPan: manualAccount.verification?.nameOnPan,
                   nameAtBank: manualAccount.verification?.nameAtBank,
+                  reasons: manualAccount.verification?.reasons,
                 }
               : undefined
           }
@@ -669,8 +671,14 @@ function BankAccountSelectionFlow() {
               />
             ) : null}
             {flow.verificationFailed && flow.verificationMessage ? (
-              <View className="pt-3">
+              <View className="gap-2 pt-3">
                 <BankNote tone="error">{flow.verificationMessage}</BankNote>
+                {flow.selected?.verification?.reasons?.length ? (
+                  <BankFailureReasons
+                    reasons={flow.selected.verification.reasons}
+                    className="px-3"
+                  />
+                ) : null}
               </View>
             ) : null}
           </View>
