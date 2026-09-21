@@ -6,6 +6,7 @@ import {
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import { readBankAccountNotVerifiedError } from '@/lib/wealth/bank-verification-status';
 import { MANDATE_LINK_COPY } from '@/lib/wealth/mandate-copy';
 import {
   classifyMandateLinkFailure,
@@ -48,6 +49,11 @@ function describe(problem: MandateLinkProblem, cause: unknown): string {
       return MANDATE_LINK_COPY.conflict;
     case 'not_found':
       return MANDATE_LINK_COPY.bankUnusable;
+    case 'bank_not_verified':
+      return (
+        readBankAccountNotVerifiedError(cause)?.verification.message?.trim() ||
+        MANDATE_LINK_COPY.bankNotVerified
+      );
     case 'offline':
       return errorCopy(cause, {
         api: LINK_API,
@@ -98,6 +104,9 @@ export function useMandateLink(
   const problem: MandateLinkProblem | null = useMemo(() => {
     if (heldLink) return null;
     if (query.isError) {
+      if (readBankAccountNotVerifiedError(query.error)) {
+        return 'bank_not_verified';
+      }
       return classifyMandateLinkFailure(getErrorStatus(query.error));
     }
 
@@ -113,6 +122,10 @@ export function useMandateLink(
       flow: FLOW,
       screen: 'mandate_authorize',
       action: 'request_link',
+      detail:
+        problem === 'bank_not_verified'
+          ? `failure_code=${readBankAccountNotVerifiedError(query.error)?.verification.failureCode ?? 'none'}`
+          : undefined,
       safePayload: {
         investment_order_id: investmentOrderId,
         problem,

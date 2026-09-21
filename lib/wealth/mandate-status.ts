@@ -152,7 +152,12 @@ export function shouldPollMandateStatus(input: {
  * - `failed`    — anything else.
  */
 export type MandateLinkFailure =
-  'conflict' | 'not_found' | 'offline' | 'failed';
+  | 'conflict'
+  | 'not_found'
+  | 'offline'
+  /** 400 `BANK_ACCOUNT_NOT_VERIFIED` — the investing partner has not verified the linked bank. */
+  | 'bank_not_verified'
+  | 'failed';
 
 export function classifyMandateLinkFailure(
   httpStatus: number | null,

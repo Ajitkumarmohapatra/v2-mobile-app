@@ -1,6 +1,10 @@
+import { ApiError } from '@/api/errors';
 import {
+  BANK_ACCOUNT_NOT_VERIFIED_ERROR,
   BankVerificationStatusEnum,
+  type BankAccountNotVerifiedErrorBody,
   type BankAccountResponseDto,
+  type BankAccountVerificationFailureCode,
   type BankVerificationStatus,
 } from '@/api/types/user.types';
 
@@ -68,39 +72,76 @@ export function shouldPollBankVerification(
 /**
  * Resolve the one state a screen should render for an account.
  *
- * The account row wins when it already says verified: core-server reconciles
- * `isVerified` from the verification log on every read, and the ₹1 UPI fetch
- * creates the row already verified without ever writing a WEALTH log — so for
- * those accounts the status endpoint legitimately reads `NOT_INITIATED`.
+ * Two sources, in this order:
+ *
+ * 1. The row itself (`isVerified`, `verification.status`) — core-server sets
+ *    both from the investing partner's verdict and reconciles them on every
+ *    read, so a VERIFIED row is verified everywhere.
+ * 2. The verification-log endpoint (`status`) — the only thing that can tell
+ *    "a run is in flight" (`PENDING`) from "nothing has ever run"
+ *    (`NOT_INITIATED`). A PENDING log outranks a FAILED row: the user has just
+ *    asked for a re-check and the row keeps its old failure until it settles.
  */
 export function bankVerificationUiState(
-  account: Pick<BankAccountResponseDto, 'isVerified'> | null | undefined,
+  account:
+    | Pick<BankAccountResponseDto, 'isVerified' | 'verification'>
+    | null
+    | undefined,
   status: BankVerificationStatus | null | undefined,
 ): BankVerificationUiState {
-  if (account?.isVerified) return 'verified';
+  const rowVerdict = account?.verification?.status;
+  if (account?.isVerified || rowVerdict === 'VERIFIED') return 'verified';
+  const rowFailed = rowVerdict === 'FAILED';
   switch (status) {
     case BankVerificationStatusEnum.VERIFIED:
       return 'verified';
-    case BankVerificationStatusEnum.FAILED:
-      return 'failed';
     case BankVerificationStatusEnum.PENDING:
       return 'verifying';
+    case BankVerificationStatusEnum.FAILED:
+      return 'failed';
     case BankVerificationStatusEnum.NOT_INITIATED:
-      return 'not_started';
+      return rowFailed ? 'failed' : 'not_started';
     default:
-      // Status not read yet — never claim a verdict we do not have.
-      return 'verifying';
+      // Status not read yet — the row's own failure is still a verdict; an
+      // absent one is not, so never claim a verdict we do not have.
+      return rowFailed ? 'failed' : 'verifying';
   }
 }
 
 /**
- * True when core-server will accept an edit of this account.
+ * What a rejected account can still do.
+ *
+ * - `NAME_MISMATCH` — the bank reports a different holder. Re-typing the name
+ *   changes nothing the bank reports, so the only way forward is an account in
+ *   the user's own name.
+ * - `ATTEMPTS_EXCEEDED` — core-server says this account can no longer be
+ *   verified at all.
+ * - `BANK_REJECTED` / none — the details may simply be wrong; an edit resets
+ *   verification and re-runs it.
+ */
+export function bankVerificationRecovery(
+  failureCode: BankAccountVerificationFailureCode | null | undefined,
+): 'edit_or_add' | 'add_only' {
+  return failureCode === 'NAME_MISMATCH' || failureCode === 'ATTEMPTS_EXCEEDED'
+    ? 'add_only'
+    : 'edit_or_add';
+}
+
+/**
+ * True when core-server will accept an edit of this account *and* an edit can
+ * help.
  *
  * `POST /users/bank-accounts/:id` 400s with "already verified and cannot be
  * edited" once a verified log exists, so a verified account offers no edit.
  */
-export function canEditBankAccount(state: BankVerificationUiState): boolean {
-  return state !== 'verified';
+export function canEditBankAccount(
+  state: BankVerificationUiState,
+  failureCode?: BankAccountVerificationFailureCode | null,
+): boolean {
+  return (
+    state !== 'verified' &&
+    bankVerificationRecovery(failureCode) === 'edit_or_add'
+  );
 }
 
 /**
@@ -113,4 +154,44 @@ export function sanitizeVerificationRemarks(
   const trimmed = remarks?.trim();
   if (!trimmed || trimmed.length > MAX_REMARKS_LENGTH) return undefined;
   return trimmed.replace(/\s+/g, ' ');
+}
+
+/**
+ * The copy to show for an account that is not verified.
+ *
+ * The row's `verification.message` is core-server's own user-facing text
+ * (it names both the PAN and bank-side holder for a mismatch) and is shown as
+ * is. Log `remarks` are a fallback and stay sanitised.
+ */
+export function bankVerificationMessage(
+  account: Pick<BankAccountResponseDto, 'verification'> | null | undefined,
+  remarks: string | null | undefined,
+): string | undefined {
+  const verdict = account?.verification;
+  if (verdict?.status === 'FAILED') {
+    const message = verdict.message?.trim();
+    if (message) return message;
+  }
+  return sanitizeVerificationRemarks(remarks);
+}
+
+/**
+ * The 400 core-server returns when an investing action names a bank that the
+ * investing partner has not verified. Anything else is null.
+ */
+export function readBankAccountNotVerifiedError(
+  error: unknown,
+): BankAccountNotVerifiedErrorBody | null {
+  if (!(error instanceof ApiError) || error.status !== 400) return null;
+  const data = error.data as
+    Partial<BankAccountNotVerifiedErrorBody> | null | undefined;
+  if (data?.error !== BANK_ACCOUNT_NOT_VERIFIED_ERROR || !data.verification) {
+    return null;
+  }
+  return {
+    error: data.error,
+    message: data.message ?? '',
+    bankAccountId: data.bankAccountId ?? '',
+    verification: data.verification,
+  };
 }

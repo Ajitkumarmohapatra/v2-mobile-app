@@ -301,8 +301,10 @@ function BankAccountSelectionFlow() {
   const destinationUnresolvableNotice = destinationUnresolvable
     ? "We couldn't work out the next step for this account. Please reopen this screen from your SIP or from Home."
     : undefined;
+  // A failed verdict is explained beside the card; the footer only carries
+  // the messages that have nowhere else to go.
   const footerMessage =
-    flow.verificationMessage ??
+    (flow.verificationFailed ? undefined : flow.verificationMessage) ??
     flow.actionError ??
     destinationUnresolvableNotice ??
     mandateDeclinedNotice ??
@@ -475,14 +477,14 @@ function BankAccountSelectionFlow() {
             verdict === 'success'
               ? 'Bank account'
               : verdict === 'failed'
-                ? 'Failed to fetch your'
+                ? 'Bank account'
                 : 'Checking your'
           }
           highlightedText={
             verdict === 'success'
               ? 'verified'
               : verdict === 'failed'
-                ? 'Bank Account'
+                ? 'not verified'
                 : 'bank'
           }
           className={verdict === 'failed' ? 'text-center' : undefined}
@@ -514,48 +516,66 @@ function BankAccountSelectionFlow() {
           mode="manual"
           verdict={verdict}
           autopay={mandateRequired}
+          failure={
+            verdict === 'failed' && flow.verificationMessage
+              ? {
+                  message: flow.verificationMessage,
+                  nameOnPan: manualAccount.verification?.nameOnPan,
+                  nameAtBank: manualAccount.verification?.nameAtBank,
+                }
+              : undefined
+          }
         />
-        {verdict === 'pending' ? (
+        {verdict === 'pending' && !flow.verificationMessage ? (
           <BankNote info>
             This usually takes 10-15 seconds, keep this screen open while we
             confirm with your bank
           </BankNote>
         ) : null}
-        {flow.verificationMessage || flow.actionError ? (
-          <Text className="font-mulish text-mobile-secondary-text text-semantic-error">
-            {flow.verificationMessage ?? flow.actionError}
-          </Text>
+        {verdict !== 'failed' && flow.verificationMessage ? (
+          <BankNote tone="error">{flow.verificationMessage}</BankNote>
+        ) : null}
+        {flow.actionError ? (
+          <BankNote tone="error">{flow.actionError}</BankNote>
         ) : null}
         <PageFooter>
-          <Button
-            size="lg"
-            widthStyle="fill"
-            status={
-              flow.verificationActionLoading || flow.selectionSubmitting
-                ? 'loading'
-                : 'default'
-            }
-            onPress={() => {
-              if (verdict === 'success') {
-                router.replace(
-                  routeWithSearchParams(
-                    investmentOrder.route(AppRoute.SipBankAccountSelect),
-                    { selectedBankAccountId: manualAccount.id },
-                  ),
-                );
-              } else {
-                void flow.recheckVerification();
+          {verdict === 'failed' && flow.verificationRecovery === 'add_only' ? (
+            <Button size="lg" widthStyle="fill" onPress={openAddBank}>
+              {flow.selectedFailureCode === 'NAME_MISMATCH'
+                ? 'Add a bank account in your name'
+                : 'Add a different bank account'}
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              widthStyle="fill"
+              status={
+                flow.verificationActionLoading || flow.selectionSubmitting
+                  ? 'loading'
+                  : 'default'
               }
-            }}
-          >
-            {verdict === 'success'
-              ? mandateRequired
-                ? 'Setup UPI AutoPay'
-                : 'Continue'
-              : verdict === 'failed'
-                ? 'Try again'
-                : 'Check status'}
-          </Button>
+              onPress={() => {
+                if (verdict === 'success') {
+                  router.replace(
+                    routeWithSearchParams(
+                      investmentOrder.route(AppRoute.SipBankAccountSelect),
+                      { selectedBankAccountId: manualAccount.id },
+                    ),
+                  );
+                } else {
+                  void flow.recheckVerification();
+                }
+              }}
+            >
+              {verdict === 'success'
+                ? mandateRequired
+                  ? 'Setup UPI AutoPay'
+                  : 'Continue'
+                : verdict === 'failed'
+                  ? 'Check again'
+                  : 'Check status'}
+            </Button>
+          )}
           {verdict === 'failed' && flow.canEditSelected ? (
             <Button
               variant="link"
@@ -563,6 +583,12 @@ function BankAccountSelectionFlow() {
               onPress={editSelectedAccount}
             >
               Edit bank details
+            </Button>
+          ) : null}
+          {verdict === 'failed' &&
+          flow.verificationRecovery === 'edit_or_add' ? (
+            <Button variant="link" widthStyle="fill" onPress={openAddBank}>
+              Add a different bank account
             </Button>
           ) : null}
         </PageFooter>
@@ -644,6 +670,11 @@ function BankAccountSelectionFlow() {
                 selected
               />
             ) : null}
+            {flow.verificationFailed && flow.verificationMessage ? (
+              <View className="pt-3">
+                <BankNote tone="error">{flow.verificationMessage}</BankNote>
+              </View>
+            ) : null}
           </View>
           {mandateRequired ? (
             <>
@@ -656,15 +687,20 @@ function BankAccountSelectionFlow() {
           ) : null}
           {showRecovery ? (
             <>
-              <Button
-                variant="link"
-                textClassName="text-center"
-                widthStyle="fill"
-                status={flow.verificationActionLoading ? 'loading' : 'default'}
-                onPress={() => void flow.recheckVerification()}
-              >
-                Check verification again
-              </Button>
+              {flow.verificationRecovery === 'edit_or_add' ||
+              !flow.verificationFailed ? (
+                <Button
+                  variant="link"
+                  textClassName="text-center"
+                  widthStyle="fill"
+                  status={
+                    flow.verificationActionLoading ? 'loading' : 'default'
+                  }
+                  onPress={() => void flow.recheckVerification()}
+                >
+                  Check verification again
+                </Button>
+              ) : null}
               {flow.canEditSelected ? (
                 <Button
                   variant="link"
@@ -673,6 +709,18 @@ function BankAccountSelectionFlow() {
                   onPress={editSelectedAccount}
                 >
                   Edit bank details
+                </Button>
+              ) : null}
+              {flow.verificationFailed && !selectionBlocked ? (
+                <Button
+                  variant="link"
+                  textClassName="text-center"
+                  widthStyle="fill"
+                  onPress={openAddBank}
+                >
+                  {flow.selectedFailureCode === 'NAME_MISMATCH'
+                    ? 'Add a bank account in your name'
+                    : 'Add a different bank account'}
                 </Button>
               ) : null}
             </>

@@ -8,6 +8,7 @@ import {
   useTriggerWealthPreVerificationMutation,
   useUpsertInvestmentOrderMutation,
 } from '@/api/queries/wealth/useWealthQueries';
+import type { BankAccountVerificationFailureCode } from '@/api/types/user.types';
 import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
@@ -15,9 +16,11 @@ import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import {
+  bankVerificationMessage,
+  bankVerificationRecovery,
   bankVerificationUiState,
   canEditBankAccount,
-  sanitizeVerificationRemarks,
+  readBankAccountNotVerifiedError,
   type BankVerificationUiState,
 } from '@/lib/wealth/bank-verification-status';
 import { useUserStore } from '@/store/user';
@@ -41,6 +44,9 @@ const VERIFICATION_UNAVAILABLE_COPY =
   "We couldn't start verification for this account. Select your most recently added account, or add a new one.";
 const VERIFICATION_FAILED_COPY =
   "We couldn't verify this account. Edit its details, or select another bank account.";
+/** Core-server refused the link because the investing partner has not verified the bank. */
+const BANK_NOT_VERIFIED_FALLBACK_COPY =
+  'This bank account is not verified for investing yet. Pick a verified account, or add one in your name.';
 const BANK_LOCKED_COPY =
   'AutoPay is already set up with a different bank for this SIP, so the bank cannot be changed. Continue with the linked account.';
 /** Core-server refused the move while an authorisation is still in flight. */
@@ -81,6 +87,7 @@ export function useBankAccounts({
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
   const preferredSelectionApplied = useRef(false);
+  const preferredRefetched = useRef(false);
   const [actionError, setActionError] = useState<string>();
 
   const lockedBankId = mandateLocked ? (order?.bankId?.trim() ?? '') : '';
@@ -92,6 +99,16 @@ export function useBankAccounts({
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
+
+  // The ₹1 hand-off (`preferredBankAccountId`, set via `verifyBankAccountId`)
+  // can arrive with a list that predates the row: the account list is up to
+  // five minutes fresh, so the first fetch after the hand-off may still be
+  // missing it. While that is true, the screen must hold rather than show a
+  // stale "no accounts"/wrong-preselection view.
+  const awaitingPreferredRow =
+    Boolean(preferredBankAccountId) &&
+    accountsQuery.isFetching &&
+    !rawAccounts.some((a) => a.id === preferredBankAccountId);
 
   const unverifiedIds = useMemo(
     () => rawAccounts.filter((a) => !a.isVerified).map((a) => a.id),
@@ -133,6 +150,9 @@ export function useBankAccounts({
     ? (stateByAccountId[selectedId] ?? 'verifying')
     : 'verifying';
   const selectedStatusEntry = selectedId ? statuses[selectedId] : undefined;
+  const selectedFailureCode: BankAccountVerificationFailureCode | null =
+    selected?.verification?.failureCode ?? null;
+  const verificationRecovery = bankVerificationRecovery(selectedFailureCode);
 
   const setSelectedId = useCallback(
     (id: string) => {
@@ -182,11 +202,22 @@ export function useBankAccounts({
   );
 
   useEffect(() => {
-    if (!screenFocused || !selectedId || selectedState !== 'not_started') {
+    if (
+      !screenFocused ||
+      !selectedId ||
+      selectedState !== 'not_started' ||
+      awaitingPreferredRow
+    ) {
       return;
     }
     void requestVerification(selectedId);
-  }, [requestVerification, screenFocused, selectedId, selectedState]);
+  }, [
+    awaitingPreferredRow,
+    requestVerification,
+    screenFocused,
+    selectedId,
+    selectedState,
+  ]);
 
   // Bound the wait. Re-checked on a timer rather than with a one-shot timeout
   // so a backgrounded app still notices as soon as it comes back.
@@ -226,7 +257,7 @@ export function useBankAccounts({
   // ── Selection ────────────────────────────────────────────────────────────
   // The first account is the default; an existing mandate keeps its own bank.
   useEffect(() => {
-    if (!rawAccounts.length) return;
+    if (!rawAccounts.length || awaitingPreferredRow) return;
     const locked = lockedBankId
       ? rawAccounts.find((a) => a.id === lockedBankId)
       : undefined;
@@ -246,12 +277,29 @@ export function useBankAccounts({
     if (rawAccounts.some((a) => a.id === selectedId)) return;
     setSelectedId(rawAccounts[0].id);
   }, [
+    awaitingPreferredRow,
     lockedBankId,
     preferredBankAccountId,
     rawAccounts,
     selectedId,
     setSelectedId,
   ]);
+
+  // A killed-and-relaunched app can resume with `verifyBankAccountId` in the
+  // route against a cached list that predates the row; re-read it once.
+  const { data: accountsData, refetch: refetchAccounts } = accountsQuery;
+  useEffect(() => {
+    if (
+      preferredRefetched.current ||
+      !preferredBankAccountId ||
+      accountsData === undefined ||
+      accountsData.some((account) => account.id === preferredBankAccountId)
+    )
+      return;
+    preferredRefetched.current = true;
+    // Joins a refetch the add screen's invalidation already started, if any.
+    void refetchAccounts({ cancelRefetch: false });
+  }, [accountsData, preferredBankAccountId, refetchAccounts]);
 
   useEffect(() => {
     if (accountsQuery.error) {
@@ -299,10 +347,13 @@ export function useBankAccounts({
     selectedState,
   ]);
 
-  const remarks = sanitizeVerificationRemarks(selectedStatusEntry?.remarks);
+  const failureCopy = bankVerificationMessage(
+    selected,
+    selectedStatusEntry?.remarks,
+  );
 
   const verificationMessage = verificationFailed
-    ? (remarks ?? VERIFICATION_FAILED_COPY)
+    ? (failureCopy ?? VERIFICATION_FAILED_COPY)
     : verificationUnavailable
       ? VERIFICATION_UNAVAILABLE_COPY
       : verificationUnreadable
@@ -322,7 +373,7 @@ export function useBankAccounts({
 
   /** True when core-server would accept an edit of the selected account. */
   const canEditSelected =
-    Boolean(selected) && canEditBankAccount(selectedState);
+    Boolean(selected) && canEditBankAccount(selectedState, selectedFailureCode);
 
   const runSelectForOrder = useCallback(async () => {
     if (!selectedId) return false;
@@ -384,6 +435,30 @@ export function useBankAccounts({
       });
       return true;
     } catch (cause) {
+      // Core-server's own verdict beats whatever this screen believed: the
+      // row is stale, so re-read it and show the partner's explanation.
+      const notVerified = readBankAccountNotVerifiedError(cause);
+      if (notVerified) {
+        logApiError(cause, {
+          api: 'wealth/investment-order',
+          flow: FLOW,
+          screen: 'bank_accounts',
+          action: 'link_bank',
+          // `detail` survives sanitisation; a string in `safePayload` does not.
+          detail: `failure_code=${notVerified.verification.failureCode ?? 'none'}`,
+          safePayload: {
+            investment_order_id: orderId,
+            bank_id_present: true,
+          },
+        });
+        void accountsQuery.refetch();
+        setActionError(
+          notVerified.verification.message?.trim() ||
+            BANK_NOT_VERIFIED_FALLBACK_COPY,
+        );
+        return false;
+      }
+
       const status = getErrorStatus(cause);
       logApiError(cause, {
         api: 'wealth/investment-order',
@@ -408,6 +483,7 @@ export function useBankAccounts({
       return false;
     }
   }, [
+    accountsQuery,
     investmentOrderId,
     lockedBankId,
     mandateLocked,
@@ -475,12 +551,18 @@ export function useBankAccounts({
     recheckVerification,
     /** Core-server would accept an edit of the selected account. */
     canEditSelected,
+    /** Why the investing partner rejected the selected account, if it did. */
+    selectedFailureCode,
+    /** Whether an edit can still help, or only a different account can. */
+    verificationRecovery,
     /** A mandate exists, so this order's bank can no longer be changed. */
     mandateLocked,
     lockedBankId,
     /** Failure of the *selection*, shown beside the CTA — never replaces the list. */
     actionError,
-    loading: accountsQuery.data === undefined && accountsQuery.isLoading,
+    loading:
+      (accountsQuery.data === undefined && accountsQuery.isLoading) ||
+      awaitingPreferredRow,
     fetching: accountsQuery.isFetching,
     /** Failure of the *list* itself. Only this may take over the screen. */
     error: accountsUnavailable

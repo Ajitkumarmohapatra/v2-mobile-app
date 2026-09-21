@@ -152,12 +152,43 @@ export function applyBankVerificationStatus(
       {
         id: bankAccountId,
         identify: (row) => row.id,
-        update: (row) => (row.isVerified ? row : { ...row, isVerified: true }),
+        update: (row) =>
+          row.isVerified && row.verification?.status === 'VERIFIED'
+            ? row
+            : {
+                ...row,
+                isVerified: true,
+                verification: {
+                  status: 'VERIFIED',
+                  failureCode: null,
+                  nameOnPan: row.verification?.nameOnPan ?? null,
+                  nameAtBank: row.verification?.nameAtBank ?? null,
+                  message: null,
+                },
+              },
         // The row this verdict describes may simply not have been created yet —
         // core-server's RPD listener writes it after the ₹1 pull settles.
         onMissing: 'invalidate',
       },
     );
+  }
+
+  // A failure's code and copy are written server-side; re-read the row rather
+  // than guess them. Skipped when the cached row already carries the verdict:
+  // every bootstrap of an already-failed account would otherwise refetch the list.
+  if (status.status === BankVerificationStatusEnum.FAILED) {
+    const cachedRow = queryClient
+      .getQueryData<BankAccountResponseDto[]>(
+        USERS_QUERY_KEYS.bankAccounts(owner),
+      )
+      ?.find((row) => row.id === bankAccountId);
+    if (cachedRow?.verification?.status !== 'FAILED') {
+      markStaleThenRecoverActive(
+        queryClient,
+        [USERS_QUERY_KEYS.bankAccounts(owner)],
+        { context: RECOVERY_CONTEXT },
+      );
+    }
   }
 
   return effective;

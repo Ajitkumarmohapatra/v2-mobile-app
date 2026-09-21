@@ -1,9 +1,7 @@
 export {
   canReopenBankFetchLink,
   isBankFetchSessionActive,
-  readBankFetchReconciliationBaseline,
   useWealthBankFetchStore,
-  type WealthBankFetchCompletion,
   type WealthBankFetchSession,
 } from './wealth.bank-fetch.store';
 export {

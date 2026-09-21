@@ -313,6 +313,30 @@ export interface UpdateBankAccountDto {
   accountType?: BankAccountType | string;
 }
 
+/** Mirrors core-server `BankAccountVerificationFailureCode`. */
+export type BankAccountVerificationFailureCode =
+  'NAME_MISMATCH' | 'BANK_REJECTED' | 'ATTEMPTS_EXCEEDED';
+
+/** The row's own verdict — never `NOT_INITIATED`, which only the log endpoint says. */
+export type BankAccountVerificationStatus = 'PENDING' | 'VERIFIED' | 'FAILED';
+
+/**
+ * Mirrors core-server `BankAccountVerificationDto`: the investing partner's
+ * verdict on an account. `message` is backend-owned, user-facing copy
+ * (e.g. the name-mismatch explanation with both names) and is shown verbatim.
+ */
+export interface BankAccountVerificationDto {
+  status: BankAccountVerificationStatus;
+  /** Why verification failed; null unless `status` is FAILED. */
+  failureCode: BankAccountVerificationFailureCode | null;
+  /** Name on the PAN, as the investing partner compared it. */
+  nameOnPan: string | null;
+  /** Account holder name the bank reported for this account. */
+  nameAtBank: string | null;
+  /** What to show the user for this account; null once verified. */
+  message: string | null;
+}
+
 /** GET /users/:userId/bank-accounts — aligned with Nest BankAccountResponseDto. */
 export interface BankAccountResponseDto {
   id: string;
@@ -322,7 +346,10 @@ export interface BankAccountResponseDto {
   branchName?: string;
   ifscCode?: string;
   accountType?: string;
+  /** True only once the investing partner has verified the account. */
   isVerified?: boolean;
+  /** Optional only for a server that predates the field. */
+  verification?: BankAccountVerificationDto;
 }
 
 export interface BankVerificationStatusResponseDto {
@@ -346,14 +373,35 @@ export interface InitiateBankFetchResponseDto {
   expiresAt: string | null;
 }
 
+/** The account a successful ₹1 pull fetched; `bankAccountId` is null until saved. */
+export interface BankFetchAccountDto extends BankAccountVerificationDto {
+  bankAccountId: string | null;
+}
+
 /**
  * `GET /api/v1/bank/verification/status`.
  *
- * Deliberately limited to id + status: core-server never sends the fetched bank
- * details (or a failure reason) to the client, so failure copy is derived from
- * `status` alone.
+ * `status` is the ₹1 pull itself. `bankAccount` is the investing partner's
+ * verdict on the fetched account — null until the pull succeeds, and optional
+ * for a server that predates the field. The account number and IFSC are never
+ * sent to the client.
  */
 export interface BankFetchStatusResponseDto {
   transactionId: string;
   status: BankFetchStatus;
+  bankAccount?: BankFetchAccountDto | null;
+}
+
+/** `data.error` of the 400 core-server returns for an unverified investing bank. */
+export const BANK_ACCOUNT_NOT_VERIFIED_ERROR = 'BANK_ACCOUNT_NOT_VERIFIED';
+
+/**
+ * Body of that 400, from `POST /wealth/investment-order` (linking `bankId`)
+ * and `GET /wealth/investment-order/:id/mandate/url`.
+ */
+export interface BankAccountNotVerifiedErrorBody {
+  error: typeof BANK_ACCOUNT_NOT_VERIFIED_ERROR;
+  message: string;
+  bankAccountId: string;
+  verification: BankAccountVerificationDto;
 }

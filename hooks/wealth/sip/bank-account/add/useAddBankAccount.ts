@@ -1,9 +1,8 @@
-import { BANK_ROW_WATCH_MS } from '@/api/poll-intervals';
 import { useIfscLookupQuery } from '@/api/queries/lookup/useLookupQueries';
 import {
-  reconcileUserBankAccounts,
   useCreateBankAccountMutation,
   useGetUserBankAccountsQuery,
+  USERS_QUERY_KEYS,
   useUpdateBankAccountMutation,
 } from '@/api/queries/user/useUsersQueries';
 import type { BankAccountResponseDto } from '@/api/types/user.types';
@@ -11,6 +10,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, errorMessageIncludes } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import { markStaleThenRecoverActive } from '@/lib/query';
 import {
   bankInputCopy,
   IFSC_REGEX,
@@ -22,13 +22,8 @@ import {
   validateReAccountNumber,
 } from '@/lib/wealth/bank-account-input';
 import { getBankLogoSource } from '@/lib/wealth/bank-branding';
-import { resolveBankFetchAccount } from '@/lib/wealth/bank-fetch-status';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import {
-  readBankFetchReconciliationBaseline,
-  useWealthBankFetchStore,
-} from '@/store/wealth';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBankFetch } from './useBankFetch';
@@ -55,18 +50,18 @@ export interface UseAddBankAccountOptions {
 }
 
 export function useAddBankAccount(
-  onCreated: (account: BankAccountResponseDto) => void,
+  /**
+   * A row exists (typed, edited, or fetched by ₹1); its verification is next.
+   * The id is null only for a ₹1 fetch on a server that does not report which
+   * row it saved — the list has been marked stale and carries the answer.
+   */
+  onSaved: (bankAccountId: string | null) => void,
   options: UseAddBankAccountOptions = {},
 ) {
-  const queryClient = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
-  const clearBankFetchCompletion = useWealthBankFetchStore(
-    (state) => state.clearBankFetchCompletion,
-  );
+  const queryClient = useQueryClient();
   const bankAccountId = options.bankAccountId?.trim() ?? '';
   const isEditing = Boolean(bankAccountId);
-  const [fetchedAccount, setFetchedAccount] =
-    useState<BankAccountResponseDto>();
   const [holderName, setHolderName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [reAccountNumber, setReAccountNumber] = useState('');
@@ -95,46 +90,43 @@ export function useAddBankAccount(
   const createMutation = useCreateBankAccountMutation(userId);
   const updateMutation = useUpdateBankAccountMutation(userId);
 
-  // Read the baseline before UPI initiation and load existing details for edits.
+  // Load existing details for edits.
   const accountsQuery = useGetUserBankAccountsQuery(userId);
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
 
+  // The row core-server just saved is not in the cached list, and the select
+  // screen would trust that list for another five minutes.
+  const refreshBankList = useCallback(
+    (action: 'bank_fetch_saved' | 'bank_fetch_saved_unconfirmed') => {
+      if (!userId) return;
+      markStaleThenRecoverActive(
+        queryClient,
+        [USERS_QUERY_KEYS.bankAccounts(userId)],
+        { context: { api: 'users/:id/bank-accounts', flow: FLOW, action } },
+      );
+    },
+    [queryClient, userId],
+  );
+
   const bankFetch = useBankFetch({
     userId,
-    onSuccess: haptics.success,
-    reconcileSuccess: useCallback(async () => {
-      if (!userId) return 'waiting' as const;
-      const guard = useOnboardingBootstrapStore
-        .getState()
-        .ensureOwnerGuard(userId);
-      if (!guard || guard.ownerUserId !== userId) return 'waiting' as const;
-      const banks = await reconcileUserBankAccounts(queryClient, userId, guard);
-      const current = useOnboardingBootstrapStore
-        .getState()
-        .captureOwnerGuard();
-      if (
-        current?.ownerUserId !== guard.ownerUserId ||
-        current.ownerGeneration !== guard.ownerGeneration
-      )
-        return 'waiting' as const;
-      const baseline = readBankFetchReconciliationBaseline(userId);
-      if (!baseline) return 'waiting' as const;
-      const completedAt =
-        useWealthBankFetchStore.getState().lastCompletion.completedAt;
-      const allowExistingSelection =
-        completedAt != null && Date.now() - completedAt >= BANK_ROW_WATCH_MS;
-      const result = resolveBankFetchAccount(
-        banks,
-        baseline,
-        allowExistingSelection,
-      );
-      if (result.kind !== 'verified') return result.kind;
-      setFetchedAccount(result.account);
-      clearBankFetchCompletion();
-      return 'verified' as const;
-    }, [clearBankFetchCompletion, queryClient, userId]),
+    onSuccess: useCallback(
+      (fetchedBankAccountId: string | null) => {
+        refreshBankList('bank_fetch_saved');
+        haptics.success();
+        onSaved(fetchedBankAccountId);
+      },
+      [onSaved, refreshBankList],
+    ),
+    // The saved row is missing from the cached list the moment this failure
+    // arrives, not only once the user taps the CTA — a hardware/header back
+    // from the "saved" page must not leave the select screen stale.
+    onSavedUnconfirmed: useCallback(
+      () => refreshBankList('bank_fetch_saved_unconfirmed'),
+      [refreshBankList],
+    ),
   });
   // Masked account numbers must be re-entered when editing.
   const prefilled = useRef(false);
@@ -252,7 +244,7 @@ export function useAddBankAccount(
       ) {
         return;
       }
-      onCreated(savedAccount);
+      onSaved(savedAccount.id);
     } catch (cause) {
       logApiError(cause, {
         api,
@@ -297,7 +289,7 @@ export function useAddBankAccount(
     ifsc,
     ifscQuery.data,
     isEditing,
-    onCreated,
+    onSaved,
     reAccountNumber,
     updateMutation,
     userId,
@@ -313,32 +305,8 @@ export function useAddBankAccount(
       return;
     }
     setError(undefined);
-    if (bankFetch.reconciliationRequired) {
-      await bankFetch.retryReconciliation();
-      return;
-    }
-    /*
-      What "no account yet" looked like before this attempt, so a row that
-      appears while the user is away can be recognised as its result.
-
-      Read before the hand-off, and read for real: an unloaded or errored list
-      is settled first, because a baseline is the only thing that gives the row
-      watcher below its meaning. If it still cannot be established, the watcher
-      stays off and the status endpoint remains the sole authority — degraded,
-      but never wrong.
-    */
-    const settled = await accountsQuery.refetch();
-    const baselineIds = settled.isSuccess
-      ? settled.data?.map((account) => account.id)
-      : undefined;
-    if (!baselineIds) {
-      fail("We couldn't confirm your existing bank accounts. Please retry.");
-      return;
-    }
-    await bankFetch.start(baselineIds);
-    // `refetch` is stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountsQuery.data?.length, bankFetch, fail, userId]);
+    await bankFetch.start();
+  }, [bankFetch, fail, userId]);
 
   // Ref latches, not `isPending`: React Query flips that on a re-render, so a
   // fast double tap would otherwise create two bank accounts, or start two ₹1
@@ -465,10 +433,11 @@ export function useAddBankAccount(
   return {
     /** True when this screen is correcting an existing account. */
     isEditing,
-    fetchedAccount,
     fetchFailed: bankFetch.failed,
-    fetchReconciling: bankFetch.reconciliationRequired,
-    fetchNeedsSelection: bankFetch.selectionRequired,
+    /** ₹1 was pulled, but the saved row did not show before the deadline. */
+    fetchSavedUnconfirmed: bankFetch.savedUnconfirmed,
+    /** The ₹1 pull is done and only the saved row is still being written. */
+    fetchRowPending: bankFetch.rowPending,
     /** The account being edited, once the list has loaded. */
     editedAccount,
     holderName,
@@ -520,10 +489,6 @@ export function useAddBankAccount(
     submit,
     fetchBank,
     recheckFetch: bankFetch.recheck,
-    finishFetch: clearBankFetchCompletion,
-    resetFetch: () => {
-      setFetchedAccount(undefined);
-      bankFetch.reset();
-    },
+    resetFetch: bankFetch.reset,
   };
 }
