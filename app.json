@@ -194,6 +194,7 @@
           }
         }
       ],
+      "./plugins/withSplashTrustMarkers",
       [
         "expo-splash-screen",
         {
