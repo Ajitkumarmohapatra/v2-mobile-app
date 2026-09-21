@@ -4,7 +4,7 @@ import { PopupNotification } from '@/components/app/signup/pan/popup-notificatio
 import { IllustrationImage } from '@/components/ui-v2/image';
 import { RemoteImage, remoteImageSource } from '@/lib/assets';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 import { router } from 'expo-router';
 
 const UNDER_18_IMAGE = remoteImageSource(RemoteImage.Puppy);
@@ -24,7 +24,7 @@ export function Under18Popup({ visible }: Under18PopupProps) {
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_SUPPORT_OPENED, {
       is_under_18: true,
     });
-    openSupportEmail({
+    openSupportCall({
       flow: 'signup_pan',
       screen: 'under_18',
     });

@@ -12,7 +12,7 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
@@ -75,7 +75,7 @@ function ReadinessGate() {
         }
         retrying={gate.retrying}
         onContactSupport={() =>
-          openSupportEmail({
+          openSupportCall({
             flow: FLOW,
             screen: 'sip_readiness_downtime',
           })

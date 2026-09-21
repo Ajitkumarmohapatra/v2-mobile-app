@@ -173,7 +173,7 @@ function CreateInvestmentForm() {
       returnRate,
       FEATURED_PROJECTION_YEARS,
     ).futureValue,
-  ).replace(/(Cr|L|K)$/, ' $1');
+  ).replace(/(Cr|Lac)$/, ' $1');
   const { comparisonBars, inflationValue } = useMemo(() => {
     const project = (annualReturn: number) =>
       projectInvestment({

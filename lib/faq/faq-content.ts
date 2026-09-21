@@ -23,7 +23,7 @@ export interface FaqPageConfig {
   subtitle?: string;
   /**
    * The questions this screen answers. Empty is a valid state — the drawer
-   * still opens and still offers Email and WhatsApp, which is the whole point
+   * still opens and still offers Call and WhatsApp, which is the whole point
    * of the control. Fill these in here and the screen picks them up untouched.
    */
   items: readonly FaqItem[];

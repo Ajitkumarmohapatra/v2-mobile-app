@@ -24,7 +24,7 @@ import { useScreenBack } from '@/hooks/shared';
 import { usePanDetails } from '@/hooks/signup/verify/pan/details';
 import { FAQPage } from '@/lib/faq';
 import { formatDobDisplay } from '@/lib/kyc/kyc-preview-data';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 import { getPanDobRange } from '@/lib/utils';
 import { ShieldCheck } from 'lucide-react-native';
 import { useCallback, useRef } from 'react';
@@ -83,7 +83,7 @@ function PanDetailsScreenBody() {
         }
         retrying={pan.retrying}
         onContactSupport={() =>
-          openSupportEmail({ flow: 'signup_pan', screen: 'pan_downtime' })
+          openSupportCall({ flow: 'signup_pan', screen: 'pan_downtime' })
         }
         onRetry={() => void pan.retryDowntime()}
       />
@@ -108,7 +108,7 @@ function PanDetailsScreenBody() {
         retrying={false}
         onBack={onBack}
         onRetry={() =>
-          openSupportEmail({ flow: 'signup_pan', screen: 'pan_details' })
+          openSupportCall({ flow: 'signup_pan', screen: 'pan_details' })
         }
       />
     );

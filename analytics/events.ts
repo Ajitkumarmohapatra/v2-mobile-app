@@ -140,7 +140,7 @@ export const ANALYTICS_EVENT_NAMES = {
   PROFILE_LOGOUT_CONFIRMED: 'profile_logout_confirmed',
   PROFILE_RETRY: 'profile_retry',
   HELP_CENTER_WHATSAPP_OPENED: 'help_center_whatsapp_opened',
-  HELP_CENTER_EMAIL_OPENED: 'help_center_email_opened',
+  HELP_CENTER_CALL_OPENED: 'help_center_call_opened',
   EXTERNAL_API_CALL_FAILED: 'external_api_call_failed',
   EXTERNAL_API_TIMEOUT: 'external_api_timeout',
   EXTERNAL_APP_OPENED: 'external_app_opened',

@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui-v2/button';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { FAQ_CONTENT, type FAQPage, type FaqPageConfig } from '@/lib/faq';
-import { openSupportEmail, openSupportWhatsApp } from '@/lib/support';
+import { openSupportCall, openSupportWhatsApp } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
@@ -60,20 +60,27 @@ function FaqDrawer({
         ) : null}
         <View className="flex-row gap-2">
           <Button
-            accessibilityLabel="Email support"
+            accessibilityLabel="Call support"
             className="min-w-0 flex-1 border border-border-strong"
+            align="start"
             variant="secondary"
             size="lg"
-            onPress={() => openSupportEmail(config.support)}
+            onPress={() => openSupportCall(config.support)}
           >
-            <Ionicons color={colors.brand.icons} name="mail" size={18} />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
-              Email
-            </Text>
+            <Ionicons color={colors.brand.icons} name="call" size={28} />
+            <View className="ml-0.5">
+              <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-primary">
+                Call Now
+              </Text>
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+                <Numerals>24×7 support</Numerals>
+              </Text>
+            </View>
           </Button>
           <Button
             accessibilityLabel="WhatsApp support"
             className="min-w-0 flex-1"
+            align="start"
             variant="default"
             size="lg"
             onPress={() => openSupportWhatsApp(config.support)}
@@ -81,11 +88,16 @@ function FaqDrawer({
             <Ionicons
               color={colors.text.onAccent}
               name="logo-whatsapp"
-              size={18}
+              size={28}
             />
-            <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-on-accent">
-              WhatsApp
-            </Text>
+            <View className="ml-0.5">
+              <Text className="font-mulish-bold text-mobile-button-text leading-[150%] text-text-on-accent">
+                WhatsApp
+              </Text>
+              <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-on-accent">
+                Chat with us
+              </Text>
+            </View>
           </Button>
         </View>
       </View>

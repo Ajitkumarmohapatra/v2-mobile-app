@@ -15,18 +15,16 @@ import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { HELP_CENTER_FAQ_ITEMS } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, parseReturnToParam } from '@/lib/routes';
+import { supportCallUrl, supportWhatsAppUrl } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
-import { ChevronRight, Mail } from 'lucide-react-native';
+import { ChevronRight, Phone } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
-const SUPPORT_MESSAGE = 'Hi BlinkMoney Team, I need some help!';
-const WHATSAPP_URL = `https://wa.me/919004311470?text=${encodeURIComponent(SUPPORT_MESSAGE)}`;
-const EMAIL_URL = `mailto:support@blinkmoney.in?subject=${encodeURIComponent(
-  'Support Request - BlinkMoney WebApp',
-)}&body=${encodeURIComponent(SUPPORT_MESSAGE)}`;
+const WHATSAPP_URL = supportWhatsAppUrl();
+const CALL_URL = supportCallUrl();
 
 function SupportCard({
   icon,
@@ -78,11 +76,11 @@ function HelpCenterFlow() {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const openLink = useCallback(
-    async (url: string, channel: 'email' | 'whatsapp') => {
+    async (url: string, channel: 'call' | 'whatsapp') => {
       setLinkError(null);
       logEvent(
-        channel === 'email'
-          ? ANALYTICS_EVENT_NAMES.HELP_CENTER_EMAIL_OPENED
+        channel === 'call'
+          ? ANALYTICS_EVENT_NAMES.HELP_CENTER_CALL_OPENED
           : ANALYTICS_EVENT_NAMES.HELP_CENTER_WHATSAPP_OPENED,
       );
       try {
@@ -135,21 +133,21 @@ function HelpCenterFlow() {
                 size={26}
               />
             }
-            subtitle="Available 24/7 to assist you"
-            title="WhatsApp Us"
+            subtitle="Chat with us"
+            title="WhatsApp"
             onPress={() => void openSupportLink(WHATSAPP_URL, 'whatsapp')}
           />
           <SupportCard
             icon={
               <NativeWindLucideIcon
                 className="text-brand-decorative"
-                icon={Mail}
+                icon={Phone}
                 size={26}
               />
             }
-            subtitle="Get ready under 30 minutes"
-            title="Email Us"
-            onPress={() => void openSupportLink(EMAIL_URL, 'email')}
+            subtitle="24×7 support"
+            title="Call Now"
+            onPress={() => void openSupportLink(CALL_URL, 'call')}
           />
           {linkError ? (
             <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">

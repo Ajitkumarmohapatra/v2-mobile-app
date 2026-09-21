@@ -7,7 +7,7 @@ import { useSubmitGuard } from '@/hooks/shared';
 import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 import {
   displayDateToIso,
   getInvestmentAgeError,
@@ -541,7 +541,7 @@ export function usePersonalDetails(
       logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_HELP_OPENED, {
         is_mcq: false,
       });
-      openSupportEmail({ flow: FLOW, screen: 'details_personal' });
+      openSupportCall({ flow: FLOW, screen: 'details_personal' });
     },
   };
 }

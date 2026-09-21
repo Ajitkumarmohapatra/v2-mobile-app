@@ -3,7 +3,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { PopupNotification } from '@/components/app/signup/pan/popup-notification';
 import { IllustrationImage } from '@/components/ui-v2/image';
 import { RemoteImage, remoteImageSource } from '@/lib/assets';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 
 const PAN_NOT_FOUND_IMAGE = remoteImageSource(RemoteImage.PanNotFound);
 
@@ -21,7 +21,7 @@ export function PanNotFoundPopup({
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_PAN_SUPPORT_OPENED, {
       is_under_18: false,
     });
-    openSupportEmail({
+    openSupportCall({
       flow: 'signup_pan',
       screen: 'pan_not_found',
     });

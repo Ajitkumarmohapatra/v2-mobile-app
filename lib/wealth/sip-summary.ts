@@ -50,10 +50,8 @@ export function formatCompactSipAmount(value: number): string {
   };
 
   if (amount >= 10_000_000) return compact(10_000_000, 'Cr', 1);
-  if (amount >= 100_000) return compact(100_000, 'L', 1);
-  if (amount >= 1_000) {
-    return compact(1_000, 'K', amount < 10_000 ? 1 : 0);
-  }
+  if (amount >= 100_000) return compact(100_000, 'Lac', 1);
+  // Below a lakh the full figure reads better than "46K".
   return formatSipAmount(amount);
 }
 

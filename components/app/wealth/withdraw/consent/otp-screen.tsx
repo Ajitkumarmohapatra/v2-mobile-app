@@ -28,7 +28,7 @@ import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { openSupportEmail } from '@/lib/support';
+import { openSupportCall } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { useUserStore } from '@/store/user';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
@@ -234,7 +234,7 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             <Text
               className={linkClass}
               onPress={() =>
-                openSupportEmail({ flow: FLOW, screen: 'change_mobile' })
+                openSupportCall({ flow: FLOW, screen: 'change_mobile' })
               }
             >
               change number
