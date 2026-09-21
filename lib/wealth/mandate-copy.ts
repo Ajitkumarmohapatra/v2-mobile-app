@@ -214,6 +214,8 @@ export const MANDATE_LINK_COPY = {
   /** 404 with an order that is still readable — a bank-reference problem. */
   bankUnusable:
     "We couldn't start AutoPay with the linked bank. Return to the SIP and check the bank account before retrying.",
+  bankNotVerified:
+    "This bank account isn't verified for investing yet. Go back and pick a verified account, or add one in your name.",
   /** The response arrived but carried nothing openable. */
   unopenable:
     "Your bank's authorisation page couldn't be opened. Please try again — we'll request a fresh link.",

@@ -15,9 +15,12 @@ import { haptics } from '@/lib/feedback';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import {
+  bankVerificationMessage,
+  bankVerificationRecovery,
   bankVerificationUiState,
   canEditBankAccount,
-  sanitizeVerificationRemarks,
+  isBankVerdictDetailPending,
+  readBankAccountNotVerifiedError,
   type BankVerificationUiState,
 } from '@/lib/wealth/bank-verification-status';
 import { useUserStore } from '@/store/user';
@@ -41,6 +44,10 @@ const VERIFICATION_UNAVAILABLE_COPY =
   "We couldn't start verification for this account. Select your most recently added account, or add a new one.";
 const VERIFICATION_FAILED_COPY =
   "We couldn't verify this account. Edit its details, or select another bank account.";
+const VERIFICATION_DETAILS_LOADING_COPY =
+  "We couldn't verify this bank account. Getting the details from your bank…";
+const BANK_NOT_VERIFIED_FALLBACK_COPY =
+  'This bank account is not verified for investing yet. Pick a verified account, or add one in your name.';
 const BANK_LOCKED_COPY =
   'AutoPay is already set up with a different bank for this SIP, so the bank cannot be changed. Continue with the linked account.';
 /** Core-server refused the move while an authorisation is still in flight. */
@@ -76,11 +83,13 @@ export function useBankAccounts({
   const queryClient = useQueryClient();
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
+  const { data: accountsData, refetch: refetchAccounts } = accountsQuery;
   const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
   const preferredSelectionApplied = useRef(false);
+  const preferredRefetched = useRef(false);
   const [actionError, setActionError] = useState<string>();
 
   const lockedBankId = mandateLocked ? (order?.bankId?.trim() ?? '') : '';
@@ -92,6 +101,14 @@ export function useBankAccounts({
     () => accountsQuery.data ?? [],
     [accountsQuery.data],
   );
+
+  const preferredRowLoaded = rawAccounts.some(
+    (account) => account.id === preferredBankAccountId,
+  );
+  const awaitingPreferredRow =
+    Boolean(preferredBankAccountId) &&
+    accountsQuery.isFetching &&
+    !preferredRowLoaded;
 
   const unverifiedIds = useMemo(
     () => rawAccounts.filter((a) => !a.isVerified).map((a) => a.id),
@@ -133,6 +150,12 @@ export function useBankAccounts({
     ? (stateByAccountId[selectedId] ?? 'verifying')
     : 'verifying';
   const selectedStatusEntry = selectedId ? statuses[selectedId] : undefined;
+  const selectedFailureCode = selected?.verification?.failureCode ?? null;
+  const verificationRecovery = bankVerificationRecovery(selectedFailureCode);
+  const verdictDetailPending = isBankVerdictDetailPending(
+    selectedState,
+    selected,
+  );
 
   const setSelectedId = useCallback(
     (id: string) => {
@@ -182,11 +205,22 @@ export function useBankAccounts({
   );
 
   useEffect(() => {
-    if (!screenFocused || !selectedId || selectedState !== 'not_started') {
+    if (
+      !screenFocused ||
+      !selectedId ||
+      selectedState !== 'not_started' ||
+      awaitingPreferredRow
+    ) {
       return;
     }
     void requestVerification(selectedId);
-  }, [requestVerification, screenFocused, selectedId, selectedState]);
+  }, [
+    awaitingPreferredRow,
+    requestVerification,
+    screenFocused,
+    selectedId,
+    selectedState,
+  ]);
 
   // Bound the wait. Re-checked on a timer rather than with a one-shot timeout
   // so a backgrounded app still notices as soon as it comes back.
@@ -226,7 +260,7 @@ export function useBankAccounts({
   // ── Selection ────────────────────────────────────────────────────────────
   // The first account is the default; an existing mandate keeps its own bank.
   useEffect(() => {
-    if (!rawAccounts.length) return;
+    if (!rawAccounts.length || awaitingPreferredRow) return;
     const locked = lockedBankId
       ? rawAccounts.find((a) => a.id === lockedBankId)
       : undefined;
@@ -246,11 +280,25 @@ export function useBankAccounts({
     if (rawAccounts.some((a) => a.id === selectedId)) return;
     setSelectedId(rawAccounts[0].id);
   }, [
+    awaitingPreferredRow,
     lockedBankId,
     preferredBankAccountId,
     rawAccounts,
     selectedId,
     setSelectedId,
+  ]);
+
+  useEffect(() => {
+    if (preferredRefetched.current) return;
+    if (!preferredBankAccountId || accountsData === undefined) return;
+    if (preferredRowLoaded) return;
+    preferredRefetched.current = true;
+    void refetchAccounts({ cancelRefetch: false });
+  }, [
+    accountsData,
+    preferredBankAccountId,
+    preferredRowLoaded,
+    refetchAccounts,
   ]);
 
   useEffect(() => {
@@ -299,10 +347,13 @@ export function useBankAccounts({
     selectedState,
   ]);
 
-  const remarks = sanitizeVerificationRemarks(selectedStatusEntry?.remarks);
+  const failureCopy = bankVerificationMessage(selected);
 
   const verificationMessage = verificationFailed
-    ? (remarks ?? VERIFICATION_FAILED_COPY)
+    ? (failureCopy ??
+      (verdictDetailPending
+        ? VERIFICATION_DETAILS_LOADING_COPY
+        : VERIFICATION_FAILED_COPY))
     : verificationUnavailable
       ? VERIFICATION_UNAVAILABLE_COPY
       : verificationUnreadable
@@ -322,7 +373,18 @@ export function useBankAccounts({
 
   /** True when core-server would accept an edit of the selected account. */
   const canEditSelected =
-    Boolean(selected) && canEditBankAccount(selectedState);
+    Boolean(selected) &&
+    !verdictDetailPending &&
+    canEditBankAccount(selectedState, selectedFailureCode);
+
+  const verdictDetailRefetched = useRef<string | null>(null);
+  useEffect(() => {
+    if (!verdictDetailPending || !selectedId) return;
+    if (verdictDetailRefetched.current === selectedId) return;
+    if (accountsQuery.isFetching) return;
+    verdictDetailRefetched.current = selectedId;
+    void accountsQuery.refetch({ cancelRefetch: false });
+  }, [accountsQuery, selectedId, verdictDetailPending]);
 
   const runSelectForOrder = useCallback(async () => {
     if (!selectedId) return false;
@@ -384,6 +446,27 @@ export function useBankAccounts({
       });
       return true;
     } catch (cause) {
+      const notVerified = readBankAccountNotVerifiedError(cause);
+      if (notVerified) {
+        logApiError(cause, {
+          api: 'wealth/investment-order',
+          flow: FLOW,
+          screen: 'bank_accounts',
+          action: 'link_bank',
+          detail: `failure_code=${notVerified.verification.failureCode ?? 'none'}`,
+          safePayload: {
+            investment_order_id: orderId,
+            bank_id_present: true,
+          },
+        });
+        void refetchAccounts();
+        setActionError(
+          notVerified.verification.message?.trim() ||
+            BANK_NOT_VERIFIED_FALLBACK_COPY,
+        );
+        return false;
+      }
+
       const status = getErrorStatus(cause);
       logApiError(cause, {
         api: 'wealth/investment-order',
@@ -415,6 +498,7 @@ export function useBankAccounts({
     orderError,
     orderLoading,
     patchDraft,
+    refetchAccounts,
     retryOrder,
     selectedId,
     upsert,
@@ -454,42 +538,30 @@ export function useBankAccounts({
     setSelectedId,
     selected,
     isVerified,
-    /** Per-account verification state, for the list badges. */
     stateByAccountId,
-    /** The selected account's state, for the CTA. */
     selectedState,
-    /** Terminal FAILED from the verification poll — the user must pick another. */
     verificationFailed,
-    /** Status could not be read at all. Not the same as a failed verification. */
     verificationUnreadable,
-    /** Verification has been running past the point worth waiting on. */
     verificationStalled,
-    /** No verification exists and the client cannot request one for this account. */
     verificationUnavailable,
-    /**
-     * Backend `remarks` explaining the failure. Kept out of `error` on purpose:
-     * the account list must stay on screen so the user can pick another bank.
-     */
     verificationMessage,
-    /** Re-run/re-read verification for the selected account. */
     recheckVerification,
-    /** Core-server would accept an edit of the selected account. */
     canEditSelected,
-    /** A mandate exists, so this order's bank can no longer be changed. */
+    selectedFailureCode,
+    verificationRecovery,
+    verdictDetailPending,
     mandateLocked,
     lockedBankId,
-    /** Failure of the *selection*, shown beside the CTA — never replaces the list. */
     actionError,
-    loading: accountsQuery.data === undefined && accountsQuery.isLoading,
+    loading:
+      (accountsQuery.data === undefined && accountsQuery.isLoading) ||
+      awaitingPreferredRow,
     fetching: accountsQuery.isFetching,
-    /** Failure of the *list* itself. Only this may take over the screen. */
     error: accountsUnavailable
       ? "We couldn't load your bank accounts."
       : undefined,
     empty: accountsQuery.data !== undefined && accounts.length === 0,
-    /** Only the bank-link upsert owns the primary CTA's submitting state. */
     selectionSubmitting: upsert.isPending,
-    /** Verification recovery has its own action and loading state. */
     verificationActionLoading: preVerification.isPending,
     retry: retryAccounts,
     selectForOrder,

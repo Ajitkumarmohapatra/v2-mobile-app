@@ -1,6 +1,6 @@
 import type {
-  BankAccountResponseDto,
   BankFetchStatus,
+  BankFetchStatusResponseDto,
 } from '@/api/types/user.types';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 
@@ -8,27 +8,29 @@ export function isRpdBankFetchEnabled(): boolean {
   return ConfigService.getBool(CONFIG_KEYS.rpdBankFetchEnabled, true);
 }
 
-export function resolveBankFetchAccount(
-  accounts: readonly BankAccountResponseDto[],
-  baselineIds: readonly string[],
-  allowExistingSelection = true,
-):
-  | { kind: 'verified'; account: BankAccountResponseDto }
-  | { kind: 'select_existing' }
-  | { kind: 'waiting' } {
-  const newAccount = accounts.find(
-    (account) => account.isVerified && !baselineIds.includes(account.id),
-  );
-  if (newAccount) return { kind: 'verified', account: newAccount };
-  if (
-    allowExistingSelection &&
-    accounts.some(
-      (account) => account.isVerified && baselineIds.includes(account.id),
-    )
-  ) {
-    return { kind: 'select_existing' };
+export type BankFetchFailureStatus = Exclude<
+  BankFetchStatus,
+  'CREATED' | 'SUCCESS'
+>;
+
+export type BankFetchSettlement =
+  | { kind: 'pending' }
+  | { kind: 'row_pending' }
+  | { kind: 'saved'; bankAccountId: string }
+  | { kind: 'saved_unreported' }
+  | { kind: 'failure'; status: BankFetchFailureStatus };
+
+export function resolveBankFetchSettlement(
+  response: Pick<BankFetchStatusResponseDto, 'status' | 'bankAccount'>,
+): BankFetchSettlement {
+  if (response.status === 'CREATED') return { kind: 'pending' };
+  if (response.status !== 'SUCCESS') {
+    return { kind: 'failure', status: response.status };
   }
-  return { kind: 'waiting' };
+  if (response.bankAccount === undefined) return { kind: 'saved_unreported' };
+  const bankAccountId = response.bankAccount?.bankAccountId?.trim();
+  if (!bankAccountId) return { kind: 'row_pending' };
+  return { kind: 'saved', bankAccountId };
 }
 
 const openedThisRun = new Set<string>();
@@ -65,21 +67,30 @@ export function shouldPollBankFetchStatus(
 
 export type BankFetchStatusReading =
   | { kind: 'idle' }
-  | { kind: 'apply'; status: BankFetchStatus }
-  | { kind: 'adopt'; transactionId: string; status: BankFetchStatus };
+  | { kind: 'apply'; response: BankFetchStatusResponseDto }
+  | {
+      kind: 'adopt';
+      transactionId: string;
+      response: BankFetchStatusResponseDto;
+    };
 
 export function readBankFetchStatusResponse(input: {
   sessionTransactionId: string | null | undefined;
-  responseTransactionId: string | null | undefined;
-  status: BankFetchStatus | undefined;
+  response: BankFetchStatusResponseDto | undefined;
 }): BankFetchStatusReading {
   const sessionId = input.sessionTransactionId?.trim();
-  const responseId = input.responseTransactionId?.trim();
-  if (!sessionId || !responseId || !input.status) return { kind: 'idle' };
-  if (sessionId === responseId) {
-    return { kind: 'apply', status: input.status };
+  const responseId = input.response?.transactionId?.trim();
+  if (!sessionId || !responseId || !input.response?.status) {
+    return { kind: 'idle' };
   }
-  return { kind: 'adopt', transactionId: responseId, status: input.status };
+  if (sessionId === responseId) {
+    return { kind: 'apply', response: input.response };
+  }
+  return {
+    kind: 'adopt',
+    transactionId: responseId,
+    response: input.response,
+  };
 }
 
 export const BANK_FETCH_ADOPTION_GRACE_MS = 10_000;

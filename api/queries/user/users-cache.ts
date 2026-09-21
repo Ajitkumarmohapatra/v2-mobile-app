@@ -142,23 +142,64 @@ export function applyBankVerificationStatus(
   const owner = userId?.trim();
   if (!owner) return effective;
 
-  // `isVerified` is the list endpoint's own column, so it is only ever set from
-  // a verdict — never cleared from a pending one, which would flip a verified
-  // row back while a re-verification is in flight.
   if (status.status === BankVerificationStatusEnum.VERIFIED) {
-    mergeIntoArrayList<BankAccountResponseDto>(
-      queryClient,
-      USERS_QUERY_KEYS.bankAccounts(owner),
-      {
-        id: bankAccountId,
-        identify: (row) => row.id,
-        update: (row) => (row.isVerified ? row : { ...row, isVerified: true }),
-        // The row this verdict describes may simply not have been created yet —
-        // core-server's RPD listener writes it after the ₹1 pull settles.
-        onMissing: 'invalidate',
-      },
-    );
+    publishVerifiedBankRow(queryClient, owner, bankAccountId);
+  }
+  if (status.status === BankVerificationStatusEnum.FAILED) {
+    refetchBankRowUnlessAlreadyFailed(queryClient, owner, bankAccountId);
   }
 
   return effective;
+}
+
+function publishVerifiedBankRow(
+  queryClient: QueryClient,
+  owner: string,
+  bankAccountId: string,
+): void {
+  mergeIntoArrayList<BankAccountResponseDto>(
+    queryClient,
+    USERS_QUERY_KEYS.bankAccounts(owner),
+    {
+      id: bankAccountId,
+      identify: (row) => row.id,
+      update: markBankRowVerified,
+      onMissing: 'invalidate',
+    },
+  );
+}
+
+function markBankRowVerified(
+  row: BankAccountResponseDto,
+): BankAccountResponseDto {
+  if (row.isVerified && row.verification?.status === 'VERIFIED') return row;
+  return {
+    ...row,
+    isVerified: true,
+    verification: {
+      status: 'VERIFIED',
+      failureCode: null,
+      nameOnPan: row.verification?.nameOnPan ?? null,
+      nameAtBank: row.verification?.nameAtBank ?? null,
+      message: null,
+      reasons: [],
+    },
+  };
+}
+
+function refetchBankRowUnlessAlreadyFailed(
+  queryClient: QueryClient,
+  owner: string,
+  bankAccountId: string,
+): void {
+  const cachedRows = queryClient.getQueryData<BankAccountResponseDto[]>(
+    USERS_QUERY_KEYS.bankAccounts(owner),
+  );
+  const cachedRow = cachedRows?.find((row) => row.id === bankAccountId);
+  if (cachedRow?.verification?.status === 'FAILED') return;
+  markStaleThenRecoverActive(
+    queryClient,
+    [USERS_QUERY_KEYS.bankAccounts(owner)],
+    { context: RECOVERY_CONTEXT },
+  );
 }

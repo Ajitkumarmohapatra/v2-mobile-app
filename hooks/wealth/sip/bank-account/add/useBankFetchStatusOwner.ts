@@ -1,6 +1,5 @@
 import { BANK_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useBankFetchStatusQuery } from '@/api/queries/user/useUsersQueries';
-import type { BankFetchStatus } from '@/api/types/user.types';
 import { getErrorStatus } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
 import {
@@ -8,8 +7,11 @@ import {
   classifyBankFetchPollError,
   noteBankFetchOpened,
   readBankFetchStatusResponse,
+  resolveBankFetchSettlement,
   shouldPollBankFetchStatus,
   wasBankFetchOpenedThisRun,
+  type BankFetchFailureStatus,
+  type BankFetchSettlement,
 } from '@/lib/wealth/bank-fetch-status';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
@@ -18,14 +20,15 @@ import {
   useWealthBankFetchStore,
 } from '@/store/wealth';
 import { BANK_FETCH_MAX_SESSION_MS } from '@/store/wealth/wealth.bank-fetch.store';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 export type BankFetchOutcome =
-  | { kind: 'success'; transactionId: string }
+  | { kind: 'success'; transactionId: string; bankAccountId: string | null }
   | {
       kind: 'failure';
-      status: Exclude<BankFetchStatus, 'CREATED' | 'SUCCESS'>;
+      status: BankFetchFailureStatus;
+      pullSucceeded: boolean;
     };
 
 interface UseBankFetchStatusOwnerOptions {
@@ -52,6 +55,7 @@ export function useBankFetchStatusOwner({
   const confirmed = useRef(new Set<string>());
   const failures = useRef(0);
   const missing = useRef(0);
+  const rowPendingTransactionId = useRef<string | null>(null);
   const [degraded, setDegraded] = useState(false);
   const [now, setNow] = useState(Date.now);
   const owned = Boolean(
@@ -77,13 +81,18 @@ export function useBankFetchStatusOwner({
         ? BANK_STATUS_POLL_MS
         : false,
   });
-  const reading = readBankFetchStatusResponse({
-    sessionTransactionId: session.transactionId,
-    responseTransactionId: query.data?.transactionId,
-    status: query.data?.status,
-  });
-  const status =
-    active && reading.kind === 'apply' ? reading.status : undefined;
+  const reading = useMemo(
+    () =>
+      readBankFetchStatusResponse({
+        sessionTransactionId: session.transactionId,
+        response: query.data,
+      }),
+    [query.data, session.transactionId],
+  );
+  const settlement: BankFetchSettlement | undefined = useMemo(() => {
+    if (!active || reading.kind !== 'apply') return undefined;
+    return resolveBankFetchSettlement(reading.response);
+  }, [active, reading]);
 
   const settle = useCallback(
     (outcome: BankFetchOutcome) => {
@@ -99,7 +108,6 @@ export function useBankFetchStatusOwner({
       )
         return;
       settled.current.add(id);
-      if (outcome.kind === 'success') store.markBankFetchCompleted(id);
       store.resetBankFetchSession();
       outcomeRef.current(outcome);
     },
@@ -107,15 +115,34 @@ export function useBankFetchStatusOwner({
   );
 
   useEffect(() => {
-    if (!active || !status || !session.transactionId) return;
-    confirmed.current.add(session.transactionId);
-    if (status === 'CREATED') return;
-    if (status === 'SUCCESS') {
-      settle({ kind: 'success', transactionId: session.transactionId });
-      return;
+    const transactionId = session.transactionId;
+    if (!active || !settlement || !transactionId) return;
+    confirmed.current.add(transactionId);
+    switch (settlement.kind) {
+      case 'pending':
+        return;
+      case 'row_pending':
+        rowPendingTransactionId.current = transactionId;
+        return;
+      case 'saved':
+        settle({
+          kind: 'success',
+          transactionId,
+          bankAccountId: settlement.bankAccountId,
+        });
+        return;
+      case 'saved_unreported':
+        settle({ kind: 'success', transactionId, bankAccountId: null });
+        return;
+      case 'failure':
+        settle({
+          kind: 'failure',
+          status: settlement.status,
+          pullSucceeded: false,
+        });
+        return;
     }
-    settle({ kind: 'failure', status });
-  }, [active, session.transactionId, settle, status]);
+  }, [active, session.transactionId, settle, settlement]);
 
   // A retry's first reads may still describe the old transaction.
   const adoptId = reading.kind === 'adopt' ? reading.transactionId : null;
@@ -141,7 +168,11 @@ export function useBankFetchStatusOwner({
       const live = useWealthBankFetchStore.getState().session;
       if (live.transactionId !== session.transactionId) return;
       if (!isBankFetchSessionActive(live))
-        settle({ kind: 'failure', status: 'EXPIRED' });
+        settle({
+          kind: 'failure',
+          status: 'EXPIRED',
+          pullSucceeded: rowPendingTransactionId.current === live.transactionId,
+        });
     };
     expire();
     const providerExpiry = Date.parse(session.expiresAt ?? '');
@@ -183,7 +214,8 @@ export function useBankFetchStatusOwner({
       classifyBankFetchPollError(getErrorStatus(query.error)) === 'no_attempt'
     ) {
       missing.current += 1;
-      if (missing.current >= 2) settle({ kind: 'failure', status: 'ERROR' });
+      if (missing.current >= 2)
+        settle({ kind: 'failure', status: 'ERROR', pullSucceeded: false });
       return;
     }
     missing.current = 0;
@@ -198,7 +230,9 @@ export function useBankFetchStatusOwner({
     });
   }, [active, owner, query.error, query.errorUpdatedAt, settle]);
 
-  const recheck = useCallback(async () => {
+  const recheck = useCallback(async (): Promise<
+    BankFetchSettlement | undefined
+  > => {
     const live = useWealthBankFetchStore.getState().session;
     if (!active || !isBankFetchSessionActive(live)) return undefined;
     const result = await query.refetch({ cancelRefetch: false });
@@ -210,16 +244,17 @@ export function useBankFetchStatusOwner({
       return undefined;
     const next = readBankFetchStatusResponse({
       sessionTransactionId: live.transactionId,
-      responseTransactionId: result.data?.transactionId,
-      status: result.data?.status,
+      response: result.data,
     });
-    return next.kind === 'apply' ? next.status : undefined;
+    return next.kind === 'apply'
+      ? resolveBankFetchSettlement(next.response)
+      : undefined;
   }, [active, query]);
 
   return {
     active,
     fetching: query.isFetching,
-    status,
+    status: settlement?.kind,
     unconfirmed: active && session.returnedAt != null,
     degraded: active && degraded,
     recheck,

@@ -67,7 +67,6 @@ export const clearAllStores = (): void => {
     () => useWealthRedemptionFlowStore.getState().resetRedemptionFlow(),
     () => useWealthSipContextStore.getState().clearSipOrder(),
     () => useWealthBankFetchStore.getState().resetBankFetchSession(),
-    () => useWealthBankFetchStore.getState().clearBankFetchCompletion(),
     () => useLenderStore.getState().resetLender(),
     () => usePortfolioStore.getState().resetPortfolioState(),
     () => useMfPortfolioStore.getState().resetMfPortfolioState(),

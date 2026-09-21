@@ -149,10 +149,12 @@ export function shouldPollMandateStatus(input: {
  *                 missing/stale bank reference, so the order has to be re-read
  *                 before anything is declared dead.
  * - `offline`   — no answer at all. Nothing about the mandate has changed.
+ * - `bank_not_verified` — 400 `BANK_ACCOUNT_NOT_VERIFIED`: the investing
+ *                 partner has not verified the linked bank.
  * - `failed`    — anything else.
  */
 export type MandateLinkFailure =
-  'conflict' | 'not_found' | 'offline' | 'failed';
+  'conflict' | 'not_found' | 'offline' | 'bank_not_verified' | 'failed';
 
 export function classifyMandateLinkFailure(
   httpStatus: number | null,

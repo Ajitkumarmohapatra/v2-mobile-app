@@ -313,6 +313,20 @@ export interface UpdateBankAccountDto {
   accountType?: BankAccountType | string;
 }
 
+export type BankAccountVerificationFailureCode =
+  'NAME_MATCH_FAILED' | 'BANK_REJECTED' | 'ATTEMPTS_EXCEEDED';
+
+export type BankAccountVerificationStatus = 'PENDING' | 'VERIFIED' | 'FAILED';
+
+export interface BankAccountVerificationDto {
+  status: BankAccountVerificationStatus;
+  failureCode: BankAccountVerificationFailureCode | null;
+  nameOnPan: string | null;
+  nameAtBank: string | null;
+  message: string | null;
+  reasons: string[];
+}
+
 /** GET /users/:userId/bank-accounts — aligned with Nest BankAccountResponseDto. */
 export interface BankAccountResponseDto {
   id: string;
@@ -323,6 +337,7 @@ export interface BankAccountResponseDto {
   ifscCode?: string;
   accountType?: string;
   isVerified?: boolean;
+  verification?: BankAccountVerificationDto;
 }
 
 export interface BankVerificationStatusResponseDto {
@@ -346,14 +361,21 @@ export interface InitiateBankFetchResponseDto {
   expiresAt: string | null;
 }
 
-/**
- * `GET /api/v1/bank/verification/status`.
- *
- * Deliberately limited to id + status: core-server never sends the fetched bank
- * details (or a failure reason) to the client, so failure copy is derived from
- * `status` alone.
- */
+export interface BankFetchAccountDto extends BankAccountVerificationDto {
+  bankAccountId: string | null;
+}
+
 export interface BankFetchStatusResponseDto {
   transactionId: string;
   status: BankFetchStatus;
+  bankAccount?: BankFetchAccountDto | null;
+}
+
+export const BANK_ACCOUNT_NOT_VERIFIED_ERROR = 'BANK_ACCOUNT_NOT_VERIFIED';
+
+export interface BankAccountNotVerifiedErrorBody {
+  error: typeof BANK_ACCOUNT_NOT_VERIFIED_ERROR;
+  message: string;
+  bankAccountId: string;
+  verification: BankAccountVerificationDto;
 }

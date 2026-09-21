@@ -76,7 +76,6 @@ export interface UserProfileQueryOptions {
 }
 
 export interface UserBankAccountsQueryOptions {
-  refetchInterval?: number | false;
   retry?: boolean | number;
 }
 
@@ -240,14 +239,6 @@ export function bankAccountsQueryOptions(
   };
 }
 
-/**
- * @param options.refetchInterval Poll cadence, for the one caller that needs the
- * list as a *signal* rather than as data: the bank row created by core-server's
- * RPD listener is the only proof a ₹1 verification succeeded that does not go
- * through the status endpoint. This route is on `UsersController` (5/min), so
- * anything passed here belongs at or above `USERS_STATUS_POLL_MS` — see
- * `api/poll-intervals.ts`.
- */
 export function useGetUserBankAccountsQuery(
   userId: string | undefined,
   options?: UserBankAccountsQueryOptions,
@@ -260,29 +251,7 @@ export function useGetUserBankAccountsQuery(
       ? shared.queryKey
       : (['users', 'bank-accounts', 'none'] as const),
     enabled: !!userId,
-    refetchInterval: options?.refetchInterval ?? false,
     retry: options?.retry,
-  });
-}
-
-export async function reconcileUserBankAccounts(
-  queryClient: QueryClient,
-  userId: string,
-  ownerGuard: OnboardingOwnerGuard,
-): Promise<BankAccountResponseDto[]> {
-  if (!currentOwnerMatches(ownerGuard) || ownerGuard.ownerUserId !== userId) {
-    throw supersededResponse();
-  }
-  await queryClient.cancelQueries({
-    queryKey: USERS_QUERY_KEYS.bankAccounts(userId),
-    exact: true,
-  });
-  // The hook's own options, so the reconciliation caches under the same key and
-  // publishes through the same seam rather than defining a second reader.
-  return queryClient.fetchQuery({
-    ...bankAccountsQueryOptions(queryClient, userId, ownerGuard),
-    retry: false,
-    staleTime: 0,
   });
 }
 

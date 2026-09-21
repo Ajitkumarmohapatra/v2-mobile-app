@@ -1,9 +1,5 @@
 import { IconButton } from '@/components/app/_shared';
 import { BankLogoBadge } from '@/components/app/wealth/bank-account/bank-logo-badge';
-import {
-  BankAccountCard,
-  bankCardItem,
-} from '@/components/app/wealth/sip/bank-account/accounts/bank-account-card';
 import { BankFetchIntro } from '@/components/app/wealth/sip/bank-account/add/bank-fetch-intro';
 import {
   BankNote,
@@ -66,9 +62,15 @@ function AddBankForm() {
   });
   const { onBack } = useScreenBack(backRoute);
   const flow = useAddBankAccount(
-    (account) => {
+    (savedBankAccountId) => {
+      if (!savedBankAccountId) {
+        router.replace(nextRoute);
+        return;
+      }
       router.replace(
-        routeWithSearchParams(nextRoute, { verifyBankAccountId: account.id }),
+        routeWithSearchParams(nextRoute, {
+          verifyBankAccountId: savedBankAccountId,
+        }),
       );
     },
     {
@@ -110,8 +112,7 @@ function AddBankForm() {
       </Page>
     );
   }
-  const fetched = flow.fetchedAccount;
-  if (flow.fetchNeedsSelection && !fetched) {
+  if (flow.fetchSavedUnconfirmed) {
     return (
       <Page contentClassName="gap-6">
         <PageHeader
@@ -119,37 +120,28 @@ function AddBankForm() {
           pageName="Add bank account"
           leftContent={<IconButton variant="back" onPress={onBack} />}
         />
-        <PageHeading leadingText="Bank request" highlightedText="confirmed" />
-        <BankNote info>
-          Your ₹1 request succeeded. Choose the verified bank account you used
-          to continue.
-        </BankNote>
+        <PageHeading leadingText="Bank account" highlightedText="saved" />
+        <BankProgress mode="fetch" verdict="success" autopay={autopay} />
+        {flow.error ? (
+          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+            {flow.error}
+          </Text>
+        ) : null}
         <PageFooter>
           <Button
             size="lg"
             widthStyle="fill"
-            onPress={() => {
-              flow.finishFetch();
-              router.replace(nextRoute);
-            }}
+            onPress={() => router.replace(nextRoute)}
           >
-            Choose linked bank account
+            View bank accounts
           </Button>
         </PageFooter>
       </Page>
     );
   }
-  const waiting =
-    flow.fetching ||
-    flow.fetchUnconfirmed ||
-    flow.fetchDegraded ||
-    flow.fetchReconciling;
-  if (fetched || flow.fetchFailed || waiting) {
-    const verdict = fetched
-      ? 'success'
-      : flow.fetchFailed
-        ? 'failed'
-        : 'pending';
+  const waiting = flow.fetching || flow.fetchUnconfirmed || flow.fetchDegraded;
+  if (flow.fetchFailed || waiting) {
+    const verdict = flow.fetchFailed ? 'failed' : 'pending';
     return (
       <Page contentClassName="gap-6">
         <PageHeader
@@ -159,17 +151,10 @@ function AddBankForm() {
         />
         {flow.fetchFailed ? <BankVerdictBadge failed /> : null}
         <PageHeading
-          icon={fetched ? <BankVerdictBadge variant="inline" /> : undefined}
           leadingText={
-            fetched
-              ? 'Bank account'
-              : flow.fetchFailed
-                ? 'Failed to fetch your'
-                : 'Checking your'
+            flow.fetchFailed ? 'Failed to fetch your' : 'Checking your'
           }
-          highlightedText={
-            fetched ? 'verified' : flow.fetchFailed ? 'Bank Account' : 'bank'
-          }
+          highlightedText={flow.fetchFailed ? 'Bank Account' : 'bank'}
           className={flow.fetchFailed ? 'text-center' : undefined}
           highlightedTextClassName={
             flow.fetchFailed ? 'text-semantic-error' : undefined
@@ -180,7 +165,6 @@ function AddBankForm() {
             Mandated by SEBI to re-confirm details of the account holder
           </Text>
         ) : null}
-        {fetched ? <BankAccountCard account={bankCardItem(fetched)} /> : null}
         <BankProgress mode="fetch" verdict={verdict} autopay={autopay} />
         {verdict === 'pending' ? (
           <BankNote info>
@@ -199,11 +183,7 @@ function AddBankForm() {
             widthStyle="fill"
             status={flow.fetchRechecking ? 'loading' : 'default'}
             onPress={() => {
-              if (fetched) {
-                router.replace(nextRoute);
-                return;
-              }
-              if (flow.fetchFailed && !flow.fetchReconciling) {
+              if (flow.fetchFailed) {
                 flow.resetFetch();
                 setManualEntryRequested(false);
                 void flow.fetchBank();
@@ -212,15 +192,9 @@ function AddBankForm() {
               void flow.recheckFetch();
             }}
           >
-            {fetched
-              ? autopay
-                ? 'Setup UPI AutoPay'
-                : 'Continue'
-              : flow.fetchFailed && !flow.fetchReconciling
-                ? 'Try again'
-                : 'Check status'}
+            {flow.fetchFailed ? 'Try again' : 'Check status'}
           </Button>
-          {flow.fetchUnconfirmed && !flow.fetchReconciling ? (
+          {flow.fetchUnconfirmed && !flow.fetchRowPending ? (
             <Button
               size="lg"
               variant="secondary"
@@ -230,19 +204,7 @@ function AddBankForm() {
               Retry adding bank with ₹1
             </Button>
           ) : null}
-          {flow.fetchReconciling ? (
-            <Button
-              variant="link"
-              widthStyle="fill"
-              onPress={() => {
-                flow.finishFetch();
-                router.replace(nextRoute);
-              }}
-            >
-              Choose a linked bank account
-            </Button>
-          ) : null}
-          {flow.fetchFailed && !flow.fetchReconciling ? (
+          {flow.fetchFailed ? (
             <Button variant="link" widthStyle="fill" onPress={showManualEntry}>
               Enter bank details manually
             </Button>
