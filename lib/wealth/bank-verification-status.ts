@@ -8,30 +8,8 @@ import {
   type BankVerificationStatus,
 } from '@/api/types/user.types';
 
-/**
- * Single source of truth for what a bank account's verification status means.
- *
- * Core-server exposes four values from
- * `GET /users/bank-accounts/:id/verification-status`:
- *
- * - `VERIFIED` / `FAILED` — terminal, written by the FP investor-readiness run.
- * - `PENDING` — a readiness run is in flight; it resolves on its own.
- * - `NOT_INITIATED` — the synthetic value returned when *no* verification log
- *   exists at all (`log?.status ?? 'NOT_INITIATED'`). Nothing is running, so
- *   this never resolves by waiting: the readiness run has to be asked for.
- *
- * Treating the last two as one "not verified yet" boolean is what left the
- * select screen polling a status that could never change.
- */
 export type BankVerificationUiState =
-  | 'verified'
-  | 'verifying'
-  | 'failed'
-  /** No verification has ever been requested for this account. */
-  | 'not_started';
-
-/** Longest backend `remarks` we will surface verbatim. */
-const MAX_REMARKS_LENGTH = 160;
+  'verified' | 'verifying' | 'failed' | 'not_started';
 
 export function isTerminalBankVerification(
   status: BankVerificationStatus | null | undefined,
@@ -50,13 +28,6 @@ export interface BankVerificationPollingState {
   stalled: boolean;
 }
 
-/**
- * The selected account is the only verification poll owner.
- *
- * Other cards are bootstrapped once so their badges are useful, but a pending
- * account the user is not acting on must never keep a background interval
- * alive. Changing selection transfers ownership on the next render.
- */
 export function shouldPollBankVerification(
   state: BankVerificationPollingState,
 ): boolean {
@@ -102,26 +73,19 @@ export function canEditBankAccount(
   return bankVerificationRecovery(failureCode) === 'edit_or_add';
 }
 
-/**
- * A failure reason from the backend is the most useful thing we can show, but
- * it is still untrusted text: only a short single-line reason passes through.
- */
-export function sanitizeVerificationRemarks(
-  remarks: string | null | undefined,
-): string | undefined {
-  const trimmed = remarks?.trim();
-  if (!trimmed || trimmed.length > MAX_REMARKS_LENGTH) return undefined;
-  return trimmed.replace(/\s+/g, ' ');
-}
-
 export function bankVerificationMessage(
   account: Pick<BankAccountResponseDto, 'verification'> | null | undefined,
-  remarks: string | null | undefined,
 ): string | undefined {
   const verdict = account?.verification;
-  const verdictMessage =
-    verdict?.status === 'FAILED' ? verdict.message?.trim() : undefined;
-  return verdictMessage || sanitizeVerificationRemarks(remarks);
+  if (verdict?.status !== 'FAILED') return undefined;
+  return verdict.message?.trim() || undefined;
+}
+
+export function isBankVerdictDetailPending(
+  state: BankVerificationUiState,
+  account: Pick<BankAccountResponseDto, 'verification'> | null | undefined,
+): boolean {
+  return state === 'failed' && account?.verification?.status !== 'FAILED';
 }
 
 export function readBankAccountNotVerifiedError(

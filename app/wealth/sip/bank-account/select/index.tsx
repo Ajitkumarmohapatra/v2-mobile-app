@@ -298,6 +298,8 @@ function BankAccountSelectionFlow() {
   const canRecheckVerification =
     !flow.verificationFailed || flow.verificationRecovery === 'edit_or_add';
 
+  const offerAddBank = flow.verificationFailed && !flow.verdictDetailPending;
+
   const mandateDeclinedNotice =
     mandateDeclined && !orderTerminal
       ? 'Your bank did not approve AutoPay. Continue with this account, or pick another, to try AutoPay again.'
@@ -586,7 +588,7 @@ function BankAccountSelectionFlow() {
               Edit bank details
             </Button>
           ) : null}
-          {verdict === 'failed' && canRecheckVerification ? (
+          {verdict === 'failed' && canRecheckVerification && offerAddBank ? (
             <Button variant="link" widthStyle="fill" onPress={openAddBank}>
               {addBankLabel}
             </Button>
@@ -716,7 +718,7 @@ function BankAccountSelectionFlow() {
                   Edit bank details
                 </Button>
               ) : null}
-              {flow.verificationFailed && !selectionBlocked ? (
+              {offerAddBank && !selectionBlocked ? (
                 <Button
                   variant="link"
                   textClassName="text-center"

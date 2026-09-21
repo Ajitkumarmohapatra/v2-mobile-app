@@ -19,6 +19,7 @@ import {
   bankVerificationRecovery,
   bankVerificationUiState,
   canEditBankAccount,
+  isBankVerdictDetailPending,
   readBankAccountNotVerifiedError,
   type BankVerificationUiState,
 } from '@/lib/wealth/bank-verification-status';
@@ -43,6 +44,8 @@ const VERIFICATION_UNAVAILABLE_COPY =
   "We couldn't start verification for this account. Select your most recently added account, or add a new one.";
 const VERIFICATION_FAILED_COPY =
   "We couldn't verify this account. Edit its details, or select another bank account.";
+const VERIFICATION_DETAILS_LOADING_COPY =
+  "We couldn't verify this bank account. Getting the details from your bank…";
 const BANK_NOT_VERIFIED_FALLBACK_COPY =
   'This bank account is not verified for investing yet. Pick a verified account, or add one in your name.';
 const BANK_LOCKED_COPY =
@@ -149,6 +152,10 @@ export function useBankAccounts({
   const selectedStatusEntry = selectedId ? statuses[selectedId] : undefined;
   const selectedFailureCode = selected?.verification?.failureCode ?? null;
   const verificationRecovery = bankVerificationRecovery(selectedFailureCode);
+  const verdictDetailPending = isBankVerdictDetailPending(
+    selectedState,
+    selected,
+  );
 
   const setSelectedId = useCallback(
     (id: string) => {
@@ -340,13 +347,13 @@ export function useBankAccounts({
     selectedState,
   ]);
 
-  const failureCopy = bankVerificationMessage(
-    selected,
-    selectedStatusEntry?.remarks,
-  );
+  const failureCopy = bankVerificationMessage(selected);
 
   const verificationMessage = verificationFailed
-    ? (failureCopy ?? VERIFICATION_FAILED_COPY)
+    ? (failureCopy ??
+      (verdictDetailPending
+        ? VERIFICATION_DETAILS_LOADING_COPY
+        : VERIFICATION_FAILED_COPY))
     : verificationUnavailable
       ? VERIFICATION_UNAVAILABLE_COPY
       : verificationUnreadable
@@ -366,7 +373,18 @@ export function useBankAccounts({
 
   /** True when core-server would accept an edit of the selected account. */
   const canEditSelected =
-    Boolean(selected) && canEditBankAccount(selectedState, selectedFailureCode);
+    Boolean(selected) &&
+    !verdictDetailPending &&
+    canEditBankAccount(selectedState, selectedFailureCode);
+
+  const verdictDetailRefetched = useRef<string | null>(null);
+  useEffect(() => {
+    if (!verdictDetailPending || !selectedId) return;
+    if (verdictDetailRefetched.current === selectedId) return;
+    if (accountsQuery.isFetching) return;
+    verdictDetailRefetched.current = selectedId;
+    void accountsQuery.refetch({ cancelRefetch: false });
+  }, [accountsQuery, selectedId, verdictDetailPending]);
 
   const runSelectForOrder = useCallback(async () => {
     if (!selectedId) return false;
@@ -520,46 +538,30 @@ export function useBankAccounts({
     setSelectedId,
     selected,
     isVerified,
-    /** Per-account verification state, for the list badges. */
     stateByAccountId,
-    /** The selected account's state, for the CTA. */
     selectedState,
-    /** Terminal FAILED from the verification poll — the user must pick another. */
     verificationFailed,
-    /** Status could not be read at all. Not the same as a failed verification. */
     verificationUnreadable,
-    /** Verification has been running past the point worth waiting on. */
     verificationStalled,
-    /** No verification exists and the client cannot request one for this account. */
     verificationUnavailable,
-    /**
-     * Backend `remarks` explaining the failure. Kept out of `error` on purpose:
-     * the account list must stay on screen so the user can pick another bank.
-     */
     verificationMessage,
-    /** Re-run/re-read verification for the selected account. */
     recheckVerification,
-    /** Core-server would accept an edit of the selected account. */
     canEditSelected,
     selectedFailureCode,
     verificationRecovery,
-    /** A mandate exists, so this order's bank can no longer be changed. */
+    verdictDetailPending,
     mandateLocked,
     lockedBankId,
-    /** Failure of the *selection*, shown beside the CTA — never replaces the list. */
     actionError,
     loading:
       (accountsQuery.data === undefined && accountsQuery.isLoading) ||
       awaitingPreferredRow,
     fetching: accountsQuery.isFetching,
-    /** Failure of the *list* itself. Only this may take over the screen. */
     error: accountsUnavailable
       ? "We couldn't load your bank accounts."
       : undefined,
     empty: accountsQuery.data !== undefined && accounts.length === 0,
-    /** Only the bank-link upsert owns the primary CTA's submitting state. */
     selectionSubmitting: upsert.isPending,
-    /** Verification recovery has its own action and loading state. */
     verificationActionLoading: preVerification.isPending,
     retry: retryAccounts,
     selectForOrder,
