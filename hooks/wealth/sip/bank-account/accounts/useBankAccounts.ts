@@ -8,7 +8,6 @@ import {
   useTriggerWealthPreVerificationMutation,
   useUpsertInvestmentOrderMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { BankAccountVerificationFailureCode } from '@/api/types/user.types';
 import type { InvestmentOrderDetailsResponse } from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
@@ -44,7 +43,6 @@ const VERIFICATION_UNAVAILABLE_COPY =
   "We couldn't start verification for this account. Select your most recently added account, or add a new one.";
 const VERIFICATION_FAILED_COPY =
   "We couldn't verify this account. Edit its details, or select another bank account.";
-/** Core-server refused the link because the investing partner has not verified the bank. */
 const BANK_NOT_VERIFIED_FALLBACK_COPY =
   'This bank account is not verified for investing yet. Pick a verified account, or add one in your name.';
 const BANK_LOCKED_COPY =
@@ -82,6 +80,7 @@ export function useBankAccounts({
   const queryClient = useQueryClient();
   const patchDraft = useInvestmentOrderFlowStore((s) => s.patchDraft);
   const accountsQuery = useGetUserBankAccountsQuery(userId);
+  const { data: accountsData, refetch: refetchAccounts } = accountsQuery;
   const accountsUnavailable = isQueryUnavailable(accountsQuery);
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
@@ -100,15 +99,13 @@ export function useBankAccounts({
     [accountsQuery.data],
   );
 
-  // The ₹1 hand-off (`preferredBankAccountId`, set via `verifyBankAccountId`)
-  // can arrive with a list that predates the row: the account list is up to
-  // five minutes fresh, so the first fetch after the hand-off may still be
-  // missing it. While that is true, the screen must hold rather than show a
-  // stale "no accounts"/wrong-preselection view.
+  const preferredRowLoaded = rawAccounts.some(
+    (account) => account.id === preferredBankAccountId,
+  );
   const awaitingPreferredRow =
     Boolean(preferredBankAccountId) &&
     accountsQuery.isFetching &&
-    !rawAccounts.some((a) => a.id === preferredBankAccountId);
+    !preferredRowLoaded;
 
   const unverifiedIds = useMemo(
     () => rawAccounts.filter((a) => !a.isVerified).map((a) => a.id),
@@ -150,8 +147,7 @@ export function useBankAccounts({
     ? (stateByAccountId[selectedId] ?? 'verifying')
     : 'verifying';
   const selectedStatusEntry = selectedId ? statuses[selectedId] : undefined;
-  const selectedFailureCode: BankAccountVerificationFailureCode | null =
-    selected?.verification?.failureCode ?? null;
+  const selectedFailureCode = selected?.verification?.failureCode ?? null;
   const verificationRecovery = bankVerificationRecovery(selectedFailureCode);
 
   const setSelectedId = useCallback(
@@ -285,21 +281,18 @@ export function useBankAccounts({
     setSelectedId,
   ]);
 
-  // A killed-and-relaunched app can resume with `verifyBankAccountId` in the
-  // route against a cached list that predates the row; re-read it once.
-  const { data: accountsData, refetch: refetchAccounts } = accountsQuery;
   useEffect(() => {
-    if (
-      preferredRefetched.current ||
-      !preferredBankAccountId ||
-      accountsData === undefined ||
-      accountsData.some((account) => account.id === preferredBankAccountId)
-    )
-      return;
+    if (preferredRefetched.current) return;
+    if (!preferredBankAccountId || accountsData === undefined) return;
+    if (preferredRowLoaded) return;
     preferredRefetched.current = true;
-    // Joins a refetch the add screen's invalidation already started, if any.
     void refetchAccounts({ cancelRefetch: false });
-  }, [accountsData, preferredBankAccountId, refetchAccounts]);
+  }, [
+    accountsData,
+    preferredBankAccountId,
+    preferredRowLoaded,
+    refetchAccounts,
+  ]);
 
   useEffect(() => {
     if (accountsQuery.error) {
@@ -435,8 +428,6 @@ export function useBankAccounts({
       });
       return true;
     } catch (cause) {
-      // Core-server's own verdict beats whatever this screen believed: the
-      // row is stale, so re-read it and show the partner's explanation.
       const notVerified = readBankAccountNotVerifiedError(cause);
       if (notVerified) {
         logApiError(cause, {
@@ -444,14 +435,13 @@ export function useBankAccounts({
           flow: FLOW,
           screen: 'bank_accounts',
           action: 'link_bank',
-          // `detail` survives sanitisation; a string in `safePayload` does not.
           detail: `failure_code=${notVerified.verification.failureCode ?? 'none'}`,
           safePayload: {
             investment_order_id: orderId,
             bank_id_present: true,
           },
         });
-        void accountsQuery.refetch();
+        void refetchAccounts();
         setActionError(
           notVerified.verification.message?.trim() ||
             BANK_NOT_VERIFIED_FALLBACK_COPY,
@@ -483,7 +473,6 @@ export function useBankAccounts({
       return false;
     }
   }, [
-    accountsQuery,
     investmentOrderId,
     lockedBankId,
     mandateLocked,
@@ -491,6 +480,7 @@ export function useBankAccounts({
     orderError,
     orderLoading,
     patchDraft,
+    refetchAccounts,
     retryOrder,
     selectedId,
     upsert,
@@ -551,9 +541,7 @@ export function useBankAccounts({
     recheckVerification,
     /** Core-server would accept an edit of the selected account. */
     canEditSelected,
-    /** Why the investing partner rejected the selected account, if it did. */
     selectedFailureCode,
-    /** Whether an edit can still help, or only a different account can. */
     verificationRecovery,
     /** A mandate exists, so this order's bank can no longer be changed. */
     mandateLocked,

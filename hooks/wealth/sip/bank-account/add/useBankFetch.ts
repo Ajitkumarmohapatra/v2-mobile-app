@@ -32,20 +32,10 @@ const SAVED_UNCONFIRMED =
 
 interface UseBankFetchParams {
   userId: string | undefined;
-  /**
-   * The ₹1 pull settled on a saved account; the caller decides where to go.
-   * The id is null when the server does not report which row it saved.
-   */
   onSuccess: (bankAccountId: string | null) => void;
-  /**
-   * The pull succeeded but the saved row never showed before the deadline.
-   * Fired the moment that happens, so the caller can invalidate the bank
-   * list immediately rather than waiting for the user to tap a CTA.
-   */
-  onSavedUnconfirmed?: () => void;
+  onSavedUnconfirmed: () => void;
 }
 
-/** Owns initiation and the outcome; the status owner owns the deadline. */
 export function useBankFetch({
   userId,
   onSuccess,
@@ -55,9 +45,7 @@ export function useBankFetch({
   const focused = useIsFocused();
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState(false);
-  /** The pull succeeded but the saved row never showed before the deadline. */
   const [savedUnconfirmed, setSavedUnconfirmed] = useState(false);
-  /** Success has been handed to the caller; keep the waiting page up meanwhile. */
   const [handedOff, setHandedOff] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [recheckMessage, setRecheckMessage] = useState<string>();
@@ -94,11 +82,9 @@ export function useBankFetch({
         onSuccess(outcome.bankAccountId);
         return;
       }
-      // Money moved and the account is being saved: no refund, and a retry
-      // would debit the user again. Not a failure the user can act on.
       if (outcome.pullSucceeded) {
         setSavedUnconfirmed(true);
-        onSavedUnconfirmed?.();
+        onSavedUnconfirmed();
         setError(SAVED_UNCONFIRMED);
         return;
       }
@@ -212,7 +198,6 @@ export function useBankFetch({
       (status.active && !dismissed && !status.unconfirmed && !status.degraded),
     failed,
     savedUnconfirmed,
-    /** The ₹1 pull is done; only the saved row is still being written. */
     rowPending: status.status === 'row_pending',
     unconfirmed: status.unconfirmed && !dismissed,
     degraded: status.degraded && !dismissed,

@@ -10,10 +10,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
  *    attempt exists, so we must only poll once one has actually been initiated.
  * 2. The UPI link can hand off to another app, backgrounding us — on return the
  *    attempt has to be resumable.
- *
- * Nothing survives a settled attempt: core-server returns the saved
- * `bankAccountId` on the status read, and the select screen owns verification
- * from there.
  */
 export interface WealthBankFetchSession {
   ownerUserId: string | null;
@@ -76,8 +72,20 @@ interface WealthBankFetchState {
   clearBankFetchReturn: () => void;
 }
 
-/** Bumped when persisted state dropped `lastCompletion` / `baselineBankAccountIds`. */
 const STORE_VERSION = 1;
+
+function migrateLegacyBankFetchState(persisted: unknown): {
+  session: WealthBankFetchSession;
+} {
+  const legacy = (persisted ?? {}) as {
+    session?: Partial<WealthBankFetchSession> & {
+      baselineBankAccountIds?: unknown;
+    };
+  };
+  const { baselineBankAccountIds: _legacyBaseline, ...session } =
+    legacy.session ?? {};
+  return { session: { ...createEmptyBankFetchSession(), ...session } };
+}
 
 export const useWealthBankFetchStore = create<WealthBankFetchState>()(
   persist(
@@ -117,18 +125,7 @@ export const useWealthBankFetchStore = create<WealthBankFetchState>()(
       version: STORE_VERSION,
       storage: createJSONStorage(() => zustandStorage),
       partialize: (state) => ({ session: state.session }),
-      // Older installs persisted a completion record and a baseline of row ids
-      // for reconciliation that no longer exists; keep only the live attempt.
-      migrate: (persisted) => {
-        const legacy = (persisted ?? {}) as {
-          session?: Partial<WealthBankFetchSession> & {
-            baselineBankAccountIds?: unknown;
-          };
-        };
-        const { baselineBankAccountIds: _dropped, ...session } =
-          legacy.session ?? {};
-        return { session: { ...createEmptyBankFetchSession(), ...session } };
-      },
+      migrate: migrateLegacyBankFetchState,
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

@@ -1,5 +1,5 @@
 import InvestmentFailedBadge from '@/assets/images/wealth/investment-failed-badge.svg';
-import { Badge } from '@/components/ui-v2/badge';
+import { Badge, type BadgeVariant } from '@/components/ui-v2/badge';
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { Image } from '@/components/ui-v2/nativewind-image';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
@@ -17,7 +17,7 @@ import { Text, View } from 'react-native';
 
 const SUCCESS_BADGE = remoteImageSource(RemoteImage.InvestmentSuccessBadge);
 
-export type BankNoteTone = 'neutral' | 'info' | 'error';
+type BankNoteTone = 'neutral' | 'info' | 'error';
 
 const NOTE_ICON: Record<BankNoteTone, LucideIcon> = {
   neutral: Info,
@@ -40,30 +40,25 @@ const NOTE_TEXT: Record<BankNoteTone, string> = {
 export function BankNote({
   children,
   info = false,
-  tone,
+  tone = info ? 'info' : 'neutral',
 }: {
   children: string;
-  /** Legacy alias for `tone="info"`. */
   info?: boolean;
   tone?: BankNoteTone;
 }) {
-  const resolved: BankNoteTone = tone ?? (info ? 'info' : 'neutral');
   return (
     <View
-      className={cn(
-        'w-full flex-row items-start gap-3',
-        NOTE_CONTAINER[resolved],
-      )}
+      className={cn('w-full flex-row items-start gap-3', NOTE_CONTAINER[tone])}
     >
       <NativeWindLucideIcon
-        icon={NOTE_ICON[resolved]}
+        icon={NOTE_ICON[tone]}
         size={20}
-        className={NOTE_TEXT[resolved]}
+        className={NOTE_TEXT[tone]}
       />
       <Text
         className={cn(
           'min-w-0 flex-1 font-mulish text-mobile-secondary-text leading-[150%]',
-          NOTE_TEXT[resolved],
+          NOTE_TEXT[tone],
         )}
       >
         <Numerals>{children}</Numerals>
@@ -102,6 +97,14 @@ export function BankVerdictBadge({
 const MARKER_SIZE = 28;
 
 type StepState = 'done' | 'pending' | 'next' | 'failed';
+
+const STEP_BADGE_VARIANT: Record<StepState, BadgeVariant> = {
+  done: 'warning',
+  pending: 'warning',
+  next: 'secondary',
+  failed: 'destructive',
+};
+
 type BankVerdict = 'pending' | 'success' | 'failed';
 interface BankStep {
   title: string;
@@ -111,8 +114,7 @@ interface BankStep {
   names?: { pan: string; bank: string };
 }
 
-/** The investing partner's reason for a failed verification, shown on the failed step. */
-export interface BankProgressFailure {
+interface BankProgressFailure {
   message: string;
   nameOnPan?: string | null;
   nameAtBank?: string | null;
@@ -130,25 +132,17 @@ function bankConfirmation(
     };
   }
   if (verdict === 'failed') {
-    if (failure?.message.trim()) {
-      return {
-        title:
-          mode === 'fetch'
-            ? 'Failed to fetch bank account'
-            : 'Bank account not verified',
-        description: failure.message.trim(),
-      };
-    }
-    return mode === 'fetch'
-      ? {
-          title: 'Failed to fetch bank account',
-          description:
-            'Any amount deducted will be refunded to your bank account in 48 hrs.',
-        }
-      : {
-          title: 'Bank account not verified',
-          description: "We couldn't verify this account with your bank.",
-        };
+    const title =
+      mode === 'fetch'
+        ? 'Failed to fetch bank account'
+        : 'Bank account not verified';
+    const failureMessage = failure?.message.trim();
+    if (failureMessage) return { title, description: failureMessage };
+    const defaultDescription =
+      mode === 'fetch'
+        ? 'Any amount deducted will be refunded to your bank account in 48 hrs.'
+        : "We couldn't verify this account with your bank.";
+    return { title, description: defaultDescription };
   }
   return {
     title: 'Waiting for bank confirmation',
@@ -157,6 +151,11 @@ function bankConfirmation(
         ? "We'll update this as soon as you pay ₹1 in your UPI app."
         : 'We are verifying details with your bank.',
   };
+}
+
+function mismatchedNames(failure?: BankProgressFailure): BankStep['names'] {
+  if (!failure?.nameOnPan || !failure.nameAtBank) return undefined;
+  return { pan: failure.nameOnPan, bank: failure.nameAtBank };
 }
 
 function NameRow({ label, value }: { label: string; value: string }) {
@@ -212,10 +211,7 @@ export function BankProgress({
             ...bankConfirmation(mode, verdict, failure),
             state: outcome,
             badge,
-            names:
-              failed && failure?.nameOnPan && failure?.nameAtBank
-                ? { pan: failure.nameOnPan, bank: failure.nameAtBank }
-                : undefined,
+            names: failed ? mismatchedNames(failure) : undefined,
           },
           ...(autopay
             ? [
@@ -324,13 +320,7 @@ export function BankProgress({
               {step.badge ? (
                 <Badge
                   size="xs"
-                  variant={
-                    step.state === 'failed'
-                      ? 'destructive'
-                      : step.state === 'next'
-                        ? 'secondary'
-                        : 'warning'
-                  }
+                  variant={STEP_BADGE_VARIANT[step.state]}
                   className={
                     step.state === 'failed' ? 'bg-semantic-error-bg' : undefined
                   }

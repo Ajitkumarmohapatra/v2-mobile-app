@@ -101,18 +101,19 @@ export function useMandateLink(
     if (consumeOnRead) consumeMandateLink(queryClient, investmentOrderId);
   }, [consumeOnRead, data, investmentOrderId, queryClient]);
 
+  const bankNotVerified = useMemo(
+    () => readBankAccountNotVerifiedError(query.error),
+    [query.error],
+  );
   const problem: MandateLinkProblem | null = useMemo(() => {
     if (heldLink) return null;
     if (query.isError) {
-      if (readBankAccountNotVerifiedError(query.error)) {
-        return 'bank_not_verified';
-      }
+      if (bankNotVerified) return 'bank_not_verified';
       return classifyMandateLinkFailure(getErrorStatus(query.error));
     }
-
     if (query.data && !query.data.link) return 'unopenable';
     return null;
-  }, [heldLink, query.data, query.error, query.isError]);
+  }, [bankNotVerified, heldLink, query.data, query.error, query.isError]);
 
   useEffect(() => {
     if (!problem || reported.current) return;
@@ -122,10 +123,9 @@ export function useMandateLink(
       flow: FLOW,
       screen: 'mandate_authorize',
       action: 'request_link',
-      detail:
-        problem === 'bank_not_verified'
-          ? `failure_code=${readBankAccountNotVerifiedError(query.error)?.verification.failureCode ?? 'none'}`
-          : undefined,
+      detail: bankNotVerified
+        ? `failure_code=${bankNotVerified.verification.failureCode ?? 'none'}`
+        : undefined,
       safePayload: {
         investment_order_id: investmentOrderId,
         problem,
@@ -133,7 +133,13 @@ export function useMandateLink(
       },
     });
     haptics.error();
-  }, [investmentOrderId, problem, query.data?.rawUrl, query.error]);
+  }, [
+    bankNotVerified,
+    investmentOrderId,
+    problem,
+    query.data?.rawUrl,
+    query.error,
+  ]);
 
   const { refetch } = query;
   const retry = useCallback(async () => {

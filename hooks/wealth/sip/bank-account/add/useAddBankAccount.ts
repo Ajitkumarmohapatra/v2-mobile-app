@@ -50,11 +50,6 @@ export interface UseAddBankAccountOptions {
 }
 
 export function useAddBankAccount(
-  /**
-   * A row exists (typed, edited, or fetched by ₹1); its verification is next.
-   * The id is null only for a ₹1 fetch on a server that does not report which
-   * row it saved — the list has been marked stale and carries the answer.
-   */
   onSaved: (bankAccountId: string | null) => void,
   options: UseAddBankAccountOptions = {},
 ) {
@@ -90,14 +85,11 @@ export function useAddBankAccount(
   const createMutation = useCreateBankAccountMutation(userId);
   const updateMutation = useUpdateBankAccountMutation(userId);
 
-  // Load existing details for edits.
   const accountsQuery = useGetUserBankAccountsQuery(userId);
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
 
-  // The row core-server just saved is not in the cached list, and the select
-  // screen would trust that list for another five minutes.
   const refreshBankList = useCallback(
     (action: 'bank_fetch_saved' | 'bank_fetch_saved_unconfirmed') => {
       if (!userId) return;
@@ -120,9 +112,6 @@ export function useAddBankAccount(
       },
       [onSaved, refreshBankList],
     ),
-    // The saved row is missing from the cached list the moment this failure
-    // arrives, not only once the user taps the CTA — a hardware/header back
-    // from the "saved" page must not leave the select screen stale.
     onSavedUnconfirmed: useCallback(
       () => refreshBankList('bank_fetch_saved_unconfirmed'),
       [refreshBankList],
@@ -434,9 +423,7 @@ export function useAddBankAccount(
     /** True when this screen is correcting an existing account. */
     isEditing,
     fetchFailed: bankFetch.failed,
-    /** ₹1 was pulled, but the saved row did not show before the deadline. */
     fetchSavedUnconfirmed: bankFetch.savedUnconfirmed,
-    /** The ₹1 pull is done and only the saved row is still being written. */
     fetchRowPending: bankFetch.rowPending,
     /** The account being edited, once the list has loaded. */
     editedAccount,

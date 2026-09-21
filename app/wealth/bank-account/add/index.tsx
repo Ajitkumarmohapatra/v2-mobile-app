@@ -63,14 +63,14 @@ function AddBankForm() {
   const { onBack } = useScreenBack(backRoute);
   const flow = useAddBankAccount(
     (savedBankAccountId) => {
-      // No id means an older server saved the row already verified, so the
-      // plain list is the right landing.
+      if (!savedBankAccountId) {
+        router.replace(nextRoute);
+        return;
+      }
       router.replace(
-        savedBankAccountId
-          ? routeWithSearchParams(nextRoute, {
-              verifyBankAccountId: savedBankAccountId,
-            })
-          : nextRoute,
+        routeWithSearchParams(nextRoute, {
+          verifyBankAccountId: savedBankAccountId,
+        }),
       );
     },
     {
@@ -112,8 +112,6 @@ function AddBankForm() {
       </Page>
     );
   }
-  // Checked before `waiting`/`fetchFailed`: the pull went through, so this is
-  // neither a retryable failure nor an attempt still worth polling.
   if (flow.fetchSavedUnconfirmed) {
     return (
       <Page contentClassName="gap-6">

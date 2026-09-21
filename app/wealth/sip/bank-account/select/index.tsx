@@ -290,6 +290,12 @@ function BankAccountSelectionFlow() {
   const openAddBank = useCallback(() => {
     router.push(addBankRoute);
   }, [addBankRoute]);
+  const addBankLabel =
+    flow.selectedFailureCode === 'NAME_MISMATCH'
+      ? 'Add a bank account in your name'
+      : 'Add a different bank account';
+  const canRecheckVerification =
+    !flow.verificationFailed || flow.verificationRecovery === 'edit_or_add';
 
   const mandateDeclinedNotice =
     mandateDeclined && !orderTerminal
@@ -301,10 +307,11 @@ function BankAccountSelectionFlow() {
   const destinationUnresolvableNotice = destinationUnresolvable
     ? "We couldn't work out the next step for this account. Please reopen this screen from your SIP or from Home."
     : undefined;
-  // A failed verdict is explained beside the card; the footer only carries
-  // the messages that have nowhere else to go.
+  const verificationNotice = flow.verificationFailed
+    ? undefined
+    : flow.verificationMessage;
   const footerMessage =
-    (flow.verificationFailed ? undefined : flow.verificationMessage) ??
+    verificationNotice ??
     flow.actionError ??
     destinationUnresolvableNotice ??
     mandateDeclinedNotice ??
@@ -473,13 +480,7 @@ function BankAccountSelectionFlow() {
               <BankVerdictBadge variant="inline" />
             ) : undefined
           }
-          leadingText={
-            verdict === 'success'
-              ? 'Bank account'
-              : verdict === 'failed'
-                ? 'Bank account'
-                : 'Checking your'
-          }
+          leadingText={verdict === 'pending' ? 'Checking your' : 'Bank account'}
           highlightedText={
             verdict === 'success'
               ? 'verified'
@@ -526,24 +527,22 @@ function BankAccountSelectionFlow() {
               : undefined
           }
         />
-        {verdict === 'pending' && !flow.verificationMessage ? (
+        {verdict === 'pending' && !verificationNotice ? (
           <BankNote info>
             This usually takes 10-15 seconds, keep this screen open while we
             confirm with your bank
           </BankNote>
         ) : null}
-        {verdict !== 'failed' && flow.verificationMessage ? (
-          <BankNote tone="error">{flow.verificationMessage}</BankNote>
+        {verificationNotice ? (
+          <BankNote tone="error">{verificationNotice}</BankNote>
         ) : null}
         {flow.actionError ? (
           <BankNote tone="error">{flow.actionError}</BankNote>
         ) : null}
         <PageFooter>
-          {verdict === 'failed' && flow.verificationRecovery === 'add_only' ? (
+          {verdict === 'failed' && !canRecheckVerification ? (
             <Button size="lg" widthStyle="fill" onPress={openAddBank}>
-              {flow.selectedFailureCode === 'NAME_MISMATCH'
-                ? 'Add a bank account in your name'
-                : 'Add a different bank account'}
+              {addBankLabel}
             </Button>
           ) : (
             <Button
@@ -585,10 +584,9 @@ function BankAccountSelectionFlow() {
               Edit bank details
             </Button>
           ) : null}
-          {verdict === 'failed' &&
-          flow.verificationRecovery === 'edit_or_add' ? (
+          {verdict === 'failed' && canRecheckVerification ? (
             <Button variant="link" widthStyle="fill" onPress={openAddBank}>
-              Add a different bank account
+              {addBankLabel}
             </Button>
           ) : null}
         </PageFooter>
@@ -687,8 +685,7 @@ function BankAccountSelectionFlow() {
           ) : null}
           {showRecovery ? (
             <>
-              {flow.verificationRecovery === 'edit_or_add' ||
-              !flow.verificationFailed ? (
+              {canRecheckVerification ? (
                 <Button
                   variant="link"
                   textClassName="text-center"
@@ -718,9 +715,7 @@ function BankAccountSelectionFlow() {
                   widthStyle="fill"
                   onPress={openAddBank}
                 >
-                  {flow.selectedFailureCode === 'NAME_MISMATCH'
-                    ? 'Add a bank account in your name'
-                    : 'Add a different bank account'}
+                  {addBankLabel}
                 </Button>
               ) : null}
             </>

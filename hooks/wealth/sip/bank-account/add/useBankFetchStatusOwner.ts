@@ -20,17 +20,11 @@ import {
   useWealthBankFetchStore,
 } from '@/store/wealth';
 import { BANK_FETCH_MAX_SESSION_MS } from '@/store/wealth/wealth.bank-fetch.store';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 export type BankFetchOutcome =
-  /** `bankAccountId` is null when the server does not report the saved row. */
   | { kind: 'success'; transactionId: string; bankAccountId: string | null }
-  /**
-   * `pullSucceeded`: the ₹1 pull had already read SUCCESS before this failure
-   * (the deadline passed while the row was still being saved), so no money is
-   * owed back and a retry would debit the user a second time.
-   */
   | {
       kind: 'failure';
       status: BankFetchFailureStatus;
@@ -61,8 +55,7 @@ export function useBankFetchStatusOwner({
   const confirmed = useRef(new Set<string>());
   const failures = useRef(0);
   const missing = useRef(0);
-  /** Last settlement kind read for the live attempt; `expire()` consults it. */
-  const lastKind = useRef<BankFetchSettlement['kind'] | undefined>(undefined);
+  const rowPendingTransactionId = useRef<string | null>(null);
   const [degraded, setDegraded] = useState(false);
   const [now, setNow] = useState(Date.now);
   const owned = Boolean(
@@ -88,27 +81,18 @@ export function useBankFetchStatusOwner({
         ? BANK_STATUS_POLL_MS
         : false,
   });
-  const reading = readBankFetchStatusResponse({
-    sessionTransactionId: session.transactionId,
-    response: query.data,
-  });
-  const settlement: BankFetchSettlement | undefined =
-    active && reading.kind === 'apply'
-      ? resolveBankFetchSettlement(reading.response)
-      : undefined;
-  const settlementKind = settlement?.kind;
-  const savedBankAccountId =
-    settlement?.kind === 'saved' ? settlement.bankAccountId : undefined;
-  const failureStatus =
-    settlement?.kind === 'failure' ? settlement.status : undefined;
-  // A retry is a new transaction; what the previous one read must not leak
-  // into its deadline verdict.
-  useEffect(() => {
-    lastKind.current = undefined;
-  }, [session.transactionId]);
-  useEffect(() => {
-    if (settlementKind) lastKind.current = settlementKind;
-  }, [settlementKind]);
+  const reading = useMemo(
+    () =>
+      readBankFetchStatusResponse({
+        sessionTransactionId: session.transactionId,
+        response: query.data,
+      }),
+    [query.data, session.transactionId],
+  );
+  const settlement: BankFetchSettlement | undefined = useMemo(() => {
+    if (!active || reading.kind !== 'apply') return undefined;
+    return resolveBankFetchSettlement(reading.response);
+  }, [active, reading]);
 
   const settle = useCallback(
     (outcome: BankFetchOutcome) => {
@@ -131,39 +115,34 @@ export function useBankFetchStatusOwner({
   );
 
   useEffect(() => {
-    if (!active || !settlementKind || !session.transactionId) return;
-    confirmed.current.add(session.transactionId);
-    // `row_pending` keeps polling: the ₹1 pull is done but the account it
-    // fetched has not been saved yet, and the id arrives on a later read.
-    if (settlementKind === 'pending' || settlementKind === 'row_pending')
-      return;
-    if (settlementKind === 'saved' && savedBankAccountId) {
-      settle({
-        kind: 'success',
-        transactionId: session.transactionId,
-        bankAccountId: savedBankAccountId,
-      });
-      return;
+    const transactionId = session.transactionId;
+    if (!active || !settlement || !transactionId) return;
+    confirmed.current.add(transactionId);
+    switch (settlement.kind) {
+      case 'pending':
+        return;
+      case 'row_pending':
+        rowPendingTransactionId.current = transactionId;
+        return;
+      case 'saved':
+        settle({
+          kind: 'success',
+          transactionId,
+          bankAccountId: settlement.bankAccountId,
+        });
+        return;
+      case 'saved_unreported':
+        settle({ kind: 'success', transactionId, bankAccountId: null });
+        return;
+      case 'failure':
+        settle({
+          kind: 'failure',
+          status: settlement.status,
+          pullSucceeded: false,
+        });
+        return;
     }
-    // An older server never says which row it saved; the list is re-read instead.
-    if (settlementKind === 'saved_unknown') {
-      settle({
-        kind: 'success',
-        transactionId: session.transactionId,
-        bankAccountId: null,
-      });
-      return;
-    }
-    if (failureStatus)
-      settle({ kind: 'failure', status: failureStatus, pullSucceeded: false });
-  }, [
-    active,
-    failureStatus,
-    savedBankAccountId,
-    session.transactionId,
-    settle,
-    settlementKind,
-  ]);
+  }, [active, session.transactionId, settle, settlement]);
 
   // A retry's first reads may still describe the old transaction.
   const adoptId = reading.kind === 'adopt' ? reading.transactionId : null;
@@ -192,7 +171,7 @@ export function useBankFetchStatusOwner({
         settle({
           kind: 'failure',
           status: 'EXPIRED',
-          pullSucceeded: lastKind.current === 'row_pending',
+          pullSucceeded: rowPendingTransactionId.current === live.transactionId,
         });
     };
     expire();
@@ -275,7 +254,7 @@ export function useBankFetchStatusOwner({
   return {
     active,
     fetching: query.isFetching,
-    status: settlementKind,
+    status: settlement?.kind,
     unconfirmed: active && session.returnedAt != null,
     degraded: active && degraded,
     recheck,

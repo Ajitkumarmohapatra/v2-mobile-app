@@ -239,14 +239,6 @@ export function bankAccountsQueryOptions(
   };
 }
 
-/**
- * The user's bank-account list, fresh for five minutes.
- *
- * Read as data only — never polled. A ₹1 fetch learns its outcome from the
- * status endpoint, and the seams that create or verify a row (mutations,
- * `applyBankVerificationStatus`, the fetch settling) mark this key stale
- * themselves. This route is on `UsersController` (5/min).
- */
 export function useGetUserBankAccountsQuery(
   userId: string | undefined,
   options?: UserBankAccountsQueryOptions,

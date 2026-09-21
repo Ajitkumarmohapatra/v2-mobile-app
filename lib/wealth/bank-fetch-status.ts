@@ -13,20 +13,11 @@ export type BankFetchFailureStatus = Exclude<
   'CREATED' | 'SUCCESS'
 >;
 
-/**
- * What one status read means for the attempt.
- *
- * `SUCCESS` is the ₹1 pull; the account it fetched is saved by core-server's
- * RPD listener a moment later, so a success whose `bankAccountId` is still
- * null is not settled yet — the next read carries the id. A server that
- * predates the `bankAccount` field never reports the id at all, so its
- * success settles at once (`saved_unknown`) rather than polling to the deadline.
- */
 export type BankFetchSettlement =
   | { kind: 'pending' }
   | { kind: 'row_pending' }
   | { kind: 'saved'; bankAccountId: string }
-  | { kind: 'saved_unknown' } // SUCCESS from a server that does not report the saved account
+  | { kind: 'saved_unreported' }
   | { kind: 'failure'; status: BankFetchFailureStatus };
 
 export function resolveBankFetchSettlement(
@@ -36,11 +27,10 @@ export function resolveBankFetchSettlement(
   if (response.status !== 'SUCCESS') {
     return { kind: 'failure', status: response.status };
   }
-  if (response.bankAccount === undefined) return { kind: 'saved_unknown' };
+  if (response.bankAccount === undefined) return { kind: 'saved_unreported' };
   const bankAccountId = response.bankAccount?.bankAccountId?.trim();
-  return bankAccountId
-    ? { kind: 'saved', bankAccountId }
-    : { kind: 'row_pending' };
+  if (!bankAccountId) return { kind: 'row_pending' };
+  return { kind: 'saved', bankAccountId };
 }
 
 const openedThisRun = new Set<string>();
