@@ -2,7 +2,7 @@ import {
   prepareSmsRetriever,
   subscribeSmsRetrieverOtp,
 } from '@/modules/sms-retriever';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent } from 'react';
 
 export interface UseSmsRetrieverOtpParams {
   /**
@@ -30,13 +30,12 @@ export function useSmsRetrieverOtp({
   enabled,
   onOtp,
 }: UseSmsRetrieverOtpParams): UseSmsRetrieverOtp {
-  const onOtpRef = useRef(onOtp);
-  onOtpRef.current = onOtp;
+  const handleOtp = useEffectEvent(onOtp);
 
   useEffect(() => {
     if (!enabled) return;
     return subscribeSmsRetrieverOtp((otp) => {
-      onOtpRef.current(otp);
+      handleOtp(otp);
     });
   }, [enabled]);
 

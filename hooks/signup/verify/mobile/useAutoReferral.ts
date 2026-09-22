@@ -122,9 +122,11 @@ export function useAutoReferral(): UseAutoReferral {
   }, [code, settled, resolveOnce]);
 
   // A fresh code supersedes an earlier failure.
-  useEffect(() => {
+  const [codeMarkedUnavailable, setCodeMarkedUnavailable] = useState(code);
+  if (codeMarkedUnavailable !== code) {
+    setCodeMarkedUnavailable(code);
     setUnavailable(false);
-  }, [code]);
+  }
 
   const resolveForSubmit = useCallback(async (): Promise<string> => {
     const current = selectAutoReferralCode(

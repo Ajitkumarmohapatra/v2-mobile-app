@@ -13,6 +13,7 @@ import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
+import { useLatestRef } from '@/lib/utils';
 import {
   classifyAdditionalDetailFields,
   resolveAdditionalDetailsStage,
@@ -39,8 +40,7 @@ const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
 
 export function useDigilockerFlow(investmentOrderId: string) {
   const screenFocused = useIsFocused();
-  const screenFocusedRef = useRef(screenFocused);
-  screenFocusedRef.current = screenFocused;
+  const screenFocusedRef = useLatestRef(screenFocused);
   const evaluation = useWealthKycEvaluationQuery();
   const init = useInitWealthKycMutation();
   const identity = useStartWealthKycIdentityVerificationMutation();
@@ -73,6 +73,13 @@ export function useDigilockerFlow(investmentOrderId: string) {
   const complete =
     evaluation.data?.kycNeeded === false || resolution === 'complete';
   const failed = resolution === 'failed';
+  const failedStatus = session.lastStatus?.toLowerCase();
+  const failureCopy =
+    failed && (failedStatus === 'rejected' || failedStatus === 'expired')
+      ? FAILURE_COPY[failedStatus]
+      : undefined;
+  // The backend's verdict outranks anything this screen said on its own.
+  const surfacedError = failureCopy ?? error;
   /** Backend's own record of the hops already behind us. */
   const digilockerDone =
     session.completedSteps?.includes('DIGILOCKER_REDIRECT') === true;
@@ -244,7 +251,13 @@ export function useDigilockerFlow(investmentOrderId: string) {
       }
       setSession({ awaitingExternalReturn: true, journeyCompleted: false });
     },
-    [identity, investmentOrderId, routeFromMissingFields, setSession],
+    [
+      identity,
+      investmentOrderId,
+      routeFromMissingFields,
+      screenFocusedRef,
+      setSession,
+    ],
   );
 
   const runInitialize = useCallback(
@@ -283,6 +296,7 @@ export function useDigilockerFlow(investmentOrderId: string) {
       evaluation.data?.kycNeeded,
       init,
       resetSession,
+      screenFocusedRef,
       setSession,
     ],
   );
@@ -410,19 +424,16 @@ export function useDigilockerFlow(investmentOrderId: string) {
     queryClient,
     reconciling,
     screenFocused,
+    screenFocusedRef,
     session.awaitingExternalReturn,
     session.journeyCompleted,
     setSession,
   ]);
 
   useEffect(() => {
-    if (!screenFocused || !failed) return;
-    const normalized = session.lastStatus?.toLowerCase();
-    if (normalized === 'rejected' || normalized === 'expired') {
-      setError(FAILURE_COPY[normalized]);
-      setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-    }
-  }, [failed, screenFocused, session.lastStatus, setSession]);
+    if (!screenFocused || !failureCopy) return;
+    setSession({ awaitingExternalReturn: false, journeyCompleted: false });
+  }, [failureCopy, screenFocused, setSession]);
 
   return {
     start,
@@ -442,10 +453,10 @@ export function useDigilockerFlow(investmentOrderId: string) {
     // it would spin forever with nothing left to move it.
     polling:
       screenFocused &&
-      !error &&
+      !surfacedError &&
       (reconciling || awaitingVerdict || resolution === 'resume'),
     error:
-      error ??
+      surfacedError ??
       (evaluation.isError
         ? "We couldn't check your KYC requirements. Please retry."
         : undefined),

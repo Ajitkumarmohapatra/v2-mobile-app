@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import {
   cancelAnimation,
@@ -20,13 +20,13 @@ const LEG_MS = 60;
  * on hand instead of starting at the conservative default all over again.
  */
 let reduceMotionCache: boolean | null = null;
-const reduceMotionListeners = new Set<(enabled: boolean) => void>();
+const reduceMotionListeners = new Set<() => void>();
 let reduceMotionSubscribed = false;
 
 function publishReduceMotion(enabled: boolean) {
   if (reduceMotionCache === enabled) return;
   reduceMotionCache = enabled;
-  reduceMotionListeners.forEach((listener) => listener(enabled));
+  reduceMotionListeners.forEach((listener) => listener());
 }
 
 function ensureReduceMotionSubscription() {
@@ -41,22 +41,19 @@ function ensureReduceMotionSubscription() {
   );
 }
 
+function subscribeReduceMotion(listener: () => void) {
+  ensureReduceMotionSubscription();
+  reduceMotionListeners.add(listener);
+  return () => {
+    reduceMotionListeners.delete(listener);
+  };
+}
+
+// Stay conservative until the asynchronous system preference is known.
+const readReduceMotion = () => reduceMotionCache ?? true;
+
 function useReduceMotion() {
-  // Stay conservative until the asynchronous system preference is known.
-  const [reduceMotion, setReduceMotion] = useState(
-    () => reduceMotionCache ?? true,
-  );
-
-  useEffect(() => {
-    ensureReduceMotionSubscription();
-    reduceMotionListeners.add(setReduceMotion);
-    if (reduceMotionCache !== null) setReduceMotion(reduceMotionCache);
-    return () => {
-      reduceMotionListeners.delete(setReduceMotion);
-    };
-  }, []);
-
-  return reduceMotion;
+  return useSyncExternalStore(subscribeReduceMotion, readReduceMotion);
 }
 
 /**
@@ -70,15 +67,17 @@ export function useShake() {
 
   const shake = useCallback(() => {
     cancelAnimation(translateX);
-    translateX.value = 0;
+    translateX.set(0);
     if (reduceMotion) return;
 
-    translateX.value = withSequence(
-      withTiming(-6, { duration: LEG_MS }),
-      withTiming(6, { duration: LEG_MS }),
-      withTiming(-4, { duration: LEG_MS }),
-      withTiming(4, { duration: LEG_MS }),
-      withTiming(0, { duration: LEG_MS }),
+    translateX.set(
+      withSequence(
+        withTiming(-6, { duration: LEG_MS }),
+        withTiming(6, { duration: LEG_MS }),
+        withTiming(-4, { duration: LEG_MS }),
+        withTiming(4, { duration: LEG_MS }),
+        withTiming(0, { duration: LEG_MS }),
+      ),
     );
   }, [reduceMotion, translateX]);
 

@@ -97,7 +97,9 @@ export function useCreateInvestmentOrder(
   const gate = useOnboardingGate();
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = useUserStore((state) => state.user?.id);
-  const draft = useInvestmentOrderFlowStore((state) => state.draft);
+  const draftBankId = useInvestmentOrderFlowStore(
+    (state) => state.draft?.bankId,
+  );
   const patchDraft = useInvestmentOrderFlowStore((state) => state.patchDraft);
 
   const funds = fundsQuery.data ?? EMPTY_FUNDS;
@@ -112,7 +114,7 @@ export function useCreateInvestmentOrder(
   const [sipDay, setSipDayState] = useState(() => getDefaultSipDay());
   const [duplicateWarningOpen, setDuplicateWarningOpen] = useState(false);
   const [checkingDuplicate, setCheckingDuplicate] = useState(false);
-  const amountTouched = useRef(false);
+  const [amountTouched, setAmountTouchedState] = useState(false);
   const navigated = useRef(false);
 
   const selectedFund = useMemo(
@@ -147,20 +149,21 @@ export function useCreateInvestmentOrder(
   const draftOrderLocked =
     editingOrderFailed || isSipOrderLockedForAmountEdit(editingOrder?.status);
 
-  const seededOrderId = useRef('');
-  useEffect(() => {
-    if (
-      !editingOrder ||
-      seededOrderId.current === editingOrder.investmentOrderId
-    )
-      return;
-    seededOrderId.current = editingOrder.investmentOrderId;
+  // Seed the form from the order being edited, once per order. Applied during
+  // render so the first frame with the order already shows its values; the
+  // normalisation below stands down for that pass and runs on the re-render
+  // with the seeded state, so it can never overwrite the seed.
+  const [seededOrderId, setSeededOrderId] = useState('');
+  const seedingEditedOrder =
+    Boolean(editingOrder) && seededOrderId !== editingOrder?.investmentOrderId;
+  if (editingOrder && seedingEditedOrder) {
+    setSeededOrderId(editingOrder.investmentOrderId);
     setSelectedFundId(editingOrder.fundId?.trim() || null);
     setInvestmentMode(
       resolveInvestmentMode(editingOrder.systematic, editingOrder.frequency),
     );
     setAmount(editingOrder.amount);
-    amountTouched.current = editingOrder.amount > 0;
+    setAmountTouchedState(editingOrder.amount > 0);
     const startDate = editingOrder.startDate
       ? new Date(editingOrder.startDate)
       : null;
@@ -169,7 +172,7 @@ export function useCreateInvestmentOrder(
     }
     const orderGoalId = sipGoalIdFromLabel(editingOrder.goal);
     if (orderGoalId) setGoal(orderGoalId);
-  }, [editingOrder]);
+  }
 
   useEffect(() => {
     if (!draftOrderLocked || navigated.current) return;
@@ -236,37 +239,38 @@ export function useCreateInvestmentOrder(
     !findFundByIdOrIsin(funds, editingOrder?.fundId, editingOrder?.isin),
   );
 
-  useEffect(() => {
-    const resolved = resolveSelectedFund(funds, selectedFundId);
-    const nextId = resolved?.fundId ?? null;
-    if (nextId !== selectedFundId) setSelectedFundId(nextId);
-  }, [funds, selectedFundId]);
+  // Keep the selection on a listed fund; `resolveSelectedFund` falls back to
+  // the first one and is stable once it has settled.
+  const resolvedFundId = selectedFund?.fundId ?? null;
+  if (!seedingEditedOrder && resolvedFundId !== selectedFundId) {
+    setSelectedFundId(resolvedFundId);
+  }
 
-  useEffect(() => {
-    if (!amountTouched.current && selectedFund && limits.supported) {
-      setAmount(defaultAmount);
-    }
-  }, [defaultAmount, limits.supported, selectedFund]);
+  // Until the user touches the amount it tracks the fund's recommendation.
+  if (
+    !seedingEditedOrder &&
+    !amountTouched &&
+    selectedFund &&
+    limits.supported &&
+    amount !== defaultAmount
+  ) {
+    setAmount(defaultAmount);
+  }
 
+  // A new fund or cadence brings new limits: an untouched or empty amount
+  // takes the recommendation, a typed one is clamped into range.
   const limitsKey = `${investmentMode}:${selectedFundId ?? ''}`;
-  const previousLimitsKey = useRef(limitsKey);
-  useEffect(() => {
-    if (previousLimitsKey.current === limitsKey) return;
-    previousLimitsKey.current = limitsKey;
-    if (!selectedFund || !limits.supported) return;
-
-    setAmount((current) => {
-      if (!amountTouched.current || current <= 0) return defaultAmount;
-      return Math.min(Math.max(current, limits.min), limits.max);
-    });
-  }, [
-    defaultAmount,
-    limits.max,
-    limits.min,
-    limits.supported,
-    limitsKey,
-    selectedFund,
-  ]);
+  const [appliedLimitsKey, setAppliedLimitsKey] = useState(limitsKey);
+  if (!seedingEditedOrder && appliedLimitsKey !== limitsKey) {
+    setAppliedLimitsKey(limitsKey);
+    if (selectedFund && limits.supported) {
+      setAmount(
+        !amountTouched || amount <= 0
+          ? defaultAmount
+          : Math.min(Math.max(amount, limits.min), limits.max),
+      );
+    }
+  }
 
   useEffect(() => {
     if (fundsQuery.isError && fundsQuery.error) {
@@ -279,12 +283,16 @@ export function useCreateInvestmentOrder(
     }
   }, [fundsQuery.error, fundsQuery.isError]);
 
-  useEffect(() => {
-    if (investmentMode !== 'monthly' || !limits.supported) return;
-    if (!limits.allowedDates.length) return;
-    if (limits.allowedDates.includes(sipDay)) return;
+  // A monthly SIP must sit on a date the fund accepts.
+  if (
+    !seedingEditedOrder &&
+    investmentMode === 'monthly' &&
+    limits.supported &&
+    limits.allowedDates.length > 0 &&
+    !limits.allowedDates.includes(sipDay)
+  ) {
     setSipDayState(limits.allowedDates[0]);
-  }, [investmentMode, limits.allowedDates, limits.supported, sipDay]);
+  }
 
   const setSipDay = useCallback(
     (day: number) => {
@@ -303,7 +311,7 @@ export function useCreateInvestmentOrder(
   );
 
   const setAmountTouched = useCallback((value: number) => {
-    amountTouched.current = true;
+    setAmountTouchedState(true);
     setSubmitError(undefined);
     setAmount(value);
   }, []);
@@ -400,7 +408,7 @@ export function useCreateInvestmentOrder(
           responseIsSip && investmentMode === 'monthly'
             ? (response.startDate ?? monthlyStartDate)
             : '',
-        bankId: response.bankId ?? draft?.bankId ?? null,
+        bankId: response.bankId ?? draftBankId ?? null,
         systematic: responseIsSip,
       });
 
@@ -466,7 +474,7 @@ export function useCreateInvestmentOrder(
   }, [
     amount,
     submissionReady,
-    draft?.bankId,
+    draftBankId,
     editingOrderId,
     investmentMode,
     gate,
@@ -640,7 +648,7 @@ export function useCreateInvestmentOrder(
     investmentMode,
     setInvestmentMode: (value: InvestmentMode) => {
       setSubmitError(undefined);
-      amountTouched.current = false;
+      setAmountTouchedState(false);
       setInvestmentMode(value);
       logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_FREQUENCY_SELECTED, {
         is_monthly: value === 'monthly',

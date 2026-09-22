@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -404,9 +404,9 @@ export function DateInput({
     () => generateCalendarMonthGrid(visibleMonth),
     [visibleMonth],
   );
-  const selectableYears = useMemo(
-    () => getSelectableYears(effectiveMinDate, effectiveMaxDate),
-    [effectiveMaxDate, effectiveMinDate],
+  const selectableYears = getSelectableYears(
+    effectiveMinDate,
+    effectiveMaxDate,
   );
   const selectedYearIndex = selectableYears.indexOf(visibleMonth.getFullYear());
   const previousDisabled = !canMoveMonth(
@@ -422,88 +422,79 @@ export function DateInput({
     effectiveMaxDate,
   );
 
-  useEffect(() => {
-    if (!controlled) return;
+  // A controlled value owns the boxes: mirror it during render so the frame
+  // that receives a new value already shows it.
+  const [mirroredValueTime, setMirroredValueTime] = useState(parsedValueTime);
+  if (controlled && mirroredValueTime !== parsedValueTime) {
+    setMirroredValueTime(parsedValueTime);
     setInternalDate(parsedValueTime != null ? new Date(parsedValueTime) : null);
     setParts(
       parsedValueTime != null
         ? dateToParts(new Date(parsedValueTime))
         : emptyParts(),
     );
-  }, [controlled, parsedValueTime]);
+  }
 
-  const commitDate = useCallback(
-    (date: Date) => {
-      if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
+  const commitDate = (date: Date) => {
+    if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
 
-      const normalizedDate = startOfDay(date);
-      const normalizedParts = dateToParts(normalizedDate);
-      setParts(normalizedParts);
-      setInternalDate(normalizedDate);
-      setVisibleMonth(
-        clampMonth(normalizedDate, effectiveMinDate, effectiveMaxDate),
-      );
-      onChange?.(normalizedDate, formatDate(normalizedDate));
-    },
-    [effectiveMaxDate, effectiveMinDate, onChange],
-  );
+    const normalizedDate = startOfDay(date);
+    const normalizedParts = dateToParts(normalizedDate);
+    setParts(normalizedParts);
+    setInternalDate(normalizedDate);
+    setVisibleMonth(
+      clampMonth(normalizedDate, effectiveMinDate, effectiveMaxDate),
+    );
+    onChange?.(normalizedDate, formatDate(normalizedDate));
+  };
 
-  const applyDateParts = useCallback(
-    (nextParts: DateParts) => {
-      const result = resolveDatePartsInput(
-        nextParts,
-        effectiveMinDate,
-        effectiveMaxDate,
-      );
-      if (result.status !== 'valid' || !result.date) {
-        setInternalDate(null);
-        onChange?.(null, result.formattedValue);
-        return;
-      }
-      commitDate(result.date);
-    },
-    [commitDate, effectiveMaxDate, effectiveMinDate, onChange],
-  );
+  const applyDateParts = (nextParts: DateParts) => {
+    const result = resolveDatePartsInput(
+      nextParts,
+      effectiveMinDate,
+      effectiveMaxDate,
+    );
+    if (result.status !== 'valid' || !result.date) {
+      setInternalDate(null);
+      onChange?.(null, result.formattedValue);
+      return;
+    }
+    commitDate(result.date);
+  };
 
-  const updatePart = useCallback(
-    (key: keyof DateParts, nextValue: string) => {
-      const nextParts = resolveNextDateParts(parts, key, nextValue);
-      if (nextParts === parts) return;
+  const updatePart = (key: keyof DateParts, nextValue: string) => {
+    const nextParts = resolveNextDateParts(parts, key, nextValue);
+    if (nextParts === parts) return;
 
-      const sanitized = nextParts[key];
-      setParts(nextParts);
+    const sanitized = nextParts[key];
+    setParts(nextParts);
 
-      if (key === 'day' && sanitized.length === 2) {
-        monthRef.current?.focus();
-      }
-      if (key === 'month' && sanitized.length === 2) {
-        yearRef.current?.focus();
-      }
-      if (key === 'month' && sanitized.length === 0 && parts.month.length > 0) {
-        dayRef.current?.focus();
-      }
-      if (key === 'year' && sanitized.length === 0 && parts.year.length > 0) {
-        monthRef.current?.focus();
-      }
+    if (key === 'day' && sanitized.length === 2) {
+      monthRef.current?.focus();
+    }
+    if (key === 'month' && sanitized.length === 2) {
+      yearRef.current?.focus();
+    }
+    if (key === 'month' && sanitized.length === 0 && parts.month.length > 0) {
+      dayRef.current?.focus();
+    }
+    if (key === 'year' && sanitized.length === 0 && parts.year.length > 0) {
+      monthRef.current?.focus();
+    }
 
-      applyDateParts(nextParts);
-    },
-    [applyDateParts, parts],
-  );
+    applyDateParts(nextParts);
+  };
 
-  const handleBackspace = useCallback(
-    (
-      key: keyof DateParts,
-      event: NativeSyntheticEvent<TextInputKeyPressEventData>,
-    ) => {
-      if (event.nativeEvent.key !== 'Backspace') return;
-      if (key === 'month' && parts.month.length === 0) dayRef.current?.focus();
-      if (key === 'year' && parts.year.length === 0) monthRef.current?.focus();
-    },
-    [parts.month.length, parts.year.length],
-  );
+  const handleBackspace = (
+    key: keyof DateParts,
+    event: NativeSyntheticEvent<TextInputKeyPressEventData>,
+  ) => {
+    if (event.nativeEvent.key !== 'Backspace') return;
+    if (key === 'month' && parts.month.length === 0) dayRef.current?.focus();
+    if (key === 'year' && parts.year.length === 0) monthRef.current?.focus();
+  };
 
-  const toggleCalendar = useCallback(() => {
+  const toggleCalendar = () => {
     if (disabled) return;
     setOpen((nextOpen) => {
       const willOpen = !nextOpen;
@@ -521,63 +512,54 @@ export function DateInput({
       }
       return willOpen;
     });
-  }, [disabled, effectiveMaxDate, effectiveMinDate, selectedDate]);
+  };
 
-  const moveMonth = useCallback(
-    (direction: -1 | 1) => {
-      setYearSelectorOpen(false);
-      setVisibleMonth((currentMonth) =>
-        clampMonth(
-          addMonths(currentMonth, direction),
-          effectiveMinDate,
-          effectiveMaxDate,
-        ),
-      );
-    },
-    [effectiveMaxDate, effectiveMinDate],
-  );
+  const moveMonth = (direction: -1 | 1) => {
+    setYearSelectorOpen(false);
+    setVisibleMonth((currentMonth) =>
+      clampMonth(
+        addMonths(currentMonth, direction),
+        effectiveMinDate,
+        effectiveMaxDate,
+      ),
+    );
+  };
 
-  const selectYear = useCallback(
-    (year: number) => {
-      setVisibleMonth((currentMonth) =>
-        changeCalendarYear(
-          currentMonth,
-          year,
-          effectiveMinDate,
-          effectiveMaxDate,
-        ),
-      );
-      setYearSelectorOpen(false);
-    },
-    [effectiveMaxDate, effectiveMinDate],
-  );
+  const selectYear = (year: number) => {
+    setVisibleMonth((currentMonth) =>
+      changeCalendarYear(
+        currentMonth,
+        year,
+        effectiveMinDate,
+        effectiveMaxDate,
+      ),
+    );
+    setYearSelectorOpen(false);
+  };
 
-  const toggleYearSelector = useCallback(() => {
+  const toggleYearSelector = () => {
     setYearSelectorOpen((current) => {
       const willOpen = !current;
       if (willOpen) yearListPositioned.current = false;
       return willOpen;
     });
-  }, []);
+  };
 
-  const positionYearList = useCallback(() => {
+  const positionYearList = () => {
     if (yearListPositioned.current || selectedYearIndex < 0) return;
     yearListPositioned.current = true;
     yearListRef.current?.scrollTo({
       animated: false,
       y: Math.max(0, selectedYearIndex * 40 - 80),
     });
-  }, [selectedYearIndex]);
+  };
 
-  const selectDate = useCallback(
-    (date: Date) => {
-      if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
-      commitDate(date);
-      setOpen(false);
-      setYearSelectorOpen(false);
-    },
-    [commitDate, effectiveMaxDate, effectiveMinDate],
-  );
+  const selectDate = (date: Date) => {
+    if (!isWithinRange(date, effectiveMinDate, effectiveMaxDate)) return;
+    commitDate(date);
+    setOpen(false);
+    setYearSelectorOpen(false);
+  };
 
   return (
     <View className={cn(rootVariants({ disabled }), className)} testID={testID}>

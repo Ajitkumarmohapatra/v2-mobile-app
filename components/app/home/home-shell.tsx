@@ -23,7 +23,7 @@ import {
 import { homeRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 const FLOW = 'home';
@@ -103,10 +103,13 @@ export default function HomeShell() {
     params[HOME_SCREEN_PARAM] ?? params[LEGACY_HOME_SCREEN_PARAM],
   );
 
-  // Adding to a set is idempotent, so doing it in render costs nothing and the
-  // section a deep link lands on is mounted in the very first pass.
-  const mounted = useRef(new Set<HomeScreenKey>());
-  mounted.current.add(screen);
+  // Sections stay mounted once visited, so switching back is instant. Held in
+  // state and grown during render, so the section a deep link lands on is
+  // mounted in the very first pass.
+  const [mounted, setMounted] = useState<ReadonlySet<HomeScreenKey>>(
+    () => new Set([screen]),
+  );
+  if (!mounted.has(screen)) setMounted(new Set([...mounted, screen]));
 
   // The tabs never change the pathname, so the layout's pathname-keyed screen
   // view cannot see them. Home logs its own states instead, and the layout
@@ -137,22 +140,22 @@ export default function HomeShell() {
       <PageFrame className="pb-6">
         <HomeHeader faqPage={HOME_FAQ_PAGE[screen]} />
 
-        {mounted.current.has('invest') ? (
+        {mounted.has('invest') ? (
           <HomeSection active={screen === 'invest'} screen="invest">
             <InvestHome />
           </HomeSection>
         ) : null}
-        {mounted.current.has('borrow') ? (
+        {mounted.has('borrow') ? (
           <HomeSection active={screen === 'borrow'} screen="borrow">
             <BorrowHome />
           </HomeSection>
         ) : null}
-        {mounted.current.has('history') ? (
+        {mounted.has('history') ? (
           <HomeSection active={screen === 'history'} screen="history">
             <HistoryHome />
           </HomeSection>
         ) : null}
-        {mounted.current.has('refer') ? (
+        {mounted.has('refer') ? (
           <HomeSection active={screen === 'refer'} screen="refer">
             <ReferHome />
           </HomeSection>

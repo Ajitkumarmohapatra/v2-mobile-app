@@ -16,7 +16,13 @@ import { getErrorCode, getRetryAfterSeconds } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
 import { useUserStore } from '@/store/user';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 const FLOW = 'wealth_sip_consent';
 const RESEND_SECONDS = 30;
@@ -94,16 +100,15 @@ export function useSipConsentOtp(
   const [awaitingEarlierStep, setAwaitingEarlierStep] = useState(false);
   // Consent places the order; SMS autofill must wait until the user opens the sheet.
   const [otpOpen, setOtpOpen] = useState(false);
-  const otpOpenRef = useRef(false);
-  otpOpenRef.current = otpOpen;
 
+  // `submit` is declared below (it needs `startListening` from this hook), so
+  // the broadcast reaches it through a ref that is synced after each commit.
   const submitRef = useRef<(code?: string) => Promise<void>>(async () => {});
   const pendingAutoOtp = useRef<string | null>(null);
-  // `onOtp` fires from a native broadcast, outside React's render, so it reads
-  // the live requestId here rather than a value captured when it was armed.
-  const requestIdRef = useRef<string | undefined>(undefined);
-  requestIdRef.current = requestId;
 
+  // `onOtp` fires from a native broadcast, outside React's render. The hook
+  // invokes the latest committed callback, so `requestId` and `otpOpen` are
+  // live here rather than values captured when the listener was armed.
   const { startListening } = useSmsRetrieverOtp({
     enabled: Boolean(investmentOrderId) && !success,
     onOtp: (code) => {
@@ -115,7 +120,7 @@ export function useSipConsentOtp(
       // No live request yet, or the OTP sheet is dismissed — hold it until the
       // trigger returns one and the user is back on the sheet. Arming it
       // unconditionally is what let a code from a previous round through.
-      if (!requestIdRef.current || !otpOpenRef.current) {
+      if (!requestId || !otpOpen) {
         pendingAutoOtp.current = code;
         return;
       }
@@ -345,7 +350,9 @@ export function useSipConsentOtp(
     (code?: string) => runSafely(() => guardedSubmit(code), 'verify'),
     [guardedSubmit, runSafely],
   );
-  submitRef.current = submit;
+  useLayoutEffect(() => {
+    submitRef.current = submit;
+  }, [submit]);
 
   useEffect(() => {
     if (!otpOpen || !requestId || !pendingAutoOtp.current) return;

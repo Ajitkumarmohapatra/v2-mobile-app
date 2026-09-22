@@ -1,6 +1,6 @@
 import { BackdropBlur } from '@/components/ui-v2/backdrop-blur';
 import { useKeyboardInset } from '@/components/ui-v2/keyboard';
-import { cn } from '@/lib/utils';
+import { cn, useLatestRef } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cssInterop } from 'nativewind';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -262,8 +262,7 @@ export function Drawer({
   const slide = useSharedValue(open ? 1 : 0);
   const drag = useSharedValue(0);
   const sheetHeight = useSharedValue(OFFSCREEN_FALLBACK);
-  const onClosedRef = useRef(onClosed);
-  onClosedRef.current = onClosed;
+  const onClosedRef = useLatestRef(onClosed);
   /**
    * A close that this drawer actually performed, as opposed to one it was born
    * in: rendering `open={false}` on the first pass is not a close, and firing
@@ -271,9 +270,11 @@ export function Drawer({
    */
   const closingRef = useRef(false);
 
+  // Opening mounts in the same frame the caller asked for it.
+  if (open && !mounted) setMounted(true);
+
   useEffect(() => {
     if (open) {
-      setMounted(true);
       closingRef.current = true;
       // Independent of the sheet, and never delayed by it: the dimming is what
       // tells the user the screen behind is no longer live.
@@ -330,7 +331,7 @@ export function Drawer({
     closingRef.current = false;
     const frame = requestAnimationFrame(() => onClosedRef.current?.());
     return () => cancelAnimationFrame(frame);
-  }, [mounted]);
+  }, [mounted, onClosedRef]);
 
   const canDismissBackdrop = dismissable && closeOnBackdropPress;
   const canDismissBack = dismissable && closeOnHardwareBackPress;
@@ -357,13 +358,13 @@ export function Drawer({
   const panGesture = Gesture.Pan()
     .enabled(swipeEnabled)
     .onUpdate((e) => {
-      drag.value = Math.max(0, e.translationY);
+      drag.set(Math.max(0, e.translationY));
     })
     .onEnd((e) => {
       const dismiss =
-        drag.value > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY;
+        drag.get() > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY;
       if (dismiss) runOnJS(requestSwipeClose)();
-      drag.value = withTiming(0, { duration: 150 });
+      drag.set(withTiming(0, { duration: 150 }));
     });
 
   const backdropStyle = useAnimatedStyle(() => ({

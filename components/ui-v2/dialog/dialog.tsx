@@ -203,16 +203,19 @@ export function Dialog({
   const progress = useSharedValue(open ? 1 : 0);
   const translateY = useSharedValue(0);
 
+  // Opening mounts in the same frame; with no exit animation there is nothing
+  // to keep alive, so closing unmounts in the same frame too.
+  if (open && !mounted) setMounted(true);
+  if (!open && mounted && animation === 'none') setMounted(false);
+
   useEffect(() => {
     if (open) {
-      setMounted(true);
       progress.value =
         animation === 'none' ? 1 : withTiming(1, { duration: durationMs });
       return;
     }
     if (animation === 'none') {
       progress.value = 0;
-      setMounted(false);
       return;
     }
     progress.value = withTiming(0, { duration: durationMs });

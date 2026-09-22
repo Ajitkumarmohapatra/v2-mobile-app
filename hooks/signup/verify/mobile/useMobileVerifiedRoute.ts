@@ -154,8 +154,32 @@ export function useMobileVerifiedRoute(
   const ownerGeneration = useOnboardingBootstrapStore(
     (state) => state.ownerGeneration,
   );
-  const [resolution, setResolution] = useState<MobileVerifiedResolution>();
+  const [resolution, setResolution] = useState<
+    MobileVerifiedResolution | undefined
+  >(() => (enabled && userId ? pendingResolution(userId) : undefined));
   const [retrying, setRetrying] = useState(false);
+
+  // Every change to the attempt's inputs starts a fresh one. The pending state
+  // is written during render so the frame that starts the attempt already
+  // shows it as loading; the effect below only does the asynchronous work.
+  const [attemptInputs, setAttemptInputs] = useState({
+    enabled,
+    userId,
+    loginUser,
+    ownerGeneration,
+  });
+  if (
+    attemptInputs.enabled !== enabled ||
+    attemptInputs.userId !== userId ||
+    attemptInputs.loginUser !== loginUser ||
+    attemptInputs.ownerGeneration !== ownerGeneration
+  ) {
+    setAttemptInputs({ enabled, userId, loginUser, ownerGeneration });
+    if (enabled && userId) {
+      setRetrying(false);
+      setResolution(pendingResolution(userId));
+    }
+  }
 
   const attemptIsCurrent = useCallback(
     (guard: OnboardingOwnerGuard | null, expectedUserId: string) => {
@@ -174,8 +198,6 @@ export function useMobileVerifiedRoute(
   useEffect(() => {
     if (!enabled || !userId) return;
     let current = true;
-    setRetrying(false);
-    setResolution(pendingResolution(userId));
     void (async () => {
       try {
         const pending = bootstrapOnboarding({ userId, reason: 'login' });

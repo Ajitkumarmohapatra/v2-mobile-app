@@ -5,8 +5,10 @@ import {
   usePreventRemoveContext,
   useRoute,
 } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Platform } from 'react-native';
+
+import { useLatestRef } from '@/lib/utils';
 
 export interface ScreenBack {
   onBack: (() => void) | undefined;
@@ -91,8 +93,7 @@ export function useScreenBackHandler(
   onBack: ScreenBackIntent,
   options?: { priority?: number },
 ): void {
-  const onBackRef = useRef<ScreenBackIntent>(onBack);
-  onBackRef.current = onBack;
+  const onBackRef = useLatestRef<ScreenBackIntent>(onBack);
 
   const priority = options?.priority ?? SCREEN_BACK_PRIORITY.screen;
   const intercept = onBack !== undefined;
@@ -116,7 +117,7 @@ export function useScreenBackHandler(
         subscription.remove();
         releaseBack(routeKey, id);
       };
-    }, [id, intercept, priority, routeKey]),
+    }, [id, intercept, onBackRef, priority, routeKey]),
   );
 
   useDismissInterception(intercept, onBackRef, routeKey, id);
@@ -167,14 +168,13 @@ export function useScreenBack(
   target: Href | null,
   options?: ScreenBackOptions,
 ): ScreenBack {
-  const beforeLeaveRef = useRef(options?.beforeLeave);
-  beforeLeaveRef.current = options?.beforeLeave;
+  const beforeLeaveRef = useLatestRef(options?.beforeLeave);
 
   const leave = useCallback(() => {
     if (!target) return;
     beforeLeaveRef.current?.();
     returnToScreen(target);
-  }, [target]);
+  }, [beforeLeaveRef, target]);
 
   useScreenBackHandler(target ? leave : null, { priority: options?.priority });
 

@@ -1,7 +1,7 @@
 import { LoadingSpinner } from '@/components/ui-v2/loading-spinner';
 import { useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { cn, useLatestRef } from '@/lib/utils';
 import {
   forwardRef,
   memo,
@@ -289,8 +289,7 @@ const TextInputBase = forwardRef<TextInputHandle, TextInputProps>(
     // The handle reads the field through a ref rather than closing over it, so
     // it is built once instead of on every keystroke — a parent holding this
     // ref should never be handed a new object just because a character landed.
-    const fieldRef = useRef(field);
-    fieldRef.current = field;
+    const fieldRef = useLatestRef(field);
 
     useImperativeHandle(
       forwardedRef,
@@ -302,7 +301,7 @@ const TextInputBase = forwardRef<TextInputHandle, TextInputProps>(
         getValue: () => fieldRef.current.value,
         validate: () => fieldRef.current.validate(),
       }),
-      [],
+      [fieldRef],
     );
 
     // Wobbles the box and its addons, not the label or the message below it.

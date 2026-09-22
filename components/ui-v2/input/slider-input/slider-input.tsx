@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react-native';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -164,6 +165,42 @@ function textOf(node: ReactNode, fallback: number) {
   return String(fallback);
 }
 
+/**
+ * One tick per stop while dragging, a firmer one on reaching either end, and
+ * nothing at all in between. The throttle and the last edge reached are
+ * remembered between calls, so neither belongs in render.
+ */
+function useSliderHaptics(
+  enabled: boolean,
+  lowestStop: number,
+  highestStop: number,
+): (value: number) => void {
+  const lastHapticAt = useRef(0);
+  const lastEdge = useRef<number | null>(null);
+
+  return useCallback(
+    (value: number) => {
+      if (!enabled) return;
+      const atEdge = value === lowestStop || value === highestStop;
+      if (!atEdge) lastEdge.current = null;
+
+      if (atEdge && lastEdge.current !== value) {
+        lastEdge.current = value;
+        lastHapticAt.current = Date.now();
+        haptics.confirm();
+        return;
+      }
+      if (atEdge) return;
+
+      const now = Date.now();
+      if (now - lastHapticAt.current < HAPTIC_INTERVAL_MS) return;
+      lastHapticAt.current = now;
+      haptics.selection();
+    },
+    [enabled, highestStop, lowestStop],
+  );
+}
+
 export function SliderInput({
   value,
   defaultValue,
@@ -258,72 +295,63 @@ export function SliderInput({
   /** Finger-to-handle-centre offset, so grabbing the handle never makes it leap. */
   const grab = useSharedValue(0);
 
-  const draggingRef = useRef(false);
-  const lastHapticAt = useRef(0);
-  const lastEdge = useRef<number | null>(null);
+  // Two renders per drag (start and end), not one per frame: the handle itself
+  // is driven by shared values. State rather than a ref so the sync effect
+  // below can read it without touching a ref from the gesture's callbacks.
+  const [isDragging, setIsDragging] = useState(false);
+  const feedbackForValue = useSliderHaptics(
+    hapticFeedback,
+    lowestStop,
+    highestStop,
+  );
 
+  /**
+   * The value the stepper works from. Mirrors `selectedValue` after every
+   * commit, and is advanced by `nudge` itself so a held stepper keeps moving
+   * without waiting for a re-render.
+   */
   const latest = useRef(selectedValue);
-  latest.current = selectedValue;
-
-  const handlers = useRef({
-    onValueChange,
-    onSlidingStart,
-    onSlidingComplete,
+  useLayoutEffect(() => {
+    latest.current = selectedValue;
   });
-  handlers.current = { onValueChange, onSlidingStart, onSlidingComplete };
 
   const commit = useCallback(
     (next: number) => {
       if (disabled) return;
       if (!isControlled) setInternalValue(next);
-      handlers.current.onValueChange?.(next);
-
-      if (!hapticFeedback) return;
-      const atEdge = next === lowestStop || next === highestStop;
-      if (!atEdge) lastEdge.current = null;
-
-      if (atEdge && lastEdge.current !== next) {
-        lastEdge.current = next;
-        lastHapticAt.current = Date.now();
-        haptics.confirm();
-        return;
-      }
-      if (atEdge) return;
-
-      const now = Date.now();
-      if (now - lastHapticAt.current < HAPTIC_INTERVAL_MS) return;
-      lastHapticAt.current = now;
-      haptics.selection();
+      onValueChange?.(next);
+      feedbackForValue(next);
     },
-    [disabled, hapticFeedback, highestStop, isControlled, lowestStop],
+    [disabled, feedbackForValue, isControlled, onValueChange],
   );
 
   const startDrag = useCallback(() => {
-    draggingRef.current = true;
-    handlers.current.onSlidingStart?.(committed.value);
-  }, [committed]);
+    setIsDragging(true);
+    onSlidingStart?.(committed.get());
+  }, [committed, onSlidingStart]);
 
   const endDrag = useCallback(() => {
-    draggingRef.current = false;
-    handlers.current.onSlidingComplete?.(committed.value);
-  }, [committed]);
+    setIsDragging(false);
+    onSlidingComplete?.(committed.get());
+  }, [committed, onSlidingComplete]);
 
   const gesture = useMemo(() => {
     const apply = (x: number, settle: boolean) => {
       'worklet';
-      const width = trackWidth.value;
+      const width = trackWidth.get();
       if (width <= 0) return;
 
       const next = valueAtX(x, width, geometry);
       const target = valueToRatio(next, geometry);
       const gapPx = geometry.gapRatio * travelAt(width, geometry);
-      progress.value =
+      progress.set(
         settle || gapPx >= SNAP_GLIDE_PX
           ? withSpring(target, settle ? SETTLE_SPRING : DRAG_SPRING)
-          : target;
+          : target,
+      );
 
-      if (next !== committed.value) {
-        committed.value = next;
+      if (next !== committed.get()) {
+        committed.set(next);
         runOnJS(commit)(next);
       }
     };
@@ -333,29 +361,29 @@ export function SliderInput({
       .activeOffsetX([-5, 5])
       .failOffsetY([-14, 14])
       .onBegin((event) => {
-        pressed.value = withSpring(1, PRESS_SPRING);
+        pressed.set(withSpring(1, PRESS_SPRING));
         const centre = thumbCentreAt(
-          progress.value,
-          trackWidth.value,
+          progress.get(),
+          trackWidth.get(),
           geometry,
         );
         const onThumb =
           Math.abs(event.x - centre) <= Math.max(geometry.thumbWidth, 24);
-        grab.value = onThumb ? event.x - centre : 0;
+        grab.set(onThumb ? event.x - centre : 0);
       })
       .onStart((event) => {
-        dragging.value = 1;
+        dragging.set(1);
         runOnJS(startDrag)();
-        apply(event.x - grab.value, true);
+        apply(event.x - grab.get(), true);
       })
       .onUpdate((event) => {
-        apply(event.x - grab.value, false);
+        apply(event.x - grab.get(), false);
       })
       .onFinalize(() => {
-        pressed.value = withSpring(0, PRESS_SPRING);
-        grab.value = 0;
-        if (dragging.value === 1) {
-          dragging.value = 0;
+        pressed.set(withSpring(0, PRESS_SPRING));
+        grab.set(0);
+        if (dragging.get() === 1) {
+          dragging.set(0);
           runOnJS(endDrag)();
         }
       });
@@ -365,13 +393,13 @@ export function SliderInput({
       .maxDuration(600)
       .maxDistance(12)
       .onBegin(() => {
-        pressed.value = withSpring(1, PRESS_SPRING);
+        pressed.set(withSpring(1, PRESS_SPRING));
       })
       .onEnd((event, success) => {
         if (success) apply(event.x, true);
       })
       .onFinalize(() => {
-        pressed.value = withSpring(0, PRESS_SPRING);
+        pressed.set(withSpring(0, PRESS_SPRING));
       });
 
     return Gesture.Race(pan, tap);
@@ -390,29 +418,28 @@ export function SliderInput({
   ]);
 
   useEffect(() => {
-    if (draggingRef.current) return;
-    committed.value = selectedValue;
-    progress.value = withSpring(
-      valueToRatio(selectedValue, geometry),
-      SETTLE_SPRING,
+    if (isDragging) return;
+    committed.set(selectedValue);
+    progress.set(
+      withSpring(valueToRatio(selectedValue, geometry), SETTLE_SPRING),
     );
-  }, [committed, geometry, progress, selectedValue]);
+  }, [committed, geometry, isDragging, progress, selectedValue]);
 
   useEffect(() => {
     if (!isControlled || value === selectedValue) return;
-    handlers.current.onValueChange?.(selectedValue);
-  }, [isControlled, selectedValue, value]);
+    onValueChange?.(selectedValue);
+  }, [isControlled, onValueChange, selectedValue, value]);
 
   const onTrackLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      trackWidth.value = event.nativeEvent.layout.width;
+      trackWidth.set(event.nativeEvent.layout.width);
     },
     [trackWidth],
   );
 
   const onBubbleLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      bubbleWidth.value = event.nativeEvent.layout.width;
+      bubbleWidth.set(event.nativeEvent.layout.width);
     },
     [bubbleWidth],
   );
@@ -468,40 +495,40 @@ export function SliderInput({
   /* ---------------------------------------------------------------------- */
 
   const fillStyle = useAnimatedStyle(() => {
-    const width = trackWidth.value;
+    const width = trackWidth.get();
     const centre =
-      width <= 0 ? 0 : thumbCentreAt(progress.value, width, geometry);
+      width <= 0 ? 0 : thumbCentreAt(progress.get(), width, geometry);
     return { transform: [{ translateX: centre - width }] };
   });
 
   const thumbStyle = useAnimatedStyle(() => ({
-    opacity: trackWidth.value > 0 ? 1 : 0,
+    opacity: trackWidth.get() > 0 ? 1 : 0,
     transform: [
-      { translateX: progress.value * travelAt(trackWidth.value, geometry) },
-      { scale: 1 + pressed.value * 0.12 },
+      { translateX: progress.get() * travelAt(trackWidth.get(), geometry) },
+      { scale: 1 + pressed.get() * 0.12 },
     ],
   }));
 
   const haloStyle = useAnimatedStyle(() => ({
-    opacity: pressed.value * 0.2,
+    opacity: pressed.get() * 0.2,
     transform: [
-      { translateX: progress.value * travelAt(trackWidth.value, geometry) },
-      { scale: 0.6 + pressed.value * 0.4 },
+      { translateX: progress.get() * travelAt(trackWidth.get(), geometry) },
+      { scale: 0.6 + pressed.get() * 0.4 },
     ],
   }));
 
   const alwaysBubble = bubbleVisibility === 'always';
 
   const bubbleStyle = useAnimatedStyle(() => {
-    const width = trackWidth.value;
-    const measured = bubbleWidth.value > 0 && width > 0 ? 1 : 0;
-    const reveal = alwaysBubble ? 1 : pressed.value;
-    const centre = thumbCentreAt(progress.value, width, geometry);
+    const width = trackWidth.get();
+    const measured = bubbleWidth.get() > 0 && width > 0 ? 1 : 0;
+    const reveal = alwaysBubble ? 1 : pressed.get();
+    const centre = thumbCentreAt(progress.get(), width, geometry);
 
     return {
       opacity: measured * reveal,
       transform: [
-        { translateX: bubbleOffsetAt(centre, width, bubbleWidth.value) },
+        { translateX: bubbleOffsetAt(centre, width, bubbleWidth.get()) },
         { translateY: (1 - reveal) * 4 },
         { scale: 0.92 + reveal * 0.08 },
       ],
@@ -509,12 +536,12 @@ export function SliderInput({
   });
 
   const caretStyle = useAnimatedStyle(() => {
-    const width = trackWidth.value;
-    const centre = thumbCentreAt(progress.value, width, geometry);
-    const offset = bubbleOffsetAt(centre, width, bubbleWidth.value);
+    const width = trackWidth.get();
+    const centre = thumbCentreAt(progress.get(), width, geometry);
+    const offset = bubbleOffsetAt(centre, width, bubbleWidth.get());
     const maxCaret = Math.max(
       CARET_INSET,
-      bubbleWidth.value - CARET_SIZE - CARET_INSET,
+      bubbleWidth.get() - CARET_SIZE - CARET_INSET,
     );
 
     return {
@@ -787,18 +814,18 @@ function SliderTick({
   const ratio = valueToRatio(value, geometry);
 
   const positionStyle = useAnimatedStyle(() => ({
-    opacity: trackWidth.value > 0 ? 1 : 0,
+    opacity: trackWidth.get() > 0 ? 1 : 0,
     transform: [
       {
         translateX:
-          thumbCentreAt(ratio, trackWidth.value, geometry) -
+          thumbCentreAt(ratio, trackWidth.get(), geometry) -
           metrics.tickSize / 2,
       },
     ],
   }));
 
   const activeStyle = useAnimatedStyle(() => ({
-    opacity: progress.value >= ratio ? 1 : 0,
+    opacity: progress.get() >= ratio ? 1 : 0,
   }));
 
   return (

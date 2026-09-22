@@ -57,6 +57,7 @@ export function useAddressDetails(
   onComplete: (destination: AdditionalDetailsStep) => void,
 ) {
   const user = useUserStore((state) => state.user);
+  const userId = user?.id;
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const setUser = useUserStore((state) => state.setUser);
   const profile = useGetUserQuery(user?.id);
@@ -95,7 +96,6 @@ export function useAddressDetails(
   const [pincode, setPincode] = useState(user?.pincode ?? '');
   const [retrying, setRetrying] = useState(false);
   /** Reading the gates for a user who owes no address on arrival. */
-  const [resolvingNextStep, setResolvingNextStep] = useState(false);
   const [nextStepError, setNextStepError] = useState<string>();
   const [nextStepErrorCause, setNextStepErrorCause] = useState<unknown>();
   // Structural sharing means a refetch of unchanged truth keeps the same object
@@ -123,6 +123,16 @@ export function useAddressDetails(
     setPincode(current.pincode ?? '');
   }, [profile.data, setUser]);
 
+  // A fresh evaluation supersedes an earlier gate failure.
+  const [evaluatedData, setEvaluatedData] = useState(evaluation.data);
+  if (evaluation.data !== evaluatedData) {
+    setEvaluatedData(evaluation.data);
+    if (nextStepError) {
+      setNextStepError(undefined);
+      setNextStepErrorCause(undefined);
+    }
+  }
+
   useEffect(() => {
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
@@ -130,10 +140,8 @@ export function useAddressDetails(
     // Something on this screen is still owed: stay and collect it.
     if (resolveAdditionalDetailsStage(classified) === 'address') return;
     // Latched before the await so a re-render mid-read cannot start a second.
+    // `forwarding` below holds the skeleton for as long as this is in flight.
     routed.current = true;
-    setResolvingNextStep(true);
-    setNextStepError(undefined);
-    setNextStepErrorCause(undefined);
     void resolveDestination(evaluation.data.missingFields)
       .then((destination) => {
         if (!destination) {
@@ -155,8 +163,7 @@ export function useAddressDetails(
         routed.current = false;
         setNextStepError(KYC_GATE_ERROR);
         setNextStepErrorCause(cause);
-      })
-      .finally(() => setResolvingNextStep(false));
+      });
   }, [classified, evaluation.data, gateAttempt, resolveDestination]);
 
   useEffect(() => {
@@ -284,7 +291,7 @@ export function useAddressDetails(
       haptics.error();
       return;
     }
-    if (!canSubmit || !user?.id) return;
+    if (!canSubmit || !userId) return;
 
     // The three boxes are one backend attribute. Already within the 110 the KYC
     // provider accepts, so nothing is lost downstream by its `.slice()`.
@@ -299,13 +306,13 @@ export function useAddressDetails(
     });
 
     await saveDetails({
-      userId: user.id,
+      userId,
       data,
       isScreenSatisfied: (missing) =>
         classifyAdditionalDetailFields(missing).address.length === 0,
       onRejected: () => setTouched(true),
     });
-  }, [canSubmit, parts, pincode, saveDetails, user?.id, validationErrors]);
+  }, [canSubmit, parts, pincode, saveDetails, userId, validationErrors]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
   const submit = useCallback(async () => {
@@ -382,7 +389,6 @@ export function useAddressDetails(
     actionDisabled: submission.action.disabled,
     initialLoading:
       !userHydrated ||
-      resolvingNextStep ||
       forwarding ||
       (Boolean(user?.id) &&
         ((profile.data === undefined && profile.isLoading) ||

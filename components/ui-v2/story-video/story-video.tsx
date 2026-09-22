@@ -32,6 +32,15 @@ interface StoryVideoProps {
   onFallback?: () => void;
 }
 
+/** `player` is an imperative expo-video handle, driven by assignment. */
+function seekTo(player: VideoPlayer, seconds: number): void {
+  player.currentTime = seconds;
+}
+
+function setPlayerMuted(player: VideoPlayer, muted: boolean): void {
+  player.muted = muted;
+}
+
 // Slim WhatsApp/Instagram-style segmented story bar.
 function StoryProgress({
   currentIndex,
@@ -82,7 +91,7 @@ export default function StoryVideo({
   const [currentSegment, setCurrentSegment] = useState(0);
   const [muted, setMuted] = useState(Platform.OS === 'web');
   const [isPlaying, setIsPlaying] = useState(false);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   const fellBackRef = useRef(false);
 
   const complete = useCallback(() => {
@@ -142,7 +151,7 @@ export default function StoryVideo({
 
   const goNext = useCallback(() => {
     if (currentSegment < segmentCount - 1) {
-      player.currentTime = (currentSegment + 1) * segmentDuration;
+      seekTo(player, (currentSegment + 1) * segmentDuration);
       player.play();
     } else {
       goToVideo(videoIndex + 1);
@@ -161,10 +170,10 @@ export default function StoryVideo({
     const segmentStart = currentSegment * segmentDuration;
     const intoSegment = player.currentTime - segmentStart;
     if (intoSegment > RESTART_THRESHOLD_S) {
-      player.currentTime = segmentStart;
+      seekTo(player, segmentStart);
       player.play();
     } else if (currentSegment > 0) {
-      player.currentTime = (currentSegment - 1) * segmentDuration;
+      seekTo(player, (currentSegment - 1) * segmentDuration);
       player.play();
     } else {
       goToVideo(videoIndex - 1);
@@ -215,7 +224,7 @@ export default function StoryVideo({
 
   const toggleMute = useCallback(() => {
     const next = !muted;
-    player.muted = next;
+    setPlayerMuted(player, next);
     setMuted(next);
   }, [muted, player]);
 

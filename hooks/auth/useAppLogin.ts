@@ -29,7 +29,7 @@ import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { clearAllStores } from '@/store/reset-stores';
 import { useUserStore } from '@/store/user';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 /**
@@ -253,7 +253,6 @@ function resetTo(target: Href): void {
 export function useAppLogin(): UseAppLogin {
   const rawSearch = useLocalSearchParams() as AppLoginSearchParams;
   const searchKey = JSON.stringify(rawSearch);
-  const latched = useRef<AppLoginParseResult>({ ok: false, reason: 'absent' });
 
   /**
    * The link, latched.
@@ -263,13 +262,15 @@ export function useAppLogin(): UseAppLogin {
    * downgrading to `absent` is what keeps a retry — or any incidental
    * re-render — working on the link the user actually opened.
    */
-  const link = useMemo(() => {
+  const [link, setLink] = useState<AppLoginParseResult>(() =>
+    parseAppLoginParams(rawSearch),
+  );
+  const [parsedKey, setParsedKey] = useState(searchKey);
+  if (parsedKey !== searchKey) {
+    setParsedKey(searchKey);
     const parsed = parseAppLoginParams(rawSearch);
-    if (!parsed.ok && parsed.reason === 'absent') return latched.current;
-    latched.current = parsed;
-    return parsed;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchKey]);
+    if (parsed.ok || parsed.reason !== 'absent') setLink(parsed);
+  }
 
   const handoffSettled = useRef(isHandoffSettled(rawSearch));
 

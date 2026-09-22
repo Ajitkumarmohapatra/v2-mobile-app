@@ -70,10 +70,16 @@ export function useKycRedirectFlow(investmentOrderId: string) {
     exitToDigilocker();
   }, [exitToDigilocker, setSession]);
 
+  // A fresh reading clears the failure budget's message in the same frame.
+  const [clearedFor, setClearedFor] = useState(status.data);
+  if (status.data && clearedFor !== status.data) {
+    setClearedFor(status.data);
+    setStatusError(undefined);
+  }
+
   useEffect(() => {
     if (!status.data) return;
     failures.current = 0;
-    setStatusError(undefined);
     setSession({
       lastStatus: status.data.status,
       completedSteps: status.data.completedSteps,

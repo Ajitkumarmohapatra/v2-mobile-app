@@ -17,9 +17,10 @@ export function MandateReminder({
   onContinue: () => void;
   onCancel: () => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
   const [seconds, setSeconds] = useState(3);
   const cancelled = useRef(false);
+  const open = !dismissed && seconds > 0;
   useEffect(() => {
     if (!open) return;
     const timer = setInterval(() => {
@@ -28,12 +29,9 @@ export function MandateReminder({
     }, 1000);
     return () => clearInterval(timer);
   }, [open]);
-  useEffect(() => {
-    if (seconds === 0) setOpen(false);
-  }, [seconds]);
   const cancel = () => {
     cancelled.current = true;
-    setOpen(false);
+    setDismissed(true);
   };
   return (
     <Drawer

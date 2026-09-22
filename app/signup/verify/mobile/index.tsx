@@ -51,16 +51,15 @@ function SignupVerifyMobileFlow() {
   const phoneNumberHintRequested = useRef(false);
   const [mobileFocusSignal, setMobileFocusSignal] = useState(0);
 
-  useEffect(() => {
-    if (!hydrated || screen !== null) return;
+  if (hydrated && screen === null) {
     const resumed = resumableMobileDigits(otpRequest);
     if (resumed) {
       setMobile(resumed);
       setScreen('otp');
-      return;
+    } else {
+      setScreen('mobile');
     }
-    setScreen('mobile');
-  }, [hydrated, otpRequest, screen]);
+  }
 
   const input = useMobileInput({
     onOtpSent: useCallback((digits: string) => {

@@ -166,10 +166,11 @@ export function useDetailsSubmission(
 
   const saveRef = useRef<{ key: string; outcome: SaveOutcome } | null>(null);
 
+  // `now` is refreshed by whatever starts a countdown (`report`, a retry
+  // deadline), so the clock only has to keep it moving from there.
   const ticking = progress.phase !== 'idle' || retryAt !== null;
   useEffect(() => {
     if (!ticking) return;
-    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(timer);
   }, [ticking]);
@@ -191,7 +192,9 @@ export function useDetailsSubmission(
         attemptRef.current += 1;
       };
       const report = (next: SubmissionProgress) => {
-        if (isCurrent()) setProgress(next);
+        if (!isCurrent()) return;
+        setNow(Date.now());
+        setProgress(next);
       };
 
       setError(undefined);
@@ -294,6 +297,7 @@ export function useDetailsSubmission(
           screen,
         });
         if (failure.rejected) input.onRejected?.();
+        setNow(observedAt);
         setRetryAt(failure.retryAt);
         setRecoverable(failure.recoverable);
         setError(failure.copy);

@@ -89,6 +89,7 @@ export function useAddBankAccount(
   const editedAccount = isEditing
     ? accountsQuery.data?.find((account) => account.id === bankAccountId)
     : undefined;
+  const editedAccountType = editedAccount?.accountType;
 
   const refreshBankList = useCallback(
     (action: 'bank_fetch_saved' | 'bank_fetch_saved_unconfirmed') => {
@@ -208,7 +209,7 @@ export function useAddBankAccount(
             ifscCode: trimmedIfsc,
             // Keep whatever type the account already had; core-server derives
             // bank and branch itself from the IFSC.
-            accountType: editedAccount?.accountType ?? 'SAVINGS',
+            accountType: editedAccountType ?? 'SAVINGS',
           },
         });
       } else {
@@ -272,7 +273,7 @@ export function useAddBankAccount(
     bankAccountId,
     canSubmit,
     createMutation,
-    editedAccount?.accountType,
+    editedAccountType,
     fail,
     holderName,
     ifsc,

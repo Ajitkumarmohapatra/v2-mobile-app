@@ -22,13 +22,7 @@ import {
   TRANSACTION_STATUS_FILTER_OPTIONS,
   transactionDayKeyDaysAgo,
 } from '@/lib/wealth/transaction-display';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 interface TransactionFiltersDrawerProps {
@@ -198,9 +192,14 @@ export function TransactionFiltersDrawer({
     setDateInputsKey((key) => key + 1);
   }, []);
 
-  useEffect(() => {
-    if (open) resetDraft(filters);
-  }, [filters, open, resetDraft]);
+  // Re-seed from the applied filters whenever the sheet opens (or they change
+  // under an open sheet). Adjusted during render so the opening frame is right.
+  const filtersToSeed = open ? filters : null;
+  const [seededFilters, setSeededFilters] = useState(filtersToSeed);
+  if (seededFilters !== filtersToSeed) {
+    setSeededFilters(filtersToSeed);
+    if (filtersToSeed) resetDraft(filtersToSeed);
+  }
 
   const pickDatePreset = (value: string): void => {
     const preset = value as DatePreset;

@@ -2,6 +2,7 @@ import { BANK_STATUS_POLL_MS } from '@/api/poll-intervals';
 import { useBankFetchStatusQuery } from '@/api/queries/user/useUsersQueries';
 import { getErrorStatus } from '@/lib/errors';
 import { logApiError } from '@/lib/observability';
+import { useLatestRef } from '@/lib/utils';
 import {
   canAdoptBankFetchTransaction,
   classifyBankFetchPollError,
@@ -49,9 +50,13 @@ export function useBankFetchStatusOwner({
   const generation = useOnboardingBootstrapStore(
     (state) => state.ownerGeneration,
   );
-  const outcomeRef = useRef(onOutcome);
-  outcomeRef.current = onOutcome;
+  const outcomeRef = useLatestRef(onOutcome);
   const settled = useRef(new Set<string>());
+  // Transaction ids this hook has already settled, mirrored into state so the
+  // polling gate below can read it while rendering.
+  const [settledIds, setSettledIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const confirmed = useRef(new Set<string>());
   const failures = useRef(0);
   const missing = useRef(0);
@@ -63,12 +68,14 @@ export function useBankFetchStatusOwner({
     session.ownerUserId === userId &&
     session.ownerGeneration === generation,
   );
+  // `now` is advanced by the expiry effect below, which also runs on mount and
+  // whenever the app comes back to the foreground.
   const active = shouldPollBankFetchStatus({
     enabled: enabled && owned,
     hydrated,
-    sessionActive: isBankFetchSessionActive(session, Math.max(now, Date.now())),
+    sessionActive: isBankFetchSessionActive(session, now),
     transactionId: session.transactionId,
-    settledTransactionId: settled.current.has(session.transactionId ?? '')
+    settledTransactionId: settledIds.has(session.transactionId ?? '')
       ? session.transactionId
       : null,
   });
@@ -108,10 +115,11 @@ export function useBankFetchStatusOwner({
       )
         return;
       settled.current.add(id);
+      setSettledIds(new Set(settled.current));
       store.resetBankFetchSession();
       outcomeRef.current(outcome);
     },
-    [session.transactionId],
+    [outcomeRef, session.transactionId],
   );
 
   useEffect(() => {
@@ -203,11 +211,19 @@ export function useBankFetchStatusOwner({
     settle,
   ]);
 
+  // A poll that is not failing is not degraded; cleared during render so the
+  // notice disappears with the same frame that shows a good reading, and a
+  // transport failure marks it on the frame that observes the error.
+  const pollDegraded =
+    active &&
+    Boolean(query.error) &&
+    classifyBankFetchPollError(getErrorStatus(query.error)) !== 'no_attempt';
+  if (degraded !== pollDegraded) setDegraded(pollDegraded);
+
   useEffect(() => {
     if (!active || !query.error) {
       failures.current = 0;
       missing.current = 0;
-      setDegraded(false);
       return;
     }
     if (
@@ -220,7 +236,6 @@ export function useBankFetchStatusOwner({
     }
     missing.current = 0;
     failures.current += 1;
-    setDegraded(true);
     logApiError(query.error, {
       api: 'bank/verification/status',
       flow: 'wealth_bank_setup',

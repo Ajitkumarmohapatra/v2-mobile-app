@@ -7,4 +7,5 @@ export * from './helpers';
 export * from './investment-age';
 export * from './iso-date';
 export * from './name';
+export * from './use-latest-ref';
 export * from './validators';

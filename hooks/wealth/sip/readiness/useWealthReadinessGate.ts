@@ -62,6 +62,32 @@ export type WealthReadinessStatus =
 
 export type WealthReadinessBlockedReason = 'session' | 'pan';
 
+/** What the gate can decide before any network work of its own. */
+type ReadinessPrecheck =
+  'waiting' | 'blocked_session' | 'blocked_pan' | 'profile_unavailable' | 'go';
+
+function resolveReadinessPrecheck(input: {
+  enabled: boolean;
+  userHydrated: boolean;
+  storeHydrated: boolean;
+  userId: string | undefined;
+  panVerified: boolean | undefined;
+  profileLoaded: boolean;
+  profileSettling: boolean;
+  profileFailed: boolean;
+}): ReadinessPrecheck {
+  if (!input.enabled || !input.userHydrated || !input.storeHydrated) {
+    return 'waiting';
+  }
+  if (!input.userId) return 'blocked_session';
+  // Read the user fresh: `isPanVerified` flips server-side during the PAN
+  // step, and a persisted copy from before it would block a verified user.
+  if (!input.profileLoaded && input.profileSettling) return 'waiting';
+  if (input.profileFailed) return 'profile_unavailable';
+  if (!input.profileLoaded) return 'waiting';
+  return input.panVerified ? 'go' : 'blocked_pan';
+}
+
 /** The screen that comes after readiness, resolved from the two gates. */
 export type WealthReadinessNext =
   'address' | 'personal' | 'compliance' | 'kyc' | 'consent';
@@ -201,49 +227,56 @@ export function useWealthReadinessGate(
     setStatus('downtime');
   }, []);
 
-  useEffect(() => {
-    if (!enabled) return;
-    if (!userHydrated || !storeHydrated) return;
+  const precheck = resolveReadinessPrecheck({
+    enabled,
+    userHydrated,
+    storeHydrated,
+    userId,
+    panVerified: profile.data?.isPanVerified,
+    profileLoaded: profile.data !== undefined,
+    profileSettling: profile.isLoading || profile.isFetching,
+    profileFailed: profile.isError && profile.data === undefined,
+  });
 
-    if (!userId) {
-      setBlockedReason('session');
+  // Decisions that need no work of their own land during render, so the frame
+  // that makes them already shows them. Each is guarded against re-applying
+  // what is already on screen.
+  if (precheck === 'blocked_session' || precheck === 'blocked_pan') {
+    const reason = precheck === 'blocked_session' ? 'session' : 'pan';
+    if (status !== 'blocked' || blockedReason !== reason) {
+      setBlockedReason(reason);
       setStatus('blocked');
-      return;
     }
-    // Read the user fresh: `isPanVerified` flips server-side during the PAN
-    // step, and a persisted copy from before it would block a verified user.
-    if (profile.data === undefined && (profile.isLoading || profile.isFetching))
-      return;
-    if (profileUnavailable) {
-      logApiError(profile.error, {
+  }
+  const [failedProfileError, setFailedProfileError] = useState<unknown>();
+  if (
+    precheck === 'profile_unavailable' &&
+    failedProfileError !== profile.error
+  ) {
+    setFailedProfileError(profile.error);
+    fail(
+      "Couldn't verify your details",
+      errorCopy(profile.error, {
         api: 'users/:id',
-        flow: FLOW,
-        screen: 'sip_readiness',
-        action: 'load_profile',
-        safePayload: { user_id_present: true },
-      });
-      fail(
-        "Couldn't verify your details",
-        errorCopy(profile.error, {
-          api: 'users/:id',
-          fallback: GENERIC_FAILURE_COPY,
-        }),
-      );
-      return;
-    }
-    if (!profile.data) return;
+        fallback: GENERIC_FAILURE_COPY,
+      }),
+    );
+  }
 
-    if (!profile.data.isPanVerified) {
-      setBlockedReason('pan');
-      setStatus('blocked');
-      return;
-    }
+  useEffect(() => {
+    if (precheck !== 'profile_unavailable') return;
+    logApiError(profile.error, {
+      api: 'users/:id',
+      flow: FLOW,
+      screen: 'sip_readiness',
+      action: 'load_profile',
+      safePayload: { user_id_present: true },
+    });
+  }, [precheck, profile.error]);
 
-    if (started.current) return;
+  useEffect(() => {
+    if (precheck !== 'go' || started.current) return;
     started.current = true;
-    setBlockedReason(null);
-    setTitle(undefined);
-    setMessage(undefined);
 
     void (async () => {
       // Which half of the work a throw came from. A gate that will not answer
@@ -355,21 +388,12 @@ export function useWealthReadinessGate(
     })();
   }, [
     attempt,
-    enabled,
     fail,
-    profile.data,
-    profile.error,
-    profile.isError,
-    profile.isFetching,
-    profile.isLoading,
-    profileUnavailable,
+    precheck,
     queryClient,
     runPreVerification,
     setResult,
     showDowntime,
-    storeHydrated,
-    userHydrated,
-    userId,
     withNext,
   ]);
 

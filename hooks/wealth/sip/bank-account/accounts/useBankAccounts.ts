@@ -88,7 +88,8 @@ export function useBankAccounts({
   const upsert = useUpsertInvestmentOrderMutation();
   const preVerification = useTriggerWealthPreVerificationMutation();
   const [selectedId, setSelectedIdState] = useState('');
-  const preferredSelectionApplied = useRef(false);
+  const [preferredSelectionApplied, setPreferredSelectionApplied] =
+    useState(false);
   const preferredRefetched = useRef(false);
   const [actionError, setActionError] = useState<string>();
 
@@ -120,7 +121,8 @@ export function useBankAccounts({
 
   const [verificationStalled, setVerificationStalled] = useState(false);
   const [verificationUnavailable, setVerificationUnavailable] = useState(false);
-  const waitStartedAt = useRef<number | null>(null);
+  /** When the wait on the selected account began; keyed so a new selection starts over. */
+  const waitStartedAt = useRef<{ accountId: string; at: number } | null>(null);
   /** Accounts we have already asked core-server to verify, this mount. */
   const preVerificationRequested = useRef<Set<string>>(new Set());
 
@@ -166,7 +168,6 @@ export function useBankAccounts({
       setActionError(undefined);
       setVerificationStalled(false);
       setVerificationUnavailable(false);
-      waitStartedAt.current = null;
       setSelectedIdState(id);
     },
     [lockedBankId],
@@ -181,41 +182,50 @@ export function useBankAccounts({
    * for that one; for any other there is nothing the client can do but say so.
    */
   const requestVerification = useCallback(
-    async (accountId: string) => {
-      if (!accountId || accountId !== primaryAccountId) {
-        setVerificationUnavailable(true);
-        return;
+    (accountId: string): Promise<void> => {
+      if (preVerificationRequested.current.has(accountId)) {
+        return Promise.resolve();
       }
-      if (preVerificationRequested.current.has(accountId)) return;
       preVerificationRequested.current.add(accountId);
-      try {
-        await preVerification.mutateAsync(undefined);
-      } catch (cause) {
-        logApiError(cause, {
-          api: 'wealth/pre-verification',
-          flow: FLOW,
-          screen: 'bank_accounts',
-          action: 'trigger_bank_verification',
-          safePayload: { bank_id_present: true },
-        });
-        setVerificationUnavailable(true);
-      }
+      return preVerification.mutateAsync(undefined).then(
+        () => undefined,
+        (cause: unknown) => {
+          logApiError(cause, {
+            api: 'wealth/pre-verification',
+            flow: FLOW,
+            screen: 'bank_accounts',
+            action: 'trigger_bank_verification',
+            safePayload: { bank_id_present: true },
+          });
+          setVerificationUnavailable(true);
+        },
+      );
     },
-    [preVerification, primaryAccountId],
+    [preVerification],
   );
+
+  // An account with no verification log that is not `bankAccounts[0]`: there
+  // is nothing the client can request for it, so the card says so instead.
+  const verificationOutOfReach =
+    Boolean(selectedId) &&
+    selectedState === 'not_started' &&
+    !awaitingPreferredRow &&
+    selectedId !== primaryAccountId;
 
   useEffect(() => {
     if (
       !screenFocused ||
       !selectedId ||
       selectedState !== 'not_started' ||
-      awaitingPreferredRow
+      awaitingPreferredRow ||
+      selectedId !== primaryAccountId
     ) {
       return;
     }
     void requestVerification(selectedId);
   }, [
     awaitingPreferredRow,
+    primaryAccountId,
     requestVerification,
     screenFocused,
     selectedId,
@@ -234,17 +244,19 @@ export function useBankAccounts({
       waitStartedAt.current = null;
       return;
     }
-    if (waitStartedAt.current == null) waitStartedAt.current = Date.now();
+    if (waitStartedAt.current?.accountId !== selectedId) {
+      waitStartedAt.current = { accountId: selectedId, at: Date.now() };
+    }
     if (verificationStalled) return;
 
     const timer = setInterval(() => {
-      const startedAt = waitStartedAt.current;
+      const startedAt = waitStartedAt.current?.at;
       if (startedAt != null && Date.now() - startedAt > VERIFICATION_WAIT_MS) {
         setVerificationStalled(true);
       }
     }, 5_000);
     return () => clearInterval(timer);
-  }, [awaitingVerification, verificationStalled]);
+  }, [awaitingVerification, selectedId, verificationStalled]);
 
   useEffect(() => {
     if (!selectedStatusEntry?.unreadable) return;
@@ -259,34 +271,32 @@ export function useBankAccounts({
 
   // ── Selection ────────────────────────────────────────────────────────────
   // The first account is the default; an existing mandate keeps its own bank.
-  useEffect(() => {
-    if (!rawAccounts.length || awaitingPreferredRow) return;
-    const locked = lockedBankId
-      ? rawAccounts.find((a) => a.id === lockedBankId)
+  // Resolved during render so the list never paints with a stale selection.
+  if (rawAccounts.length && !awaitingPreferredRow) {
+    const lockedAccount = lockedBankId
+      ? rawAccounts.find((account) => account.id === lockedBankId)
       : undefined;
-    if (locked) {
-      if (selectedId !== locked.id) setSelectedId(locked.id);
-      return;
+    const shouldApplyPreferred =
+      !lockedAccount &&
+      !preferredSelectionApplied &&
+      Boolean(preferredBankAccountId) &&
+      rawAccounts.some((account) => account.id === preferredBankAccountId);
+    const selectionStillListed = rawAccounts.some(
+      (account) => account.id === selectedId,
+    );
+    const targetAccountId = lockedAccount
+      ? lockedAccount.id
+      : shouldApplyPreferred
+        ? preferredBankAccountId
+        : selectionStillListed
+          ? selectedId
+          : rawAccounts[0].id;
+
+    if (shouldApplyPreferred) setPreferredSelectionApplied(true);
+    if (targetAccountId && targetAccountId !== selectedId) {
+      setSelectedId(targetAccountId);
     }
-    if (
-      !preferredSelectionApplied.current &&
-      preferredBankAccountId &&
-      rawAccounts.some((account) => account.id === preferredBankAccountId)
-    ) {
-      preferredSelectionApplied.current = true;
-      setSelectedId(preferredBankAccountId);
-      return;
-    }
-    if (rawAccounts.some((a) => a.id === selectedId)) return;
-    setSelectedId(rawAccounts[0].id);
-  }, [
-    awaitingPreferredRow,
-    lockedBankId,
-    preferredBankAccountId,
-    rawAccounts,
-    selectedId,
-    setSelectedId,
-  ]);
+  }
 
   useEffect(() => {
     if (preferredRefetched.current) return;
@@ -328,10 +338,14 @@ export function useBankAccounts({
     if (!selectedId) return;
     setVerificationStalled(false);
     setVerificationUnavailable(false);
-    waitStartedAt.current = Date.now();
+    waitStartedAt.current = { accountId: selectedId, at: Date.now() };
     preVerificationRequested.current.delete(selectedId);
     if (selectedState !== 'verified') {
-      await requestVerification(selectedId);
+      if (selectedId === primaryAccountId) {
+        await requestVerification(selectedId);
+      } else {
+        setVerificationUnavailable(true);
+      }
     }
     await queryClient.refetchQueries({
       queryKey: USERS_QUERY_KEYS.bankVerificationStatus(selectedId),
@@ -341,6 +355,7 @@ export function useBankAccounts({
     await accountsQuery.refetch();
   }, [
     accountsQuery,
+    primaryAccountId,
     queryClient,
     requestVerification,
     selectedId,
@@ -354,7 +369,7 @@ export function useBankAccounts({
       (verdictDetailPending
         ? VERIFICATION_DETAILS_LOADING_COPY
         : VERIFICATION_FAILED_COPY))
-    : verificationUnavailable
+    : verificationUnavailable || verificationOutOfReach
       ? VERIFICATION_UNAVAILABLE_COPY
       : verificationUnreadable
         ? VERIFICATION_UNREADABLE_COPY
@@ -543,7 +558,7 @@ export function useBankAccounts({
     verificationFailed,
     verificationUnreadable,
     verificationStalled,
-    verificationUnavailable,
+    verificationUnavailable: verificationUnavailable || verificationOutOfReach,
     verificationMessage,
     recheckVerification,
     canEditSelected,

@@ -22,7 +22,7 @@ import {
 import { SIP_GOALS, sipGoalIdFromLabel } from '@/lib/wealth/sip-goals';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -94,14 +94,19 @@ export function EditGoalDrawer({
 
   // Re-seed only when the sheet opens: a cancelled edit must not leak into the
   // next one, but a parent re-render mid-edit must not wipe the user's input.
+  // Adjusted during render so the opening frame already shows the seed.
   const { goal, targetAmount, targetDate } = value;
-  useEffect(() => {
-    if (!visible) return;
-    setGoalId(sipGoalIdFromLabel(goal));
-    setAmount(targetAmount);
-    setDate(targetDate);
-    setDateOpen(false);
-  }, [visible, goal, targetAmount, targetDate]);
+  const seedKey = visible ? `${goal}|${targetAmount}|${targetDate}` : null;
+  const [seededKey, setSeededKey] = useState(seedKey);
+  if (seededKey !== seedKey) {
+    setSeededKey(seedKey);
+    if (seedKey !== null) {
+      setGoalId(sipGoalIdFromLabel(goal));
+      setAmount(targetAmount);
+      setDate(targetDate);
+      setDateOpen(false);
+    }
+  }
 
   const holdings = Math.max(0, currentValue ?? 0);
   const monthly = monthlyFor(cadence, instalment);

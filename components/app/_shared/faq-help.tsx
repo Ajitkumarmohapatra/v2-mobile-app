@@ -13,7 +13,7 @@ import { FAQ_CONTENT, type FAQPage, type FaqPageConfig } from '@/lib/faq';
 import { openSupportCall, openSupportWhatsApp } from '@/lib/support';
 import { useThemeColors } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 /**
@@ -120,7 +120,11 @@ export function FaqHelpButton({ faqPage }: { faqPage: FAQPage }) {
   // The context changed under an open drawer — Home swaps between Invest,
   // Borrow, History and Refer behind one header, and answers for the section
   // the user just left are the wrong answers.
-  useEffect(() => setOpen(false), [faqPage]);
+  const [drawerFaqPage, setDrawerFaqPage] = useState(faqPage);
+  if (drawerFaqPage !== faqPage) {
+    setDrawerFaqPage(faqPage);
+    setOpen(false);
+  }
 
   return (
     <>

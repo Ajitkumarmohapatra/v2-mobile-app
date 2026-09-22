@@ -450,12 +450,10 @@ export function useWealthTransactions(
     [transactions],
   );
 
+  const orderRows = ordersQuery.data?.data;
   const orders = useMemo(
-    () =>
-      ordersQuery.data?.data
-        ? indexOrders(ordersQuery.data.data)
-        : EMPTY_ORDER_INDEX,
-    [ordersQuery.data?.data],
+    () => (orderRows ? indexOrders(orderRows) : EMPTY_ORDER_INDEX),
+    [orderRows],
   );
 
   const orderOptions = useMemo(

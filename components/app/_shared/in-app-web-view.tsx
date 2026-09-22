@@ -10,8 +10,9 @@ import {
   getInAppNavigationDecision,
   type InAppNavigationDecision,
 } from '@/lib/navigation/in-app-browser';
+import { useLatestRef } from '@/lib/utils';
 import { X } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -89,9 +90,14 @@ export function InAppWebView({
 }: InAppWebViewProps) {
   const completionRef = useRef(false);
   const externalTargetsInFlight = useRef(new Set<string>());
-  const onExternalAppOpenedRef = useRef(onExternalAppOpened);
-  onExternalAppOpenedRef.current = onExternalAppOpened;
+  const onExternalAppOpenedRef = useLatestRef(onExternalAppOpened);
   const [displayUrl, setDisplayUrl] = useState(() => withHideDownloadCta(url));
+  // A new target from the caller replaces whatever the view navigated to.
+  const [requestedUrl, setRequestedUrl] = useState(url);
+  if (requestedUrl !== url) {
+    setRequestedUrl(url);
+    setDisplayUrl(withHideDownloadCta(url));
+  }
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [fatalMessage, setFatalMessage] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -101,10 +107,6 @@ export function InAppWebView({
   // says so, rather than depending on whether the host rendered it on its first
   // pass or only later.
   useScreenBackHandler(onDismiss, { priority: SCREEN_BACK_PRIORITY.overlay });
-
-  useEffect(() => {
-    setDisplayUrl(withHideDownloadCta(url));
-  }, [url]);
 
   const maskedHost = useMemo(() => hostFromUrl(displayUrl), [displayUrl]);
   const userAgent = useMemo(() => getAppWebViewUserAgent(), []);
@@ -166,7 +168,7 @@ export function InAppWebView({
           externalTargetsInFlight.current.delete(targetUrl);
         });
     },
-    [decideNavigation, runComplete, title],
+    [decideNavigation, onExternalAppOpenedRef, runComplete, title],
   );
 
   const applyNavigationDecision = useCallback(

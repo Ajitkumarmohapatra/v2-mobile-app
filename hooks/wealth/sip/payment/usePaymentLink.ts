@@ -5,6 +5,7 @@ import { usePaymentUrlMutation } from '@/api/queries/wealth/useWealthQueries';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
+import { useLatestRef } from '@/lib/utils';
 import {
   normalizeMandateLink as normalizePaymentLink,
   type MandateLink as PaymentLink,
@@ -78,17 +79,20 @@ export function usePaymentLink(investmentOrderId: string) {
   const inFlight = useRef(false);
   const attempt = useRef(0);
   const reported = useRef<PaymentLinkProblem | null>(null);
-  const held = useRef<PaymentLink | null>(heldLink);
-  held.current = heldLink;
+  const held = useLatestRef(heldLink);
+  const [scopedOrderId, setScopedOrderId] = useState(investmentOrderId);
 
-  useEffect(() => {
+  if (scopedOrderId !== investmentOrderId) {
+    setScopedOrderId(investmentOrderId);
     setHeldLink(null);
     setIssuedAt(null);
     setUnchanged(false);
     setProblem(null);
     setMessage(undefined);
     setFailedOrderStatus(null);
-    setNow(Date.now());
+  }
+
+  useEffect(() => {
     attempt.current = 0;
     reported.current = null;
 
@@ -208,7 +212,7 @@ export function usePaymentLink(investmentOrderId: string) {
         inFlight.current = false;
       }
     },
-    [fail, investmentOrderId, isPending, mutateAsync],
+    [fail, held, investmentOrderId, isPending, mutateAsync],
   );
 
   const discard = useCallback(() => {

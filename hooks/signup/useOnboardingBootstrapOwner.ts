@@ -6,13 +6,8 @@ import { bootstrapOnboarding } from '@/lib/signup/onboarding-bootstrap-runtime';
 import { useAuthStore } from '@/store/auth';
 import { useOnboardingBootstrapStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
-
-interface OwnerSession {
-  ready: boolean;
-  userId: string | undefined;
-}
 
 function currentCoordinatorState(): OnboardingCoordinatorState {
   const state = useOnboardingBootstrapStore.getState();
@@ -34,39 +29,30 @@ export function OnboardingBootstrapOwner() {
   const checkpointHydrated = useOnboardingBootstrapStore(
     (state) => state._hasHydrated,
   );
-  const sessionRef = useRef<OwnerSession>({ ready: false, userId: undefined });
-  sessionRef.current = {
-    ready: Boolean(
-      authHydrated && token && userHydrated && userId && checkpointHydrated,
-    ),
-    userId,
-  };
+  const ready = Boolean(
+    authHydrated && token && userHydrated && userId && checkpointHydrated,
+  );
 
   useEffect(() => {
-    if (!sessionRef.current.ready || !sessionRef.current.userId) return;
-    void bootstrapOnboarding({
-      userId: sessionRef.current.userId,
-      reason: 'session',
-    });
-  }, [authHydrated, checkpointHydrated, token, userHydrated, userId]);
+    if (!ready || !userId) return;
+    void bootstrapOnboarding({ userId, reason: 'session' });
+  }, [authHydrated, checkpointHydrated, ready, token, userHydrated, userId]);
+
+  const onForeground = useEffectEvent(() => {
+    if (
+      ready &&
+      userId &&
+      isOnboardingSessionStale(currentCoordinatorState(), userId)
+    ) {
+      void bootstrapOnboarding({ userId, reason: 'foreground' });
+    }
+  });
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     let previous: AppStateStatus = AppState.currentState;
     const subscription = AppState.addEventListener('change', (nextState) => {
-      if (previous !== 'active' && nextState === 'active') {
-        const session = sessionRef.current;
-        if (
-          session.ready &&
-          session.userId &&
-          isOnboardingSessionStale(currentCoordinatorState(), session.userId)
-        ) {
-          void bootstrapOnboarding({
-            userId: session.userId,
-            reason: 'foreground',
-          });
-        }
-      }
+      if (previous !== 'active' && nextState === 'active') onForeground();
       previous = nextState;
     });
     return () => {

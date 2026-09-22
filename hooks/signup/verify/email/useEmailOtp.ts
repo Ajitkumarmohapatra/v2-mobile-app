@@ -69,6 +69,46 @@ const LOCKED_COPY = 'Too many wrong tries. Request a new code.';
 
 export type EmailOtpStep = 'loading' | 'form' | 'success' | 'error';
 
+type LoadOutcome =
+  | { kind: 'pending' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; profile: User };
+
+const PROFILE_LOAD_ERROR_COPY =
+  "We couldn't load your email details. Please try again.";
+
+function resolveLoadOutcome(input: {
+  userHydrated: boolean;
+  userId: string | undefined;
+  profile: User | undefined;
+  profileSettling: boolean;
+  gateLoading: boolean;
+  gateError: boolean;
+}): LoadOutcome {
+  if (!input.userHydrated || input.profileSettling || input.gateLoading) {
+    return { kind: 'pending' };
+  }
+  if (input.gateError) {
+    return {
+      kind: 'error',
+      message: "We couldn't confirm your onboarding details. Please try again.",
+    };
+  }
+  if (!input.userId) {
+    return {
+      kind: 'error',
+      message: 'Your session details are unavailable. Please sign in again.',
+    };
+  }
+  // Settled with no profile — a failed read or simply nothing to show. Without
+  // this the step stays on `loading` forever and the user stares at a spinner
+  // that will never resolve.
+  if (!input.profile) {
+    return { kind: 'error', message: PROFILE_LOAD_ERROR_COPY };
+  }
+  return { kind: 'ready', profile: input.profile };
+}
+
 export interface UseEmailOtp {
   step: EmailOtpStep;
   successRoute: Href;
@@ -138,7 +178,6 @@ export function useEmailOtp(): UseEmailOtp {
   const storedUser = useUserStore((state) => state.user);
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const userId = storedUser?.id;
-  const setUser = useUserStore((state) => state.setUser);
   const mergeUser = useUserStore((state) => state.mergeUser);
   const clearOtpRequest = useAuthStore((state) => state.clearOtpRequest);
   const gate = useOnboardingGate(userHydrated && Boolean(userId));
@@ -220,71 +259,48 @@ export function useEmailOtp(): UseEmailOtp {
     userId,
   ]);
 
+  // Where the loading step lands once everything it waits on has settled.
+  // Pure, so it is applied during render: the step moves in the same frame
+  // rather than one commit later. The profile itself is already in the store —
+  // the query seam is the only writer — so nothing here has to sync it.
+  const loadOutcome =
+    step === 'loading'
+      ? resolveLoadOutcome({
+          userHydrated,
+          userId,
+          profile,
+          profileSettling:
+            !profile && (profileQuery.isLoading || profileQuery.isFetching),
+          gateLoading: gate.loading,
+          gateError: Boolean(gate.error),
+        })
+      : null;
+  if (loadOutcome?.kind === 'error') {
+    setLoadError(loadOutcome.message);
+    setStep('error');
+  } else if (loadOutcome?.kind === 'ready') {
+    if (loadOutcome.profile.email) setEmail(loadOutcome.profile.email.trim());
+    setStep(loadOutcome.profile.isEmailVerified ? 'success' : 'form');
+  }
+
+  // Logged once per attempt; the retry resets the latch.
   useEffect(() => {
     if (
-      !userHydrated ||
-      step !== 'loading' ||
-      (!profile && (profileQuery.isLoading || profileQuery.isFetching))
+      !profileUnavailable ||
+      !profileQuery.error ||
+      profileErrorLogged.current
     ) {
       return;
     }
-    if (gate.loading) return;
-    if (gate.error) {
-      setLoadError(
-        "We couldn't confirm your onboarding details. Please try again.",
-      );
-      setStep('error');
-      return;
-    }
-    if (!userId) {
-      setLoadError(
-        'Your session details are unavailable. Please sign in again.',
-      );
-      setStep('error');
-      return;
-    }
-    if (profileUnavailable) {
-      if (profileQuery.error && !profileErrorLogged.current) {
-        profileErrorLogged.current = true;
-        logApiError(profileQuery.error, {
-          api: 'users/:id',
-          flow: FLOW,
-          screen: 'email_loading',
-          action: 'fetch_profile',
-          safePayload: { user_id_present: true },
-        });
-      }
-      setLoadError("We couldn't load your email details. Please try again.");
-      setStep('error');
-      return;
-    }
-    // Settled with no profile: without this the step stays on `loading`
-    // forever and the user stares at a spinner that will never resolve.
-    if (!profile) {
-      setLoadError("We couldn't load your email details. Please try again.");
-      setStep('error');
-      return;
-    }
-
-    setUser(profile);
-    if (profile.email) setEmail(profile.email.trim());
-    setStep(profile.isEmailVerified ? 'success' : 'form');
-  }, [
-    profileQuery.data,
-    profileQuery.error,
-    profileQuery.isError,
-    profileQuery.isFetching,
-    profileQuery.isLoading,
-    profileQuery.isSuccess,
-    profileUnavailable,
-    profile,
-    gate.error,
-    gate.loading,
-    setUser,
-    step,
-    userHydrated,
-    userId,
-  ]);
+    profileErrorLogged.current = true;
+    logApiError(profileQuery.error, {
+      api: 'users/:id',
+      flow: FLOW,
+      screen: 'email_loading',
+      action: 'fetch_profile',
+      safePayload: { user_id_present: true },
+    });
+  }, [profileQuery.error, profileUnavailable]);
 
   useEffect(() => {
     if (!otpSent || secondsRemaining <= 0) return;

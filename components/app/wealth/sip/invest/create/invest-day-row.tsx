@@ -11,7 +11,7 @@ import {
 } from '@/lib/wealth/first-installment-date';
 import { formatWealthDate } from '@/lib/wealth/next-payment-date';
 import { CalendarDays } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 const DAYS_IN_PICKER = 31;
@@ -38,9 +38,14 @@ export function InvestDayRow({
     [allowedDates],
   );
 
-  useEffect(() => {
-    if (open) setDraftDay(selectedDay);
-  }, [open, selectedDay]);
+  // The draft follows the committed day while the sheet is open; a closed
+  // sheet keeps whatever the user last picked until it opens again.
+  const dayToSeed = open ? selectedDay : null;
+  const [seededDay, setSeededDay] = useState(dayToSeed);
+  if (seededDay !== dayToSeed) {
+    setSeededDay(dayToSeed);
+    if (dayToSeed !== null) setDraftDay(dayToSeed);
+  }
 
   const isAllowed = useCallback(
     (day: number) => allowed.length === 0 || allowed.includes(day),

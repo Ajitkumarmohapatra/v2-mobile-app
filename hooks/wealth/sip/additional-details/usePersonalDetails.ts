@@ -69,6 +69,7 @@ export function usePersonalDetails(
   onComplete: (destination: AdditionalDetailsStep) => void,
 ) {
   const user = useUserStore((state) => state.user);
+  const userId = user?.id;
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const setUser = useUserStore((state) => state.setUser);
   const profile = useGetUserQuery(user?.id);
@@ -122,7 +123,6 @@ export function usePersonalDetails(
   );
   const [retrying, setRetrying] = useState(false);
   /** Reading the KYC gate for a user who owes no personal details on arrival. */
-  const [resolvingNextStep, setResolvingNextStep] = useState(false);
   const [nextStepError, setNextStepError] = useState<string>();
   const [nextStepErrorCause, setNextStepErrorCause] = useState<unknown>();
   // Structural sharing means a refetch of unchanged truth keeps the same object
@@ -186,6 +186,16 @@ export function usePersonalDetails(
     setAadhaarLastFour(current.aadhaarLastFour ?? '');
   }, [profile.data, setUser]);
 
+  // A fresh evaluation supersedes an earlier gate failure.
+  const [evaluatedData, setEvaluatedData] = useState(evaluation.data);
+  if (evaluation.data !== evaluatedData) {
+    setEvaluatedData(evaluation.data);
+    if (nextStepError) {
+      setNextStepError(undefined);
+      setNextStepErrorCause(undefined);
+    }
+  }
+
   useEffect(() => {
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
@@ -193,10 +203,8 @@ export function usePersonalDetails(
     // Something on this screen is still owed: stay and collect it.
     if (resolveAdditionalDetailsStage(classified) === 'personal') return;
     // Latched before the await so a re-render mid-read cannot start a second.
+    // `forwarding` below holds the skeleton for as long as this is in flight.
     routed.current = true;
-    setResolvingNextStep(true);
-    setNextStepError(undefined);
-    setNextStepErrorCause(undefined);
     void resolveDestination(evaluation.data.missingFields)
       .then((destination) => {
         if (!destination) {
@@ -218,8 +226,7 @@ export function usePersonalDetails(
         routed.current = false;
         setNextStepError(KYC_GATE_ERROR);
         setNextStepErrorCause(cause);
-      })
-      .finally(() => setResolvingNextStep(false));
+      });
   }, [classified, evaluation.data, gateAttempt, resolveDestination]);
 
   useEffect(() => {
@@ -395,7 +402,7 @@ export function usePersonalDetails(
       haptics.error();
       return;
     }
-    if (!canSubmit || !user?.id) return;
+    if (!canSubmit || !userId) return;
     const data: UpdateUserDto = {};
     if (shows.dateOfBirth && dobIso) data.dateOfBirth = dobIso;
     if (shows.fatherName) data.fatherName = sanitizeName(fatherName);
@@ -414,7 +421,7 @@ export function usePersonalDetails(
     // The API does not identify which field it rejected, so a rejection keeps
     // the inline error and semantic feedback without shaking an arbitrary one.
     await saveDetails({
-      userId: user.id,
+      userId,
       data,
       isScreenSatisfied: (missing) =>
         classifyAdditionalDetailFields(missing).personal.length === 0,
@@ -429,7 +436,7 @@ export function usePersonalDetails(
     saveDetails,
     shows,
     spouseName,
-    user?.id,
+    userId,
     validationErrors,
   ]);
 
@@ -513,7 +520,6 @@ export function usePersonalDetails(
     actionDisabled: submission.action.disabled,
     initialLoading:
       !userHydrated ||
-      resolvingNextStep ||
       forwarding ||
       (Boolean(user?.id) &&
         ((profile.data === undefined && profile.isLoading) ||

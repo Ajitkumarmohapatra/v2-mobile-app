@@ -1,3 +1,4 @@
+import { useLatestRef } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth';
 import { useCallback, useEffect, useRef } from 'react';
 import type { AppStateStatus } from 'react-native';
@@ -18,12 +19,9 @@ export function useExternalReturnRecheck(input: {
   const deferred = useRef(false);
   const appState = useRef<AppStateStatus>(AppState.currentState);
 
-  const handler = useRef(onReturn);
-  handler.current = onReturn;
-  const armed = useRef(enabled);
-  armed.current = enabled;
-  const ready = useRef(sessionReady);
-  ready.current = sessionReady;
+  const handler = useLatestRef(onReturn);
+  const armed = useLatestRef(enabled);
+  const ready = useLatestRef(sessionReady);
 
   useEffect(() => {
     closed.current = false;
@@ -49,7 +47,7 @@ export function useExternalReturnRecheck(input: {
     } finally {
       inFlight.current = false;
     }
-  }, []);
+  }, [armed, handler, ready]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {

@@ -8,6 +8,7 @@ import {
 } from '@/api/queries/wealth/useWealthQueries';
 import { WealthPaymentStatus } from '@/api/types/wealth';
 import { errorMessageIncludes, getErrorStatus } from '@/lib/errors';
+import { PAYMENT_COLLECT_WINDOW_MS } from '@/lib/wealth/payment-link';
 import {
   isTerminalPaymentPhase,
   resolvePaymentPhase,
@@ -60,35 +61,56 @@ interface PaymentSessionInput {
   placementRefused?: boolean;
 }
 
+/**
+ * Whether a budget has run out. Counted from the moment it is armed, or from
+ * `startedAt` when the clock began elsewhere (a handoff that may already be
+ * old by the time this screen mounts). Disarming clears the verdict in the
+ * same frame; re-arming starts over.
+ */
 function useDeadline(
   armed: boolean,
   budgetMs: number,
   tickMs: number,
+  startedAt: number | null = null,
 ): { spent: boolean; reset: () => void } {
-  const deadline = useRef<number | null>(null);
-  const [spent, setSpent] = useState(false);
+  // Disarming clears the verdict, and a new `startedAt` is a new clock: an
+  // expired handoff must not make the next one read as already over.
+  const [verdict, setVerdict] = useState({ armed, startedAt, spent: false });
+  if (verdict.armed !== armed || verdict.startedAt !== startedAt) {
+    setVerdict({ armed, startedAt, spent: false });
+  }
+  const spent =
+    verdict.armed === armed && verdict.startedAt === startedAt && verdict.spent;
+
+  /** When this budget's clock began, for a budget that started on arming. */
+  const clockStartedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (!armed) {
-      deadline.current = null;
-      setSpent(false);
+      clockStartedAt.current = null;
       return;
     }
     if (spent) return;
 
-    deadline.current ??= Date.now() + budgetMs;
-    const timer = setInterval(() => {
-      if (deadline.current !== null && Date.now() >= deadline.current) {
-        setSpent(true);
+    clockStartedAt.current = startedAt ?? clockStartedAt.current ?? Date.now();
+    const deadlineAt = clockStartedAt.current + budgetMs;
+    let timer: ReturnType<typeof setTimeout>;
+    const checkDeadline = () => {
+      const remainingMs = deadlineAt - Date.now();
+      if (remainingMs <= 0) {
+        setVerdict({ armed, startedAt, spent: true });
+        return;
       }
-    }, tickMs);
-    return () => clearInterval(timer);
-  }, [armed, budgetMs, spent, tickMs]);
+      timer = setTimeout(checkDeadline, Math.min(tickMs, remainingMs));
+    };
+    timer = setTimeout(checkDeadline, Math.max(0, deadlineAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [armed, budgetMs, spent, startedAt, tickMs]);
 
   const reset = useCallback(() => {
-    deadline.current = null;
-    setSpent(false);
-  }, []);
+    clockStartedAt.current = null;
+    setVerdict({ armed, startedAt, spent: false });
+  }, [armed, startedAt]);
 
   return { spent, reset };
 }
@@ -218,22 +240,24 @@ export function usePaymentSession(input: PaymentSessionInput) {
     paymentSaysOrderMissing,
   });
 
-  const settledPaymentRead = useRef<{
+  // The last settled read stands while a refetch reports nothing at all.
+  const [settledPaymentRead, setSettledPaymentRead] = useState<{
     investmentOrderId: string;
     value: PaymentAttemptRead;
   } | null>(null);
-  if (observedPaymentRead !== 'none') {
-    settledPaymentRead.current = {
-      investmentOrderId,
-      value: observedPaymentRead,
-    };
+  if (
+    observedPaymentRead !== 'none' &&
+    (settledPaymentRead?.investmentOrderId !== investmentOrderId ||
+      settledPaymentRead.value !== observedPaymentRead)
+  ) {
+    setSettledPaymentRead({ investmentOrderId, value: observedPaymentRead });
   }
   let paymentRead = observedPaymentRead;
   if (
     paymentRead === 'none' &&
-    settledPaymentRead.current?.investmentOrderId === investmentOrderId
+    settledPaymentRead?.investmentOrderId === investmentOrderId
   ) {
-    paymentRead = settledPaymentRead.current.value;
+    paymentRead = settledPaymentRead.value;
   }
 
   const paymentStatus = paymentQuery.data?.status ?? null;
@@ -258,14 +282,24 @@ export function usePaymentSession(input: PaymentSessionInput) {
     WAIT_TICK_MS,
   );
 
-  const lastPhase = useRef<{
+  // The collect window is measured from the handoff itself, which may predate
+  // this mount.
+  const { spent: collectWindowSpent } = useDeadline(
+    handoffPending && handoffAt !== null,
+    PAYMENT_COLLECT_WINDOW_MS,
+    WAIT_TICK_MS,
+    handoffAt,
+  );
+
+  // The phase this order last resolved to, fed back for the reads that can
+  // only say "unknown". `resolvePaymentPhase` is a fixed point of its own
+  // output, so recording it during render settles in one extra pass.
+  const [lastPhase, setLastPhase] = useState<{
     investmentOrderId: string;
     value: PaymentPhase;
   } | null>(null);
   const carriedPhase =
-    lastPhase.current?.investmentOrderId === investmentOrderId
-      ? lastPhase.current.value
-      : null;
+    lastPhase?.investmentOrderId === investmentOrderId ? lastPhase.value : null;
   const phase = resolvePaymentPhase({
     routeResolving,
     missingOrderId,
@@ -279,7 +313,7 @@ export function usePaymentSession(input: PaymentSessionInput) {
     hasHeldLink,
     linkFresh,
     handoffPending,
-    msSinceHandoff: handoffAt === null ? null : Date.now() - handoffAt,
+    collectWindowOpen: handoffAt !== null && !collectWindowSpent,
     consentGrace,
     placingBudgetSpent,
     waitBudgetSpent,
@@ -287,7 +321,12 @@ export function usePaymentSession(input: PaymentSessionInput) {
     placementRefused,
     lastPhase: carriedPhase,
   });
-  lastPhase.current = { investmentOrderId, value: phase };
+  if (
+    lastPhase?.investmentOrderId !== investmentOrderId ||
+    lastPhase.value !== phase
+  ) {
+    setLastPhase({ investmentOrderId, value: phase });
+  }
 
   const autoStopped = placingBudgetSpent || waitBudgetSpent;
   const intervals = pollingIntervals({
@@ -298,10 +337,12 @@ export function usePaymentSession(input: PaymentSessionInput) {
     phase,
     paymentStatus,
   });
-  useEffect(() => {
-    setOrderInterval(intervals.order);
+  // The queries above read the intervals from state, so the frame that decides
+  // a new cadence also applies it.
+  if (orderInterval !== intervals.order) setOrderInterval(intervals.order);
+  if (paymentInterval !== intervals.payment) {
     setPaymentInterval(intervals.payment);
-  }, [intervals.order, intervals.payment]);
+  }
 
   const { refetch: refetchOrder } = orderQuery;
   const { refetch: refetchPayment } = paymentQuery;
@@ -323,14 +364,15 @@ export function usePaymentSession(input: PaymentSessionInput) {
     }, [runReads]),
   );
 
-  useEffect(() => {
-    if (autoStopped) {
-      setLastCheck({ manual: false, failed: false });
-    }
-  }, [autoStopped]);
+  const [pollingWasAutoStopped, setPollingWasAutoStopped] =
+    useState(autoStopped);
+  if (pollingWasAutoStopped !== autoStopped) {
+    setPollingWasAutoStopped(autoStopped);
+    if (autoStopped) setLastCheck({ manual: false, failed: false });
+  }
 
   const setReadsEnabled = useCallback((enabled: boolean) => {
-    if (!enabled) settledPaymentRead.current = null;
+    if (!enabled) setSettledPaymentRead(null);
     readsEnabledRef.current = enabled;
     setReadsEnabledState(enabled);
   }, []);

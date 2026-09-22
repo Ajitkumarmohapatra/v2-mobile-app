@@ -21,29 +21,34 @@ const clampPercent = (value: number): number =>
 
 /** Donut chart from Figma `4960:22436`. */
 export function FundAllocationDonut({ slices }: FundAllocationDonutProps) {
-  let offset = 0;
+  const segments: {
+    slice: AllocationSlice;
+    arcLength: number;
+    startOffset: number;
+  }[] = [];
+  let nextStartOffset = 0;
+  for (const slice of slices) {
+    const arcLength = CIRCUMFERENCE * (clampPercent(slice.percent) / 100);
+    segments.push({ slice, arcLength, startOffset: nextStartOffset });
+    nextStartOffset += arcLength;
+  }
 
   return (
     <Svg height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE}>
       <G transform={`rotate(-90 ${CENTER} ${CENTER})`}>
-        {slices.map((slice) => {
-          const length = CIRCUMFERENCE * (clampPercent(slice.percent) / 100);
-          const dashOffset = -offset;
-          offset += length;
-          return (
-            <Circle
-              key={slice.key}
-              cx={CENTER}
-              cy={CENTER}
-              fill="none"
-              r={RADIUS}
-              stroke={slice.color}
-              strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
-              strokeDashoffset={dashOffset}
-              strokeWidth={STROKE}
-            />
-          );
-        })}
+        {segments.map(({ slice, arcLength, startOffset }) => (
+          <Circle
+            key={slice.key}
+            cx={CENTER}
+            cy={CENTER}
+            fill="none"
+            r={RADIUS}
+            stroke={slice.color}
+            strokeDasharray={`${arcLength} ${CIRCUMFERENCE - arcLength}`}
+            strokeDashoffset={-startOffset}
+            strokeWidth={STROKE}
+          />
+        ))}
       </G>
     </Svg>
   );

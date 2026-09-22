@@ -94,11 +94,13 @@ export function useMandateLink(
       consumeMandateLink(queryClient, investmentOrderId);
   }, [consumeOnRead, enabled, investmentOrderId, queryClient]);
 
+  // The first link seen is held for the rest of the mount (the query stands
+  // down once it is), so a later refetch can never swap it under the user.
   const data = query.data;
+  if (data?.link && !heldLink) setHeldLink(data.link);
   useEffect(() => {
-    if (!data?.link) return;
-    setHeldLink((current) => current ?? data.link);
-    if (consumeOnRead) consumeMandateLink(queryClient, investmentOrderId);
+    if (!data?.link || !consumeOnRead) return;
+    consumeMandateLink(queryClient, investmentOrderId);
   }, [consumeOnRead, data, investmentOrderId, queryClient]);
 
   const bankNotVerified = useMemo(

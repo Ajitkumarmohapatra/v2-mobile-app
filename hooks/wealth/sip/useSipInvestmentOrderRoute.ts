@@ -20,7 +20,7 @@ import {
   useWealthSipContextStore,
 } from '@/store/wealth';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export function useSipInvestmentOrderRoute(
   options: { fallbackToContext?: boolean } = {},
@@ -44,10 +44,15 @@ export function useSipInvestmentOrderRoute(
       ? (context.investmentOrderId?.trim() ?? '')
       : '';
 
-  const latchedOrderId = useRef('');
+  // Latched: a navigator re-render that momentarily drops the query string
+  // must not read as "no order". State rather than a ref so the latch is part
+  // of the render and never written during it.
+  const [latchedOrderId, setLatchedOrderId] = useState('');
   const resolvedOrderId = routeInvestmentOrderId || rememberedOrderId;
-  if (resolvedOrderId) latchedOrderId.current = resolvedOrderId;
-  const investmentOrderId = resolvedOrderId || latchedOrderId.current;
+  if (resolvedOrderId && resolvedOrderId !== latchedOrderId) {
+    setLatchedOrderId(resolvedOrderId);
+  }
+  const investmentOrderId = resolvedOrderId || latchedOrderId;
 
   /**
    * The journey, from the route first and the remembered context second.
@@ -59,14 +64,18 @@ export function useSipInvestmentOrderRoute(
    * a navigator re-render that momentarily drops the query string must not swing
    * the progress bar to a shorter ladder mid-screen.
    */
-  const latchedJourney = useRef<SipSetupJourney | undefined>(undefined);
+  const [latchedJourney, setLatchedJourney] = useState<
+    SipSetupJourney | undefined
+  >(undefined);
   const resolvedJourney =
     routeSetupJourney ??
     (contextHydrated && investmentOrderId
       ? readSipOrderJourney(investmentOrderId)
       : undefined);
-  if (resolvedJourney) latchedJourney.current = resolvedJourney;
-  const setupJourney = resolvedJourney ?? latchedJourney.current;
+  if (resolvedJourney && resolvedJourney !== latchedJourney) {
+    setLatchedJourney(resolvedJourney);
+  }
+  const setupJourney = resolvedJourney ?? latchedJourney;
 
   useEffect(() => {
     if (routeInvestmentOrderId) {

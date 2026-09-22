@@ -23,7 +23,13 @@ import { isMockAuthEnabled, MOCK_OTP, verifyMockOtp } from '@/lib/mock-auth';
 import { logApiError } from '@/lib/observability';
 import { otpLockoutKey, useAuthStore } from '@/store/auth';
 import { useReferralAttributionStore } from '@/store/onboarding';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 const FLOW = 'signup_mobile_verify';
 const OTP_LENGTH = 6;
@@ -110,8 +116,10 @@ export function useOtpVerify({
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [errorNonce, setErrorNonce] = useState(0);
-  const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
-  const [otpExpired, setOtpExpired] = useState(false);
+  const [secondsRemaining, setSecondsRemaining] = useState(() =>
+    active ? remainingResendSeconds(otpRequest.requestedAt) : RESEND_SECONDS,
+  );
+  const otpExpired = secondsRemaining <= 0;
 
   const rejectedCodes = useRef<Set<string>>(new Set());
   const verified = useRef(false);
@@ -151,20 +159,25 @@ export function useOtpVerify({
     haptics.error();
   }, []);
 
+  // Re-arm when the step comes on screen or a fresh code is sent. The
+  // countdown is adjusted during render so the step's first frame is already
+  // right; the verified latch is a ref, so it resets after commit.
+  const liveRequestedAt = active ? (otpRequest.requestedAt ?? 0) : null;
+  const [armedRequestedAt, setArmedRequestedAt] = useState(liveRequestedAt);
+  if (armedRequestedAt !== liveRequestedAt) {
+    setArmedRequestedAt(liveRequestedAt);
+    if (active) {
+      setSecondsRemaining(remainingResendSeconds(otpRequest.requestedAt));
+    }
+  }
   useEffect(() => {
     if (!active) return;
-    setSecondsRemaining(remainingResendSeconds(otpRequest.requestedAt));
-    setOtpExpired(false);
     verified.current = false;
   }, [active, otpRequest.requestedAt]);
 
   // Resend countdown — only ticks while the OTP step is on screen.
   useEffect(() => {
-    if (!active) return;
-    if (secondsRemaining <= 0) {
-      setOtpExpired(true);
-      return;
-    }
+    if (!active || secondsRemaining <= 0) return;
     const timer = setTimeout(
       () => setSecondsRemaining((current) => current - 1),
       1000,
@@ -176,7 +189,6 @@ export function useOtpVerify({
     setOtp('');
     setError(undefined);
     setSecondsRemaining(RESEND_SECONDS);
-    setOtpExpired(false);
     rejectedCodes.current.clear();
     attempts.reset();
   }, [attempts]);
@@ -387,7 +399,9 @@ export function useOtpVerify({
     [guardedVerify, runSafely],
   );
 
-  verifyRef.current = verify;
+  useLayoutEffect(() => {
+    verifyRef.current = verify;
+  }, [verify]);
 
   useEffect(() => {
     if (!otpRequest.requestId || !pendingAutoOtp.current) return;

@@ -29,11 +29,11 @@ function MandateFailed() {
   const { phase } = session;
   const orderRoute = sipOrder.route;
 
-  const [declineReason, setDeclineReason] = useState<string>();
+  // Held from the first reason seen: the live one clears once a retry starts,
+  // and the copy must keep naming why the last attempt was declined.
   const liveReason = session.mandate.failureReason;
-  useEffect(() => {
-    if (liveReason) setDeclineReason((held) => held ?? liveReason);
-  }, [liveReason]);
+  const [declineReason, setDeclineReason] = useState(liveReason);
+  if (liveReason && declineReason === undefined) setDeclineReason(liveReason);
 
   const leave = useCallback(() => {
     returnToScreen(sipLockedBackHref(sipOrder.investmentOrderId));

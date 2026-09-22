@@ -22,7 +22,23 @@ export interface QueryRecoveryStateProps {
  * action truthful: disabled while the route is closed, enabled once the
  * absolute deadline passes, and disabled again while that one retry is running.
  */
-export function QueryRecoveryState({
+export function QueryRecoveryState(props: QueryRecoveryStateProps) {
+  // Each error instance is observed once, at the moment it arrives: a new one
+  // remounts the card so its clock and cooldown start over from that moment.
+  const [observed, setObserved] = useState({
+    error: props.error,
+    errorGeneration: 0,
+  });
+  if (observed.error !== props.error) {
+    setObserved({
+      error: props.error,
+      errorGeneration: observed.errorGeneration + 1,
+    });
+  }
+  return <QueryRecoveryCard key={observed.errorGeneration} {...props} />;
+}
+
+function QueryRecoveryCard({
   title,
   error,
   onRetry,
@@ -30,21 +46,16 @@ export function QueryRecoveryState({
   copyOptions,
   className,
 }: QueryRecoveryStateProps) {
-  const observation = useMemo(
-    () => ({ error, observedAt: Date.now() }),
-    [error],
-  );
+  const [observedAt] = useState(() => Date.now());
   const retryAt = useMemo(
-    () => resolveRateLimitDeadline(observation.error, observation.observedAt),
-    [observation],
+    () => resolveRateLimitDeadline(error, observedAt),
+    [error, observedAt],
   );
-  const [now, setNow] = useState(observation.observedAt);
+  const [now, setNow] = useState(observedAt);
   const retryInFlight = useRef(false);
 
   useEffect(() => {
-    const current = Date.now();
-    setNow(current);
-    if (retryAt === null || retryAt <= current) return;
+    if (retryAt === null || retryAt <= Date.now()) return;
 
     const timer = setInterval(() => {
       const tick = Date.now();
@@ -53,7 +64,7 @@ export function QueryRecoveryState({
     }, 1_000);
 
     return () => clearInterval(timer);
-  }, [error, retryAt]);
+  }, [retryAt]);
 
   const recovery = queryRecoverySnapshot(error, now, retrying, retryAt);
   const handleRetry = useCallback(() => {

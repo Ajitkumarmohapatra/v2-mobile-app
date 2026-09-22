@@ -1,5 +1,4 @@
 import { WealthPaymentStatus } from '@/api/types/wealth';
-import { PAYMENT_COLLECT_WINDOW_MS } from '@/lib/wealth/payment-link';
 
 const LIVE_ORDER_STATUSES = new Set([
   'order_placed',
@@ -59,7 +58,8 @@ export interface PaymentPhaseInput {
   hasHeldLink: boolean;
   linkFresh: boolean;
   handoffPending: boolean;
-  msSinceHandoff: number | null;
+  /** A UPI handoff is still within its collect window. */
+  collectWindowOpen: boolean;
   consentGrace: boolean;
   placingBudgetSpent: boolean;
   placementRefused?: boolean;
@@ -133,8 +133,7 @@ function hasActiveCollect(input: PaymentPhaseInput): boolean {
   return (
     input.paymentStatus === WealthPaymentStatus.PENDING &&
     input.handoffPending &&
-    input.msSinceHandoff != null &&
-    input.msSinceHandoff < PAYMENT_COLLECT_WINDOW_MS
+    input.collectWindowOpen
   );
 }
 

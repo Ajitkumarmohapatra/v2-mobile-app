@@ -25,6 +25,7 @@ import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, sipOrderLiveRoute } from '@/lib/routes';
 import { openSupportWhatsApp } from '@/lib/support';
+import { useLatestRef } from '@/lib/utils';
 import type { MandateLink as PaymentLink } from '@/lib/wealth/mandate-url';
 import { getPaymentRedirectCompletionParams } from '@/lib/wealth/payment-redirect-completion';
 import {
@@ -180,8 +181,7 @@ function usePaymentCheckout({
     close('stale');
   }, [checkout, close, linkFresh, paymentSucceeded, terminal]);
 
-  const paymentStatusRef = useRef(paymentStatus);
-  paymentStatusRef.current = paymentStatus;
+  const paymentStatusRef = useLatestRef(paymentStatus);
 
   useEffect(() => {
     if (!checkout || handoffAt !== null) return;
@@ -211,7 +211,7 @@ function usePaymentCheckout({
     }, WEALTH_PAYMENT_REDIRECT_POLL_MS);
 
     return () => clearInterval(timer);
-  }, [checkout, handoffAt, setStalled]);
+  }, [checkout, handoffAt, paymentStatusRef, setStalled]);
 
   const completionAnalytics = useCallback(
     () => ({

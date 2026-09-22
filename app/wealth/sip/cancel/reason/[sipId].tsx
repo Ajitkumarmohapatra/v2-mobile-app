@@ -74,7 +74,6 @@ function cancelErrorCopy(error: unknown): string {
  */
 function CancelReasonFlow() {
   const { sipId } = useLocalSearchParams<{ sipId?: string }>();
-  const orderId = typeof sipId === 'string' ? sipId.trim() : '';
 
   const [code, setCode] = useState<WealthCancellationCode>();
   const [customReason, setCustomReason] = useState('');
@@ -86,6 +85,7 @@ function CancelReasonFlow() {
   const [cancelled, setCancelled] = useState(false);
 
   const cancelSip = useCancelSipMutation();
+  const orderId = typeof sipId === 'string' ? sipId.trim() : '';
   const isCustom = code === WealthCancellationCode.CUSTOM_REASON;
 
   // Back means keeping the SIP, so it returns to the screen that offered the

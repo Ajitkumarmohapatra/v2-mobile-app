@@ -160,17 +160,21 @@ export function useMandateSession(investmentOrderId: string): MandateSession {
    *
    * Latched per order id, so a different SIP never inherits this one's answer.
    */
-  const settledLookup = useRef<{
+  const [settledLookup, setSettledLookup] = useState<{
     investmentOrderId: string;
     value: MandateLookupState;
   } | null>(null);
-  if (observedLookup !== 'loading') {
-    settledLookup.current = { investmentOrderId, value: observedLookup };
+  if (
+    observedLookup !== 'loading' &&
+    (settledLookup?.investmentOrderId !== investmentOrderId ||
+      settledLookup.value !== observedLookup)
+  ) {
+    setSettledLookup({ investmentOrderId, value: observedLookup });
   }
   const lookup =
     observedLookup === 'loading' &&
-    settledLookup.current?.investmentOrderId === investmentOrderId
-      ? settledLookup.current.value
+    settledLookup?.investmentOrderId === investmentOrderId
+      ? settledLookup.value
       : observedLookup;
 
   const phase = resolveMandatePhase({

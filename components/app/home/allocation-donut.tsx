@@ -32,31 +32,39 @@ export interface AllocationDonutProps {
 
 /** Allocation donut ring (`5723:20987`). Segments come from real allocation. */
 export function AllocationDonut({ items }: AllocationDonutProps) {
-  let offset = 0;
+  const segments: {
+    item: AllocationDonutItem;
+    dashLength: number;
+    startOffset: number;
+  }[] = [];
+  let nextStartOffset = 0;
+  for (const item of items) {
+    const arcLength = (item.percent / 100) * C;
+    segments.push({
+      item,
+      dashLength: Math.max(arcLength - GAP, 0),
+      startOffset: nextStartOffset,
+    });
+    nextStartOffset += arcLength;
+  }
 
   return (
     <View style={{ width: SIZE, height: SIZE }}>
       <Svg height={SIZE} width={SIZE}>
         <G rotation={-90} origin={`${SIZE / 2}, ${SIZE / 2}`}>
-          {items.map((item) => {
-            const len = (item.percent / 100) * C;
-            const dash = Math.max(len - GAP, 0);
-            const circle = (
-              <Circle
-                key={item.label}
-                cx={SIZE / 2}
-                cy={SIZE / 2}
-                fill="none"
-                r={R}
-                stroke={item.color}
-                strokeDasharray={`${dash} ${C - dash}`}
-                strokeDashoffset={-offset}
-                strokeWidth={STROKE}
-              />
-            );
-            offset += len;
-            return circle;
-          })}
+          {segments.map(({ item, dashLength, startOffset }) => (
+            <Circle
+              key={item.label}
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              fill="none"
+              r={R}
+              stroke={item.color}
+              strokeDasharray={`${dashLength} ${C - dashLength}`}
+              strokeDashoffset={-startOffset}
+              strokeWidth={STROKE}
+            />
+          ))}
         </G>
       </Svg>
     </View>

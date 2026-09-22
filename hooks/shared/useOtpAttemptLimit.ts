@@ -50,11 +50,21 @@ export function useOtpAttemptLimit(recipientKey?: string): OtpAttemptLimit {
 
   // When the recipient's window lapses, the in-session counter has to lapse
   // with it — otherwise the exhausted counter would keep the screen locked
-  // past expiry, and only a remount would clear it.
-  useEffect(() => {
-    if (!recipientKey || recipientLocked) return;
-    setFailedAttempts((count) => (count >= MAX_ATTEMPTS ? 0 : count));
-  }, [recipientKey, recipientLocked]);
+  // past expiry, and only a remount would clear it. Adjusted during render
+  // rather than in an effect so the unlocked frame never paints exhausted.
+  const [lastRecipientLock, setLastRecipientLock] = useState({
+    recipientKey,
+    recipientLocked,
+  });
+  if (
+    lastRecipientLock.recipientKey !== recipientKey ||
+    lastRecipientLock.recipientLocked !== recipientLocked
+  ) {
+    setLastRecipientLock({ recipientKey, recipientLocked });
+    if (recipientKey && !recipientLocked && failedAttempts >= MAX_ATTEMPTS) {
+      setFailedAttempts(0);
+    }
+  }
 
   const lock = useCallback(() => {
     setFailedAttempts(MAX_ATTEMPTS);

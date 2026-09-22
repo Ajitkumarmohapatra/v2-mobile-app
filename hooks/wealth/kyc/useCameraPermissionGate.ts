@@ -1,4 +1,5 @@
 import { logApiError } from '@/lib/observability';
+import { useLatestRef } from '@/lib/utils';
 import { useCameraPermissions } from 'expo-camera';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,8 +27,7 @@ export function useCameraPermissionGate(input: Input): CameraPermissionGate {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [asking, setAsking] = useState(false);
 
-  const report = useRef(onError);
-  report.current = onError;
+  const report = useLatestRef(onError);
   const closed = useRef(false);
   const inFlight = useRef(false);
   // Re-armed on every focus, so returning to the screen asks again.
@@ -77,7 +77,7 @@ export function useCameraPermissionGate(input: Input): CameraPermissionGate {
       inFlight.current = false;
       if (!closed.current) setAsking(false);
     }
-  }, [flow, requestPermission, screen]);
+  }, [flow, report, requestPermission, screen]);
 
   const sync = useCallback(async () => {
     if (await read()) return;
@@ -113,7 +113,7 @@ export function useCameraPermissionGate(input: Input): CameraPermissionGate {
       });
       report.current('Open Settings › BlinkMoney and turn on Camera access.');
     });
-  }, [flow, screen]);
+  }, [flow, report, screen]);
 
   const granted = Boolean(permission?.granted);
   const blocked = Boolean(

@@ -71,6 +71,7 @@ export function useAdditionalDetails(
   onComplete: (destination: AdditionalDetailsStep) => void,
 ) {
   const user = useUserStore((state) => state.user);
+  const userId = user?.id;
   const userHydrated = useUserStore((state) => state._hasHydrated);
   const setUser = useUserStore((state) => state.setUser);
   const profile = useGetUserQuery(user?.id);
@@ -116,7 +117,6 @@ export function useAdditionalDetails(
   );
   const [retrying, setRetrying] = useState(false);
   /** Reading the KYC gate for a user who owes no details on arrival. */
-  const [resolvingNextStep, setResolvingNextStep] = useState(false);
   const [nextStepError, setNextStepError] = useState<string>();
   // Structural sharing means a refetch of unchanged truth keeps the same object
   // identity, so the retry needs its own signal to re-run the gate read.
@@ -154,6 +154,13 @@ export function useAdditionalDetails(
     setUser(current);
   }, [profile.data, setUser]);
 
+  // A fresh evaluation supersedes an earlier gate failure.
+  const [evaluatedData, setEvaluatedData] = useState(evaluation.data);
+  if (evaluation.data !== evaluatedData) {
+    setEvaluatedData(evaluation.data);
+    if (nextStepError) setNextStepError(undefined);
+  }
+
   useEffect(() => {
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
@@ -163,9 +170,8 @@ export function useAdditionalDetails(
     // destination, so the gate answer decides rather than this screen.
     if (resolveAdditionalDetailsStage(classified) === 'mcq') return;
     // Latched before the await so a re-render mid-read cannot start a second.
+    // `forwarding` below holds the skeleton for as long as this is in flight.
     routed.current = true;
-    setResolvingNextStep(true);
-    setNextStepError(undefined);
     void resolveDestination(evaluation.data.missingFields)
       .then((destination) => {
         if (!destination) {
@@ -186,8 +192,7 @@ export function useAdditionalDetails(
         // user to a screen picked without an answer.
         routed.current = false;
         setNextStepError(KYC_GATE_ERROR);
-      })
-      .finally(() => setResolvingNextStep(false));
+      });
   }, [classified, evaluation.data, gateAttempt, resolveDestination]);
 
   useEffect(() => {
@@ -254,7 +259,7 @@ export function useAdditionalDetails(
       haptics.error();
       return;
     }
-    if (!canSubmit || !user?.id) return;
+    if (!canSubmit || !userId) return;
 
     // One checkbox cannot separate "is a PEP" from "related to a PEP", so a
     // ticked box declares the stricter of the two.
@@ -279,7 +284,7 @@ export function useAdditionalDetails(
     });
 
     await saveDetails({
-      userId: user.id,
+      userId,
       data,
       isScreenSatisfied: (missing) =>
         classifyAdditionalDetailFields(missing).mcq.length === 0,
@@ -293,7 +298,7 @@ export function useAdditionalDetails(
     saveDetails,
     setError,
     shows,
-    user?.id,
+    userId,
   ]);
 
   const guardedSubmit = useSubmitGuard(runSubmit);
@@ -383,7 +388,6 @@ export function useAdditionalDetails(
     // `loadError` below instead.
     loading:
       !userHydrated ||
-      resolvingNextStep ||
       forwarding ||
       (Boolean(user?.id) &&
         ((profile.data === undefined && profile.isLoading) ||

@@ -1,3 +1,4 @@
+import { useLatestRef } from '@/lib/utils';
 import { useCallback, useMemo, useReducer, useRef, useState } from 'react';
 import type {
   NativeSyntheticEvent,
@@ -140,20 +141,13 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
   // Latest-props refs so every handler below can stay referentially stable: a
   // field that hands its parent a new `onChangeText` each render would defeat
   // the memo that keeps one keystroke from re-rendering a whole form.
-  const latest = useRef({
+  const latest = useLatestRef({
     onChangeText,
     onFocus,
     onBlur,
     onValidityChange,
     required,
   });
-  latest.current = {
-    onChangeText,
-    onFocus,
-    onBlur,
-    onValidityChange,
-    required,
-  };
 
   const effectiveSanitize = useMemo<Sanitizer>(() => {
     const base =
@@ -208,21 +202,14 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
   const dirty = useRef(false);
   const errorVisible = useRef(false);
   // Handlers read the value through a ref so they never need it as a dependency.
-  const valueRef = useRef(currentValue);
-  valueRef.current = currentValue;
-  const noticeRef = useRef(notice);
-  noticeRef.current = notice;
+  const valueRef = useLatestRef(currentValue);
+  const noticeRef = useLatestRef(notice);
 
-  const rules = useRef({
+  const rules = useLatestRef({
     sanitize: effectiveSanitize,
     format: effectiveFormat,
     validators: effectiveValidators,
   });
-  rules.current = {
-    sanitize: effectiveSanitize,
-    format: effectiveFormat,
-    validators: effectiveValidators,
-  };
 
   const status = useMemo<FieldStatus>(() => {
     if (error) return 'invalid';
@@ -237,14 +224,17 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
       required: latest.current.required,
       dirty: dirty.current,
     }),
-    [],
+    [latest],
   );
 
-  const publish = useCallback((next: string | undefined) => {
-    setError((current) => (current === next ? current : next));
-    errorVisible.current = Boolean(next);
-    latest.current.onValidityChange?.(next, next ? 'invalid' : 'valid');
-  }, []);
+  const publish = useCallback(
+    (next: string | undefined) => {
+      setError((current) => (current === next ? current : next));
+      errorVisible.current = Boolean(next);
+      latest.current.onValidityChange?.(next, next ? 'invalid' : 'valid');
+    },
+    [latest],
+  );
 
   /** Writes a value out, to internal state or to the parent, never to both. */
   const commit = useCallback(
@@ -253,7 +243,7 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
       valueRef.current = next;
       latest.current.onChangeText?.(next);
     },
-    [isControlled],
+    [isControlled, latest, valueRef],
   );
 
   const handleChangeText = useCallback(
@@ -330,13 +320,13 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
         if (unfinished || !stillWrong) publish(undefined);
       }
     },
-    [commit, context, preset, publish],
+    [commit, context, noticeRef, preset, publish, rules, valueRef],
   );
 
   const handleFocus = useCallback(() => {
     setIsFocused(true);
     latest.current.onFocus?.();
-  }, []);
+  }, [latest]);
 
   const handleBlur = useCallback(() => {
     setIsFocused(false);
@@ -351,7 +341,7 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
       runValidators(rules.current.validators, formatted, context('blur')),
     );
     latest.current.onBlur?.();
-  }, [commit, context, publish]);
+  }, [commit, context, latest, publish, rules, valueRef]);
 
   const handleSelectionChange = useCallback(
     (_event: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
@@ -374,7 +364,7 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
     );
     publish(message);
     return message;
-  }, [commit, context, publish]);
+  }, [commit, context, publish, rules, valueRef]);
 
   const reset = useCallback(
     (nextValue = '') => {
@@ -387,7 +377,7 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
       if (!isControlled) setInternalValue(sanitized);
       valueRef.current = sanitized;
     },
-    [isControlled],
+    [isControlled, rules, valueRef],
   );
 
   return {
@@ -400,7 +390,7 @@ export function useTextField(options: UseTextFieldOptions): TextFieldState {
     // Only safe to hand to the native input when nothing is clamping already;
     // otherwise the cap would run against raw text and cut the wrong end.
     nativeMaxLength:
-      rules.current.sanitize === identity
+      effectiveSanitize === identity
         ? (maxLength ?? preset.keyboard.maxLength)
         : undefined,
     onChangeText: handleChangeText,

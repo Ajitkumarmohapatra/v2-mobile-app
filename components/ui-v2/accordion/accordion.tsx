@@ -440,7 +440,7 @@ export function AccordionTrigger({
       : triggerTextClass[size];
 
   // Icon rotation (animated-style exception; visuals stay in className).
-  const rotation = useRef(new Animated.Value(open ? 1 : 0)).current;
+  const [rotation] = useState(() => new Animated.Value(open ? 1 : 0));
   useEffect(() => {
     const toValue = open ? 1 : 0;
     if (animation === 'none') {

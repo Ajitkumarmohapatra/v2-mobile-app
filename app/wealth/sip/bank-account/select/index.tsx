@@ -217,36 +217,26 @@ function BankAccountSelectionFlow() {
     destinationUnresolvable,
   });
 
-  const proceed = useSubmitGuard(
-    useCallback(async () => {
-      if (
-        !flow.isVerified ||
-        selectionBlocked ||
-        destinationUnresolvable ||
-        mandateUnreadable
-      )
-        return;
-      if (!(await flow.selectForOrder())) return;
-      if (!postBankSelectionRoute) return;
-      if (mandateRequired) {
-        session.beginAttempt();
-        router.navigate(
-          investmentOrder.route(AppRoute.SipBankAccountMandateAuthorize),
-        );
-        return;
-      }
-      router.replace(investmentOrder.route(postBankSelectionRoute));
-    }, [
-      destinationUnresolvable,
-      mandateRequired,
-      mandateUnreadable,
-      session,
-      flow,
-      postBankSelectionRoute,
-      selectionBlocked,
-      investmentOrder,
-    ]),
-  );
+  // The guard always runs the latest callback, so no manual memo is needed.
+  const proceed = useSubmitGuard(async () => {
+    if (
+      !flow.isVerified ||
+      selectionBlocked ||
+      destinationUnresolvable ||
+      mandateUnreadable
+    )
+      return;
+    if (!(await flow.selectForOrder())) return;
+    if (!postBankSelectionRoute) return;
+    if (mandateRequired) {
+      session.beginAttempt();
+      router.navigate(
+        investmentOrder.route(AppRoute.SipBankAccountMandateAuthorize),
+      );
+      return;
+    }
+    router.replace(investmentOrder.route(postBankSelectionRoute));
+  });
 
   const editSelectedAccount = useCallback(() => {
     if (!flow.selectedId) return;
@@ -277,9 +267,9 @@ function BankAccountSelectionFlow() {
     setupJourney: investmentOrder.setupJourney,
   });
 
-  const goBackToOrder = useCallback(() => {
+  const goBackToOrder = () => {
     returnToScreen(backRoute);
-  }, [backRoute]);
+  };
 
   useScreenBackHandler(goBackToOrder);
 
