@@ -8,29 +8,6 @@ import { logWarn } from '@/lib/observability/logging';
 import { formatMobileE164 } from '@/lib/utils/format-mobile';
 import { Platform } from 'react-native';
 
-/**
- * CleverTap — identification + communication ONLY.
- *
- * Scope (intentionally narrow — do not widen):
- *  - Identify the user and keep the 4 messaging channels opted in
- *    (WhatsApp / SMS / Email / Push).
- *  - Push ONLY the allowed profile attributes: current location, mobile,
- *    hardware device name.
- *  - Track ONLY the allowed system events: `App Installed` and `App Launched`
- *    (both emitted natively by the SDK — see `disableAppLaunchedEvent: false`
- *    in `app.config.ts`; `App Launched` is what keeps session recency, "last
- *    seen" filters and session-based push audiences populated),
- *    `Crash Analytics`, `App Errors`.
- *
- * The two native events do not pass through `recordEvent`, so they are not in
- * the `CLEVERTAP_SYSTEM_EVENTS` union below — that union constrains only what
- * this module may send itself.
- *
- * This module is deliberately NOT registered in the `analytics/` facade, so it
- * never receives domain events or API errors.
- */
-
-// ── Allowed system events (the ONLY events we may send) ──────────────────────
 export const CLEVERTAP_SYSTEM_EVENTS = {
   APP_INSTALLED: 'App Installed',
   CRASH_ANALYTICS: 'Crash Analytics',
@@ -39,6 +16,13 @@ export const CLEVERTAP_SYSTEM_EVENTS = {
 
 export type CleverTapSystemEvent =
   (typeof CLEVERTAP_SYSTEM_EVENTS)[keyof typeof CLEVERTAP_SYSTEM_EVENTS];
+
+export const CLEVERTAP_JOURNEY_EVENTS = {
+  SIP_RETAINED_7D: 'wealth_sip_retained_7d',
+} as const;
+
+export type CleverTapJourneyEvent =
+  (typeof CLEVERTAP_JOURNEY_EVENTS)[keyof typeof CLEVERTAP_JOURNEY_EVENTS];
 
 // Communication channels — always opted in.
 const MESSAGING_FLAGS = {
@@ -226,6 +210,26 @@ export async function identifyCleverTapUser(
  * impossible to send a domain event through this path. */
 export function trackCleverTapSystemEvent(
   event: CleverTapSystemEvent,
+  props?: Record<string, string | number | boolean>,
+): void {
+  recordAllowedEvent(event, props);
+}
+
+export function trackCleverTapJourneyEvent(
+  event: CleverTapJourneyEvent,
+  eventProperties?: Record<string, string | number | boolean>,
+): void {
+  if (!isActive()) return;
+  if (ready) {
+    recordAllowedEvent(event, eventProperties);
+    return;
+  }
+
+  void initCleverTap().then(() => recordAllowedEvent(event, eventProperties));
+}
+
+function recordAllowedEvent(
+  event: CleverTapSystemEvent | CleverTapJourneyEvent,
   props?: Record<string, string | number | boolean>,
 ): void {
   if (!isActive() || !ready) return;

@@ -96,6 +96,7 @@ import {
 } from '@/lib/wealth/mandate-status';
 import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
+import { reportRetainedSips } from '@/lib/wealth/sip-retention';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -190,10 +191,12 @@ function getPreVerificationAnalyticsParams(
   };
 }
 
-export function fetchWealthOrders(
+export async function fetchWealthOrders(
   signal?: AbortSignal,
 ): Promise<InvestmentOrderListResponse> {
-  return getAllSipsApi({ signal });
+  const response = await getAllSipsApi({ signal });
+  reportRetainedSips(response.data);
+  return response;
 }
 
 export function useWealthOrdersQuery(options?: { enabled?: boolean }) {

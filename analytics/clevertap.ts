@@ -1,4 +1,5 @@
 export {
+  CLEVERTAP_JOURNEY_EVENTS,
   CLEVERTAP_SYSTEM_EVENTS,
   identifyCleverTapUser,
   initCleverTap,
@@ -6,7 +7,9 @@ export {
   reportAppError,
   reportCrashAnalytics,
   syncCleverTapPushToken,
+  trackCleverTapJourneyEvent,
   trackCleverTapSystemEvent,
   type CleverTapIdentity,
+  type CleverTapJourneyEvent,
   type CleverTapSystemEvent,
 } from '@/analytics/tools/clevertap/clevertap';

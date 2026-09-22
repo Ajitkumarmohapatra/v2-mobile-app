@@ -72,7 +72,11 @@ type FacebookSettings = {
 type FacebookAppEventsLogger = {
   clearUserID?: () => void;
   getAnonymousID: () => Promise<string | null>;
-  logEvent: (name: string, params?: MetaAnalyticsParams) => void;
+  logEvent: (
+    name: string,
+    valueOrParams?: number | MetaAnalyticsParams,
+    params?: MetaAnalyticsParams,
+  ) => void;
   setUserID: (userId: string) => void;
 };
 
@@ -180,12 +184,15 @@ function logMetaAnalyticsEventNow(
   params: AnalyticsParams,
 ): void {
   const metaPayload = toMetaAnalyticsPayload(name, params);
+  const metaParams = toMetaParams(metaPayload.params);
+  const valueToSum = metaPayload.params.value;
 
   try {
-    AppEventsLogger.logEvent(
-      metaPayload.name,
-      toMetaParams(metaPayload.params),
-    );
+    if (typeof valueToSum === 'number' && Number.isFinite(valueToSum)) {
+      AppEventsLogger.logEvent(metaPayload.name, valueToSum, metaParams);
+    } else {
+      AppEventsLogger.logEvent(metaPayload.name, metaParams);
+    }
   } catch (error) {
     warnUnavailable(`Failed to log Meta event "${metaPayload.name}"`, error);
   }

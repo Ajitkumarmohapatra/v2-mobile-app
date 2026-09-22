@@ -80,6 +80,7 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_SIP_CANCEL_SUCCEEDED: 'wealth_sip_cancel_succeeded',
   WEALTH_SIP_CANCEL_FAILED: 'wealth_sip_cancel_failed',
   WEALTH_SIP_CANCEL_RETRY: 'wealth_sip_cancel_retry',
+  WEALTH_SIP_RETAINED_7D: 'wealth_sip_retained_7d',
   WEALTH_SIP_PAYMENT_OPENED: 'wealth_sip_payment_opened',
   WEALTH_SIP_PAYMENT_LINK_REQUESTED: 'wealth_sip_payment_link_requested',
   WEALTH_SIP_PAYMENT_LINK_RECEIVED: 'wealth_sip_payment_link_received',
