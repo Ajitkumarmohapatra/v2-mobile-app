@@ -385,6 +385,8 @@ function InvestmentOrderDetails() {
   const canEditAmount = capabilities.canEditAmount;
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
+  // A cancelled or failed order keeps its id, so its history stays reachable.
+  const hasTransactions = isLive || isTerminalSipStatus(details.status);
   const cadence: 'daily' | 'monthly' =
     frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
   // Orders from before core-server stored targets carry nulls; stand in with
@@ -589,7 +591,7 @@ function InvestmentOrderDetails() {
 
         <WhatsInsideCard allocation={data.fund.allocation} />
 
-        {isLive ? (
+        {hasTransactions ? (
           <View className="w-full gap-2">
             <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
               Quick actions

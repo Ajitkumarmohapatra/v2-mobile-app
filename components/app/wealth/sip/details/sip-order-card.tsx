@@ -251,7 +251,9 @@ export function SipOrderCard({
               <StatColumn
                 align="end"
                 label={copy.nextPaymentStatLabel}
-                value={nextPayment ?? 'Not scheduled'}
+                value={
+                  stopped ? 'Stopped at' : (nextPayment ?? 'Not scheduled')
+                }
               />
             ) : null}
           </View>
