@@ -80,6 +80,13 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_SIP_CANCEL_SUCCEEDED: 'wealth_sip_cancel_succeeded',
   WEALTH_SIP_CANCEL_FAILED: 'wealth_sip_cancel_failed',
   WEALTH_SIP_CANCEL_RETRY: 'wealth_sip_cancel_retry',
+  /**
+   * A SIP still live a week after it was created — the app's retention signal
+   * for Meta and Google Ads. Emitted at most once per user per SIP by
+   * `lib/wealth/sip-retention.ts`, which also derives it; there is no backend
+   * event of this name, so it belongs here and not in `DomainEventName`.
+   */
+  WEALTH_SIP_RETAINED_7D: 'wealth_sip_retained_7d',
   WEALTH_SIP_PAYMENT_OPENED: 'wealth_sip_payment_opened',
   WEALTH_SIP_PAYMENT_LINK_REQUESTED: 'wealth_sip_payment_link_requested',
   WEALTH_SIP_PAYMENT_LINK_RECEIVED: 'wealth_sip_payment_link_received',

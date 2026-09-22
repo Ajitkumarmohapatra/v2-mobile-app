@@ -40,6 +40,23 @@ export const CLEVERTAP_SYSTEM_EVENTS = {
 export type CleverTapSystemEvent =
   (typeof CLEVERTAP_SYSTEM_EVENTS)[keyof typeof CLEVERTAP_SYSTEM_EVENTS];
 
+/**
+ * Journey milestones this module may send, as a closed set.
+ *
+ * A deliberate, narrow widening of the scope above: retention is the one
+ * signal CleverTap needs that no other source can give it — the backend has no
+ * event for "still investing a week later", and a segment built on it drives
+ * the lifecycle messaging this module exists to serve. Everything else stays
+ * out; this union is the whole permission, and the facade still never routes
+ * to this provider.
+ */
+export const CLEVERTAP_JOURNEY_EVENTS = {
+  SIP_RETAINED_7D: 'wealth_sip_retained_7d',
+} as const;
+
+export type CleverTapJourneyEvent =
+  (typeof CLEVERTAP_JOURNEY_EVENTS)[keyof typeof CLEVERTAP_JOURNEY_EVENTS];
+
 // Communication channels — always opted in.
 const MESSAGING_FLAGS = {
   'MSG-whatsapp': true,
@@ -226,6 +243,22 @@ export async function identifyCleverTapUser(
  * impossible to send a domain event through this path. */
 export function trackCleverTapSystemEvent(
   event: CleverTapSystemEvent,
+  props?: Record<string, string | number | boolean>,
+): void {
+  recordAllowedEvent(event, props);
+}
+
+/** Record one of the allowed journey milestones. Same closed-union guarantee
+ * as the system path, kept separate so the two allowlists stay readable. */
+export function trackCleverTapJourneyEvent(
+  event: CleverTapJourneyEvent,
+  props?: Record<string, string | number | boolean>,
+): void {
+  recordAllowedEvent(event, props);
+}
+
+function recordAllowedEvent(
+  event: CleverTapSystemEvent | CleverTapJourneyEvent,
   props?: Record<string, string | number | boolean>,
 ): void {
   if (!isActive() || !ready) return;

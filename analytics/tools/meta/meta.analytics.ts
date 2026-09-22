@@ -72,7 +72,11 @@ type FacebookSettings = {
 type FacebookAppEventsLogger = {
   clearUserID?: () => void;
   getAnonymousID: () => Promise<string | null>;
-  logEvent: (name: string, params?: MetaAnalyticsParams) => void;
+  logEvent: (
+    name: string,
+    valueOrParams?: number | MetaAnalyticsParams,
+    params?: MetaAnalyticsParams,
+  ) => void;
   setUserID: (userId: string) => void;
 };
 
@@ -180,12 +184,19 @@ function logMetaAnalyticsEventNow(
   params: AnalyticsParams,
 ): void {
   const metaPayload = toMetaAnalyticsPayload(name, params);
+  const metaParams = toMetaParams(metaPayload.params);
+  // Meta prices an event by its `valueToSum` argument, not by a parameter — an
+  // event carrying a numeric `value` is stating what it is worth, so pass it
+  // through the argument that Ads can actually bid on. Events without one are
+  // logged unchanged.
+  const valueToSum = metaPayload.params.value;
 
   try {
-    AppEventsLogger.logEvent(
-      metaPayload.name,
-      toMetaParams(metaPayload.params),
-    );
+    if (typeof valueToSum === 'number' && Number.isFinite(valueToSum)) {
+      AppEventsLogger.logEvent(metaPayload.name, valueToSum, metaParams);
+    } else {
+      AppEventsLogger.logEvent(metaPayload.name, metaParams);
+    }
   } catch (error) {
     warnUnavailable(`Failed to log Meta event "${metaPayload.name}"`, error);
   }

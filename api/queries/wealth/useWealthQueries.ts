@@ -96,6 +96,7 @@ import {
 } from '@/lib/wealth/mandate-status';
 import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
+import { reportRetainedSips } from '@/lib/wealth/sip-retention';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -190,10 +191,16 @@ function getPreVerificationAnalyticsParams(
   };
 }
 
-export function fetchWealthOrders(
+export async function fetchWealthOrders(
   signal?: AbortSignal,
 ): Promise<InvestmentOrderListResponse> {
-  return getAllSipsApi({ signal });
+  const response = await getAllSipsApi({ signal });
+  // The orders list is the only read that knows a SIP's age and whether it is
+  // still live, so the 7-day retention signal is derived here rather than
+  // costing a request of its own. It reports at most once per SIP and never
+  // throws — see `lib/wealth/sip-retention.ts`.
+  reportRetainedSips(response.data);
+  return response;
 }
 
 export function useWealthOrdersQuery(options?: { enabled?: boolean }) {
