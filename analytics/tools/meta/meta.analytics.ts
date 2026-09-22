@@ -185,10 +185,6 @@ function logMetaAnalyticsEventNow(
 ): void {
   const metaPayload = toMetaAnalyticsPayload(name, params);
   const metaParams = toMetaParams(metaPayload.params);
-  // Meta prices an event by its `valueToSum` argument, not by a parameter — an
-  // event carrying a numeric `value` is stating what it is worth, so pass it
-  // through the argument that Ads can actually bid on. Events without one are
-  // logged unchanged.
   const valueToSum = metaPayload.params.value;
 
   try {

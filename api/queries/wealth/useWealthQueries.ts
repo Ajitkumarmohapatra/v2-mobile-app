@@ -195,10 +195,6 @@ export async function fetchWealthOrders(
   signal?: AbortSignal,
 ): Promise<InvestmentOrderListResponse> {
   const response = await getAllSipsApi({ signal });
-  // The orders list is the only read that knows a SIP's age and whether it is
-  // still live, so the 7-day retention signal is derived here rather than
-  // costing a request of its own. It reports at most once per SIP and never
-  // throws — see `lib/wealth/sip-retention.ts`.
   reportRetainedSips(response.data);
   return response;
 }
