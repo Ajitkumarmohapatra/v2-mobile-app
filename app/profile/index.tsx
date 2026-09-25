@@ -51,6 +51,7 @@ import {
   Smartphone,
   Sun,
   UserRound,
+  UserRoundPlus,
   Zap,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -306,6 +307,14 @@ function ProfileFlow() {
           onPress={() => {
             logEvent(ANALYTICS_EVENT_NAMES.PROFILE_ACCOUNT_DETAILS_OPENED);
             router.push(href(AppRoute.ProfileUserDetails));
+          }}
+        />
+        <ProfileRow
+          icon={UserRoundPlus}
+          label="Nominees"
+          onPress={() => {
+            logEvent(ANALYTICS_EVENT_NAMES.PROFILE_NOMINEE_OPENED);
+            router.push(href(AppRoute.ProfileNominee));
           }}
         />
       </ProfileSection>

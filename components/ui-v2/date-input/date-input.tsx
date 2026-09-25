@@ -21,6 +21,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Drawer } from '../drawer';
 import { InputErrorMessage } from '../input/input-error-message';
 import { NativeWindLucideIcon } from '../nativewind-lucide-icon';
 import {
@@ -53,6 +54,7 @@ export interface DateInputProps {
   dropdownClassName?: string;
   error?: string;
   shakeSignal?: number;
+  presentation?: 'inline' | 'sheet';
   testID?: string;
 }
 
@@ -364,6 +366,7 @@ export function DateInput({
   dropdownClassName,
   error,
   shakeSignal,
+  presentation = 'inline',
   testID,
 }: DateInputProps) {
   const colors = useThemeColors();
@@ -494,6 +497,11 @@ export function DateInput({
     if (key === 'year' && parts.year.length === 0) monthRef.current?.focus();
   };
 
+  const closeCalendar = () => {
+    setOpen(false);
+    setYearSelectorOpen(false);
+  };
+
   const toggleCalendar = () => {
     if (disabled) return;
     setOpen((nextOpen) => {
@@ -560,6 +568,188 @@ export function DateInput({
     setOpen(false);
     setYearSelectorOpen(false);
   };
+
+  const calendarContent =
+    open && !disabled ? (
+      <>
+        <View className="flex flex-row items-center justify-between">
+          <Pressable
+            accessibilityLabel="Previous month"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: previousDisabled }}
+            className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
+            disabled={previousDisabled}
+            onPress={() => moveMonth(-1)}
+          >
+            <NativeWindLucideIcon
+              className={cn(
+                'text-text-primary',
+                previousDisabled && 'text-text-tertiary',
+              )}
+              icon={ChevronLeft}
+              size={18}
+            />
+          </Pressable>
+          <View className="flex-row items-center gap-1">
+            <Text className={calendarTextClass}>
+              {MONTH_LABELS[visibleMonth.getMonth()]}
+            </Text>
+            <Pressable
+              accessibilityHint="Opens the list of available years"
+              accessibilityLabel={`Select year, currently ${visibleMonth.getFullYear()}`}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: yearSelectorOpen }}
+              className={cn(
+                'h-8 flex-row items-center gap-1 rounded-input bg-bg-chip px-2',
+                yearSelectorOpen && 'border border-border-focus',
+              )}
+              onPress={toggleYearSelector}
+            >
+              <Text className={cn(calendarTextClass, 'font-mulish')}>
+                {visibleMonth.getFullYear()}
+              </Text>
+              <NativeWindLucideIcon
+                className={cn(
+                  'text-text-secondary',
+                  yearSelectorOpen && 'rotate-180 text-text-primary',
+                )}
+                icon={ChevronDown}
+                size={14}
+              />
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityLabel="Next month"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: nextDisabled }}
+            className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
+            disabled={nextDisabled}
+            onPress={() => moveMonth(1)}
+          >
+            <NativeWindLucideIcon
+              className={cn(
+                'text-text-primary',
+                nextDisabled && 'text-text-tertiary',
+              )}
+              icon={ChevronRight}
+              size={18}
+            />
+          </Pressable>
+        </View>
+
+        {yearSelectorOpen ? (
+          <View className="max-h-[14rem] overflow-hidden rounded-input border border-border-subtle bg-bg-input-field">
+            <ScrollView
+              ref={yearListRef}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+              onContentSizeChange={positionYearList}
+            >
+              {selectableYears.map((year) => {
+                const selected = year === visibleMonth.getFullYear();
+                return (
+                  <Pressable
+                    key={year}
+                    accessibilityLabel={`Show year ${year}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={cn(
+                      'h-10 flex-row items-center justify-between border-b border-border-subtle px-3',
+                      selected && 'bg-brand-tint-light',
+                    )}
+                    onPress={() => selectYear(year)}
+                  >
+                    <Text
+                      className={cn(
+                        calendarTextClass,
+                        selected && 'font-mulish-bold',
+                      )}
+                    >
+                      {year}
+                    </Text>
+                    {selected ? (
+                      <NativeWindLucideIcon
+                        className="text-brand-secondary"
+                        icon={Check}
+                        size={16}
+                        strokeWidth={2.5}
+                      />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : (
+          <>
+            <View className="flex flex-row flex-wrap">
+              {WEEKDAYS.map((weekday) => (
+                <View
+                  key={weekday}
+                  className="basis-[14.285%] items-center justify-center py-1"
+                >
+                  <Text className={calendarMutedTextClass}>{weekday}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View className="flex flex-row flex-wrap">
+              {calendarCells.map((cell) => {
+                const cellDate = cell.date;
+                const empty = !cellDate;
+                const selected = sameDay(cellDate, selectedDate);
+                const isToday = sameDay(cellDate, today);
+                const cellDisabled =
+                  empty ||
+                  !sameMonth(cellDate, visibleMonth) ||
+                  !isWithinRange(cellDate, effectiveMinDate, effectiveMaxDate);
+
+                return (
+                  <Pressable
+                    key={cell.key}
+                    accessibilityLabel={
+                      cellDate ? `Select ${formatDate(cellDate)}` : undefined
+                    }
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: cellDisabled,
+                      selected,
+                    }}
+                    className="basis-[14.285%] p-1"
+                    disabled={cellDisabled}
+                    onPress={() => {
+                      if (cellDate) selectDate(cellDate);
+                    }}
+                  >
+                    <View
+                      className={calendarDayCellVariants({
+                        selected,
+                        today: isToday && !selected,
+                        disabled: cellDisabled,
+                        empty,
+                      })}
+                    >
+                      {cellDate ? (
+                        <Text
+                          className={cn(
+                            calendarDayTextClass,
+                            selected && 'text-text-on-accent',
+                            cellDisabled && 'text-text-tertiary',
+                          )}
+                        >
+                          {cellDate.getDate()}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+      </>
+    ) : null;
 
   return (
     <View className={cn(rootVariants({ disabled }), className)} testID={testID}>
@@ -640,188 +830,20 @@ export function DateInput({
         </Pressable>
       </Animated.View>
 
-      {open && !disabled ? (
+      {presentation === 'sheet' ? (
+        <Drawer
+          bottomClearance={24}
+          contentClassName="gap-3"
+          open={open && !disabled}
+          scrollable={false}
+          onClose={closeCalendar}
+        >
+          {calendarContent}
+        </Drawer>
+      ) : null}
+      {presentation === 'inline' && open && !disabled ? (
         <View className={cn(dropdownVariants(), dropdownClassName)}>
-          <View className="flex flex-row items-center justify-between">
-            <Pressable
-              accessibilityLabel="Previous month"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: previousDisabled }}
-              className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
-              disabled={previousDisabled}
-              onPress={() => moveMonth(-1)}
-            >
-              <NativeWindLucideIcon
-                className={cn(
-                  'text-text-primary',
-                  previousDisabled && 'text-text-tertiary',
-                )}
-                icon={ChevronLeft}
-                size={18}
-              />
-            </Pressable>
-            <View className="flex-row items-center gap-1">
-              <Text className={calendarTextClass}>
-                {MONTH_LABELS[visibleMonth.getMonth()]}
-              </Text>
-              <Pressable
-                accessibilityHint="Opens the list of available years"
-                accessibilityLabel={`Select year, currently ${visibleMonth.getFullYear()}`}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: yearSelectorOpen }}
-                className={cn(
-                  'h-8 flex-row items-center gap-1 rounded-input bg-bg-chip px-2',
-                  yearSelectorOpen && 'border border-border-focus',
-                )}
-                onPress={toggleYearSelector}
-              >
-                <Text className={cn(calendarTextClass, 'font-mulish')}>
-                  {visibleMonth.getFullYear()}
-                </Text>
-                <NativeWindLucideIcon
-                  className={cn(
-                    'text-text-secondary',
-                    yearSelectorOpen && 'rotate-180 text-text-primary',
-                  )}
-                  icon={ChevronDown}
-                  size={14}
-                />
-              </Pressable>
-            </View>
-            <Pressable
-              accessibilityLabel="Next month"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: nextDisabled }}
-              className="h-8 w-8 items-center justify-center rounded-input bg-bg-chip"
-              disabled={nextDisabled}
-              onPress={() => moveMonth(1)}
-            >
-              <NativeWindLucideIcon
-                className={cn(
-                  'text-text-primary',
-                  nextDisabled && 'text-text-tertiary',
-                )}
-                icon={ChevronRight}
-                size={18}
-              />
-            </Pressable>
-          </View>
-
-          {yearSelectorOpen ? (
-            <View className="max-h-[14rem] overflow-hidden rounded-input border border-border-subtle bg-bg-input-field">
-              <ScrollView
-                ref={yearListRef}
-                keyboardShouldPersistTaps="handled"
-                nestedScrollEnabled
-                showsVerticalScrollIndicator
-                onContentSizeChange={positionYearList}
-              >
-                {selectableYears.map((year) => {
-                  const selected = year === visibleMonth.getFullYear();
-                  return (
-                    <Pressable
-                      key={year}
-                      accessibilityLabel={`Show year ${year}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      className={cn(
-                        'h-10 flex-row items-center justify-between border-b border-border-subtle px-3',
-                        selected && 'bg-brand-tint-light',
-                      )}
-                      onPress={() => selectYear(year)}
-                    >
-                      <Text
-                        className={cn(
-                          calendarTextClass,
-                          selected && 'font-mulish-bold',
-                        )}
-                      >
-                        {year}
-                      </Text>
-                      {selected ? (
-                        <NativeWindLucideIcon
-                          className="text-brand-secondary"
-                          icon={Check}
-                          size={16}
-                          strokeWidth={2.5}
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ) : (
-            <>
-              <View className="flex flex-row flex-wrap">
-                {WEEKDAYS.map((weekday) => (
-                  <View
-                    key={weekday}
-                    className="basis-[14.285%] items-center justify-center py-1"
-                  >
-                    <Text className={calendarMutedTextClass}>{weekday}</Text>
-                  </View>
-                ))}
-              </View>
-
-              <View className="flex flex-row flex-wrap">
-                {calendarCells.map((cell) => {
-                  const cellDate = cell.date;
-                  const empty = !cellDate;
-                  const selected = sameDay(cellDate, selectedDate);
-                  const isToday = sameDay(cellDate, today);
-                  const cellDisabled =
-                    empty ||
-                    !sameMonth(cellDate, visibleMonth) ||
-                    !isWithinRange(
-                      cellDate,
-                      effectiveMinDate,
-                      effectiveMaxDate,
-                    );
-
-                  return (
-                    <Pressable
-                      key={cell.key}
-                      accessibilityLabel={
-                        cellDate ? `Select ${formatDate(cellDate)}` : undefined
-                      }
-                      accessibilityRole="button"
-                      accessibilityState={{
-                        disabled: cellDisabled,
-                        selected,
-                      }}
-                      className="basis-[14.285%] p-1"
-                      disabled={cellDisabled}
-                      onPress={() => {
-                        if (cellDate) selectDate(cellDate);
-                      }}
-                    >
-                      <View
-                        className={calendarDayCellVariants({
-                          selected,
-                          today: isToday && !selected,
-                          disabled: cellDisabled,
-                          empty,
-                        })}
-                      >
-                        {cellDate ? (
-                          <Text
-                            className={cn(
-                              calendarDayTextClass,
-                              selected && 'text-text-on-accent',
-                              cellDisabled && 'text-text-tertiary',
-                            )}
-                          >
-                            {cellDate.getDate()}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
+          {calendarContent}
         </View>
       ) : null}
       {error ? (

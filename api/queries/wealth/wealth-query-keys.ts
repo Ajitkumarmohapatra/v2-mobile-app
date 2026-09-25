@@ -36,4 +36,5 @@ export const WEALTH_QUERY_KEYS = {
     ['wealth', 'transactions', transactionId] as const,
   redemptionInfo: ['wealth', 'redemption-info'] as const,
   kycStatus: ['wealth', 'kyc-status'] as const,
+  nominees: ['wealth', 'nominees'] as const,
 };

@@ -632,6 +632,39 @@ export const HELP_CENTER_FAQ_ITEMS: readonly FaqItem[] = [
  * drawer changes with it. A `Record` over {@link FAQPage} rather than a partial
  * map, so a new page cannot be added without deciding what its help says.
  */
+export const PROFILE_NOMINEE_FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    question: 'Why should I add a nominee?',
+    answer:
+      'A nominee can claim your investments directly, without a will or a court order. Without one, your family has to go through succession paperwork to get the money released.',
+  },
+  {
+    question: 'How many nominees can I add?',
+    answer:
+      'Up to three. With more than one, you decide what share each of them gets, and the shares have to add up to 100%.',
+  },
+  {
+    question: 'Can I nominate a child?',
+    answer:
+      'Not from the app. A nominee under 18 has to be registered with a guardian on the record, which we cannot collect here yet — contact support and we will do it for you.',
+  },
+  {
+    question: 'Is the PAN compulsory?',
+    answer:
+      'PAN is required when you add or edit a nominee. Existing nominees without a PAN can stay as they are. Mobile number, email and address are optional; an address needs a 6-digit pincode.',
+  },
+  {
+    question: 'How do I change or remove a nominee?',
+    answer:
+      'Every nominee has Edit and Remove on their card. Removing one splits the remaining shares evenly. You can also remove your last nominee, leaving your investment account without a nominee.',
+  },
+  {
+    question: 'When does this take effect?',
+    answer:
+      'We send the nomination to your registrar straight away. It usually shows on your folio within a few working days.',
+  },
+];
+
 export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
   /* Signup ---------------------------------------------------------------- */
   [FAQPage.SIGNUP_MOBILE]: {
@@ -854,6 +887,10 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
   [FAQPage.PROFILE_ACCOUNT_DETAILS]: {
     items: [],
     support: { flow: 'profile', screen: 'account_details' },
+  },
+  [FAQPage.PROFILE_NOMINEE]: {
+    items: PROFILE_NOMINEE_FAQ_ITEMS,
+    support: { flow: 'profile', screen: 'nominee_add' },
   },
 
   /* App ------------------------------------------------------------------- */

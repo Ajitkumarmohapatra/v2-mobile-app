@@ -1,9 +1,17 @@
 import { useShakeOnSignal } from '@/lib/feedback';
+import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { Check, ChevronDown } from 'lucide-react-native';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Pressable,
+  TextInput as RNTextInput,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Drawer } from '../../drawer';
 import { NativeWindLucideIcon } from '../../nativewind-lucide-icon';
 import { InputErrorMessage } from '../input-error-message';
 
@@ -38,6 +46,9 @@ export interface SelectInputProps {
   helperClassName?: string;
   errorClassName?: string;
   iconClassName?: string;
+
+  presentation?: 'inline' | 'sheet';
+  searchable?: boolean;
   /** Increment to replay the visual validation cue for this control. */
   shakeSignal?: number;
   accessibilityLabel?: string;
@@ -109,14 +120,18 @@ export function SelectInput({
   helperClassName,
   errorClassName,
   iconClassName,
+  presentation = 'inline',
+  searchable = false,
   shakeSignal,
   accessibilityLabel,
   accessibilityHint,
   testID,
 }: SelectInputProps) {
   const isControlled = value !== undefined;
+  const colors = useThemeColors();
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const selectedValue = isControlled ? value : internalValue;
   const selectedOption = useMemo(
     () => options.find((option) => option.value === selectedValue),
@@ -126,11 +141,24 @@ export function SelectInput({
   const isInvalid = hasContent(error);
   const readableLabel = isTextLike(label) ? String(label) : undefined;
   const shakeStyle = useShakeOnSignal(shakeSignal);
+  const placeholderColor = colors.text.placeholder;
+
+  const normalizedSearchText = searchText.trim().toLowerCase();
+  const visibleOptions = options.filter((option) => {
+    if (!normalizedSearchText || !isTextLike(option.label)) return true;
+    return String(option.label).toLowerCase().includes(normalizedSearchText);
+  });
 
   const toggleOpen = useCallback(() => {
     if (isBlocked) return;
+    setSearchText('');
     setOpen((current) => !current);
   }, [isBlocked]);
+
+  function closeList() {
+    setSearchText('');
+    setOpen(false);
+  }
 
   const selectOption = useCallback(
     (option: SelectInputOption) => {
@@ -145,6 +173,53 @@ export function SelectInput({
     },
     [isBlocked, isControlled, onValueChange, selectedValue],
   );
+
+  function renderOption(option: SelectInputOption) {
+    const isSelected = option.value === selectedValue;
+    const isOptionDisabled = disabled || option.disabled;
+    return (
+      <Pressable
+        key={option.value}
+        accessibilityLabel={
+          isTextLike(option.label) ? String(option.label) : undefined
+        }
+        accessibilityRole="button"
+        accessibilityState={{
+          selected: isSelected,
+          disabled: isOptionDisabled,
+        }}
+        className={cn(
+          'min-h-control w-full flex-row items-center justify-between gap-3 border-b border-border-subtle px-3 py-3',
+          isSelected && 'bg-brand-tint-light',
+          isOptionDisabled && 'opacity-50',
+          optionClassName,
+          option.className,
+        )}
+        disabled={isOptionDisabled}
+        onPress={() => selectOption(option)}
+      >
+        <View className="min-w-0 flex-1 gap-1">
+          {renderText(
+            option.label,
+            cn(textClass.value, isOptionDisabled && textClass.disabled),
+            isSelected ? selectedLabelClassName : undefined,
+          )}
+          {renderText(
+            option.description,
+            cn(textClass.description, isOptionDisabled && textClass.disabled),
+            descriptionClassName,
+          )}
+        </View>
+        {isSelected ? (
+          <NativeWindLucideIcon
+            className="h-4 w-4 shrink-0 text-brand-secondary"
+            icon={Check}
+            strokeWidth={3}
+          />
+        ) : null}
+      </Pressable>
+    );
+  }
 
   const labelText = renderText(label, textClass.label, labelClassName);
   const helper = isInvalid ? (
@@ -195,7 +270,45 @@ export function SelectInput({
         </Pressable>
       </Animated.View>
 
-      {open ? (
+      {presentation === 'sheet' ? (
+        <Drawer
+          bottomClearance={24}
+          contentClassName="gap-3"
+          open={open}
+          scrollable={false}
+          onClose={closeList}
+        >
+          {readableLabel ? (
+            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
+              {readableLabel}
+            </Text>
+          ) : null}
+          {searchable ? (
+            <RNTextInput
+              accessibilityLabel="Search options"
+              autoCorrect={false}
+              className="min-h-control w-full rounded-input border border-border-input bg-bg-input-field px-3 font-mulish text-mobile-heading-3 leading-[150%] text-text-primary"
+              placeholder="Search"
+              placeholderTextColor={placeholderColor}
+              value={searchText}
+              onChangeText={setSearchText}
+            />
+          ) : null}
+          <ScrollView
+            className="max-h-[22rem] w-full overflow-hidden rounded-large-card border border-border-subtle"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator
+          >
+            {visibleOptions.map(renderOption)}
+          </ScrollView>
+          {visibleOptions.length === 0 ? (
+            <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+              No matches for “{searchText.trim()}”.
+            </Text>
+          ) : null}
+        </Drawer>
+      ) : null}
+      {presentation === 'inline' && open ? (
         <View
           className={cn(
             'max-h-[14rem] w-full overflow-hidden rounded-large-card border border-border-subtle bg-bg-input-field shadow-card',
@@ -207,52 +320,7 @@ export function SelectInput({
             nestedScrollEnabled
             showsVerticalScrollIndicator={options.length > 5}
           >
-            {options.map((option) => {
-              const selected = option.value === selectedValue;
-              const optionDisabled = disabled || option.disabled;
-              return (
-                <Pressable
-                  key={option.value}
-                  accessibilityLabel={
-                    isTextLike(option.label) ? String(option.label) : undefined
-                  }
-                  accessibilityRole="button"
-                  accessibilityState={{ selected, disabled: optionDisabled }}
-                  className={cn(
-                    'min-h-control w-full flex-row items-center justify-between gap-3 border-b border-border-subtle px-3 py-3',
-                    selected && 'bg-brand-tint-light',
-                    optionDisabled && 'opacity-50',
-                    optionClassName,
-                    option.className,
-                  )}
-                  disabled={optionDisabled}
-                  onPress={() => selectOption(option)}
-                >
-                  <View className="min-w-0 flex-1 gap-1">
-                    {renderText(
-                      option.label,
-                      cn(textClass.value, optionDisabled && textClass.disabled),
-                      selected ? selectedLabelClassName : undefined,
-                    )}
-                    {renderText(
-                      option.description,
-                      cn(
-                        textClass.description,
-                        optionDisabled && textClass.disabled,
-                      ),
-                      descriptionClassName,
-                    )}
-                  </View>
-                  {selected ? (
-                    <NativeWindLucideIcon
-                      className="h-4 w-4 shrink-0 text-brand-secondary"
-                      icon={Check}
-                      strokeWidth={3}
-                    />
-                  ) : null}
-                </Pressable>
-              );
-            })}
+            {options.map(renderOption)}
           </ScrollView>
         </View>
       ) : null}

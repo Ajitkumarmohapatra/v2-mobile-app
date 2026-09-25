@@ -57,6 +57,7 @@ export enum FAQPage {
 
   /* Profile --------------------------------------------------------------- */
   PROFILE_ACCOUNT_DETAILS = 'profile_account_details',
+  PROFILE_NOMINEE = 'profile_nominee',
 
   /* App ------------------------------------------------------------------- */
   APP_ERROR = 'app_error',

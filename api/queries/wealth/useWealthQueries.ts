@@ -50,7 +50,7 @@ import {
   startWealthKycIdentityVerificationApi,
   uploadSignatureApi,
 } from '@/api/services/wealth/kyc.service';
-import { createNomineesApi } from '@/api/services/wealth/nominee.service';
+import { nomineeApi } from '@/api/services/wealth/nominee.service';
 import {
   getHoldingsApi,
   getPortfolioAllocationApi,
@@ -94,6 +94,7 @@ import {
   classifyMandateLookup,
   type MandateLookupState,
 } from '@/lib/wealth/mandate-status';
+import { isNomineeSaveOutcomeUnknown } from '@/lib/wealth/nominee';
 import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 import { reportRetainedSips } from '@/lib/wealth/sip-retention';
@@ -931,15 +932,34 @@ export function useStartWealthKycIdentityVerificationMutation() {
   });
 }
 
-export function useCreateNomineesMutation() {
-  const queryClient = useQueryClient();
+export function useNomineesQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.nominees,
+    queryFn: () => nomineeApi.getNominees(),
+    enabled: options?.enabled ?? true,
+    staleTime: 0,
+  });
+}
 
+export function useSaveNomineesMutation() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (nominees: NomineeItem[]) => createNomineesApi(nominees),
-    onSuccess: () => {
-      // USER_NOMINEE_CREATED is emitted by the backend from the persisted
-      // write; a client copy would double-count it.
+    mutationFn: (nominees: NomineeItem[]) => nomineeApi.saveNominees(nominees),
+    retry: 0,
+    onSuccess: async (savedNominees) => {
+      await queryClient.cancelQueries({ queryKey: WEALTH_QUERY_KEYS.nominees });
+      queryClient.setQueryData(WEALTH_QUERY_KEYS.nominees, savedNominees);
+      void queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.nominees,
+      });
       invalidateWealthKycState(queryClient);
+    },
+    onError: async (cause) => {
+      if (isNomineeSaveOutcomeUnknown(cause)) {
+        await queryClient.invalidateQueries({
+          queryKey: WEALTH_QUERY_KEYS.nominees,
+        });
+      }
     },
   });
 }

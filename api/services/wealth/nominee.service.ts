@@ -1,11 +1,11 @@
-import type { NomineeItem } from '@/api/types/wealth';
-import { wealthPath, wealthPost } from './wealth-http';
+import type { NomineeItem, NomineeRecord } from '@/api/types/wealth';
+import { wealthGet, wealthPath, wealthPost } from './wealth-http';
 
-export function createNomineesApi(
-  nominees: NomineeItem[],
-): Promise<{ success?: boolean; message?: string }> {
-  return wealthPost<
-    { success?: boolean; message?: string },
-    { nominees: NomineeItem[] }
-  >(wealthPath('/nominees'), { nominees });
-}
+export const nomineeApi = {
+  getNominees: () => wealthGet<NomineeRecord[]>(wealthPath('/nominees')),
+  saveNominees: (nominees: NomineeItem[]) =>
+    wealthPost<NomineeRecord[], { nominees: NomineeItem[] }>(
+      wealthPath('/nominees'),
+      { nominees },
+    ),
+};

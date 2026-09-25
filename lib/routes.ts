@@ -91,6 +91,8 @@ export enum AppRoute {
   // ── Profile / support ─────────────────────────────────────────────────────
   Profile = '/profile',
   ProfileUserDetails = '/profile/user-details',
+  ProfileNominee = '/profile/nominee',
+  ProfileNomineeEdit = '/profile/nominee/edit',
   ProfileAbout = '/profile/about',
   ProfileTerms = '/profile/terms',
   HelpCenter = '/help-center',
@@ -379,6 +381,11 @@ export const sipOrderLiveRoute = (
   routeWithSearchParams(href(AppRoute.SipOrderLive), {
     [SIP_LIVE_ORDER_QUERY_PARAM]: investmentOrderId.trim() || undefined,
     [SIP_LIVE_ENTRY_QUERY_PARAM]: from,
+  });
+
+export const nomineeEditRoute = (nomineeId?: string): Href =>
+  routeWithSearchParams(href(AppRoute.ProfileNomineeEdit), {
+    id: nomineeId?.trim() || undefined,
   });
 
 /** Read a `returnTo` back off a route. Undefined when the route omits it. */
