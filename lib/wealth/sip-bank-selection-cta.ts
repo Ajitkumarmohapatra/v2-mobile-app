@@ -4,12 +4,12 @@ export function resolvePostBankSelectionRoute(
   isSip: boolean | null | undefined,
 ):
   | AppRoute.SipBankAccountMandate
-  | AppRoute.WealthAdditionalDetailsAddress
+  | AppRoute.WealthAdditionalDetailsCompliance
   | null {
   if (typeof isSip !== 'boolean') return null;
   return isSip
     ? AppRoute.SipBankAccountMandate
-    : AppRoute.WealthAdditionalDetailsAddress;
+    : AppRoute.WealthAdditionalDetailsCompliance;
 }
 
 export interface SipBankSelectionCtaInput {

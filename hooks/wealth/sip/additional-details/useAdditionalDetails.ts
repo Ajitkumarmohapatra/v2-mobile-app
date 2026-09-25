@@ -27,6 +27,7 @@ import {
 } from '@/lib/wealth/additional-details-flow';
 import { INITIAL_ADDITIONAL_DETAILS_SELECTIONS } from '@/lib/wealth/additional-details-selections';
 import { useUserStore } from '@/store/user';
+import { useWealthKycSessionStore } from '@/store/wealth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAdditionalDetailsDestination } from './useAdditionalDetailsDestination';
 import { useDetailsSubmission } from './useDetailsSubmission';
@@ -58,13 +59,17 @@ const wealthMap: Record<OccupationChoice, SourceOfWealth> = {
   other: SourceOfWealth.OTHERS,
 };
 
+export type MaritalChoice = 'single' | 'married';
+
 const FIELD_TOKENS: Record<
-  'gender' | 'income' | 'occupation',
+  'gender' | 'marital' | 'income' | 'occupation' | 'pep',
   AdditionalDetailField[]
 > = {
   gender: ['gender'],
+  marital: ['marital_status'],
   income: ['income_slab'],
   occupation: ['occupation_type', 'source_of_wealth'],
+  pep: ['pep_details'],
 };
 
 export function useAdditionalDetails(
@@ -80,8 +85,7 @@ export function useAdditionalDetails(
   });
   const resolveDestination = useAdditionalDetailsDestination();
   const routed = useRef(false);
-  // Screens pass an inline arrow, so keeping `onComplete` out of the effect's
-  // deps is what stops a re-render from tearing down an in-flight gate read.
+
   const onCompleteRef = useRef(onComplete);
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -103,38 +107,49 @@ export function useAdditionalDetails(
   const [gender, setGender] = useState<GenderChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.gender,
   );
+  const [marital, setMarital] = useState<MaritalChoice | null>(
+    INITIAL_ADDITIONAL_DETAILS_SELECTIONS.maritalStatus,
+  );
   const [income, setIncome] = useState<IncomeChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.income,
   );
   const [occupation, setOccupation] = useState<OccupationChoice | null>(
     INITIAL_ADDITIONAL_DETAILS_SELECTIONS.occupation,
   );
-  const [accuracyAccepted, setAccuracyAccepted] = useState<boolean>(
-    INITIAL_ACCURACY_ACCEPTED,
-  );
-  const [politicallyExposed, setPoliticallyExposed] = useState<boolean>(
-    INITIAL_POLITICALLY_EXPOSED,
-  );
+
+  const accuracyAccepted = INITIAL_ACCURACY_ACCEPTED;
+  const politicallyExposed = INITIAL_POLITICALLY_EXPOSED;
   const [retrying, setRetrying] = useState(false);
-  /** Reading the KYC gate for a user who owes no details on arrival. */
+
   const [nextStepError, setNextStepError] = useState<string>();
-  // Structural sharing means a refetch of unchanged truth keeps the same object
-  // identity, so the retry needs its own signal to re-run the gate read.
+
   const [gateAttempt, setGateAttempt] = useState(0);
   const [shakeSignal, setShakeSignal] = useState({
     gender: 0,
+    marital: 0,
     income: 0,
     occupation: 0,
   });
   const [invalidField, setInvalidField] = useState<
-    'gender' | 'income' | 'occupation'
+    'gender' | 'marital' | 'income' | 'occupation'
   >();
   const profileUnavailable = isQueryUnavailable(profile);
   const evaluationUnavailable = isQueryUnavailable(evaluation);
 
+  const kycMissingFields = useWealthKycSessionStore(
+    (state) => state.session.missingFields,
+  );
+  const isPepRequiredByKyc =
+    classifyAdditionalDetailFields(kycMissingFields).mcq.includes(
+      'pep_details',
+    ) && !profile.data?.pepDetails;
   const classified = useMemo(
-    () => classifyAdditionalDetailFields(evaluation.data?.missingFields ?? []),
-    [evaluation.data?.missingFields],
+    () =>
+      classifyAdditionalDetailFields([
+        ...(evaluation.data?.missingFields ?? []),
+        ...(isPepRequiredByKyc ? ['pep_details'] : []),
+      ]),
+    [evaluation.data?.missingFields, isPepRequiredByKyc],
   );
 
   const shows = useMemo(() => {
@@ -143,8 +158,10 @@ export function useAdditionalDetails(
       tokens.some((token) => missing.has(token));
     return {
       gender: needs(FIELD_TOKENS.gender),
+      marital: needs(FIELD_TOKENS.marital),
       income: needs(FIELD_TOKENS.income),
       occupation: needs(FIELD_TOKENS.occupation),
+      pep: needs(FIELD_TOKENS.pep),
     };
   }, [classified.mcq]);
 
@@ -154,7 +171,6 @@ export function useAdditionalDetails(
     setUser(current);
   }, [profile.data, setUser]);
 
-  // A fresh evaluation supersedes an earlier gate failure.
   const [evaluatedData, setEvaluatedData] = useState(evaluation.data);
   if (evaluation.data !== evaluatedData) {
     setEvaluatedData(evaluation.data);
@@ -165,12 +181,9 @@ export function useAdditionalDetails(
     if (!evaluation.data || routed.current || classified.unsupported.length) {
       return;
     }
-    // Something on this screen is still owed: stay and collect it. Anything
-    // else — including an earlier screen the user has not finished — is a
-    // destination, so the gate answer decides rather than this screen.
+
     if (resolveAdditionalDetailsStage(classified) === 'mcq') return;
-    // Latched before the await so a re-render mid-read cannot start a second.
-    // `forwarding` below holds the skeleton for as long as this is in flight.
+
     routed.current = true;
     void resolveDestination(evaluation.data.missingFields)
       .then((destination) => {
@@ -188,8 +201,7 @@ export function useAdditionalDetails(
           action: 'read_kyc_gate',
           safePayload: {},
         });
-        // Nothing was decided, so let a retry ask again rather than sending the
-        // user to a screen picked without an answer.
+
         routed.current = false;
         setNextStepError(KYC_GATE_ERROR);
       });
@@ -216,13 +228,6 @@ export function useAdditionalDetails(
     }
   }, [evaluation.error, profile.error, user?.id]);
 
-  /**
-   * The evaluation says another screen owns whatever is left, so this one is on
-   * its way out. Hold the skeleton for the frame before the forwarding effect
-   * lands, rather than flashing a form — or a "finish the previous step" card —
-   * the user is never meant to act on. A failed gate read clears it, so the
-   * retry card can still be reached.
-   */
   const forwarding =
     Boolean(evaluation.data) &&
     classified.unsupported.length === 0 &&
@@ -232,10 +237,9 @@ export function useAdditionalDetails(
   const detailsComplete = Boolean(
     user?.id &&
     classified.mcq.length > 0 &&
-    classified.address.length === 0 &&
-    classified.personal.length === 0 &&
     classified.unsupported.length === 0 &&
     (!shows.gender || gender) &&
+    (!shows.marital || marital) &&
     (!shows.income || income) &&
     (!shows.occupation || occupation),
   );
@@ -246,8 +250,11 @@ export function useAdditionalDetails(
   });
 
   const runSubmit = useCallback(async () => {
-    const firstMissing = (['gender', 'income', 'occupation'] as const).find(
-      (field) => shows[field] && !{ gender, income, occupation }[field],
+    const firstMissing = (
+      ['gender', 'marital', 'income', 'occupation'] as const
+    ).find(
+      (field) =>
+        shows[field] && !{ gender, marital, income, occupation }[field],
     );
     if (firstMissing) {
       setInvalidField(firstMissing);
@@ -261,38 +268,42 @@ export function useAdditionalDetails(
     }
     if (!canSubmit || !userId) return;
 
-    // One checkbox cannot separate "is a PEP" from "related to a PEP", so a
-    // ticked box declares the stricter of the two.
-    const data: UpdateUserDto = {
+    const profileUpdate: UpdateUserDto = {
       pepDetails: politicallyExposed
         ? PepDetails.PEP_EXPOSED
         : PepDetails.NOT_APPLICABLE,
     };
-    if (shows.gender && gender) data.gender = gender;
+    if (shows.gender && gender) profileUpdate.gender = gender;
+    if (shows.marital && marital) {
+      profileUpdate.maritalStatus =
+        marital === 'married' ? 'Married' : 'Single';
+    }
     if (shows.income && income) {
-      data.incomeSlab = incomeMap[income];
-      data.annualIncome = incomeMap[income];
+      profileUpdate.incomeSlab = incomeMap[income];
+      profileUpdate.annualIncome = incomeMap[income];
     }
     if (shows.occupation && occupation) {
-      data.occupationType = occupationMap[occupation];
-      data.sourceOfWealth = wealthMap[occupation];
+      profileUpdate.occupationType = occupationMap[occupation];
+      profileUpdate.sourceOfWealth = wealthMap[occupation];
     }
 
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_SUBMIT, {
-      fields_count: Object.keys(data).length,
+      fields_count: Object.keys(profileUpdate).length,
       is_mcq: true,
     });
 
     await saveDetails({
       userId,
-      data,
+      data: profileUpdate,
       isScreenSatisfied: (missing) =>
-        classifyAdditionalDetailFields(missing).mcq.length === 0,
+        classifyAdditionalDetailFields(missing).mcq.length === 0 &&
+        (!shows.pep || Boolean(useUserStore.getState().user?.pepDetails)),
     });
   }, [
     canSubmit,
     gender,
     income,
+    marital,
     occupation,
     politicallyExposed,
     saveDetails,
@@ -321,8 +332,7 @@ export function useAdditionalDetails(
   const runRetry = useCallback(async () => {
     setRetrying(true);
     setError(undefined);
-    // Re-arm the mount effect so a failed gate read is asked again rather than
-    // staying stuck on the error state.
+
     setNextStepError(undefined);
     routed.current = false;
     setGateAttempt((attempt) => attempt + 1);
@@ -359,6 +369,12 @@ export function useAdditionalDetails(
       if (invalidField === 'gender') setInvalidField(undefined);
       setGender(value);
     },
+    marital,
+    setMarital: (value: MaritalChoice | null) => {
+      setError(undefined);
+      if (invalidField === 'marital') setInvalidField(undefined);
+      setMarital(value);
+    },
     income,
     setIncome: (value: IncomeChoice | null) => {
       setError(undefined);
@@ -371,21 +387,14 @@ export function useAdditionalDetails(
       if (invalidField === 'occupation') setInvalidField(undefined);
       setOccupation(value);
     },
-    accuracyAccepted,
-    setAccuracyAccepted,
-    politicallyExposed,
-    setPoliticallyExposed,
     canSubmit,
     submit,
     error: submission.error,
-    /** What Continue is waiting on right now, or `undefined` when idle. */
+
     progressLabel: submission.progressLabel,
     actionLabel: submission.action.label,
     actionDisabled: submission.action.disabled,
-    // `!evaluation.data` deliberately excludes the settled-but-empty case: a
-    // query that succeeded with no body would otherwise spin forever, since
-    // it is neither loading nor an error. That case falls through to
-    // `loadError` below instead.
+
     loading:
       !userHydrated ||
       forwarding ||

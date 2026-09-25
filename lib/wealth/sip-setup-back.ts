@@ -34,10 +34,9 @@ export function resolveSipSetupBackHref(input: {
 
 const SIP_SETUP_PREVIOUS_ROUTE: Record<SipSetupBackStep, StaticAppRoute> = {
   readiness: AppRoute.SipCreate,
-  address: AppRoute.SipCreate,
-  personal: AppRoute.WealthAdditionalDetailsAddress,
-  compliance: AppRoute.WealthAdditionalDetails,
-  identityKyc: AppRoute.WealthAdditionalDetailsCompliance,
+  compliance: AppRoute.SipCreate,
+  personal: AppRoute.WealthAdditionalDetailsCompliance,
+  identityKyc: AppRoute.WealthAdditionalDetails,
   signature: AppRoute.WealthKycDigilocker,
   consent: AppRoute.WealthKycDigilocker,
   payment: AppRoute.SipConsent,
@@ -45,7 +44,6 @@ const SIP_SETUP_PREVIOUS_ROUTE: Record<SipSetupBackStep, StaticAppRoute> = {
 
 export type SipSetupBackStep =
   | 'readiness'
-  | 'address'
   | 'personal'
   | 'compliance'
   | 'identityKyc'

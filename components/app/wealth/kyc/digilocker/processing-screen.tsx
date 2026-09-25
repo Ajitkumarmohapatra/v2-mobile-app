@@ -10,12 +10,7 @@ const bodyClass =
   'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
 
 export interface DigilockerProcessingScreenProps {
-  /**
-   * `verifying` is the view a user sees on the way *back*. Telling someone who
-   * has just finished DigiLocker that we are redirecting them to DigiLocker is
-   * how a completed verification reads as one about to be done all over again.
-   */
-  stage?: 'redirecting' | 'verifying';
+  stage?: 'redirecting' | 'verifying' | 'reviewing';
 }
 
 const COPY = {
@@ -30,6 +25,13 @@ const COPY = {
     highlightedText: 'verification',
     label: 'Confirming your verification',
     body: `We're checking this with our records.\nDon't close this screen`,
+  },
+
+  reviewing: {
+    leadingText: 'Checking your',
+    highlightedText: 'KYC status',
+    label: 'Checking your KYC status',
+    body: `We're checking this with the KYC registry.\nThis takes a few seconds`,
   },
 } as const;
 

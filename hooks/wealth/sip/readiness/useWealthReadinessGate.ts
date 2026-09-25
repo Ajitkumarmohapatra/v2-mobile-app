@@ -88,21 +88,11 @@ function resolveReadinessPrecheck(input: {
   return input.panVerified ? 'go' : 'blocked_pan';
 }
 
-/** The screen that comes after readiness, resolved from the two gates. */
-export type WealthReadinessNext =
-  'address' | 'personal' | 'compliance' | 'kyc' | 'consent';
+export type WealthReadinessNext = 'personal' | 'compliance' | 'kyc' | 'consent';
 
 export interface UseWealthReadinessGateOptions {
-  /** Hold the run until the caller is genuinely on screen and settled. */
   enabled?: boolean;
-  /**
-   * Also read both gates afterwards and report {@link UseWealthReadinessGate.next}.
-   *
-   * Only the readiness screen needs it — it is the one that routes. The consent
-   * guard deliberately does not: it must confirm readiness without acquiring an
-   * opinion about which screen the user should be on, or a slow gate read would
-   * hold up an OTP the user is already waiting for.
-   */
+
   resolveNext?: boolean;
 }
 
@@ -140,19 +130,12 @@ function resolveNextScreen(
   evaluation: AdditionalDetailsEvaluationResponse,
   kycNeeded: boolean,
 ): WealthReadinessNext {
-  // The details gate is re-read *after* readiness, not trusted from before it:
-  // the same run that provisions the FP account also syncs the investor
-  // profile, and core-server can widen `missingFields` as a result.
   const stage = resolveAdditionalDetailsStage(
     classifyAdditionalDetailFields(evaluation.missingFields ?? []),
   );
-  // `stage === 'kyc'` means there is nothing left this app can collect. Routing
-  // back to a details screen on an `incomplete` with no collectable field would
-  // bounce the user straight here again — an infinite round trip — so the KYC
-  // gate decides instead. `blocked` has no screen of its own; compliance is
-  // where the unsupported-field support path renders.
+
   if (!evaluation.complete && stage !== 'kyc') {
-    return stage === 'address' || stage === 'personal' ? stage : 'compliance';
+    return stage === 'personal' ? stage : 'compliance';
   }
   return kycNeeded ? 'kyc' : 'consent';
 }

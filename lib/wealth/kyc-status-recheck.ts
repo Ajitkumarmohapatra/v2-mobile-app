@@ -1,7 +1,7 @@
 import { kycStatusQueryOptions } from '@/api/queries/wealth/useWealthQueries';
-import { WEALTH_QUERY_KEYS } from '@/api/queries/wealth/wealth-query-keys';
 import type { WealthKycStatusResponse } from '@/api/types/wealth';
-import { resolveKycReturn } from '@/lib/wealth/kyc-flow';
+import { logApiError } from '@/lib/observability';
+import { resolveKycState } from '@/lib/wealth/kyc-flow';
 import type { QueryClient } from '@tanstack/react-query';
 
 /**
@@ -19,58 +19,49 @@ const GAP_MS = 1_500;
 
 export interface RecheckKycStatusOptions {
   queryClient: QueryClient;
-  /** @see WealthKycSessionSnapshot.journeyCompleted */
+
   journeyCompleted: boolean;
+  isCurrent?: () => boolean;
   attempts?: number;
   gapMs?: number;
 }
 
-/**
- * One authoritative read of KYC status after the user comes back from the
- * provider, before the screen commits to showing them anything.
- *
- * The app cannot decide what to offer from what it remembers. Core-server
- * reflects a finished DigiLocker in two writes — its identity callback flips
- * the request to `esign_required`, its e-sign callback marks it `submitted` —
- * and a WebView that closes between them, or a provider that has not settled
- * yet, leaves the remembered status a step behind the truth. Rendering from
- * that memory is what offered a completed user "Continue to DigiLocker".
- *
- * So: ask, briefly, until the answer is actionable. Bounded on purpose — this
- * is a re-check, never a poll. When it ends without one, the caller's own
- * status watch takes over.
- *
- * @returns The last status seen, or null if every attempt failed.
- */
 export async function recheckKycStatus({
   queryClient,
   journeyCompleted,
+  isCurrent = () => true,
   attempts = MAX_ATTEMPTS,
   gapMs = GAP_MS,
-}: RecheckKycStatusOptions): Promise<WealthKycStatusResponse | null> {
-  let last: WealthKycStatusResponse | null = null;
+}: RecheckKycStatusOptions): Promise<{
+  snapshot: WealthKycStatusResponse;
+  updatedAt: number;
+} | null> {
+  let latestSnapshot: WealthKycStatusResponse | null = null;
+  let updatedAt = 0;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
+    if (!isCurrent()) return null;
     try {
-      last = await queryClient.fetchQuery(kycStatusQueryOptions(queryClient));
-    } catch {
-      // A failed read is not an answer, but a cached one from the screen behind
-      // the WebView still beats deciding from nothing.
-      last =
-        queryClient.getQueryData<WealthKycStatusResponse>(
-          WEALTH_QUERY_KEYS.kycStatus,
-        ) ?? last;
+      latestSnapshot = await queryClient.fetchQuery(
+        kycStatusQueryOptions(queryClient),
+      );
+      updatedAt = Date.now();
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/kyc/status',
+        flow: 'wealth_kyc',
+        action: 'recheck',
+      });
+
+      latestSnapshot = null;
     }
+    if (!isCurrent()) return null;
 
     if (
-      last &&
-      resolveKycReturn({
-        status: last.status,
-        completedSteps: last.completedSteps,
-        journeyCompleted,
-      }) !== 'settling'
+      latestSnapshot &&
+      resolveKycState(latestSnapshot, { journeyCompleted }) !== 'settling'
     ) {
-      return last;
+      return { snapshot: latestSnapshot, updatedAt };
     }
 
     if (attempt < attempts - 1) {
@@ -78,5 +69,5 @@ export async function recheckKycStatus({
     }
   }
 
-  return last;
+  return latestSnapshot ? { snapshot: latestSnapshot, updatedAt } : null;
 }

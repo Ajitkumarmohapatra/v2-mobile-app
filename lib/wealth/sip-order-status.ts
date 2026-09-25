@@ -1,15 +1,10 @@
-/**
- * Shared classification of investment-order statuses for the dashboard.
- * One source of truth so the SIP list, counts and daily total agree.
- */
-
-/** Order is set up but not yet live (awaiting bank / mandate / consent). */
 const PENDING_STATUSES = new Set([
   'amount_selected',
   'bank_linked',
   'mandate_pending',
   'consent_pending',
   'consent_verified',
+  'awaiting_kyc_approval',
   'payment_pending',
 ]);
 
@@ -71,37 +66,13 @@ export function isDailyFrequency(
   return (frequency ?? '').toLowerCase() === 'daily';
 }
 
-/**
- * How far along its lifecycle an order status sits.
- *
- * The ordering the cache seam uses to refuse a stale write. An investment order
- * carries no `updatedAt`, so its own status ladder is the only server-issued
- * measure of which of two responses describes the later state — and it has to
- * be that rather than a client-side generation counter, which records the order
- * calls were *started* in, not the order the server settled them in.
- *
- * Three deliberate ties:
- *
- * - `order_placed`, `order_active` and `order_paused` share a rank. They are
- *   one state under three spellings (see `LIVE_STATUSES`), and the migration
- *   that retires `order_active` moves rows *down* the old ladder. Ranking
- *   `order_placed` below `order_active` would make the seam silently refuse
- *   every corrected read — no error, no log, just a status that never updates.
- * - `order_active` and `order_paused` shared a rank already: either may follow
- *   the other for the lifetime of one order, so neither is the later state.
- * - `order_failed` and `order_cancelled` share the top rank and are final. No
- *   response may move an order back out of them; a retry is a new order id.
- *
- * Returns null for a status this build does not know, which the seam treats as
- * "cannot place" and accepts — a status added server-side must not be refused
- * by an older client.
- */
 const ORDER_STATUS_RANKS: Record<string, number> = {
   amount_selected: 0,
   bank_linked: 1,
   mandate_pending: 2,
   consent_pending: 3,
   consent_verified: 4,
+  awaiting_kyc_approval: 4,
   payment_pending: 5,
   order_placed: 6,
   order_active: 6,

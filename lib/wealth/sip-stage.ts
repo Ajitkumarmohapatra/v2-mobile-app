@@ -22,7 +22,7 @@ export type SipResumeRoute =
   | AppRoute.SipBankAccountSelect
   | AppRoute.SipBankAccountMandate
   | AppRoute.SipBankAccountMandateFailed
-  | AppRoute.WealthAdditionalDetailsAddress
+  | AppRoute.WealthAdditionalDetailsCompliance
   | AppRoute.SipReadiness
   | AppRoute.WealthKycDigilocker
   | AppRoute.SipConsent
@@ -128,7 +128,7 @@ export function resolveVerificationRoute(
   if (readiness.additionalDetailsComplete == null) return null;
   return readiness.additionalDetailsComplete
     ? AppRoute.SipReadiness
-    : AppRoute.WealthAdditionalDetailsAddress;
+    : AppRoute.WealthAdditionalDetailsCompliance;
 }
 
 function stageContext(
@@ -259,6 +259,32 @@ export function getSipStageModel(
 
     case 'consent_pending':
       return verificationStage(context, copy);
+
+    case 'awaiting_kyc_approval':
+      if (context.kycNeeded === true) {
+        return {
+          stage: 'consent',
+          state: 'action_required',
+          tone: 'action',
+          label: 'Complete your KYC',
+          subtext: 'Complete KYC so we can process this order after approval.',
+          step: 3,
+          ctaLabel: 'Complete KYC',
+          route: AppRoute.WealthKycDigilocker,
+        };
+      }
+      return {
+        stage: 'activating',
+        state: 'in_progress',
+        tone: 'progress',
+        label: 'Waiting for KYC approval',
+        subtext: isSip
+          ? 'We will start this SIP once your KYC is approved.'
+          : 'Once your KYC is approved, return here to complete payment.',
+        step: SIP_SETUP_STEPS,
+        ctaLabel: null,
+        route: null,
+      };
 
     case 'consent_verified':
       return {

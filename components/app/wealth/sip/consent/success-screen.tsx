@@ -79,9 +79,7 @@ export function InvestmentSuccessScreen({
       faqPage={FAQPage.SIP_ORDER_SUCCESS}
       pageName="Investment status"
       leftContent={<IconButton variant="back" onPress={goHome} />}
-      // The order is placed. Setup is behind the user, so there is no progress
-      // left to report — and this screen also renders inline on the consent
-      // route, where the route alone would still resolve to a setup step.
+
       stepper={false}
     />
   );
@@ -130,6 +128,19 @@ export function InvestmentSuccessScreen({
           </Button>
         </PageFooter>
       </Page>
+    );
+  }
+
+  if (outcome.outcome === 'held' && !outcome.error) {
+    return renderScreen(
+      <FeedbackState
+        title={isSip ? 'SIP confirmed' : 'Investment confirmed'}
+        description={
+          isSip
+            ? "Your consent is confirmed. We'll start this SIP once your KYC is approved. You can check its status from Home."
+            : 'Your consent is confirmed. Once your KYC is approved, return to this order from Home to complete payment.'
+        }
+      />,
     );
   }
 

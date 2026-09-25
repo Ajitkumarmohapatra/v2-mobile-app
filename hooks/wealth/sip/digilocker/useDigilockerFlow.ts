@@ -3,11 +3,13 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { WEALTH_STATUS_POLL_MS } from '@/api/poll-intervals';
 import {
   useInitWealthKycMutation,
-  useStartWealthKycIdentityVerificationMutation,
   useWealthKycEvaluationQuery,
   useWealthKycStatusQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import type { InitWealthKycResponse } from '@/api/types/wealth';
+import type {
+  InitWealthKycResponse,
+  WealthKycSnapshot,
+} from '@/api/types/wealth';
 import { useSubmitGuard } from '@/hooks/shared';
 import { errorCopy } from '@/lib/errors';
 import { haptics } from '@/lib/feedback';
@@ -19,10 +21,19 @@ import {
   resolveAdditionalDetailsStage,
 } from '@/lib/wealth/additional-details-flow';
 import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
-import { getKycInitAction, resolveKycReturn } from '@/lib/wealth/kyc-flow';
+import {
+  isDigilockerDone,
+  kycFailureCopy,
+  resolveKycState,
+  type KycState,
+} from '@/lib/wealth/kyc-flow';
 import { recheckKycStatus } from '@/lib/wealth/kyc-status-recheck';
 import { sipOrderScopedRoute } from '@/lib/wealth/sip-navigation';
-import { useWealthKycSessionStore } from '@/store/wealth';
+import {
+  kycSessionSnapshot,
+  useWealthKycSessionStore,
+  type WealthKycSessionSnapshot,
+} from '@/store/wealth';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,154 +43,147 @@ const MAX_POLL_FAILURES = 5;
 /** Counted in polls, so it tracks the interval: ~2 minutes of waiting. */
 const MAX_PENDING_POLLS = 30;
 
-const FAILURE_COPY: Record<'rejected' | 'expired', string> = {
-  rejected:
-    'Your KYC was rejected. Restart verification, or contact support for help.',
-  expired: 'Your KYC session expired. Restart verification to continue.',
-};
-
 export function useDigilockerFlow(investmentOrderId: string) {
-  const screenFocused = useIsFocused();
-  const screenFocusedRef = useLatestRef(screenFocused);
-  const evaluation = useWealthKycEvaluationQuery();
-  const init = useInitWealthKycMutation();
-  const identity = useStartWealthKycIdentityVerificationMutation();
-  const session = useWealthKycSessionStore((state) => state.session);
-  const hydrated = useWealthKycSessionStore((state) => state._hasHydrated);
-  const setSession = useWealthKycSessionStore((state) => state.setKycSession);
-  const resetSession = useWealthKycSessionStore(
+  const isScreenFocused = useIsFocused();
+  const isScreenFocusedRef = useLatestRef(isScreenFocused);
+  const kycEvaluation = useWealthKycEvaluationQuery({
+    enabled: isScreenFocused,
+  });
+  const [snapshotReceivedAt, setSnapshotReceivedAt] = useState(0);
+  const screenGeneration = useRef(0);
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      screenGeneration.current += 1;
+    },
+    [isScreenFocused, investmentOrderId],
+  );
+  const initializeKyc = useInitWealthKycMutation();
+  const kycSession = useWealthKycSessionStore((state) => state.session);
+  const isSessionHydrated = useWealthKycSessionStore(
+    (state) => state._hasHydrated,
+  );
+  const updateKycSession = useWealthKycSessionStore(
+    (state) => state.setKycSession,
+  );
+  const resetKycSession = useWealthKycSessionStore(
     (state) => state.resetKycSession,
   );
 
   const queryClient = useQueryClient();
-  const [error, setError] = useState<string>();
-  const [reconciling, setReconciling] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string>();
+
+  const storeSnapshot = useCallback(
+    (
+      snapshot: WealthKycSnapshot,
+      sessionUpdates: Partial<WealthKycSessionSnapshot> = {},
+      updatedAt = Date.now(),
+    ) => {
+      setSnapshotReceivedAt(updatedAt);
+      updateKycSession({
+        alreadyDone: snapshot.alreadyDone,
+        kycVerified: snapshot.kycVerified,
+        reasonCode: snapshot.reasonCode,
+        nextStep: snapshot.nextStep,
+        completedSteps: snapshot.completedSteps,
+        redirectUrl: snapshot.redirectUrl,
+        missingFields: snapshot.missingFields,
+        errorCode: snapshot.errorCode,
+        message: snapshot.message,
+        ...sessionUpdates,
+      });
+    },
+    [updateKycSession],
+  );
+  const [isRecheckingStatus, setIsRecheckingStatus] = useState(false);
   const pollFailures = useRef(0);
   const pendingPolls = useRef(0);
-  const resuming = useRef(false);
-  // Armed on arrival and re-armed every time this screen loses focus, so one
-  // return from the provider buys exactly one re-check.
-  const reconcileArmed = useRef(true);
+  const isResuming = useRef(false);
 
-  /**
-   * What the backend's last word means for this screen. One rule, shared with
-   * the re-check below, so a status can never mean two things at once here.
-   */
-  const resolution = resolveKycReturn({
-    status: session.lastStatus,
-    completedSteps: session.completedSteps,
-    journeyCompleted: session.journeyCompleted,
+  const shouldRecheckOnReturn = useRef(true);
+
+  const sessionSnapshot = kycSessionSnapshot(kycSession);
+  const kycState = resolveKycState(sessionSnapshot, {
+    journeyCompleted: kycSession.journeyCompleted,
   });
-  const complete =
-    evaluation.data?.kycNeeded === false || resolution === 'complete';
-  const failed = resolution === 'failed';
-  const failedStatus = session.lastStatus?.toLowerCase();
-  const failureCopy =
-    failed && (failedStatus === 'rejected' || failedStatus === 'expired')
-      ? FAILURE_COPY[failedStatus]
-      : undefined;
-  // The backend's verdict outranks anything this screen said on its own.
-  const surfacedError = failureCopy ?? error;
-  /** Backend's own record of the hops already behind us. */
-  const digilockerDone =
-    session.completedSteps?.includes('DIGILOCKER_REDIRECT') === true;
+  const hasFreshEvaluation =
+    kycEvaluation.isFetchedAfterMount && !kycEvaluation.isError;
+  const isEvaluationNewer =
+    hasFreshEvaluation && kycEvaluation.dataUpdatedAt >= snapshotReceivedAt;
+  const isComplete =
+    isSessionHydrated &&
+    hasFreshEvaluation &&
+    !isRecheckingStatus &&
+    (isEvaluationNewer
+      ? kycEvaluation.data?.kycNeeded === false
+      : kycState === 'complete');
+  const hasFailed = !isComplete && kycState === 'failed';
+  const isBlocked = !isComplete && kycState === 'blocked';
+  const kycFailureMessage =
+    hasFailed || isBlocked ? kycFailureCopy(sessionSnapshot) : undefined;
 
-  /**
-   * A verification is out there and we are waiting on its verdict.
-   *
-   * Distinct from "a request is in flight": the wait spans the gaps between
-   * polls too. Reading it off `isFetching` made this screen fall back to the
-   * authorize view between ticks, so a user who had just finished DigiLocker
-   * watched "Verify your identity" blink at them while KYC was mid-flight.
-   */
-  const awaitingVerdict =
-    hydrated &&
-    session.awaitingExternalReturn &&
-    !complete &&
-    !failed &&
-    !error;
+  useEffect(() => {
+    if (
+      !isEvaluationNewer ||
+      kycEvaluation.data?.kycNeeded !== true ||
+      !kycSession.alreadyDone
+    )
+      return;
+    updateKycSession({
+      alreadyDone: false,
+      kycVerified: false,
+      nextStep: null,
+      completedSteps: null,
+      redirectUrl: null,
+      missingFields: [],
+      errorCode: null,
+      reasonCode: null,
+      message: '',
+      journeyCompleted: false,
+      awaitingExternalReturn: false,
+    });
+  }, [
+    isEvaluationNewer,
+    kycEvaluation.data?.kycNeeded,
+    kycSession.alreadyDone,
+    updateKycSession,
+  ]);
 
-  // The re-check owns the route while it runs; two watchers on one throttled
-  // endpoint is how a wait turns into a 429.
-  const shouldPoll = screenFocused && awaitingVerdict && !reconciling;
+  const visibleError = kycFailureMessage ?? errorMessage;
+  const hasCompletedDigilocker = isDigilockerDone(sessionSnapshot);
 
-  const status = useWealthKycStatusQuery({
+  const isAwaitingVerdict =
+    isSessionHydrated &&
+    kycSession.awaitingExternalReturn &&
+    !kycSession.dismissedByUser &&
+    !isComplete &&
+    !hasFailed &&
+    !isBlocked &&
+    !errorMessage;
+
+  const shouldPoll =
+    isScreenFocused && isAwaitingVerdict && !isRecheckingStatus;
+
+  const kycStatus = useWealthKycStatusQuery({
     enabled: shouldPoll,
     refetchInterval: shouldPoll ? WEALTH_STATUS_POLL_MS : false,
   });
 
-  // A disabled observer still receives cache updates produced by the focused
-  // redirect screen. Only this screen's active polling owner may consume those
-  // updates, advance budgets, mutate the session or emit haptics.
-  useEffect(() => {
-    if (!shouldPoll || !status.data) return;
-    pollFailures.current = 0;
-    const next = resolveKycReturn({
-      status: status.data.status,
-      completedSteps: status.data.completedSteps,
-      journeyCompleted: session.journeyCompleted,
-    });
-    if (next === 'settling') {
-      pendingPolls.current += 1;
-      if (pendingPolls.current >= MAX_PENDING_POLLS) {
-        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-        setError(
-          'Your KYC is taking longer than expected. Retry to check again.',
-        );
-        haptics.error();
-        return;
-      }
-    } else {
-      pendingPolls.current = 0;
-    }
-    if (session.awaitingExternalReturn && next === 'complete') {
-      haptics.success();
-    } else if (session.awaitingExternalReturn && next === 'failed') {
-      haptics.error();
-    }
-    setSession({
-      lastStatus: status.data.status,
-      completedSteps: status.data.completedSteps,
-      // Only a status still on the move keeps the watch — and the completed
-      // journey it belongs to — alive.
-      awaitingExternalReturn: next === 'settling',
-      journeyCompleted: next === 'settling' && session.journeyCompleted,
-    });
-  }, [
-    session.awaitingExternalReturn,
-    session.journeyCompleted,
-    setSession,
-    shouldPoll,
-    status.data,
-    status.dataUpdatedAt,
-  ]);
-
-  useEffect(() => {
-    if (!shouldPoll || !status.error) return;
-    pollFailures.current += 1;
-    logApiError(status.error, {
-      api: 'wealth/kyc/status',
-      flow: FLOW,
-      screen: 'kyc_status',
-      action: 'poll_status',
-      safePayload: { consecutive_failures: pollFailures.current },
-    });
-    if (pollFailures.current >= MAX_POLL_FAILURES) {
-      setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-      setError("We couldn't confirm your KYC status. Please retry.");
-      haptics.error();
-    }
-  }, [setSession, shouldPoll, status.error]);
-
-  const routeFromMissingFields = useCallback(
-    (fields: readonly string[], tactile: boolean) => {
+  const navigateToMissingDetails = useCallback(
+    (fields: readonly string[], shouldGiveFeedback: boolean) => {
       const classified = classifyAdditionalDetailFields(fields);
       const stage = resolveAdditionalDetailsStage(classified);
       if (stage === 'blocked' || stage === 'kyc') {
-        setError(
+        setErrorMessage(
           'Some identity details need support before KYC can continue. Contact us for help.',
         );
-        if (tactile) haptics.error();
+        if (shouldGiveFeedback) haptics.error();
         return;
       }
       router.replace(
@@ -192,223 +196,319 @@ export function useDigilockerFlow(investmentOrderId: string) {
     [investmentOrderId],
   );
 
-  const applyInitResult = useCallback(
-    async (result: InitWealthKycResponse, tactile: boolean) => {
-      if (!screenFocusedRef.current) return;
-      setSession({
-        nextStep: result.nextStep,
-        completedSteps: result.completedSteps,
-        redirectUrl: result.redirectUrl,
-        missingFields: result.missingFields,
-        errorCode: result.errorCode,
-        alreadyDone: result.alreadyDone,
-        lastStatus: result.alreadyDone ? 'submitted' : null,
+  const navigateToRequiredStep = useCallback(
+    (snapshot: WealthKycSnapshot, nextKycState: KycState) => {
+      if (!isScreenFocusedRef.current) return;
+      if (nextKycState === 'signature') {
+        router.push(
+          sipOrderScopedRoute(AppRoute.WealthKycSignature, investmentOrderId),
+        );
+      } else if (nextKycState === 'details') {
+        navigateToMissingDetails(snapshot.missingFields, false);
+      }
+    },
+    [investmentOrderId, navigateToMissingDetails, isScreenFocusedRef],
+  );
+
+  useEffect(() => {
+    if (
+      !shouldPoll ||
+      kycStatus.isFetching ||
+      kycStatus.isError ||
+      !kycStatus.data ||
+      !kycStatus.isFetchedAfterMount
+    )
+      return;
+    pollFailures.current = 0;
+    const nextKycState = resolveKycState(kycStatus.data, {
+      journeyCompleted: kycSession.journeyCompleted,
+    });
+    if (nextKycState === 'settling') {
+      pendingPolls.current += 1;
+      if (pendingPolls.current >= MAX_PENDING_POLLS) {
+        updateKycSession({
+          awaitingExternalReturn: false,
+          journeyCompleted: false,
+        });
+        setErrorMessage(
+          'Your KYC is taking longer than expected. Retry to check again.',
+        );
+        haptics.error();
+        return;
+      }
+    } else {
+      pendingPolls.current = 0;
+    }
+    if (kycSession.awaitingExternalReturn && nextKycState === 'complete') {
+      haptics.success();
+    } else if (
+      kycSession.awaitingExternalReturn &&
+      (nextKycState === 'failed' || nextKycState === 'blocked')
+    ) {
+      haptics.error();
+    }
+    storeSnapshot(
+      kycStatus.data,
+      {
+        awaitingExternalReturn: nextKycState === 'settling',
+        journeyCompleted:
+          nextKycState === 'settling' && kycSession.journeyCompleted,
+      },
+      kycStatus.dataUpdatedAt,
+    );
+    navigateToRequiredStep(kycStatus.data, nextKycState);
+  }, [
+    navigateToRequiredStep,
+    kycStatus.isFetching,
+    kycStatus.isError,
+    kycStatus.isFetchedAfterMount,
+    storeSnapshot,
+    kycSession.awaitingExternalReturn,
+    kycSession.journeyCompleted,
+    updateKycSession,
+    shouldPoll,
+    kycStatus.data,
+    kycStatus.dataUpdatedAt,
+  ]);
+
+  useEffect(() => {
+    if (!shouldPoll || !kycStatus.error) return;
+    pollFailures.current += 1;
+    logApiError(kycStatus.error, {
+      api: 'wealth/kyc/status',
+      flow: FLOW,
+      screen: 'kyc_status',
+      action: 'poll_status',
+      safePayload: { consecutive_failures: pollFailures.current },
+    });
+    if (pollFailures.current >= MAX_POLL_FAILURES) {
+      updateKycSession({
+        awaitingExternalReturn: false,
+        journeyCompleted: false,
+      });
+      setErrorMessage("We couldn't confirm your KYC status. Please retry.");
+      haptics.error();
+    }
+  }, [updateKycSession, shouldPoll, kycStatus.error]);
+
+  const applyInitializationResponse = useCallback(
+    (snapshot: InitWealthKycResponse, shouldGiveFeedback: boolean) => {
+      if (!isScreenFocusedRef.current) return;
+      const nextKycState = resolveKycState(snapshot);
+      const shouldWaitForStatus =
+        nextKycState === 'settling' ||
+        nextKycState === 'redirect' ||
+        nextKycState === 'restart';
+      storeSnapshot(snapshot, {
+        awaitingExternalReturn: shouldWaitForStatus,
+        journeyCompleted: false,
       });
 
-      const action = getKycInitAction(result);
-      if (action === 'complete') {
-        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
+      if (nextKycState === 'failed' || nextKycState === 'blocked') {
+        if (shouldGiveFeedback) haptics.error();
         return;
       }
-      if (action === 'details') {
-        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-        routeFromMissingFields(result.missingFields, tactile);
+      if (nextKycState === 'details') {
+        navigateToMissingDetails(snapshot.missingFields, shouldGiveFeedback);
         return;
       }
-      if (action === 'signature') {
-        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
+      if (nextKycState === 'signature') {
         router.push(
           sipOrderScopedRoute(AppRoute.WealthKycSignature, investmentOrderId),
         );
         return;
       }
-      if (action === 'redirect') {
-        let redirectUrl = result.redirectUrl;
-        if (!redirectUrl && result.nextStep === 'DIGILOCKER_REDIRECT') {
-          const redirect = await identity.mutateAsync();
-          if (!screenFocusedRef.current) return;
-          redirectUrl = redirect.redirectUrl;
-        }
-        if (!redirectUrl || !redirectUrl.startsWith('https://')) {
-          throw new Error('KYC redirect URL was unavailable');
-        }
-        // A journey we are starting, not one we are coming back from: nothing
-        // to reconcile until the browser hands the user back.
-        reconcileArmed.current = false;
-        setSession({
-          redirectUrl,
-          awaitingExternalReturn: true,
-          journeyCompleted: false,
-          lastStatus: null,
-        });
+      if (nextKycState === 'redirect') {
+        shouldRecheckOnReturn.current = false;
         router.push(
           sipOrderScopedRoute(
             AppRoute.WealthKycDigilockerRedirect,
             investmentOrderId,
           ),
         );
-        return;
       }
-      setSession({ awaitingExternalReturn: true, journeyCompleted: false });
     },
     [
-      identity,
       investmentOrderId,
-      routeFromMissingFields,
-      screenFocusedRef,
-      setSession,
+      storeSnapshot,
+      navigateToMissingDetails,
+      isScreenFocusedRef,
     ],
   );
 
-  const runInitialize = useCallback(
-    async (fresh = false) => {
-      if (!screenFocusedRef.current) return;
-      if (evaluation.data?.kycNeeded === false) return;
-      setError(undefined);
+  const initializeSession = useCallback(
+    async (shouldResetSession = false) => {
+      if (!isScreenFocusedRef.current) return;
+      const requestGeneration = screenGeneration.current;
+      if (isEvaluationNewer && kycEvaluation.data?.kycNeeded === false) return;
+      setErrorMessage(undefined);
       pendingPolls.current = 0;
       pollFailures.current = 0;
-      if (fresh) resetSession();
+      if (shouldResetSession) resetKycSession();
       try {
-        const initialized = await init.mutateAsync();
-        if (!screenFocusedRef.current) return;
-        await applyInitResult(initialized, fresh);
+        const initializedSnapshot = await initializeKyc.mutateAsync();
+        if (
+          !isScreenFocusedRef.current ||
+          screenGeneration.current !== requestGeneration
+        )
+          return;
+        applyInitializationResponse(initializedSnapshot, shouldResetSession);
       } catch (cause) {
-        if (!screenFocusedRef.current) return;
+        if (
+          !isScreenFocusedRef.current ||
+          screenGeneration.current !== requestGeneration
+        )
+          return;
         logApiError(cause, {
           api: 'wealth/kyc/initiation',
           flow: FLOW,
           screen: 'kyc_authorize',
-          action: fresh ? 'start' : 'resume',
-          safePayload: { is_fresh: fresh },
+          action: shouldResetSession ? 'start' : 'resume',
+          safePayload: { is_fresh: shouldResetSession },
         });
-        setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-        setError(
+        updateKycSession({
+          awaitingExternalReturn: false,
+          journeyCompleted: false,
+        });
+        setErrorMessage(
           errorCopy(cause, {
             api: 'wealth/kyc/initiation',
             fallback: "We couldn't continue KYC. Please retry.",
           }),
         );
-        if (fresh) haptics.error();
+        if (shouldResetSession) haptics.error();
       }
     },
     [
-      applyInitResult,
-      evaluation.data?.kycNeeded,
-      init,
-      resetSession,
-      screenFocusedRef,
-      setSession,
+      applyInitializationResponse,
+      isEvaluationNewer,
+      kycEvaluation.data?.kycNeeded,
+      initializeKyc,
+      resetKycSession,
+      isScreenFocusedRef,
+      updateKycSession,
     ],
   );
 
-  const guardedInitialize = useSubmitGuard(runInitialize);
-  const start = useCallback(async () => {
-    const isRetry = Boolean(error || failed);
+  const initializeSessionOnce = useSubmitGuard(initializeSession);
+  const handleContinue = useCallback(async () => {
+    const isRetry = Boolean(errorMessage || hasFailed);
     logEvent(
       isRetry
         ? ANALYTICS_EVENT_NAMES.WEALTH_KYC_RETRY
         : ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONTINUE,
       { is_retry: isRetry },
     );
-    await guardedInitialize(true);
-  }, [error, failed, guardedInitialize]);
+    await initializeSessionOnce(true);
+  }, [errorMessage, hasFailed, initializeSessionOnce]);
 
-  // `error` is a guard, not just a display: the status that sends us here is
-  // sticky, so a resume that fails would be retried the moment `isPending`
-  // settles, and again after that — a silent retry loop against a backend that
-  // is already saying no. One attempt per landing; the CTA owns the next one.
   useEffect(() => {
     if (
-      !screenFocused ||
-      resolution !== 'resume' ||
-      reconciling ||
-      resuming.current ||
-      init.isPending ||
-      error
+      !isScreenFocused ||
+      kycState !== 'redirect' ||
+      !isSessionHydrated ||
+      !hasFreshEvaluation ||
+      isComplete ||
+      kycSession.dismissedByUser ||
+      (kycSession.awaitingExternalReturn && shouldRecheckOnReturn.current) ||
+      isRecheckingStatus ||
+      isResuming.current ||
+      initializeKyc.isPending ||
+      errorMessage
     ) {
       return;
     }
-    resuming.current = true;
-    void guardedInitialize(false).finally(() => {
-      resuming.current = false;
+    isResuming.current = true;
+    void initializeSessionOnce(false).finally(() => {
+      isResuming.current = false;
     });
   }, [
-    error,
-    guardedInitialize,
-    init.isPending,
-    reconciling,
-    resolution,
-    screenFocused,
+    errorMessage,
+    isSessionHydrated,
+    hasFreshEvaluation,
+    isComplete,
+    kycSession.dismissedByUser,
+    kycSession.awaitingExternalReturn,
+    initializeSessionOnce,
+    initializeKyc.isPending,
+    isRecheckingStatus,
+    kycState,
+    isScreenFocused,
   ]);
 
   useEffect(() => {
     if (
-      !screenFocused ||
-      !hydrated ||
-      session.errorCode !== 'SIGNATURE_UPLOADED' ||
-      resuming.current ||
-      init.isPending
+      !isScreenFocused ||
+      !isSessionHydrated ||
+      !kycSession.signatureJustUploaded ||
+      isResuming.current ||
+      initializeKyc.isPending
     ) {
       return;
     }
-    resuming.current = true;
-    setSession({ errorCode: null });
-    void guardedInitialize(false).finally(() => {
-      resuming.current = false;
+    isResuming.current = true;
+    updateKycSession({ signatureJustUploaded: false, dismissedByUser: false });
+    void initializeSessionOnce(false).finally(() => {
+      isResuming.current = false;
     });
   }, [
-    guardedInitialize,
-    hydrated,
-    init.isPending,
-    screenFocused,
-    session.errorCode,
-    setSession,
+    initializeSessionOnce,
+    isSessionHydrated,
+    initializeKyc.isPending,
+    isScreenFocused,
+    kycSession.signatureJustUploaded,
+    updateKycSession,
   ]);
 
-  /**
-   * The one authoritative read that every return from the provider gets.
-   *
-   * This screen cannot answer "does this user still need DigiLocker?" from
-   * what it remembers — the memory is always a step behind core-server, which
-   * writes the outcome across two callbacks. Asking once, before rendering a
-   * decision, is what stops a finished user from being offered the whole run
-   * again. Bounded and armed once per return, so it can never become a poll.
-   */
   useEffect(() => {
-    if (!screenFocused) {
-      reconcileArmed.current = true;
+    if (!isScreenFocused) {
+      shouldRecheckOnReturn.current = true;
       return;
     }
     if (
-      !hydrated ||
-      !session.awaitingExternalReturn ||
-      !reconcileArmed.current ||
-      reconciling
+      !isSessionHydrated ||
+      !kycSession.awaitingExternalReturn ||
+      !shouldRecheckOnReturn.current ||
+      isRecheckingStatus
     ) {
       return;
     }
-    reconcileArmed.current = false;
-    const journeyCompleted = session.journeyCompleted;
-    setReconciling(true);
-    void recheckKycStatus({ queryClient, journeyCompleted })
-      .then((last) => {
-        if (!screenFocusedRef.current || !last) return;
-        const next = resolveKycReturn({
-          status: last.status,
-          completedSteps: last.completedSteps,
+    shouldRecheckOnReturn.current = false;
+    const journeyCompleted = kycSession.journeyCompleted;
+    const requestGeneration = screenGeneration.current;
+    setIsRecheckingStatus(true);
+    void recheckKycStatus({
+      queryClient,
+      journeyCompleted,
+      isCurrent: () =>
+        screenGeneration.current === requestGeneration &&
+        isScreenFocusedRef.current,
+    })
+      .then((reading) => {
+        if (
+          !isScreenFocusedRef.current ||
+          screenGeneration.current !== requestGeneration ||
+          !reading
+        )
+          return;
+        const { snapshot: latestSnapshot, updatedAt } = reading;
+        const nextKycState = resolveKycState(latestSnapshot, {
           journeyCompleted,
         });
-        if (next === 'complete') haptics.success();
-        if (next === 'failed') haptics.error();
+        if (nextKycState === 'complete') haptics.success();
+        if (nextKycState === 'failed' || nextKycState === 'blocked')
+          haptics.error();
         pendingPolls.current = 0;
         pollFailures.current = 0;
-        setSession({
-          lastStatus: last.status,
-          completedSteps: last.completedSteps,
-          // Anything but `settling` is an answer, and an answer ends the wait.
-          awaitingExternalReturn: next === 'settling',
-          journeyCompleted: next === 'settling' && journeyCompleted,
-        });
+        storeSnapshot(
+          latestSnapshot,
+          {
+            awaitingExternalReturn: nextKycState === 'settling',
+            journeyCompleted: nextKycState === 'settling' && journeyCompleted,
+          },
+          updatedAt,
+        );
+        navigateToRequiredStep(latestSnapshot, nextKycState);
       })
       .catch((cause) => {
         logApiError(cause, {
@@ -418,46 +518,61 @@ export function useDigilockerFlow(investmentOrderId: string) {
           action: 'recheck_on_return',
         });
       })
-      .finally(() => setReconciling(false));
+      .finally(() => {
+        if (isMounted.current) setIsRecheckingStatus(false);
+      });
   }, [
-    hydrated,
+    navigateToRequiredStep,
+    isSessionHydrated,
     queryClient,
-    reconciling,
-    screenFocused,
-    screenFocusedRef,
-    session.awaitingExternalReturn,
-    session.journeyCompleted,
-    setSession,
+    isRecheckingStatus,
+    storeSnapshot,
+    isScreenFocused,
+    isScreenFocusedRef,
+    kycSession.awaitingExternalReturn,
+    kycSession.journeyCompleted,
   ]);
 
   useEffect(() => {
-    if (!screenFocused || !failureCopy) return;
-    setSession({ awaitingExternalReturn: false, journeyCompleted: false });
-  }, [failureCopy, screenFocused, setSession]);
+    if (!isScreenFocused || !kycFailureMessage) return;
+    updateKycSession({
+      awaitingExternalReturn: false,
+      journeyCompleted: false,
+    });
+  }, [kycFailureMessage, isScreenFocused, updateKycSession]);
 
   return {
-    start,
-    // The mounted parent sits behind the redirect/WebView route. It must not
-    // drive that hidden screen's completion navigation until it owns focus.
-    complete: screenFocused && complete,
-    failed,
-    digilockerDone,
-    /** True while the return from the provider is still being reconciled. */
-    verifying: reconciling,
+    start: handleContinue,
+
+    complete: isScreenFocused && isComplete,
+    failed: hasFailed,
+    blocked: isBlocked,
+    kycVerified:
+      (isEvaluationNewer ? kycEvaluation.data?.kycVerified : undefined) ??
+      (isComplete && kycSession.alreadyDone && kycSession.kycVerified),
+
+    reviewing:
+      kycState === 'settling' && kycSession.nextStep === 'KYC_UNDER_REVIEW',
+    digilockerDone: hasCompletedDigilocker,
+
+    verifying: isRecheckingStatus,
     loading:
-      !hydrated || evaluation.isLoading || init.isPending || identity.isPending,
-    // Everything that is not a decision must read as progress, or the user is
-    // offered a DigiLocker run they have already done. Each term here has
-    // something actually driving it — the re-check, the status watch, the
-    // resume effect. A `settling` status with no watch behind it is not listed:
-    // it would spin forever with nothing left to move it.
+      !isSessionHydrated ||
+      (!hasFreshEvaluation && !kycEvaluation.isError) ||
+      initializeKyc.isPending,
+
     polling:
-      screenFocused &&
-      !surfacedError &&
-      (reconciling || awaitingVerdict || resolution === 'resume'),
+      isScreenFocused &&
+      !visibleError &&
+      (isRecheckingStatus ||
+        isAwaitingVerdict ||
+        (kycState === 'redirect' &&
+          !kycSession.dismissedByUser &&
+          !isComplete &&
+          !kycEvaluation.isError)),
     error:
-      surfacedError ??
-      (evaluation.isError
+      visibleError ??
+      (kycEvaluation.isError
         ? "We couldn't check your KYC requirements. Please retry."
         : undefined),
   };

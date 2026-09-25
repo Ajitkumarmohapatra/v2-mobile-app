@@ -5,13 +5,12 @@ import type {
   InitWealthKycResponse,
   UploadSignatureBase64Payload,
   UploadSignatureResponse,
-  WealthKycRedirectResponse,
   WealthKycStatusResponse,
 } from '@/api/types/wealth';
 import {
   normalizeAdditionalDetailsEvaluationResponse,
   normalizeEvaluateKycResponse,
-  normalizeWealthKycStatusResponse,
+  normalizeWealthKycSnapshot,
 } from './wealth-evaluation-normalize';
 import { wealthGet, wealthPath, wealthPost } from './wealth-http';
 
@@ -37,20 +36,16 @@ export function evaluateAdditionalDetailsApi(
 }
 
 export function initWealthKycApi(): Promise<InitWealthKycResponse> {
-  return wealthPost<InitWealthKycResponse>(wealthPath('/kyc/initiation'));
+  return wealthPost<unknown>(wealthPath('/kyc/initiation')).then(
+    normalizeWealthKycSnapshot,
+  );
 }
 
 export function getWealthKycStatusApi(
   config?: CustomAxiosRequestConfig,
 ): Promise<WealthKycStatusResponse> {
   return wealthGet<unknown>(wealthPath('/kyc/status'), config).then(
-    normalizeWealthKycStatusResponse,
-  );
-}
-
-export function startWealthKycIdentityVerificationApi(): Promise<WealthKycRedirectResponse> {
-  return wealthPost<WealthKycRedirectResponse>(
-    wealthPath('/kyc/identity/verify'),
+    normalizeWealthKycSnapshot,
   );
 }
 

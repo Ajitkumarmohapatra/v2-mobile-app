@@ -1,4 +1,8 @@
-import type { WealthKycNextStep } from '@/api/types/wealth';
+import type {
+  WealthKycErrorCode,
+  WealthKycNextStep,
+  WealthKycSnapshot,
+} from '@/api/types/wealth';
 import zustandStorage from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -8,22 +12,18 @@ export interface WealthKycSessionSnapshot {
   completedSteps: WealthKycNextStep[] | null;
   redirectUrl: string | null;
   awaitingExternalReturn: boolean;
-  /**
-   * The in-app browser reached core-server's return URL, so the whole provider
-   * journey — DigiLocker *and* e-sign — is behind us.
-   *
-   * Distinct from `awaitingExternalReturn`, which only says an outcome is
-   * unreconciled. The two differ exactly where it matters: core-server's e-sign
-   * callback marks the KYC submitted, but the very next `fetchKycStatus`
-   * re-reads the provider and can write `esign_required` back over it for a few
-   * seconds. Without this flag that reads as "e-sign still to do", and the user
-   * is sent to re-sign something they already signed.
-   */
+
   journeyCompleted: boolean;
   alreadyDone: boolean;
+  kycVerified: boolean;
+  reasonCode: string | null;
+  dismissedByUser: boolean;
   missingFields: string[];
-  errorCode: string | null;
-  lastStatus: string | null;
+  errorCode: WealthKycErrorCode | null;
+
+  message: string;
+
+  signatureJustUploaded: boolean;
   returnTo: string | null;
 }
 
@@ -34,11 +34,31 @@ const createEmptyKycSession = (): WealthKycSessionSnapshot => ({
   awaitingExternalReturn: false,
   journeyCompleted: false,
   alreadyDone: false,
+  kycVerified: false,
+  reasonCode: null,
+  dismissedByUser: false,
   missingFields: [],
   errorCode: null,
-  lastStatus: null,
+  message: '',
+  signatureJustUploaded: false,
   returnTo: null,
 });
+
+export function kycSessionSnapshot(
+  session: WealthKycSessionSnapshot,
+): WealthKycSnapshot {
+  return {
+    alreadyDone: session.alreadyDone,
+    kycVerified: session.kycVerified,
+    reasonCode: session.reasonCode,
+    nextStep: session.nextStep ?? 'NONE',
+    completedSteps: session.completedSteps,
+    redirectUrl: session.redirectUrl,
+    missingFields: session.missingFields,
+    errorCode: session.errorCode,
+    message: session.message,
+  };
+}
 
 interface WealthKycSessionState {
   session: WealthKycSessionSnapshot;
@@ -65,6 +85,9 @@ export const useWealthKycSessionStore = create<WealthKycSessionState>()(
     {
       name: 'wealth-kyc-session-storage-key',
       storage: createJSONStorage(() => zustandStorage),
+
+      version: 3,
+      migrate: () => ({ session: createEmptyKycSession() }),
       partialize: (state) => ({ session: state.session }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

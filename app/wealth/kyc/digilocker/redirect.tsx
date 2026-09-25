@@ -14,8 +14,7 @@ function KycRedirectFlow() {
     fallbackToContext: true,
   });
   const flow = useKycRedirectFlow(investmentOrderId);
-  // Back tears the verification session down the same way the header dismiss
-  // does — leaving it open would strand a half-finished KYC behind.
+
   useScreenBackHandler(flow.cancel);
 
   if (!flow.url) {
@@ -35,7 +34,7 @@ function KycRedirectFlow() {
     <InAppWebView
       getCompletionParams={getKycRedirectCompletionParams}
       notice={flow.statusError}
-      returnParamKeys={['kycId', 'status']}
+      returnParamKeys={['kycId', 'status', 'stage', 'next']}
       returnScheme="blinkmoney"
       title={flow.title}
       url={flow.url}

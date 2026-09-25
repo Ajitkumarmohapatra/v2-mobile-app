@@ -15,7 +15,6 @@ export enum FAQPage {
   /* SIP setup ------------------------------------------------------------- */
   SIP_CREATE = 'sip_create',
   SIP_READINESS = 'sip_readiness',
-  ADDRESS_DETAILS = 'address_details',
   PERSONAL_DETAILS = 'personal_details',
   COMPLIANCE_DETAILS = 'compliance_details',
   KYC_DIGILOCKER = 'kyc_digilocker',

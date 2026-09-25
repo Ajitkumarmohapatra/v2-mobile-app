@@ -1,3 +1,4 @@
+import { useWealthKycEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
 import { WealthOrderStatus } from '@/api/types/wealth';
 import { FeedbackState } from '@/components/app/_shared';
 import { InvestmentOtpScreen } from '@/components/app/wealth/sip/consent/otp-screen';
@@ -62,7 +63,31 @@ function InvestmentConsentFlow() {
   });
   const readinessBlocked = readiness.status === 'blocked';
   const readinessFailed = readiness.status === 'error';
-  const ready = readiness.status === 'ready' && !resolving;
+  const kyc = useWealthKycEvaluationQuery({
+    enabled: readiness.status === 'ready' && !resolving,
+  });
+  const ready =
+    readiness.status === 'ready' &&
+    !resolving &&
+    kyc.data?.kycNeeded === false &&
+    !kyc.isError &&
+    kyc.isFetchedAfterMount;
+  useEffect(() => {
+    if (
+      readiness.status === 'ready' &&
+      kyc.isFetchedAfterMount &&
+      !kyc.isError &&
+      kyc.data?.kycNeeded === true
+    ) {
+      router.replace(investmentOrder.route(AppRoute.WealthKycDigilocker));
+    }
+  }, [
+    readiness.status,
+    kyc.isFetchedAfterMount,
+    kyc.isError,
+    kyc.data?.kycNeeded,
+    investmentOrder,
+  ]);
 
   const otp = useSipConsentOtp(investmentOrder.investmentOrderId, { ready });
 
@@ -125,6 +150,17 @@ function InvestmentConsentFlow() {
           tone="error"
           loading={readiness.retrying}
           onAction={readiness.retrying ? undefined : readiness.retry}
+        />
+      </Page>
+    );
+  if (kyc.isError)
+    return (
+      <Page>
+        <FeedbackState
+          title="Couldn't check KYC"
+          description="Please retry before confirming your investment."
+          actionLabel="Retry"
+          onAction={() => void kyc.refetch()}
         />
       </Page>
     );

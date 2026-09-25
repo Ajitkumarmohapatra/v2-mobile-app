@@ -18,6 +18,7 @@ export {
   type WealthInvestmentOrderDraftData,
 } from './wealth.investment-order-flow.store';
 export {
+  kycSessionSnapshot,
   useWealthKycSessionStore,
   type WealthKycSessionSnapshot,
 } from './wealth.kyc-session.store';

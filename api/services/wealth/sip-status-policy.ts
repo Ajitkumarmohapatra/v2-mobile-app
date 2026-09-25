@@ -126,22 +126,8 @@ export function getSipLifecyclePhase(
   }
 }
 
-/**
- * What the post-consent screen may claim about an order.
- *
- * `order_placed` is the SIP, not a step before it, so consent verified and an
- * order placed is the success this screen exists to report. `settling` is
- * reserved for the window in which the backend has committed to neither — a
- * status still in setup, or none read back yet.
- */
-export type SipOrderOutcome = 'settling' | 'succeeded' | 'failed';
+export type SipOrderOutcome = 'settling' | 'held' | 'succeeded' | 'failed';
 
-/**
- * The order APIs are not consistent about the `order_` prefix — the dashboard
- * filter above already carries `cancelled`/`canceled` aliases for the same
- * reason. An unrecognised spelling here does not just mislabel a badge: it
- * keeps the post-consent screen polling forever, so the aliases are mapped.
- */
 const OUTCOME_STATUS_ALIASES: Record<string, string> = {
   active: WealthOrderStatus.ORDER_ACTIVE,
   paused: WealthOrderStatus.ORDER_PAUSED,
@@ -158,6 +144,7 @@ export function getSipOrderOutcome(
   if (status == null || String(status).trim() === '') return 'settling';
   const normalized = normalizeStatus(status);
   const canonical = OUTCOME_STATUS_ALIASES[normalized] ?? normalized;
+  if (canonical === WealthOrderStatus.AWAITING_KYC_APPROVAL) return 'held';
   switch (getSipLifecyclePhase(canonical)) {
     case 'live':
       return 'succeeded';
@@ -227,6 +214,7 @@ const EXPLICIT_LABELS: Record<string, string> = {
   [WealthOrderStatus.BANK_LINKED]: 'Bank linked',
   [WealthOrderStatus.MANDATE_PENDING]: 'Mandate pending',
   [WealthOrderStatus.CONSENT_PENDING]: 'Consent pending',
+  [WealthOrderStatus.AWAITING_KYC_APPROVAL]: 'KYC in review',
   [WealthOrderStatus.ORDER_PLACED]: 'Active',
   [WealthOrderStatus.ORDER_ACTIVE]: 'Active',
   [WealthOrderStatus.ORDER_PAUSED]: 'Paused',

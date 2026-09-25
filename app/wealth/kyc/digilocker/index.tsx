@@ -9,7 +9,7 @@ import { Page } from '@/components/ui-v2/page';
 import { useDigilockerFlow } from '@/hooks/wealth/sip/digilocker';
 import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationBackNavigation';
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
-import { AppRoute } from '@/lib/routes';
+import { AppRoute, href } from '@/lib/routes';
 import {
   isSipSetupResumeParam,
   SIP_SETUP_RESUME_PARAM,
@@ -25,50 +25,68 @@ function DigilockerFlow() {
     fallbackToContext: true,
   });
   const flow = useDigilockerFlow(investmentOrderId);
-  const [authorised, setAuthorised] = useState(false);
-  const navigated = useRef(false);
-  // Mounted above every early return below. Registered on the authorize view
-  // alone, the hardware-back guard vanished while KYC was loading, polling or
-  // showing its verified state — and a back press there escaped the lock.
+  const [isAuthorised, setIsAuthorised] = useState(false);
+  const hasNavigated = useRef(false);
+
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
     step: 'identityKyc',
   });
 
-  /**
-   * Advance on a fresh completion only.
-   *
-   * Consent's Back leads here, and a user arriving that way arrives with KYC
-   * already complete — so without the marker this hand-off fires again the
-   * moment they land and Back does nothing at all. They asked to be on this
-   * screen; the verified card's own CTA is how they go forward again.
-   */
   const returnedFromConsent = isSipSetupResumeParam(
-    routeParams[SIP_SETUP_RESUME_PARAM] as string | string[] | undefined,
+    routeParams[SIP_SETUP_RESUME_PARAM],
   );
 
   useEffect(() => {
-    if (returnedFromConsent || !flow.complete || navigated.current) return;
+    if (returnedFromConsent || !flow.complete || hasNavigated.current) return;
     const timer = setTimeout(() => {
-      if (navigated.current) return;
-      navigated.current = true;
+      if (hasNavigated.current) return;
+      hasNavigated.current = true;
       router.replace(sipRoute(AppRoute.SipConsent));
     }, 1200);
     return () => clearTimeout(timer);
   }, [flow.complete, returnedFromConsent, sipRoute]);
 
-  if (flow.complete) return <DigilockerVerifiedScreen />;
-  if (flow.polling || (flow.loading && authorised)) {
-    // Coming back from the provider is a different moment from being sent to
-    // it, and must not borrow its copy.
+  function handleConsentContinue() {
+    hasNavigated.current = true;
+    router.replace(sipRoute(AppRoute.SipConsent));
+  }
+
+  function handleAuthorisationChange(isAuthorised: boolean) {
+    setIsAuthorised(isAuthorised);
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONSENT_CHANGED, {
+      is_authorised: isAuthorised,
+    });
+  }
+
+  function handleKycContinue() {
+    if (flow.blocked) {
+      router.push(href(AppRoute.HelpCenter));
+      return;
+    }
+    void flow.start();
+  }
+
+  let processingStage: 'redirecting' | 'verifying' | 'reviewing' =
+    'redirecting';
+  if (flow.reviewing) processingStage = 'reviewing';
+  else if (flow.verifying || flow.digilockerDone) processingStage = 'verifying';
+
+  let submitLabel = 'Continue to DigiLocker';
+  if (flow.blocked) submitLabel = 'Contact support';
+  else if (flow.error) submitLabel = 'Retry KYC';
+  else if (flow.digilockerDone) submitLabel = 'Continue verification';
+
+  if (flow.complete)
     return (
-      <DigilockerProcessingScreen
-        stage={
-          flow.verifying || flow.digilockerDone ? 'verifying' : 'redirecting'
-        }
+      <DigilockerVerifiedScreen
+        approved={flow.kycVerified}
+        onContinue={handleConsentContinue}
       />
     );
+  if (flow.polling || (flow.loading && isAuthorised)) {
+    return <DigilockerProcessingScreen stage={processingStage} />;
   }
   if (flow.loading) {
     return (
@@ -81,27 +99,15 @@ function DigilockerFlow() {
 
   return (
     <DigilockerAuthorizeScreen
-      authorised={authorised}
+      authorised={isAuthorised}
+      blocked={flow.blocked}
       onBack={sipBack.onBack}
       error={flow.error}
       loading={flow.loading}
-      // Backend says DigiLocker is already behind this user, so the only thing
-      // left is e-sign. Offering "Continue to DigiLocker" here reads as being
-      // asked to do the whole thing twice.
-      submitLabel={
-        flow.error
-          ? 'Retry KYC'
-          : flow.digilockerDone
-            ? 'Continue verification'
-            : 'Continue to DigiLocker'
-      }
-      onAuthorisedChange={(value) => {
-        setAuthorised(value);
-        logEvent(ANALYTICS_EVENT_NAMES.WEALTH_KYC_CONSENT_CHANGED, {
-          is_authorised: value,
-        });
-      }}
-      onContinue={() => void flow.start()}
+
+      submitLabel={submitLabel}
+      onAuthorisedChange={handleAuthorisationChange}
+      onContinue={handleKycContinue}
     />
   );
 }

@@ -697,13 +697,6 @@ export const FAQ_CONTENT: Record<FAQPage, FaqPageConfig> = {
     items: SIP_FAQ_ITEMS,
     support: { flow: 'wealth_sip_readiness', screen: 'readiness' },
   },
-  [FAQPage.ADDRESS_DETAILS]: {
-    subtitle: SIP_SUBTITLE,
-    items: KYC_DETAILS_FAQ_ITEMS,
-    support: { flow: 'wealth_additional_details', screen: 'details_address' },
-    event: ANALYTICS_EVENT_NAMES.WEALTH_ADDITIONAL_DETAILS_HELP_OPENED,
-    eventProps: { is_mcq: false },
-  },
   [FAQPage.PERSONAL_DETAILS]: {
     subtitle: SIP_SUBTITLE,
     items: KYC_DETAILS_FAQ_ITEMS,

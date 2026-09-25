@@ -3,11 +3,9 @@ import {
   IconButton,
   QueryRecoveryState,
 } from '@/components/app/_shared';
-import { McqFieldGroup } from '@/components/app/wealth/sip/additional-details/mcq-field-group';
 import { SecuredNote } from '@/components/app/wealth/sip/secured-note';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
-import { DateInput } from '@/components/ui-v2/date-input';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { TextInput } from '@/components/ui-v2/input/text-input';
 import {
@@ -21,24 +19,14 @@ import { useSipCreationBackNavigation } from '@/hooks/wealth/sip/useSipCreationB
 import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentOrderRoute';
 import { FAQPage } from '@/lib/faq';
 import { AppRoute, href } from '@/lib/routes';
-import { getPanDobRange } from '@/lib/utils';
 import { ADDITIONAL_DETAILS_STEP_ROUTES } from '@/lib/wealth/additional-details-routes';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
-const MARITAL_OPTIONS = [
-  { value: 'single' as const, label: 'Single' },
-  { value: 'married' as const, label: 'Married' },
-];
-
 const fieldLabelClass =
   'font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary';
 
-/**
- * App screen — personal KYC details (`4960:25552`), the second of the three
- * additional-details steps. Shown after the address step.
- */
 export default function PersonalDetailsScreen() {
   return (
     <ErrorBoundary flow="wealth_additional_details" screen="details_personal">
@@ -54,7 +42,6 @@ function PersonalDetailsFlow() {
   const flow = usePersonalDetails((destination) =>
     router.replace(sipRoute(ADDITIONAL_DETAILS_STEP_ROUTES[destination])),
   );
-  const dobRange = getPanDobRange();
   const sipBack = useSipCreationBackNavigation({
     investmentOrderId,
     lockWhileLoading: true,
@@ -115,35 +102,6 @@ function PersonalDetailsFlow() {
       </View>
 
       <View className="w-full gap-6  rounded-xl border border-border bg-bg-card px-4 py-6">
-        {flow.shows.dateOfBirth ? (
-          <View className="w-full gap-1">
-            <Text className={fieldLabelClass}>
-              Date of birth{' '}
-              <Text className="font-mulish-bold text-semantic-error">*</Text>
-            </Text>
-            <DateInput
-              defaultValue={flow.dateOfBirth}
-              disabled={flow.loading}
-              error={flow.fieldErrors.dateOfBirth ?? flow.dateOfBirthRangeError}
-              maxDate={dobRange.maxDate}
-              minDate={dobRange.minDate}
-              shakeSignal={flow.shakeSignal.dateOfBirth}
-              onChange={flow.setDateOfBirth}
-            />
-          </View>
-        ) : null}
-        {flow.shows.maritalStatus ? (
-          <McqFieldGroup
-            label="Your marital status"
-            error={flow.fieldErrors.maritalStatus}
-            options={MARITAL_OPTIONS}
-            required
-            shakeSignal={flow.shakeSignal.maritalStatus}
-            value={flow.maritalStatus}
-            disabled={flow.loading}
-            onChange={flow.setMaritalStatus}
-          />
-        ) : null}
         {flow.shows.fatherName ? (
           <TextInput
             disabled={flow.loading}
@@ -155,19 +113,6 @@ function PersonalDetailsFlow() {
             value={flow.fatherName}
             variant="kycName"
             onChangeText={flow.setFatherName}
-          />
-        ) : null}
-        {flow.shows.motherName ? (
-          <TextInput
-            disabled={flow.loading}
-            error={flow.fieldErrors.motherName}
-            label="Mother's name"
-            required
-            shakeSignal={flow.shakeSignal.motherName}
-            validation="external"
-            value={flow.motherName}
-            variant="kycName"
-            onChangeText={flow.setMotherName}
           />
         ) : null}
         {flow.shows.spouseName ? (
@@ -197,7 +142,69 @@ function PersonalDetailsFlow() {
             onChangeText={flow.setAadhaarLastFour}
           />
         ) : null}
+        {flow.shows.address ? (
+          <>
+            <TextInput
+              disabled={flow.loading}
+              error={flow.fieldErrors.houseNo}
+              label="House / flat no."
+              placeholder="Flat 402"
+              required
+              shakeSignal={flow.shakeSignal.houseNo}
+              validation="external"
+              value={flow.houseNo}
+              variant="address"
+              onBlur={flow.blurAddress}
+              onChangeText={flow.setHouseNo}
+            />
+            <TextInput
+              disabled={flow.loading}
+              error={flow.fieldErrors.line1 ?? flow.addressError}
+              label="Address line 1"
+              maxLength={flow.addressMaxLength}
+              placeholder="Palm Residency, MG Road"
+              required
+              shakeSignal={flow.shakeSignal.line1}
+              validation="external"
+              value={flow.addressLine1}
+              variant="address"
+              onBlur={flow.blurAddress}
+              onChangeText={flow.setAddressLine1}
+            />
+            <TextInput
+              disabled={flow.loading}
+              error={flow.fieldErrors.line2}
+              label="Address line 2"
+              maxLength={flow.addressMaxLength}
+              placeholder="Landmark, area"
+              shakeSignal={flow.shakeSignal.line2}
+              validation="external"
+              value={flow.addressLine2}
+              variant="address"
+              onBlur={flow.blurAddress}
+              onChangeText={flow.setAddressLine2}
+            />
+            <TextInput
+              disabled={flow.loading}
+              error={flow.fieldErrors.pincode}
+              label="Pin code"
+              required
+              shakeSignal={flow.shakeSignal.pincode}
+              validation="external"
+              value={flow.pincode}
+              variant="pincode"
+              onChangeText={flow.setPincode}
+            />
+          </>
+        ) : null}
       </View>
+
+      <Text className={fieldLabelClass}>
+        By continuing, you confirm the above information is accurate, you’re an
+        Indian resident, and you’re not a politically exposed person (PEP) or
+        related to one.
+      </Text>
+
       <PageFooter>
         <View className="w-full gap-4">
           {flow.error ? (
@@ -224,7 +231,9 @@ function PersonalDetailsFlow() {
           >
             {flow.actionLabel}
           </Button>
-          <SecuredNote>Encrypted and shared only with your RTA</SecuredNote>
+          <SecuredNote>
+            Your information is encrypted and securely protected
+          </SecuredNote>
         </View>
       </PageFooter>
     </Page>

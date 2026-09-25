@@ -18,23 +18,20 @@ export interface DigilockerAuthorizeScreenProps {
   error?: string;
   loading?: boolean;
   submitLabel?: string;
-  /**
-   * Locked back target for this order, owned by the route so the guard stays
-   * mounted across the flow's loading and processing views too. Required: this
-   * view cannot know which order it is verifying, so it cannot name a
-   * destination of its own.
-   */
+
+  blocked?: boolean;
+
   onBack: () => void;
   onAuthorisedChange: (authorised: boolean) => void;
   onContinue: () => void;
 }
 
-/** DigiLocker authorize view (`4960:25928`) — consent + continue CTA. */
 export function DigilockerAuthorizeScreen({
   authorised,
   error,
   loading = false,
   submitLabel = 'Continue to DigiLocker',
+  blocked = false,
   onBack,
   onAuthorisedChange,
   onContinue,
@@ -67,25 +64,38 @@ export function DigilockerAuthorizeScreen({
 
       <PageFooter>
         <View className="w-full gap-4">
-          <CheckboxInput
-            checked={authorised}
-            boxClassName="h-5 w-5 rounded-[4px]"
-            error={error}
-            label={
-              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch my
-                Aadhaar KYC details from DigiLocker for the purpose of opening
-                my mutual fund account.
-              </Text>
-            }
-            size="md"
-            disabled={loading}
-            onCheckedChange={onAuthorisedChange}
-          />
+          {blocked ? null : (
+            <CheckboxInput
+              checked={authorised}
+              boxClassName="h-5 w-5 rounded-[4px]"
+              error={error}
+              label={
+                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                  I authorise Capline Ventures Pvt. Ltd. (BlinkMoney) to fetch
+                  my Aadhaar KYC details from DigiLocker for the purpose of
+                  opening my mutual fund account.
+                </Text>
+              }
+              size="md"
+              disabled={loading}
+              onCheckedChange={onAuthorisedChange}
+            />
+          )}
+          {blocked && error ? (
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-semantic-error">
+              {error}
+            </Text>
+          ) : null}
           <Button
             size="lg"
             widthStyle="fill"
-            status={loading ? 'loading' : !authorised ? 'disabled' : 'default'}
+            status={
+              loading
+                ? 'loading'
+                : !blocked && !authorised
+                  ? 'disabled'
+                  : 'default'
+            }
             onPress={onContinue}
           >
             {submitLabel}

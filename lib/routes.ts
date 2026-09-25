@@ -125,12 +125,6 @@ export enum AppRoute {
   BorrowUnlock = '/lamf/loan/unlock',
 
   // ── Wealth: SIP setup ─────────────────────────────────────────────────────
-  /**
-   * The additional-details step, in flow order: address → personal →
-   * compliance. Each screen is shown only when the backend still asks for
-   * something it owns — see `ADDITIONAL_DETAILS_STEP_ROUTES`.
-   */
-  WealthAdditionalDetailsAddress = '/wealth/additional-details/address',
   WealthAdditionalDetails = '/wealth/additional-details',
   WealthAdditionalDetailsCompliance = '/wealth/additional-details/compliance',
   WealthBankAccountAdd = '/wealth/bank-account/add',

@@ -199,6 +199,7 @@ function InvestmentOrderDetails() {
   });
   const needsInvestmentReadiness =
     orderStatus === 'consent_pending' ||
+    orderStatus === 'awaiting_kyc_approval' ||
     mandateLookup === 'approved' ||
     (isLumpsum && orderStatus === 'bank_linked');
   const additionalDetailsQuery = useAdditionalDetailsEvaluationQuery({
@@ -385,12 +386,11 @@ function InvestmentOrderDetails() {
   const canEditAmount = capabilities.canEditAmount;
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
-  // A cancelled or failed order keeps its id, so its history stays reachable.
+
   const hasTransactions = isLive || isTerminalSipStatus(details.status);
   const cadence: 'daily' | 'monthly' =
     frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
-  // Orders from before core-server stored targets carry nulls; stand in with
-  // the same defaults it now assigns new orders.
+
   const goalDraft: GoalDraft | null = details.goal
     ? {
         goal: details.goal,

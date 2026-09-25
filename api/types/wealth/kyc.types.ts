@@ -1,6 +1,7 @@
 export interface EvaluateKycResponse {
   success?: boolean;
   kycNeeded: boolean;
+  kycVerified?: boolean;
   error?: string;
 }
 
@@ -44,37 +45,31 @@ export interface AdditionalDetailsEvaluationResponse {
 }
 
 export type WealthKycNextStep =
-  'NONE' | 'SIGNATURE_UPLOAD' | 'DIGILOCKER_REDIRECT' | 'ESIGN_REDIRECT';
+  | 'NONE'
+  | 'START_KYC'
+  | 'KYC_UNDER_REVIEW'
+  | 'SIGNATURE_UPLOAD'
+  | 'DIGILOCKER_REDIRECT'
+  | 'ESIGN_REDIRECT';
 
-export interface InitWealthKycResponse {
+export type WealthKycErrorCode =
+  'MISSING_REQUIRED_FIELDS' | 'KYC_INELIGIBLE' | 'KYC_FAILED';
+
+export interface WealthKycSnapshot {
   alreadyDone: boolean;
+  kycVerified: boolean;
   nextStep: WealthKycNextStep;
   completedSteps: WealthKycNextStep[] | null;
   redirectUrl: string | null;
   missingFields: string[];
-  errorCode: string | null;
+  errorCode: WealthKycErrorCode | null;
+  reasonCode: string | null;
+
   message: string;
 }
 
-export type WealthKycStatus =
-  | 'pending'
-  | 'esign_required'
-  | 'submitted'
-  | 'successful'
-  | 'rejected'
-  | 'expired'
-  | string;
-
-export interface WealthKycStatusResponse {
-  status: WealthKycStatus;
-  requirements: string[];
-  completedSteps: WealthKycNextStep[] | null;
-}
-
-export interface WealthKycRedirectResponse {
-  status?: string;
-  redirectUrl: string | null;
-}
+export type InitWealthKycResponse = WealthKycSnapshot;
+export type WealthKycStatusResponse = WealthKycSnapshot;
 
 export interface UploadSignatureResponse {
   success?: boolean;

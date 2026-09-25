@@ -19,7 +19,6 @@ import { useEffect, useRef } from 'react';
 const FLOW = 'wealth_readiness';
 
 const READINESS_ROUTES: Record<WealthReadinessNext, AppRoute> = {
-  address: AppRoute.WealthAdditionalDetailsAddress,
   personal: AppRoute.WealthAdditionalDetails,
   compliance: AppRoute.WealthAdditionalDetailsCompliance,
   kyc: AppRoute.WealthKycDigilocker,

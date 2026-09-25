@@ -350,21 +350,6 @@ export function applyPaymentStatus(
   return effective;
 }
 
-const KYC_RANKS: Record<string, number> = {
-  pending: 0,
-  esign_required: 1,
-  submitted: 2,
-  successful: 3,
-  rejected: 3,
-  expired: 3,
-};
-
-const kycIsFresher = orderByStatusRank<WealthKycStatusResponse>((kyc) => {
-  const status = kyc.status?.trim().toLowerCase();
-  if (!status) return null;
-  return KYC_RANKS[status] ?? null;
-});
-
 export function applyWealthKycStatus(
   queryClient: QueryClient,
   kyc: WealthKycStatusResponse,
@@ -376,11 +361,14 @@ export function applyWealthKycStatus(
     queryClient,
     WEALTH_QUERY_KEYS.kycStatus,
     kyc,
-    kycIsFresher,
   );
   if (effective !== kyc) return effective;
 
-  if (previous?.status !== kyc.status) {
+  if (
+    previous?.nextStep !== kyc.nextStep ||
+    previous?.alreadyDone !== kyc.alreadyDone ||
+    previous?.kycVerified !== kyc.kycVerified
+  ) {
     markStaleThenRecoverActive(
       queryClient,
       [

@@ -47,7 +47,6 @@ import {
   evaluateKycApi,
   getWealthKycStatusApi,
   initWealthKycApi,
-  startWealthKycIdentityVerificationApi,
   uploadSignatureApi,
 } from '@/api/services/wealth/kyc.service';
 import { nomineeApi } from '@/api/services/wealth/nominee.service';
@@ -90,6 +89,7 @@ import { WealthOrderStatus } from '@/api/types/wealth';
 import { getErrorStatus } from '@/lib/errors';
 import { shouldRetryBlockingRead } from '@/lib/http/query-client';
 import { logApiError } from '@/lib/observability';
+import { resolveKycState } from '@/lib/wealth/kyc-flow';
 import {
   classifyMandateLookup,
   type MandateLookupState,
@@ -151,22 +151,24 @@ function logMandateStatus(
   }
 }
 
-function logKycStatus(data: WealthKycStatusResponse): void {
-  const status = normalizeStatus(data.status);
-  if (!status) return;
-  const event =
-    status === 'submitted'
-      ? DomainEventName.WEALTH_KYC_SUBMITTED
-      : status === 'successful'
-        ? DomainEventName.WEALTH_KYC_SUCCESSFUL
-        : status === 'rejected'
-          ? DomainEventName.WEALTH_KYC_REJECTED
-          : null;
-  if (!event) return;
-  logAnalyticsEventOnce(event, 'wealth-kyc', status, {
-    is_submitted: status === 'submitted',
-    is_successful: status === 'successful',
-    is_rejected: status === 'rejected',
+function logKycStatus(snapshot: WealthKycStatusResponse): void {
+  const kycState = resolveKycState(snapshot);
+  let eventName: DomainEventName;
+  if (kycState === 'complete') {
+    eventName = snapshot.kycVerified
+      ? DomainEventName.WEALTH_KYC_SUCCESSFUL
+      : DomainEventName.WEALTH_KYC_SUBMITTED;
+  } else if (kycState === 'failed') {
+    eventName = DomainEventName.WEALTH_KYC_REJECTED;
+  } else {
+    return;
+  }
+  logAnalyticsEventOnce(eventName, 'wealth-kyc', eventName, {
+    is_successful: eventName === DomainEventName.WEALTH_KYC_SUCCESSFUL,
+    is_submitted: eventName === DomainEventName.WEALTH_KYC_SUBMITTED,
+    is_rejected: kycState === 'failed',
+    error_code: snapshot.errorCode ?? undefined,
+    reason_code: snapshot.reasonCode ?? undefined,
   });
 }
 
@@ -422,7 +424,7 @@ export function kycEvaluationQueryOptions(queryClient: QueryClient) {
         data.kycNeeded,
         { kyc_needed: data.kycNeeded },
       );
-      if (!data.kycNeeded) {
+      if (data.kycVerified === true) {
         logAnalyticsEventOnce(
           DomainEventName.WEALTH_READINESS_VERIFIED,
           'kyc-evaluation',
@@ -887,6 +889,8 @@ export function useInitWealthKycMutation() {
           needs_signature: data.nextStep === 'SIGNATURE_UPLOAD',
           needs_digilocker: data.nextStep === 'DIGILOCKER_REDIRECT',
           needs_esign: data.nextStep === 'ESIGN_REDIRECT',
+          needs_review: data.nextStep === 'KYC_UNDER_REVIEW',
+          error_code: data.errorCode ?? undefined,
           missing_fields_count: data.missingFields.length,
         },
       );

@@ -111,7 +111,7 @@ const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
   /*
     Everything the readiness gate decides screen by screen.
 
-    Address, personal details, compliance answers and identity KYC are shown
+    Personal details, compliance answers and identity KYC are shown
     only while the backend still wants that particular thing, so most orders
     walk past some or all of them. Numbering them made the bar promise work that
     usually never came, and left two users on the same screen disagreeing about
@@ -119,7 +119,6 @@ const NO_STEPPER_ROUTES: ReadonlySet<string> = new Set<AppRoute>([
     step in it.
   */
   AppRoute.SipReadiness,
-  AppRoute.WealthAdditionalDetailsAddress,
   AppRoute.WealthAdditionalDetails,
   AppRoute.WealthAdditionalDetailsCompliance,
   AppRoute.WealthKycDigilocker,
