@@ -59,6 +59,7 @@ export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   rateLimitReplay?: RateLimitReplayPolicy;
   schedulerRouteKey?: string;
   priority?: ScheduledRequestPriority;
+  expectedStatuses?: readonly number[];
 }
 
 interface CustomInternalConfig extends InternalAxiosRequestConfig {
@@ -67,6 +68,7 @@ interface CustomInternalConfig extends InternalAxiosRequestConfig {
   unauthorizedHandling?: 'default' | 'passthrough';
   rateLimitReplay?: RateLimitReplayPolicy;
   schedulerRouteKey?: string;
+  expectedStatuses?: readonly number[];
   metadata?: { startTime: number };
 }
 
@@ -273,20 +275,24 @@ apiClient.interceptors.response.use(
     }
 
     const message = getErrorMessage(error);
+    const isExpectedResponse =
+      status !== undefined && config?.expectedStatuses?.includes(status);
 
-    recordCrashError(error, {
-      source: 'api_client',
-      method: error.config?.method?.toUpperCase(),
-      url: error.config?.url,
-      status,
-      code: error.code,
-    });
+    if (!isExpectedResponse) {
+      recordCrashError(error, {
+        source: 'api_client',
+        method: error.config?.method?.toUpperCase(),
+        url: error.config?.url,
+        status,
+        code: error.code,
+      });
 
-    logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
-      method: error.config?.method?.toUpperCase(),
-      status: status ?? 0,
-      has_response: true,
-    });
+      logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
+        method: error.config?.method?.toUpperCase(),
+        status: status ?? 0,
+        has_response: true,
+      });
+    }
 
     logWarn(
       `[api] ✗ ${status ?? 'ERR'} ${reqLabel(config)} (${elapsedMs(config)}ms) ` +

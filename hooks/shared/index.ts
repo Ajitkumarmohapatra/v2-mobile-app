@@ -1,3 +1,4 @@
+export * from './useFaqItems';
 export * from './useFlowStepper';
 export * from './useNativeBackFloor';
 export * from './useOtpAttemptLimit';

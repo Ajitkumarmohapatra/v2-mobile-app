@@ -6,16 +6,31 @@ import {
 } from '@/components/ui-v2/accordion/accordion';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { HOME_INVEST_FAQ_ITEMS } from '@/lib/faq';
+import { useFaqItems } from '@/hooks/shared/useFaqItems';
+import { FAQ_SET_BY_PAGE, FAQPage, HOME_INVEST_FAQ_ITEMS } from '@/lib/faq';
 import { AppRoute, helpCenterRoute, href } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { InteractionManager, Pressable, Text, View } from 'react-native';
 
-/** FAQ section (`5723:21017`). */
 export function HomeFaq() {
   const router = useRouter();
+
+  const [isReadyToFetchFaqs, setIsReadyToFetchFaqs] = useState(false);
+  useEffect(() => {
+    const interactionTask = InteractionManager.runAfterInteractions(() =>
+      setIsReadyToFetchFaqs(true),
+    );
+    return () => interactionTask.cancel();
+  }, []);
+  const { topItems: topFaqs } = useFaqItems(
+    FAQ_SET_BY_PAGE[FAQPage.HOME_INVEST],
+    HOME_INVEST_FAQ_ITEMS,
+    isReadyToFetchFaqs,
+  );
+
   return (
     <View className="w-full gap-2 pb-4">
       <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
@@ -23,18 +38,18 @@ export function HomeFaq() {
       </Text>
 
       <Accordion collapsible variant="default">
-        {HOME_INVEST_FAQ_ITEMS.map((item) => (
+        {topFaqs.map((faq) => (
           <AccordionItem
-            key={item.question}
-            value={item.question}
+            key={faq.question}
+            value={faq.question}
             className="py-3"
           >
             <AccordionTrigger textClassName="font-mulish-bold text-mobile-body-text leading-[150%]">
-              {item.question}
+              {faq.question}
             </AccordionTrigger>
             <AccordionContent>
               <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-                <Numerals>{item.answer}</Numerals>
+                <Numerals>{faq.answer}</Numerals>
               </Text>
             </AccordionContent>
           </AccordionItem>

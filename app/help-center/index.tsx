@@ -11,8 +11,8 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { Page, PageHeader, PageHeading } from '@/components/ui-v2/page';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { HELP_CENTER_FAQ_ITEMS } from '@/lib/faq';
+import { useFaqItems, useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { FAQ_SET_HELP_CENTER, HELP_CENTER_FAQ_ITEMS } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href, parseReturnToParam } from '@/lib/routes';
 import { supportCallUrl, supportWhatsAppUrl } from '@/lib/support';
@@ -74,6 +74,11 @@ export default function HelpCenterScreen() {
 function HelpCenterFlow() {
   const colors = useThemeColors();
   const [linkError, setLinkError] = useState<string | null>(null);
+
+  const { items: faqs } = useFaqItems(
+    FAQ_SET_HELP_CENTER,
+    HELP_CENTER_FAQ_ITEMS,
+  );
 
   const openLink = useCallback(
     async (url: string, channel: 'call' | 'whatsapp') => {
@@ -161,7 +166,7 @@ function HelpCenterFlow() {
           FAQs
         </Text>
         <Accordion collapsible variant="default">
-          {HELP_CENTER_FAQ_ITEMS.map((item, index) => (
+          {faqs.map((item, index) => (
             <AccordionItem key={item.question} value={`faq-${index}`}>
               <AccordionTrigger textClassName="font-mulish-bold text-mobile-secondary-text leading-[150%]">
                 {item.question}
