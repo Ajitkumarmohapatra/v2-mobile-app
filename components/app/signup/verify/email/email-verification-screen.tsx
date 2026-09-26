@@ -139,7 +139,6 @@ export function EmailVerificationView({
       <EmailHeader />
       <View className="w-full gap-6">
         <TextInput
-          autoFocus={!otpSent}
           disabled={loading && !otpSent}
           error={emailError}
           label={otpSent ? 'OTP sent to' : 'Enter email'}
