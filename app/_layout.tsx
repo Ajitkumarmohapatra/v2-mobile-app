@@ -10,7 +10,6 @@ import { useAppFonts } from '@/hooks/useAppFonts';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
-import { useQuickActions } from '@/hooks/useQuickActions';
 import { useReferralAttribution } from '@/hooks/useReferralAttribution';
 import {
   drainInstallReferrerSync,
@@ -41,7 +40,6 @@ export default function RootLayout() {
   useReferralAttribution();
   usePrivacyShield();
   useAppUpdateGate();
-  useQuickActions();
   useNativeBackFloor();
   const fontsLoaded = useAppFonts();
 
