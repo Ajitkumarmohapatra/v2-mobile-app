@@ -154,6 +154,17 @@
       "expo-font",
       "expo-status-bar",
       [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "quick_action_mail": {
+              "foregroundImage": "./assets/images/quick-actions/mail.png",
+              "backgroundColor": "#FFFFFF"
+            }
+          }
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Allow BlinkMoney to capture your signature for mutual fund KYC.",
