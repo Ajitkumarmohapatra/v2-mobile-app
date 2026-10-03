@@ -158,8 +158,8 @@
         {
           "androidIcons": {
             "quick_action_mail": {
-              "foregroundImage": "./assets/images/quick-actions/mail.png",
-              "backgroundColor": "#FFFFFF"
+              "foregroundImage": "./assets/images/quick-actions/support.png",
+              "backgroundColor": "#296600"
             }
           }
         }

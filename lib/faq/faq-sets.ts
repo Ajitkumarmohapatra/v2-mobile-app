@@ -7,7 +7,6 @@ export const FAQ_SET_BY_PAGE: Partial<Readonly<Record<FAQPage, string>>> = {
 
   [FAQPage.SIP_CREATE]: 'amount_frequency',
   [FAQPage.SIP_READINESS]: 'resume_setup',
-  [FAQPage.ADDRESS_DETAILS]: 'personal_details',
   [FAQPage.PERSONAL_DETAILS]: 'personal_details',
   [FAQPage.COMPLIANCE_DETAILS]: 'personal_details',
   [FAQPage.KYC_DIGILOCKER]: 'digilocker',

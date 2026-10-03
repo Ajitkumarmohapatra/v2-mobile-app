@@ -938,17 +938,6 @@ export function useUploadSignatureMutation() {
   });
 }
 
-export function useStartWealthKycIdentityVerificationMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: startWealthKycIdentityVerificationApi,
-    onSuccess: () => {
-      invalidateWealthKycState(queryClient);
-    },
-  });
-}
-
 export function useNomineesQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: WEALTH_QUERY_KEYS.nominees,

@@ -13,7 +13,10 @@ const ACTIONS: QuickActions.Action[] = [
     title:
       Platform.OS === 'android' ? 'Issues? Mail our CTO' : 'Bugs or any issue?',
     subtitle: 'Mail our CTO',
-    icon: Platform.OS === 'ios' ? 'mail' : 'quick_action_mail',
+    icon:
+      Platform.OS === 'ios'
+        ? 'symbol:envelope.circle.fill'
+        : 'quick_action_mail',
     params: { url: `mailto:${CTO_EMAIL}` },
   },
 ];
