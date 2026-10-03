@@ -198,6 +198,7 @@
             "enableShrinkResourcesInReleaseBuilds": true,
             "usesCleartextTraffic": false,
             "enableMinifyInReleaseBuilds": true,
+            "extraProguardRules": "-repackageclasses",
             "enablePngCrunchInReleaseBuilds": false,
             "networkInspector": false,
             "useLegacyPackaging": true,
