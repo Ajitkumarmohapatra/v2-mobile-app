@@ -1,18 +1,16 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
-  useTriggerRedemptionMutation,
-  useVerifyRedemptionConsentMutation,
+  useResendWithdrawalOtpMutation,
+  useVerifyWithdrawalMutation,
 } from '@/api/queries/wealth/useWealthQueries';
-import { IconButton } from '@/components/app/_shared';
+import {
+  actionButtonStatus,
+  WithdrawPageHeader,
+} from '@/components/app/wealth/withdraw/withdraw-page-states';
 import { Button } from '@/components/ui-v2/button';
 import { OTPInput } from '@/components/ui-v2/input/otp-input';
-import {
-  Page,
-  PageFooter,
-  PageHeader,
-  PageHeading,
-} from '@/components/ui-v2/page';
+import { Page, PageFooter, PageHeading } from '@/components/ui-v2/page';
 import {
   useOtpAttemptLimit,
   useScreenBack,
@@ -27,58 +25,70 @@ import { isInfraError } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
 import { logApiError } from '@/lib/observability';
-import { AppRoute, href } from '@/lib/routes';
+import {
+  AppRoute,
+  homeRoute,
+  href,
+  transactionDetailsRoute,
+} from '@/lib/routes';
 import { openSupportCall } from '@/lib/support';
-import { cn } from '@/lib/utils';
+import { isWithdrawalAlreadyPlaced } from '@/lib/wealth/withdrawal';
 import { useUserStore } from '@/store/user';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 28;
 
-const linkClass = cn(
-  'font-mulish text-mobile-body-text leading-[150%]',
-  'font-mulish-bold text-text-link underline',
-);
+const SECONDARY_BODY_TEXT_CLASS =
+  'font-mulish text-mobile-body-text leading-[150%] text-text-secondary';
+const LINK_TEXT_CLASS =
+  'font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline';
 
-export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
+function openWithdrawalStatus(withdrawalId: string): void {
+  useWealthRedemptionFlowStore.getState().resetRedemptionFlow();
+  router.replace(
+    transactionDetailsRoute(withdrawalId, { returnTo: homeRoute() }),
+  );
+}
+
+export function WithdrawOtpScreen() {
   const draft = useWealthRedemptionFlowStore((state) => state.draft);
   const setDraft = useWealthRedemptionFlowStore(
     (state) => state.setRedemptionDraft,
   );
-  const trigger = useTriggerRedemptionMutation();
-  const verify = useVerifyRedemptionConsentMutation();
+  const resendOtp = useResendWithdrawalOtpMutation();
+  const verifyWithdrawal = useVerifyWithdrawalMutation();
   const attemptLimit = useOtpAttemptLimit();
-  // Back returns to the confirm step and drops the request on the way: the OTP
-  // behind it is spent, so the next attempt must raise a fresh one rather than
-  // resume a request whose code no longer works.
-  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawConfirm), {
-    beforeLeave: () =>
-      setDraft({ requestId: null, requestFundId: null, requestAmount: null }),
-  });
-  // The OTP goes to the user's registered mobile, so that is the number shown.
-  // A hardcoded one told every user someone else's number.
-  const mobile = useUserStore((state) => state.user?.mobile);
-  const mobileDisplay = mobile?.trim()
-    ? mobile.trim()
-    : 'your registered mobile';
-  const [otp, setOtp] = useState('');
-  const [error, setError] = useState<string>();
+  const registeredMobile = useUserStore((state) => state.user?.mobile);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState<string>();
   const [errorNonce, setErrorNonce] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(RESEND_SECONDS);
-  const canResend = secondsRemaining <= 0 && !trigger.isPending;
-  const canContinue = useMemo(
-    () =>
-      otp.length === OTP_LENGTH &&
-      Boolean(draft.requestId) &&
-      !attemptLimit.isLocked &&
-      !verify.isPending,
-    [attemptLimit.isLocked, draft.requestId, otp.length, verify.isPending],
+  const isOtpRequestPending = verifyWithdrawal.isPending || resendOtp.isPending;
+  const { onBack } = useScreenBack(
+    isOtpRequestPending ? null : href(AppRoute.WealthWithdrawConfirm),
   );
+
+  const registeredMobileLabel =
+    registeredMobile?.trim() || 'your registered mobile';
+  const withdrawalId = draft.withdrawalId?.trim() ?? '';
+  const requestId = draft.requestId?.trim() ?? '';
+  const hasWithdrawalSession = withdrawalId !== '' && requestId !== '';
+  const canResend = secondsRemaining <= 0 && !isOtpRequestPending;
+  const canContinue =
+    otpCode.length === OTP_LENGTH &&
+    hasWithdrawalSession &&
+    !attemptLimit.isLocked &&
+    !isOtpRequestPending;
+  const otpInputError =
+    otpError ??
+    (attemptLimit.isLocked
+      ? 'Too many wrong tries. Request a new code.'
+      : undefined);
 
   useEffect(() => {
     if (secondsRemaining <= 0) return;
@@ -88,40 +98,27 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
     return () => clearInterval(timer);
   }, [secondsRemaining]);
 
-  const runVerify = useCallback(async () => {
-    if (!canContinue || !draft.requestId) return;
-    setError(undefined);
+  const verifyWithdrawalOtp = async () => {
+    if (!canContinue) return;
+    setOtpError(undefined);
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_OTP_SUBMIT, {
       attempts_remaining: attemptLimit.attemptsRemaining,
     });
     try {
-      const response = await verify.mutateAsync({
-        requestId: draft.requestId,
-        otpCode: otp,
+      await verifyWithdrawal.mutateAsync({
+        withdrawalId,
+        requestId,
+        otpCode,
       });
-      if (
-        response.success !== true ||
-        !Number.isFinite(response.submitted) ||
-        !Number.isFinite(response.consentPending) ||
-        !Number.isFinite(response.failed)
-      ) {
-        throw new Error('Invalid redemption verification response');
-      }
-      if (
-        response.failed > 0 &&
-        response.submitted === 0 &&
-        response.consentPending === 0
-      ) {
-        throw new Error('Redemption order submission failed');
-      }
-      // The request is spent. Clearing it here means a back-navigation or a
-      // resumed journey cannot present a consumed OTP as if it were live.
-      setDraft({ requestId: null, requestFundId: null, requestAmount: null });
       haptics.success();
-      onContinue();
+      openWithdrawalStatus(withdrawalId);
     } catch (failure) {
+      if (isWithdrawalAlreadyPlaced(failure)) {
+        openWithdrawalStatus(withdrawalId);
+        return;
+      }
       logApiError(failure, {
-        api: 'wealth/redemptions/consent/verify',
+        api: 'wealth/withdrawals/verify',
         flow: FLOW,
         screen: 'otp',
         action: 'verify',
@@ -129,73 +126,81 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
           attempts_remaining: attemptLimit.attemptsRemaining,
         },
       });
-      const otpCode = getOtpErrorCode(failure);
-      if (!isInfraError(failure) && otpCode) attemptLimit.recordFailure();
+      const otpErrorCode = getOtpErrorCode(failure);
+      if (!isInfraError(failure) && otpErrorCode) attemptLimit.recordFailure();
       if (isTerminalOtpError(failure)) attemptLimit.lock();
-      setError(
+      setOtpError(
         otpErrorCopy(
           failure,
           "Couldn't verify this code. Please try again.",
-          'wealth/redemptions/consent/verify',
+          'wealth/withdrawals/verify',
         ),
       );
       setErrorNonce((nonce) => nonce + 1);
       haptics.error();
-      setOtp('');
+      setOtpCode('');
     }
-  }, [
-    attemptLimit,
-    canContinue,
-    draft.requestId,
-    onContinue,
-    otp,
-    setDraft,
-    verify,
-  ]);
-  const submit = useSubmitGuard(runVerify);
+  };
 
-  const runResend = useCallback(async () => {
-    if (!canResend || !draft.fundId || !draft.amount) return;
-    setError(undefined);
+  const resendWithdrawalOtp = async () => {
+    if (!canResend) return;
+    setOtpError(undefined);
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_OTP_RESEND);
     try {
-      const response = await trigger.mutateAsync({
-        fundId: draft.fundId,
-        amount: draft.amount,
-      });
-      if (!response.success || !response.requestId?.trim()) {
-        throw new Error('Redemption OTP resend was not accepted');
-      }
-      // Stamped with the fund and amount it was raised for, so the confirm
-      // screen's "same withdrawal, resumed" check stays truthful after a resend.
-      setDraft({
-        requestId: response.requestId,
-        requestFundId: draft.fundId,
-        requestAmount: draft.amount,
-      });
+      const nextRequestId = await resendOtp.mutateAsync(withdrawalId);
+      setDraft({ requestId: nextRequestId });
       attemptLimit.reset();
-      setOtp('');
+      setOtpCode('');
       setSecondsRemaining(RESEND_SECONDS);
     } catch (failure) {
+      if (isWithdrawalAlreadyPlaced(failure)) {
+        openWithdrawalStatus(withdrawalId);
+        return;
+      }
       logApiError(failure, {
-        api: 'wealth/redemptions/consent/trigger',
+        api: 'wealth/withdrawals/otp',
         flow: FLOW,
         screen: 'otp',
         action: 'resend',
       });
-      setError(
+      setOtpError(
         otpErrorCopy(
           failure,
           "Couldn't resend the code. Please try again.",
-          'wealth/redemptions/consent/trigger',
+          'wealth/withdrawals/otp',
         ),
       );
       haptics.error();
     }
-  }, [attemptLimit, canResend, draft.amount, draft.fundId, setDraft, trigger]);
-  const resend = useSubmitGuard(runResend);
+  };
+  const runExclusiveOtpAction = useSubmitGuard(
+    async (otpAction: () => Promise<void>) => {
+      await otpAction();
+    },
+  );
 
-  if (!draft.requestId || !draft.fundId || !draft.amount) {
+  const handleOtpChange = (code: string) => {
+    setOtpError(undefined);
+    setOtpCode(code);
+  };
+
+  const handleChangeNumberPress = () => {
+    openSupportCall({ flow: FLOW, screen: 'change_mobile' });
+  };
+
+  const handleResendPress = () => {
+    void runExclusiveOtpAction(resendWithdrawalOtp);
+  };
+
+  const handleContinuePress = () => {
+    void runExclusiveOtpAction(verifyWithdrawalOtp);
+  };
+
+  const handleEnterAmountAgainPress = () => {
+    router.replace(href(AppRoute.WealthWithdrawAmount));
+  };
+
+  if (!hasWithdrawalSession) {
     return (
       <Page>
         <View className="flex-1 justify-center gap-4">
@@ -206,10 +211,9 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
             Go back and enter the withdrawal amount again.
           </Text>
           <Button
-            // Backing out to re-enter the amount — navigation, not a confirm.
             size="lg"
             widthStyle="fill"
-            onPress={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
+            onPress={handleEnterAmountAgainPress}
           >
             Enter amount again
           </Button>
@@ -219,90 +223,65 @@ export function WithdrawOtpScreen({ onContinue }: { onContinue: () => void }) {
   }
 
   return (
-    <>
-      <Page contentClassName="gap-6">
-        <PageHeader
-          faqPage={FAQPage.WITHDRAW_OTP}
-          pageName="Verify OTP"
-          leftContent={<IconButton variant="back" onPress={onBack} />}
-        />
+    <Page contentClassName="gap-6">
+      <WithdrawPageHeader
+        faqPage={FAQPage.WITHDRAW_OTP}
+        pageName="Verify OTP"
+        onBack={onBack}
+      />
 
-        <View className="w-full gap-2">
-          <PageHeading highlightedText="OTP" leadingText="Enter" />
-          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            Code sent to <Text className="font-mulish">{mobileDisplay}</Text> -{' '}
-            <Text
-              className={linkClass}
-              onPress={() =>
-                openSupportCall({ flow: FLOW, screen: 'change_mobile' })
-              }
-            >
-              change number
-            </Text>
+      <View className="w-full gap-2">
+        <PageHeading highlightedText="OTP" leadingText="Enter" />
+        <Text className={SECONDARY_BODY_TEXT_CLASS}>
+          Code sent to{' '}
+          <Text className="font-mulish">{registeredMobileLabel}</Text> -{' '}
+          <Text className={LINK_TEXT_CLASS} onPress={handleChangeNumberPress}>
+            change number
           </Text>
-        </View>
+        </Text>
+      </View>
 
-        <View className="w-full gap-2">
-          <OTPInput
-            autoFocus
-            disabled={attemptLimit.isLocked || verify.isPending}
-            error={
-              error ??
-              (attemptLimit.isLocked
-                ? 'Too many wrong tries. Request a new code.'
-                : undefined)
-            }
-            length={OTP_LENGTH}
-            shakeSignal={errorNonce}
-            value={otp}
-            onChange={(value) => {
-              setError(undefined);
-              setOtp(value);
-            }}
-          />
-          {canResend ? (
-            <Pressable accessibilityRole="button" onPress={() => void resend()}>
-              <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-                Didn&apos;t get it?{' '}
-                <Text className={linkClass}>Resend OTP</Text>
-              </Text>
-            </Pressable>
-          ) : (
-            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-              Resend OTP in{' '}
-              <Text className="font-mulish">{secondsRemaining}s</Text>
+      <View className="w-full gap-2">
+        <OTPInput
+          autoFocus
+          disabled={attemptLimit.isLocked || isOtpRequestPending}
+          error={otpInputError}
+          length={OTP_LENGTH}
+          shakeSignal={errorNonce}
+          value={otpCode}
+          onChange={handleOtpChange}
+        />
+        {canResend ? (
+          <Pressable accessibilityRole="button" onPress={handleResendPress}>
+            <Text className={SECONDARY_BODY_TEXT_CLASS}>
+              Didn&apos;t get it?{' '}
+              <Text className={LINK_TEXT_CLASS}>Resend OTP</Text>
             </Text>
-          )}
-        </View>
+          </Pressable>
+        ) : (
+          <Text className={SECONDARY_BODY_TEXT_CLASS}>
+            Resend OTP in{' '}
+            <Text className="font-mulish">{secondsRemaining}s</Text>
+          </Text>
+        )}
+      </View>
 
-        <PageFooter>
-          <View className="w-full gap-4">
-            <Text
-              className={cn(
-                'text-center',
-                'font-mulish text-mobile-body-text leading-[150%] text-text-secondary',
-              )}
-            >
-              By entering this OTP, I authorise Capline Ventures Pvt Ltd to
-              place this redemption order.
-            </Text>
-            <Button
-              status={
-                verify.isPending
-                  ? 'loading'
-                  : canContinue
-                    ? 'default'
-                    : 'disabled'
-              }
-              size="lg"
-              widthStyle="fill"
-              onPress={() => void submit()}
-            >
-              Continue
-            </Button>
-          </View>
-        </PageFooter>
-      </Page>
-    </>
+      <PageFooter>
+        <View className="w-full gap-4">
+          <Text className={`text-center ${SECONDARY_BODY_TEXT_CLASS}`}>
+            By entering this OTP, I authorise Capline Ventures Pvt Ltd to place
+            this redemption order.
+          </Text>
+          <Button
+            status={actionButtonStatus(verifyWithdrawal.isPending, canContinue)}
+            size="lg"
+            widthStyle="fill"
+            onPress={handleContinuePress}
+          >
+            Continue
+          </Button>
+        </View>
+      </PageFooter>
+    </Page>
   );
 }

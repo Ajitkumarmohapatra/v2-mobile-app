@@ -23,6 +23,13 @@ export function isQueryUnavailable<TData>(
   return query.isError && query.data === undefined;
 }
 
+export function isQueryInitialLoading<TData>(query: {
+  data: TData | undefined;
+  isPending: boolean;
+}): boolean {
+  return query.data === undefined && query.isPending;
+}
+
 /**
  * Retry only cold failed reads, one request at a time.
  *

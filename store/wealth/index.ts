@@ -35,7 +35,7 @@ export {
   useWealthPreVerificationStore,
 } from './wealth.pre-verification.store';
 export {
-  isRedemptionRequestCurrent,
+  canResumePlacedWithdrawal,
   useWealthRedemptionFlowStore,
   type WealthRedemptionFlowSnapshot,
 } from './wealth.redemption-flow.store';

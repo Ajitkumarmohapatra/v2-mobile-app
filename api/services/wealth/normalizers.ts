@@ -15,6 +15,7 @@ import type {
   WealthTransactionItem,
   WealthTransactionListResponse,
   WealthTransactionMonth,
+  WithdrawalDetailPart,
 } from '@/api/types/wealth';
 import { logWarn } from '@/lib/observability/logging';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
@@ -798,6 +799,27 @@ export function normalizeWealthTransactionDetail(
       'expected_allotment_at',
     ]),
     timeline: normalizeTransactionTimeline(r.timeline),
+    withdrawalId: pickNullableStringFromKeys(r, ['withdrawalId']),
+    phase: pickNullableStringFromKeys(r, ['phase']),
+    isLate: r.isLate === true,
+    tradeDate: pickNullableStringFromKeys(r, ['tradeDate']),
+    usuallyPaidOutBy: pickNullableStringFromKeys(r, ['usuallyPaidOutBy']),
+    latestBy: pickNullableStringFromKeys(r, ['latestBy']),
+    parts: Array.isArray(r.parts) ? r.parts.map(normalizeWithdrawalPart) : [],
+  };
+}
+
+function normalizeWithdrawalPart(raw: unknown): WithdrawalDetailPart {
+  const part = asRecord(raw);
+  return {
+    folioNumber: pickNullableStringFromKeys(part, ['folioNumber']),
+    amount: pickNullableNumber(part, ['amount']),
+    phase: pickString(part, ['phase'], ''),
+    redeemedUnits: pickNullableNumber(part, ['redeemedUnits']),
+    redeemedPrice: pickNullableNumber(part, ['redeemedPrice']),
+    redeemedAmount: pickNullableNumber(part, ['redeemedAmount']),
+    paidOutAt: pickNullableStringFromKeys(part, ['paidOutAt']),
+    failureReason: pickNullableStringFromKeys(part, ['failureReason']),
   };
 }
 
@@ -821,6 +843,8 @@ function normalizeTransactionTimeline(raw: unknown): TransactionTimelineStep[] {
       state: pickString(step, ['state'], ''),
       at: pickNullableStringFromKeys(step, ['at']),
       subtitle: pickNullableStringFromKeys(step, ['subtitle']),
+      isCurrent:
+        typeof step.isCurrent === 'boolean' ? step.isCurrent : undefined,
     });
     return steps;
   }, []);

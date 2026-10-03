@@ -185,6 +185,27 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric',
 });
 
+const TIME_FORMAT = new Intl.DateTimeFormat('en-IN', {
+  timeZone: TRANSACTION_TIME_ZONE,
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+const WITHDRAWAL_DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: TRANSACTION_TIME_ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+const WITHDRAWAL_DATE_PART_ORDER: Intl.DateTimeFormatPartTypes[] = [
+  'weekday',
+  'day',
+  'month',
+];
+
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', {
   timeZone: TRANSACTION_TIME_ZONE,
   month: 'long',
@@ -246,6 +267,28 @@ export function formatDetailDate(
 ): string | null {
   const date = parseDate(value);
   return date ? DATE_FORMAT.format(date) : null;
+}
+
+export function formatWithdrawalDate(
+  value: string | null | undefined,
+): string | null {
+  const date = parseDate(value);
+  if (!date) return null;
+  const parts = WITHDRAWAL_DATE_FORMAT.formatToParts(date);
+  return WITHDRAWAL_DATE_PART_ORDER.map(
+    (type) => parts.find((part) => part.type === type)?.value,
+  ).join(' ');
+}
+
+export function formatWithdrawalTimestamp(
+  value: string | null | undefined,
+): string | null {
+  const date = parseDate(value);
+  const day = formatWithdrawalDate(value);
+  if (!date || !day) return null;
+  const isDateOnly = ISO_DAY_PATTERN.test(value?.trim() ?? '');
+  if (isDateOnly) return day;
+  return `${day}, ${TIME_FORMAT.format(date).toLowerCase()}`;
 }
 
 export function formatTransactionAmount(amount: number): string {

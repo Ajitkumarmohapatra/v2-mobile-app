@@ -26,63 +26,83 @@ const TIMELINE_STEPS: TimelineStep[] = [
 
 export interface WithdrawEmptyStateProps {
   className?: string;
+  hasInvestments?: boolean;
 }
 
-/**
- * Withdraw screen with nothing to withdraw.
- *
- * Rendered whenever the redeemable balance is ₹0 — both for a user who has
- * never invested and for one whose instalments are all still settling. The
- * balance card is kept so the screen answers "how much can I take out?" with
- * the same surface it always does, rather than swapping in an unrelated
- * empty-state card.
- */
-export function WithdrawEmptyState({ className }: WithdrawEmptyStateProps) {
+const EMPTY_STATE_COPY = {
+  withInvestments: {
+    highlightedText: 'Nothing available',
+    trailingText: 'to withdraw yet.',
+    description:
+      'Money still getting invested becomes available once units are allotted and redeemable.',
+  },
+  withoutInvestments: {
+    highlightedText: 'No investments',
+    trailingText: 'yet.',
+    description:
+      'Once you start a daily SIP, money becomes withdrawable 2–3 working days after each instalment. No lock-in, no penalty for stopping.',
+  },
+};
+
+export function WithdrawEmptyState({
+  className,
+  hasInvestments = false,
+}: WithdrawEmptyStateProps) {
+  const copy = hasInvestments
+    ? EMPTY_STATE_COPY.withInvestments
+    : EMPTY_STATE_COPY.withoutInvestments;
   return (
     <View className={cn('w-full gap-6', className)}>
       <ReadyToWithdrawCard amount={0} settlingAmount={null} />
 
       <View className="w-full gap-2">
-        <PageHeading highlightedText="No investments" trailingText="yet." />
+        <PageHeading
+          highlightedText={copy.highlightedText}
+          trailingText={copy.trailingText}
+        />
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-          Once you start a daily SIP, money becomes withdrawable 2–3 working
-          days after each instalment. No lock-in, no penalty for stopping.
+          {copy.description}
         </Text>
       </View>
 
-      <Card
-        border
-        bg="card"
-        contentClassName="gap-4"
-        padding="card"
-        width="fill"
-      >
-        <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-[150%] text-text-secondary">
-          How it would work
-        </Text>
+      {hasInvestments ? null : (
+        <Card
+          border
+          bg="card"
+          contentClassName="gap-4"
+          padding="card"
+          width="fill"
+        >
+          <Text className="font-mulish-extrabold text-mobile-eyebrow-text uppercase leading-[150%] text-text-secondary">
+            How it would work
+          </Text>
 
-        <View className="w-full gap-3">
-          {TIMELINE_STEPS.map((step) => (
-            <View key={step.day} className="w-full flex-row items-center gap-2">
+          <View className="w-full gap-3">
+            {TIMELINE_STEPS.map((step) => (
               <View
-                className={cn(
-                  'h-3 w-3 rounded-full',
-                  step.unlocked
-                    ? 'bg-brand-accent'
-                    : 'border border-border-strong',
-                )}
-              />
-              <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-                {step.day}{' '}
-                <Text className="font-mulish text-text-secondary">
-                  {step.detail}
+                key={step.day}
+                className="w-full flex-row items-center gap-2"
+              >
+                <View
+                  className={cn(
+                    'h-3 w-3 rounded-full',
+                    step.unlocked
+                      ? 'bg-brand-accent'
+                      : 'border border-border-strong',
+                  )}
+                />
+                <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
+                  {step.day}{' '}
+                  <Text className="font-mulish text-text-secondary">
+                    {step.detail}
+                  </Text>
                 </Text>
-              </Text>
-              {step.unlocked ? <Badge size="xs">unlocked</Badge> : null}
-            </View>
-          ))}
-        </View>
-      </Card>
+                {step.unlocked ? <Badge size="xs">unlocked</Badge> : null}
+              </View>
+            ))}
+          </View>
+        </Card>
+      )}
     </View>
   );
 }

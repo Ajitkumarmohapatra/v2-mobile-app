@@ -1,10 +1,10 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import { cn, formatRupees } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { formatTransactionAmount } from '@/lib/wealth/transaction-display';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 export interface ReadyToWithdrawCardProps {
-  /** Sum of `maxRedemptionAmount` across every redeemable fund. */
   amount: number;
   /**
    * Money in withdrawals the fund house has not credited yet.
@@ -38,7 +38,7 @@ export function ReadyToWithdrawCard({
           Available to withdraw
         </Text>
         <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-highlighted-text">
-          {formatRupees(amount)}
+          {formatTransactionAmount(amount)}
         </Text>
         <Text className="font-mulish-bold text-mobile-secondary-text text-text-secondary">
           From your mutual fund investments
@@ -57,7 +57,7 @@ export function ReadyToWithdrawCard({
             <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
               Still settling{' '}
               <Text className="font-mulish-bold text-semantic-warning">
-                {formatRupees(settlingAmount)}
+                {formatTransactionAmount(settlingAmount)}
               </Text>
             </Text>
             {onPressSettling ? (

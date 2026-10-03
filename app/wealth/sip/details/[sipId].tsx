@@ -31,7 +31,11 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
-import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
+import {
+  useNavigateOnce,
+  useScreenBackHandler,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import { getErrorStatus } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
@@ -73,7 +77,10 @@ import {
   isTerminalSipStatus,
 } from '@/lib/wealth/sip-order-status';
 import { getSipStageModel } from '@/lib/wealth/sip-stage';
-import { useInvestmentOrderFlowStore } from '@/store/wealth';
+import {
+  useInvestmentOrderFlowStore,
+  useWealthRedemptionFlowStore,
+} from '@/store/wealth';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ChevronRight,
@@ -168,6 +175,7 @@ function InvestmentOrderDetails() {
   const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
   const upsertOrder = useUpsertInvestmentOrderMutation();
   const pendingExit = useRef<'cancel' | 'home' | null>(null);
+  const { navigateOnce } = useNavigateOnce();
   const runPendingExit = useCallback(() => {
     const exit = pendingExit.current;
     pendingExit.current = null;
@@ -381,6 +389,7 @@ function InvestmentOrderDetails() {
   const amount = details.amount;
   const currentValue = data.currentValue;
   const investedValue = data.investedValue;
+  const canWithdraw = (investedValue ?? 0) > 0;
   const gain = data.gainAmount;
   const gainPercentage = data.gainPercentage;
   const frequency =
@@ -473,6 +482,18 @@ function InvestmentOrderDetails() {
       systematic: isSip,
     });
     router.push(sipOrderScopedRoute(AppRoute.SipCreate, editingOrderId));
+  };
+
+  const handleWithdrawPress = (): void => {
+    if (!canWithdraw) return;
+    navigateOnce(() => {
+      const withdrawalFlow = useWealthRedemptionFlowStore.getState();
+      withdrawalFlow.resetRedemptionFlow();
+      withdrawalFlow.setRedemptionDraft({
+        sourceKey: details.investmentOrderId || orderId,
+      });
+      router.push(href(AppRoute.WealthWithdrawAmount));
+    });
   };
 
   return (
@@ -640,20 +661,34 @@ function InvestmentOrderDetails() {
           </View>
         ) : null}
 
-        {isLive ? (
-          <PageFooter>
-            <Button
-              icon={MoveUpRight}
-              iconPosition="left"
-              size="lg"
-              widthStyle="fill"
-              onPress={increaseAmount}
-            >
-              {(canEditAmount
-                ? copy.editAmountAction
-                : copy.investAgainAction
-              ).replace('\n', ' ')}
-            </Button>
+        {isLive || canWithdraw ? (
+          <PageFooter className="flex-row">
+            {canWithdraw ? (
+              <Button
+                className="flex-1"
+                variant="outline"
+                size="lg"
+                widthStyle="fill"
+                onPress={handleWithdrawPress}
+              >
+                Withdraw
+              </Button>
+            ) : null}
+            {isLive ? (
+              <Button
+                className="flex-1"
+                icon={MoveUpRight}
+                iconPosition="left"
+                size="lg"
+                widthStyle="fill"
+                onPress={increaseAmount}
+              >
+                {(canEditAmount
+                  ? copy.editAmountAction
+                  : copy.investAgainAction
+                ).replace('\n', ' ')}
+              </Button>
+            ) : null}
           </PageFooter>
         ) : null}
       </Page>

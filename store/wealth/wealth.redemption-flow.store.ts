@@ -1,56 +1,68 @@
-import type { ChannelEnum } from '@/api/types/auth.types';
+import type { WithdrawalFolioAmount } from '@/api/types/wealth';
 import zustandStorage from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface WealthRedemptionFlowSnapshot {
-  investmentOrderId: string | null;
-  fundId: string | null;
+  sourceKey: string | null;
   amount: number | null;
+  folioNumbers: string[] | null;
+  withdrawalId: string | null;
   requestId: string | null;
-  /**
-   * The exact fund and amount `requestId` was issued for.
-   *
-   * A redemption request is bound to a fund and an amount server-side, so a
-   * request reused after the user edited either would collect consent for one
-   * figure and redeem another. These let the confirm screen tell "the same
-   * withdrawal, resumed" from "a different withdrawal" — the first reuses its
-   * OTP, the second must trigger a new one.
-   */
-  requestFundId: string | null;
+  requestedAt: number | null;
+  requestSourceKey: string | null;
   requestAmount: number | null;
-  identifier: string | null;
-  channel: ChannelEnum | null;
+  requestFolios: WithdrawalFolioAmount[] | null;
 }
 
+interface PlacedWithdrawal {
+  withdrawalId: string;
+  requestId: string;
+  sourceKey: string;
+  amount: number;
+  folios: WithdrawalFolioAmount[];
+}
+
+const RESUMABLE_REQUEST_MS = 10 * 60 * 1000;
+
 const createEmptyRedemptionFlow = (): WealthRedemptionFlowSnapshot => ({
-  investmentOrderId: null,
-  fundId: null,
+  sourceKey: null,
   amount: null,
+  folioNumbers: null,
+  withdrawalId: null,
   requestId: null,
-  requestFundId: null,
+  requestedAt: null,
+  requestSourceKey: null,
   requestAmount: null,
-  identifier: null,
-  channel: null,
+  requestFolios: null,
 });
 
-/** True when `requestId` was issued for exactly this fund and amount. */
-export function isRedemptionRequestCurrent(
+export function canResumePlacedWithdrawal(
   draft: WealthRedemptionFlowSnapshot,
-  fundId: string,
+  sourceKey: string,
   amount: number,
+  folioNumbers: readonly string[],
 ): boolean {
-  return Boolean(
-    draft.requestId?.trim() &&
-    draft.requestFundId === fundId &&
-    draft.requestAmount === amount,
+  const hasPlacedRequest = Boolean(
+    draft.withdrawalId?.trim() && draft.requestId?.trim(),
   );
+  const isRecent =
+    draft.requestedAt !== null &&
+    Date.now() - draft.requestedAt < RESUMABLE_REQUEST_MS;
+  const isSameSelection =
+    draft.requestSourceKey === sourceKey &&
+    draft.requestAmount === amount &&
+    (draft.requestFolios ?? []).every((folio) =>
+      folioNumbers.includes(folio.folioNumber),
+    );
+  return hasPlacedRequest && isRecent && isSameSelection;
 }
 
 interface WealthRedemptionFlowState {
   draft: WealthRedemptionFlowSnapshot;
 
   setRedemptionDraft: (patch: Partial<WealthRedemptionFlowSnapshot>) => void;
+  recordPlacedWithdrawal: (placed: PlacedWithdrawal) => void;
   resetRedemptionFlow: () => void;
 }
 
@@ -60,14 +72,34 @@ export const useWealthRedemptionFlowStore = create<WealthRedemptionFlowState>()(
       draft: createEmptyRedemptionFlow(),
 
       setRedemptionDraft: (patch) =>
+        set((state) => {
+          const isNewSource =
+            patch.sourceKey !== undefined &&
+            patch.sourceKey !== state.draft.sourceKey;
+          const clearedSelection = isNewSource
+            ? { amount: null, folioNumbers: null }
+            : {};
+          return { draft: { ...state.draft, ...clearedSelection, ...patch } };
+        }),
+      recordPlacedWithdrawal: (placed) =>
         set((state) => ({
-          draft: { ...state.draft, ...patch },
+          draft: {
+            ...state.draft,
+            withdrawalId: placed.withdrawalId,
+            requestId: placed.requestId,
+            requestSourceKey: placed.sourceKey,
+            requestAmount: placed.amount,
+            requestFolios: placed.folios,
+            requestedAt: Date.now(),
+          },
         })),
       resetRedemptionFlow: () => set({ draft: createEmptyRedemptionFlow() }),
     }),
     {
       name: 'wealth-redemption-flow-storage-key',
       storage: createJSONStorage(() => zustandStorage),
+      version: 3,
+      migrate: () => ({ draft: createEmptyRedemptionFlow() }),
       partialize: (state) => ({ draft: state.draft }),
     },
   ),

@@ -34,7 +34,9 @@ export const WEALTH_QUERY_KEYS = {
   /** One transaction's detail, keyed by the provider id the list row carries. */
   transactionDetail: (transactionId: string) =>
     ['wealth', 'transactions', transactionId] as const,
-  redemptionInfo: ['wealth', 'redemption-info'] as const,
+  withdrawableFolios: ['wealth', 'withdrawable-folios'] as const,
+  withdrawalPreview: (investmentOrderId: string | null) =>
+    ['wealth', 'withdrawal-preview', investmentOrderId] as const,
   kycStatus: ['wealth', 'kyc-status'] as const,
   nominees: ['wealth', 'nominees'] as const,
 };

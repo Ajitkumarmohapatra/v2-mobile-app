@@ -1,36 +1,58 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
+import type { WealthTransactionDetail } from '@/api/types/wealth';
 import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { TransactionDetailRows } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
 import { TransactionFundCard } from '@/components/app/wealth/transactions/detail/transaction-fund-card';
 import { TransactionSectionCard } from '@/components/app/wealth/transactions/detail/transaction-section-card';
 import { TransactionStatusHero } from '@/components/app/wealth/transactions/detail/transaction-status-hero';
 import { TransactionTimelineCard } from '@/components/app/wealth/transactions/detail/transaction-timeline-card';
+import { WithdrawalTransactionDetails } from '@/components/app/wealth/transactions/detail/withdrawal-transaction-details';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { Page, PageHeader } from '@/components/ui-v2/page';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { useTransactionDetail } from '@/hooks/wealth/transactions/useTransactionDetail';
+import { useNavigateOnce, useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import {
+  useTransactionDetail,
+  type TransactionDetailView,
+} from '@/hooks/wealth/transactions/useTransactionDetail';
 import { errorCopy, getErrorStatus } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import {
+  AppRoute,
   historyRoute,
+  href,
   parseReturnToParam,
   sipDetailsRoute,
   transactionDetailsRoute,
 } from '@/lib/routes';
 import { openSupportWhatsApp } from '@/lib/support';
 import { DISTRIBUTOR_FOOTER_LINE } from '@/lib/wealth/distributor';
+import { isWithdrawal } from '@/lib/wealth/transaction-display';
+import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FileText } from 'lucide-react-native';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_transaction_details';
 const API = 'wealth/transactions/detail';
+const WITHDRAWAL_REFRESH_ERROR =
+  'Could not refresh this withdrawal. Showing the last available status.';
 
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
+}
+
+function supportReferenceId(
+  detail: WealthTransactionDetail | undefined,
+  transactionId: string,
+): string | null {
+  if (!detail) return null;
+  if (isWithdrawal(detail.type)) {
+    return detail.withdrawalId ?? detail.redemptionOrderId ?? transactionId;
+  }
+  return detail.investmentOrderId ?? detail.redemptionOrderId ?? null;
 }
 
 function DetailSkeleton() {
@@ -42,6 +64,48 @@ function DetailSkeleton() {
       <CardSkeleton height={12} radius={0.75} />
       <CardSkeleton height={14} radius={0.75} />
     </View>
+  );
+}
+
+function InvestmentTransactionDetails({
+  view,
+  onOpenInvestment,
+  onSupport,
+  onCopied,
+}: {
+  view: TransactionDetailView;
+  onOpenInvestment: (() => void) | undefined;
+  onSupport: () => void;
+  onCopied: (field: string) => void;
+}) {
+  return (
+    <>
+      <TransactionStatusHero
+        amount={view.amount}
+        statusLabel={view.statusLabel}
+        tone={view.tone}
+      />
+
+      <TransactionFundCard
+        alias={view.fundDisplayName}
+        fundName={view.detail.fundName}
+        kindLabel={view.kindLabel}
+        tags={view.fundTags}
+        onPress={onOpenInvestment}
+      />
+
+      <TransactionTimelineCard
+        actionBody={view.actionBody}
+        actionTitle={view.actionTitle}
+        headline={view.headline}
+        items={view.timeline}
+        onSupport={onSupport}
+      />
+
+      <TransactionSectionCard icon={FileText} title="Details" value="details">
+        <TransactionDetailRows onCopied={onCopied} rows={view.rows} />
+      </TransactionSectionCard>
+    </>
   );
 }
 
@@ -60,6 +124,8 @@ export default function TransactionDetailScreen() {
 
   const { view, isLoading, isError, error, isRefetching, refetch } =
     useTransactionDetail(transactionId);
+  const { navigateOnce } = useNavigateOnce();
+  const isWithdrawalTransaction = isWithdrawal(view?.detail.type);
 
   useEffect(() => {
     if (!transactionId) return;
@@ -79,6 +145,7 @@ export default function TransactionDetailScreen() {
   }, [error]);
 
   const runRetry = useCallback(async () => {
+    if (isRefetching) return;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_RETRY, {
       transaction_id: transactionId,
     });
@@ -92,10 +159,10 @@ export default function TransactionDetailScreen() {
         action: 'retry',
       });
     }
-  }, [refetch, transactionId]);
-  const retry = useSubmitGuard(runRetry);
+  }, [isRefetching, refetch, transactionId]);
+  const handleRetryPress = useSubmitGuard(runRetry);
 
-  const onCopied = useCallback(
+  const handleDetailCopied = useCallback(
     (field: string) => {
       logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_COPIED, {
         field,
@@ -110,25 +177,31 @@ export default function TransactionDetailScreen() {
   // then not a button.
   const investmentOrderId = view?.detail.investmentOrderId?.trim() || '';
 
-  const openInvestmentOrder = useCallback(() => {
+  const handleOpenInvestmentPress = useCallback(() => {
     if (!investmentOrderId) return;
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_ORDER_OPENED, {
-      transaction_id: transactionId,
-      investment_order_id: investmentOrderId,
+    navigateOnce(() => {
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_ORDER_OPENED, {
+        transaction_id: transactionId,
+        investment_order_id: investmentOrderId,
+      });
+      router.push(
+        sipDetailsRoute(investmentOrderId, {
+          returnTo: transactionDetailsRoute(transactionId, { returnTo }),
+        }),
+      );
     });
-    // The SIP screen's Back is told to come here rather than to pop, and it
-    // carries this screen's own `returnTo` so the chain out stays intact.
-    router.push(
-      sipDetailsRoute(investmentOrderId, {
-        returnTo: transactionDetailsRoute(transactionId, { returnTo }),
-      }),
-    );
-  }, [investmentOrderId, returnTo, transactionId]);
+  }, [investmentOrderId, navigateOnce, returnTo, transactionId]);
+
+  const handleNewWithdrawalPress = useCallback(() => {
+    navigateOnce(() => {
+      useWealthRedemptionFlowStore.getState().resetRedemptionFlow();
+      router.push(href(AppRoute.WealthWithdraw));
+    });
+  }, [navigateOnce]);
 
   const status = view?.detail.status ?? null;
-  const orderId =
-    view?.detail.investmentOrderId ?? view?.detail.redemptionOrderId ?? null;
-  const openSupport = useCallback(() => {
+  const supportReference = supportReferenceId(view?.detail, transactionId);
+  const handleSupportPress = useCallback(() => {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_TRANSACTION_DETAIL_SUPPORT_OPENED, {
       transaction_id: transactionId,
       status,
@@ -136,83 +209,87 @@ export default function TransactionDetailScreen() {
     openSupportWhatsApp({
       flow: FLOW,
       screen: 'transaction_details',
-      reference: orderId,
+      reference: supportReference,
     });
-  }, [orderId, status, transactionId]);
+  }, [status, supportReference, transactionId]);
 
-  // A 404 is a verdict, not a blip: the id names no transaction on this
-  // account, and offering Retry would only repeat the same answer.
-  const notFound = !transactionId || getErrorStatus(error) === 404;
+  const isNotFound = !transactionId || getErrorStatus(error) === 404;
+  const canShowLastKnownWithdrawal = isWithdrawalTransaction && !isNotFound;
+  const shouldShowLoadError = !view || (isError && !canShowLastKnownWithdrawal);
+
+  let content: ReactNode;
+  if (isLoading) {
+    content = <DetailSkeleton />;
+  } else if (shouldShowLoadError) {
+    content = (
+      <View className="flex-1 justify-center">
+        <FeedbackState
+          actionLabel={isNotFound ? undefined : 'Retry'}
+          description={
+            isNotFound
+              ? 'This transaction is no longer available on your account.'
+              : errorCopy(error, {
+                  api: API,
+                  fallback: 'Check your connection and try again.',
+                })
+          }
+          loading={isRefetching}
+          title={
+            isNotFound
+              ? 'Transaction unavailable'
+              : 'Could not load this transaction'
+          }
+          tone={isNotFound ? 'neutral' : 'error'}
+          onAction={isNotFound ? undefined : () => void handleRetryPress()}
+        />
+      </View>
+    );
+  } else {
+    content = (
+      <>
+        {isWithdrawalTransaction ? (
+          <WithdrawalTransactionDetails
+            view={view}
+            isRefetching={isRefetching}
+            refreshError={isError ? WITHDRAWAL_REFRESH_ERROR : null}
+            onRefresh={() => void handleRetryPress()}
+            onSupport={handleSupportPress}
+            onCopied={handleDetailCopied}
+            onNewWithdrawal={handleNewWithdrawalPress}
+          />
+        ) : (
+          <InvestmentTransactionDetails
+            view={view}
+            onOpenInvestment={
+              investmentOrderId ? handleOpenInvestmentPress : undefined
+            }
+            onSupport={handleSupportPress}
+            onCopied={handleDetailCopied}
+          />
+        )}
+
+        <Text className="w-full pt-2 text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-tertiary">
+          {DISTRIBUTOR_FOOTER_LINE}
+        </Text>
+      </>
+    );
+  }
 
   return (
     <Page contentClassName="gap-4 pb-8 pt-4">
       <PageHeader
-        faqPage={FAQPage.TRANSACTION_DETAILS}
+        faqPage={
+          isWithdrawalTransaction
+            ? FAQPage.WITHDRAW_STATUS
+            : FAQPage.TRANSACTION_DETAILS
+        }
         leftContent={<IconButton variant="back" onPress={onBack} />}
-        pageName="Transaction details"
+        pageName={
+          isWithdrawalTransaction ? 'Withdrawal status' : 'Transaction details'
+        }
       />
 
-      {isLoading ? (
-        <DetailSkeleton />
-      ) : isError || !view ? (
-        <View className="flex-1 justify-center">
-          <FeedbackState
-            actionLabel={notFound ? undefined : 'Retry'}
-            description={
-              notFound
-                ? 'This transaction is no longer available on your account.'
-                : errorCopy(error, {
-                    api: API,
-                    fallback: 'Check your connection and try again.',
-                  })
-            }
-            loading={isRefetching}
-            title={
-              notFound
-                ? 'Transaction unavailable'
-                : 'Could not load this transaction'
-            }
-            tone={notFound ? 'neutral' : 'error'}
-            onAction={notFound ? undefined : () => void retry()}
-          />
-        </View>
-      ) : (
-        <>
-          <TransactionStatusHero
-            amount={view.amount}
-            statusLabel={view.statusLabel}
-            tone={view.tone}
-          />
-
-          <TransactionFundCard
-            alias={view.fundDisplayName}
-            fundName={view.detail.fundName}
-            kindLabel={view.kindLabel}
-            tags={view.fundTags}
-            onPress={investmentOrderId ? openInvestmentOrder : undefined}
-          />
-
-          <TransactionTimelineCard
-            actionBody={view.actionBody}
-            actionTitle={view.actionTitle}
-            headline={view.headline}
-            items={view.timeline}
-            onSupport={openSupport}
-          />
-
-          <TransactionSectionCard
-            icon={FileText}
-            title="Details"
-            value="details"
-          >
-            <TransactionDetailRows onCopied={onCopied} rows={view.rows} />
-          </TransactionSectionCard>
-
-          <Text className="w-full pt-2 text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-tertiary">
-            {DISTRIBUTOR_FOOTER_LINE}
-          </Text>
-        </>
-      )}
+      {content}
     </Page>
   );
 }

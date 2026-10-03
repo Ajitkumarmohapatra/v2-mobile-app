@@ -8,6 +8,8 @@ import {
   type WealthTransactionDetail,
 } from '@/api/types/wealth';
 import type { TransactionDetailRow } from '@/components/app/wealth/transactions/detail/transaction-detail-rows';
+import { useRefetchOnRefocus } from '@/hooks/shared';
+import { useLatestRef } from '@/lib/utils';
 import {
   findFundByIsin,
   fundDisplayName,
@@ -27,7 +29,8 @@ import {
   buildTransactionTimeline,
   type TransactionTimelineItem,
 } from '@/lib/wealth/transaction-timeline';
-import { useMemo } from 'react';
+import { withdrawalSourceLabel } from '@/lib/wealth/withdrawal';
+import { useCallback, useMemo } from 'react';
 
 export interface TransactionDetailView {
   detail: WealthTransactionDetail;
@@ -49,11 +52,18 @@ export interface TransactionDetailView {
   actionBody: string | null;
   /** The `Details` section, in design order. */
   rows: TransactionDetailRow[];
+  withdrawalSource: string;
 }
 
 export function useTransactionDetail(transactionId: string | null | undefined) {
   const query = useTransactionDetailQuery(transactionId);
   const detail = query.data ?? null;
+  const refetch = query.refetch;
+  const detailRef = useLatestRef(detail);
+  const refetchIfWithdrawal = useCallback(() => {
+    if (isWithdrawal(detailRef.current?.type)) return refetch();
+  }, [detailRef, refetch]);
+  useRefetchOnRefocus(refetchIfWithdrawal, !!transactionId);
   const orders = useWealthOrdersQuery({
     enabled: !!detail?.investmentOrderId,
   });
@@ -77,13 +87,12 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
     return assetClasses.length ? assetClasses : (detail?.amcs ?? []);
   }, [detail?.amcs, detail?.isin, funds.data]);
 
-  const goal = useMemo(() => {
+  const order = useMemo(() => {
     const orderId = detail?.investmentOrderId?.trim().toLowerCase();
-    if (!orderId) return null;
-    const order = orders.data?.data?.find(
+    if (!orderId) return undefined;
+    return orders.data?.data?.find(
       (item) => item.id?.trim().toLowerCase() === orderId,
     );
-    return order?.goal?.trim() || null;
   }, [detail?.investmentOrderId, orders.data]);
 
   const view = useMemo<TransactionDetailView | null>(() => {
@@ -123,7 +132,12 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
     ];
 
     if (!withdrawal) {
-      rows.push({ key: 'goal', label: 'Goal', value: goal, chip: true });
+      rows.push({
+        key: 'goal',
+        label: 'Goal',
+        value: order?.goal?.trim() || null,
+        chip: true,
+      });
     }
 
     const statusLabel = transactionStatusLabel(
@@ -148,8 +162,9 @@ export function useTransactionDetail(transactionId: string | null | undefined) {
       actionTitle: failed ? detail.actionTitle : null,
       actionBody: failed ? detail.actionBody : null,
       rows,
+      withdrawalSource: withdrawalSourceLabel(detail.investmentOrderId, order),
     };
-  }, [detail, fund, fundTags, goal]);
+  }, [detail, fund, fundTags, order]);
 
   return {
     view,

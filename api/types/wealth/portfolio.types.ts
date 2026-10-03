@@ -1,3 +1,4 @@
+import type { RecentWithdrawal } from './redemption.types';
 import type {
   PaginatedResponse,
   WealthFrequency,
@@ -27,6 +28,7 @@ export interface PortfolioSummaryResponse {
   refundPendingPayments?: RefundPendingPayment[];
   /** True when `totalInvestedAmount` / `currentMarketValue` already include pending money. */
   investedIncludesPending?: boolean;
+  withdrawals?: RecentWithdrawal[];
 }
 
 /** One debit in transit, as `GET /portfolio/summary` itemises it since the ledger. */

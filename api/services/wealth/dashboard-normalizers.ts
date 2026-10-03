@@ -49,6 +49,18 @@ const refundPendingPayment = pendingInvestment.extend({
   failedOn: date,
   failureReason: z.string().nullable(),
 });
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const recentWithdrawal = z.object({
+  id,
+  amount,
+  phase: z.string(),
+  isLate: z.boolean(),
+  investmentOrderId: id.nullable(),
+  tradeDate: isoDay,
+  usuallyPaidOutBy: isoDay,
+  latestBy: isoDay,
+  endedAt: date,
+});
 
 const orderFields = z.object({
   startDate: date.optional().catch(undefined),
@@ -88,6 +100,7 @@ const summaryFields = z.object({
     .array(refundPendingPayment)
     .optional()
     .catch(undefined),
+  withdrawals: z.array(recentWithdrawal).optional().catch(undefined),
 });
 
 /**

@@ -22,6 +22,7 @@ export interface TransactionDetailRow {
   copyable?: boolean;
   /** Draws the value as a pill (the goal chip). */
   chip?: boolean;
+  multiline?: boolean;
 }
 
 function CopyButton({
@@ -106,7 +107,7 @@ function DetailRow({
               'min-w-0 shrink text-right font-mulish-bold text-mobile-body-text leading-[150%]',
               value ? 'text-text-primary' : 'text-text-tertiary',
             )}
-            numberOfLines={1}
+            numberOfLines={row.multiline ? undefined : 1}
           >
             <Numerals className="font-mulish-bold">
               {value ?? MISSING_VALUE}

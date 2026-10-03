@@ -1,318 +1,421 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
-  useFundsQuery,
-  useRedemptionInfoQuery,
+  useWealthOrdersQuery,
+  useWithdrawableFoliosQuery,
+  useWithdrawalPreviewQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import { FeedbackState, IconButton } from '@/components/app/_shared';
-import { AmountInput } from '@/components/ui-v2/amount-input';
+import type { WithdrawableFolio } from '@/api/types/wealth';
+import { FeedbackState, QueryRecoveryState } from '@/components/app/_shared';
+import { WithdrawalSourceSummary } from '@/components/app/wealth/withdraw/investment-summary';
+import { WithdrawalPayoutCard } from '@/components/app/wealth/withdraw/payout-card';
+import { SectionCard } from '@/components/app/wealth/withdraw/section-card';
+import {
+  WithdrawLoadingPage,
+  WithdrawPageHeader,
+} from '@/components/app/wealth/withdraw/withdraw-page-states';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
+import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
 import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { errorCopy } from '@/lib/errors';
+import { TextInput } from '@/components/ui-v2/input/text-input';
+import { Page, PageFooter } from '@/components/ui-v2/page';
+import {
+  useNavigateOnce,
+  useRefetchOnRefocus,
+  useScreenBack,
+  useSubmitGuard,
+} from '@/hooks/shared';
 import { FAQPage } from '@/lib/faq';
-import { haptics, useShakeOnSignal } from '@/lib/feedback';
+import { haptics } from '@/lib/feedback';
+import {
+  isQueryInitialLoading,
+  isQueryUnavailable,
+  refetchUnavailableQueries,
+} from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { cn, formatRupees, parseRupees } from '@/lib/utils';
-import { fundDisplayName } from '@/lib/wealth/fund-display-name';
+import { formatTransactionAmount } from '@/lib/wealth/transaction-display';
+import {
+  allocateWithdrawal,
+  buildWithdrawalSources,
+  sumRupees,
+} from '@/lib/wealth/withdrawal';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
-/** Longest amount the field accepts. */
-const MAX_AMOUNT_DIGITS = 9;
+const AMOUNT_PATTERN = /^\d*(\.\d{0,2})?$/;
 
-/** Display size from the design, used whenever the amount still fits. */
-const MAX_FONT_SIZE = 72;
-/** Floor for the longest amount, so nine digits stay readable rather than cut. */
-const MIN_FONT_SIZE = 32;
+function getAmountError({
+  amountText,
+  withdrawalAmount,
+  maxWithdrawalAmount,
+  hasSelectedFolios,
+  hasAllocation,
+  selectedWithdrawableAmount,
+}: {
+  amountText: string;
+  withdrawalAmount: number;
+  maxWithdrawalAmount: number;
+  hasSelectedFolios: boolean;
+  hasAllocation: boolean;
+  selectedWithdrawableAmount: number;
+}): string | undefined {
+  if (!amountText) return undefined;
+  if (!Number.isFinite(withdrawalAmount) || withdrawalAmount <= 0) {
+    return 'Enter an amount greater than ₹0.';
+  }
+  if (!AMOUNT_PATTERN.test(amountText)) {
+    return 'Enter an amount with up to two decimal places.';
+  }
+  if (withdrawalAmount > maxWithdrawalAmount) {
+    return `You can withdraw up to ${formatTransactionAmount(maxWithdrawalAmount)} from this investment.`;
+  }
+  if (!hasSelectedFolios) return 'Select at least one folio.';
+  if (!hasAllocation) {
+    return `Selected folios can release ${formatTransactionAmount(selectedWithdrawableAmount)}. Select more folios or reduce the amount.`;
+  }
+  return undefined;
+}
 
-interface RedeemableFund {
-  fundId: string;
-  /** Redeemable amount, exactly as core-server floored it. */
-  maxRedemptionAmount: number;
-  /** Scheme name from `GET /wealth/funds`; null when the fund is not listed. */
-  name: string | null;
+function presetAmountsFor(maxWithdrawalAmount: number): number[] {
+  const presets = maxWithdrawalAmount >= 2000 ? [1000, 2000, 5000] : [250, 500];
+  return presets.filter((presetAmount) => presetAmount < maxWithdrawalAmount);
+}
+
+function folioAllocationLabel(
+  folio: WithdrawableFolio,
+  allocatedAmount: number | undefined,
+): string {
+  if (allocatedAmount === undefined) return 'Not allocated';
+  return allocatedAmount === folio.withdrawableAmount
+    ? 'Entire folio'
+    : 'Part of this folio';
+}
+
+function FolioAllocationRow({
+  folio,
+  allocatedAmount,
+  isSelected,
+  onToggle,
+}: {
+  folio: WithdrawableFolio;
+  allocatedAmount: number | undefined;
+  isSelected: boolean;
+  onToggle: (folioNumber: string, isSelected: boolean) => void;
+}) {
+  const availableLabel = `${formatTransactionAmount(folio.withdrawableAmount)} available`;
+  const allocatedLabel =
+    allocatedAmount === undefined
+      ? '—'
+      : formatTransactionAmount(allocatedAmount);
+  return (
+    <CheckboxInput
+      checked={isSelected}
+      accessibilityLabel={`Folio ${folio.folioNumber}, ${availableLabel}`}
+      label={
+        <View className="min-w-0 flex-1 flex-row items-start justify-between gap-3">
+          <Text className="min-w-0 flex-1 font-mulish-bold text-mobile-secondary-text text-text-primary">
+            Folio {folio.folioNumber}
+          </Text>
+          <Text className="font-mulish-bold text-mobile-secondary-text text-text-primary">
+            {allocatedLabel}
+          </Text>
+        </View>
+      }
+      description={`${availableLabel} · ${folioAllocationLabel(folio, allocatedAmount)}`}
+      onCheckedChange={(isChecked) => onToggle(folio.folioNumber, isChecked)}
+    />
+  );
 }
 
 function WithdrawAmountFlow() {
-  const query = useRedemptionInfoQuery();
-  // `redemption/info` carries no scheme name, so the fund list is joined in for
-  // it — the same join V1 does. A fund missing from that list keeps its id
-  // rather than borrowing another fund's name.
-  const fundsQuery = useFundsQuery();
+  const foliosQuery = useWithdrawableFoliosQuery();
+  const ordersQuery = useWealthOrdersQuery();
   const draft = useWealthRedemptionFlowStore((state) => state.draft);
   const setDraft = useWealthRedemptionFlowStore(
     (state) => state.setRedemptionDraft,
   );
   const [amountText, setAmountText] = useState(() =>
-    draft.amount && draft.amount > 0 ? String(Math.round(draft.amount)) : '',
+    draft.amount ? String(draft.amount) : '',
   );
-  const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [amountShakeSignal, setAmountShakeSignal] = useState(0);
-  const amountShakeStyle = useShakeOnSignal(amountShakeSignal);
+  const { navigateOnce } = useNavigateOnce();
   const { onBack } = useScreenBack(href(AppRoute.WealthWithdraw));
+  useRefetchOnRefocus(foliosQuery.refetch);
 
-  const funds = useMemo<RedeemableFund[]>(() => {
-    const namesById = new Map(
-      (fundsQuery.data ?? []).map((fund) => [
-        fund.fundId,
-        fundDisplayName(
-          fund,
-          fund.schemeName?.trim() || fund.fundName?.trim() || '',
-        ) || null,
-      ]),
-    );
-    return (query.data ?? [])
-      .filter(
-        (item) =>
-          Boolean(item.fundId?.trim()) && Number(item.maxRedemptionAmount) > 0,
-      )
-      .map((item) => ({
-        fundId: item.fundId,
-        maxRedemptionAmount: Math.max(0, Number(item.maxRedemptionAmount) || 0),
-        name: namesById.get(item.fundId) ?? null,
-      }));
-  }, [fundsQuery.data, query.data]);
+  const sources = useMemo(
+    () =>
+      buildWithdrawalSources(foliosQuery.data ?? [], ordersQuery.data?.data),
+    [foliosQuery.data, ordersQuery.data],
+  );
+  const selectedSource =
+    sources.find((source) => source.key === draft.sourceKey) ?? null;
+  const previewQuery = useWithdrawalPreviewQuery(
+    selectedSource?.investmentOrderId ?? null,
+    { enabled: selectedSource !== null },
+  );
+  useRefetchOnRefocus(previewQuery.refetch, selectedSource !== null);
 
-  const selected =
-    funds.find((fund) => fund.fundId === draft.fundId) ?? funds[0] ?? null;
-  const maxAmount = selected?.maxRedemptionAmount ?? 0;
-  const amount = parseRupees(amountText);
-  const touched = amountText.length > 0;
+  const sourceFolios = selectedSource?.folios ?? [];
+  const maxWithdrawalAmount = selectedSource?.withdrawableAmount ?? 0;
+  const withdrawalAmount = Number(amountText);
+  const defaultAllocation = selectedSource
+    ? allocateWithdrawal(selectedSource, withdrawalAmount)
+    : null;
+  const selectedFolioNumbers =
+    draft.folioNumbers ??
+    defaultAllocation?.map((part) => part.folioNumber) ??
+    sourceFolios.map((folio) => folio.folioNumber);
+  const selectedFolios = sourceFolios.filter((folio) =>
+    selectedFolioNumbers.includes(folio.folioNumber),
+  );
+  const selectedWithdrawableAmount = sumRupees(
+    selectedFolios.map((folio) => folio.withdrawableAmount),
+  );
+  const allocation = selectedSource
+    ? allocateWithdrawal(selectedSource, withdrawalAmount, selectedFolioNumbers)
+    : null;
+  const hasSelectedFolios = selectedFolioNumbers.length > 0;
+  const amountError = getAmountError({
+    amountText,
+    withdrawalAmount,
+    maxWithdrawalAmount,
+    hasSelectedFolios,
+    hasAllocation: allocation !== null,
+    selectedWithdrawableAmount,
+  });
+  const canContinue =
+    withdrawalAmount > 0 &&
+    !amountError &&
+    allocation !== null &&
+    previewQuery.data !== undefined;
+  const continueLabel = canContinue
+    ? `Continue · ${formatTransactionAmount(withdrawalAmount)}`
+    : 'Continue';
 
-  // Keep the draft pointed at a fund that is still redeemable. With the folio
-  // screen gone this is the only place the fund is chosen, so a stale id from a
-  // previous visit must not survive into the confirm step.
   useEffect(() => {
-    if (!selected) return;
-    if (draft.fundId !== selected.fundId) setDraft({ fundId: selected.fundId });
-  }, [draft.fundId, selected, setDraft]);
-
-  useEffect(() => {
-    if (!query.error) return;
-    logApiError(query.error, {
-      api: 'wealth/redemption/info',
+    const loadError = foliosQuery.error ?? previewQuery.error;
+    if (!loadError) return;
+    logApiError(loadError, {
+      api: foliosQuery.error ? 'wealth/folios' : 'wealth/withdrawals/preview',
       flow: FLOW,
       screen: 'amount',
       action: 'load',
     });
-  }, [query.error]);
+  }, [foliosQuery.error, previewQuery.error]);
 
-  /**
-   * Only the two rules core-server actually enforces: positive, and within the
-   * redeemable amount (`@IsPositive` plus `assertSufficientRedeemable`). There
-   * is no minimum or unit multiple anywhere in the redemption path, so adding
-   * one here would block withdrawals the backend would have accepted.
-   */
-  const amountError = !touched
-    ? submitAttempted
-      ? 'Enter an amount greater than ₹0.'
-      : undefined
-    : amount <= 0
-      ? 'Enter an amount greater than ₹0.'
-      : amount > maxAmount
-        ? `You can withdraw up to ${formatRupees(maxAmount)}.`
-        : undefined;
-
-  const canContinue = touched && amount > 0 && !amountError && maxAmount > 0;
-
-  const runRetry = useCallback(async () => {
+  const handleRetryPress = useSubmitGuard(async () => {
     try {
-      await Promise.all([
-        query.refetch({ throwOnError: true }),
-        fundsQuery.refetch(),
-      ]);
+      await refetchUnavailableQueries([foliosQuery, ordersQuery, previewQuery]);
     } catch (error) {
       logApiError(error, {
-        api: 'wealth/redemption/info',
+        api: 'wealth/withdrawals/preview',
         flow: FLOW,
         screen: 'amount',
         action: 'retry',
       });
-      haptics.error();
     }
-  }, [fundsQuery, query]);
-  const retry = useSubmitGuard(runRetry);
+  });
 
-  const handleAmountChange = useCallback(
-    (_value: number, digits: string): void => {
-      // The raw digits, never the grouped string: a separator can then never be
-      // re-parsed as value, and "has anything been typed at all" stays
-      // answerable for an entry the parse reads as zero.
-      setAmountText(digits);
-      setSubmitAttempted(false);
-    },
-    [],
+  const handleAmountChange = (text: string) => {
+    setAmountText(text);
+    const draftAmount = AMOUNT_PATTERN.test(text) ? Number(text) || null : null;
+    setDraft({ amount: draftAmount });
+  };
+
+  const handlePresetAmountPress = (presetAmount: number) => {
+    haptics.selection();
+    const presetAllocation = selectedSource
+      ? allocateWithdrawal(selectedSource, presetAmount)
+      : null;
+    setAmountText(String(presetAmount));
+    setDraft({
+      amount: presetAmount,
+      folioNumbers: presetAllocation?.map((part) => part.folioNumber) ?? [],
+    });
+  };
+
+  const handleWithdrawAllPress = () => {
+    haptics.selection();
+    setAmountText(String(maxWithdrawalAmount));
+    setDraft({
+      amount: maxWithdrawalAmount,
+      folioNumbers: sourceFolios.map((folio) => folio.folioNumber),
+    });
+  };
+
+  const handleFolioToggle = (folioNumber: string, isSelected: boolean) => {
+    haptics.selection();
+    const nextFolioNumbers = isSelected
+      ? [...selectedFolioNumbers, folioNumber]
+      : selectedFolioNumbers.filter(
+          (selectedNumber) => selectedNumber !== folioNumber,
+        );
+    setDraft({ folioNumbers: nextFolioNumbers });
+  };
+
+  const handleContinuePress = () => {
+    if (!canContinue) return;
+    navigateOnce(() => {
+      setDraft({
+        amount: withdrawalAmount,
+        folioNumbers: selectedFolioNumbers,
+      });
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
+        screen_is_overview: false,
+        amount_is_maximum: withdrawalAmount === maxWithdrawalAmount,
+      });
+      router.push(href(AppRoute.WealthWithdrawConfirm));
+    });
+  };
+
+  const header = (
+    <WithdrawPageHeader
+      faqPage={FAQPage.WITHDRAW_AMOUNT}
+      pageName="Withdrawal amount"
+      onBack={onBack}
+    />
   );
 
-  const goToConfirm = useCallback(() => {
-    setSubmitAttempted(true);
-    if (!selected || !canContinue) {
-      setAmountShakeSignal((signal) => signal + 1);
-      haptics.error();
-      return;
-    }
-    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
-      screen_is_overview: false,
-      amount_is_maximum: amount === maxAmount,
-    });
-    setDraft({ fundId: selected.fundId, amount });
-    router.push(href(AppRoute.WealthWithdrawConfirm));
-  }, [amount, canContinue, maxAmount, selected, setDraft]);
-
-  if (query.isLoading && !query.data) {
-    return (
-      <Page contentClassName="gap-6">
-        <CardSkeleton height={4} />
-        <CardSkeleton height={10} />
-        <CardSkeleton height={6} />
-      </Page>
-    );
+  if (isQueryInitialLoading(foliosQuery)) {
+    return <WithdrawLoadingPage header={header} />;
   }
 
-  if (query.isError && !query.data) {
+  if (isQueryUnavailable(foliosQuery)) {
     return (
       <Page>
-        <FeedbackState
-          actionLabel="Retry"
-          description={errorCopy(query.error, {
-            api: 'wealth/redemption/info',
-            fallback: 'Check your connection and try again.',
-          })}
-          loading={query.isRefetching}
+        {header}
+        <QueryRecoveryState
+          error={foliosQuery.error}
+          retrying={foliosQuery.isRefetching}
           title="Could not load withdrawal details"
-          onAction={() => void retry()}
+          onRetry={handleRetryPress}
         />
       </Page>
     );
   }
 
-  // Settled with nothing redeemable: a real answer, not a failure.
-  if (!selected || maxAmount <= 0) {
+  if (!selectedSource) {
     return (
       <Page>
+        {header}
         <FeedbackState
-          actionLabel="Go home"
-          description="Your redeemable funds will appear here once available."
-          title="Nothing available to withdraw"
-          onAction={() => router.replace(href(AppRoute.Home))}
+          actionLabel="Choose an investment"
+          description="Choose an investment with funds available to withdraw."
+          title="Withdrawal unavailable"
+          onAction={onBack}
         />
       </Page>
+    );
+  }
+
+  let payoutPreview: ReactNode = <CardSkeleton height={10} />;
+  if (previewQuery.data) {
+    payoutPreview = <WithdrawalPayoutCard preview={previewQuery.data} />;
+  } else if (isQueryUnavailable(previewQuery)) {
+    payoutPreview = (
+      <QueryRecoveryState
+        error={previewQuery.error}
+        retrying={previewQuery.isRefetching}
+        title="Could not load payout details"
+        onRetry={handleRetryPress}
+      />
     );
   }
 
   return (
-    <>
-      <Page contentClassName="gap-6">
-        <PageHeader
-          faqPage={FAQPage.WITHDRAW_AMOUNT}
-          pageName="Withdrawal amount"
-          leftContent={<IconButton variant="back" onPress={onBack} />}
+    <Page contentClassName="gap-6">
+      {header}
+      <SectionCard>
+        <TextInput
+          accessibilityLabel="Withdrawal amount"
+          label="How much do you need?"
+          prefix="₹"
+          inputMode="decimal"
+          keyboardType="decimal-pad"
+          maxLength={12}
+          sanitize={null}
+          format={null}
+          validation="external"
+          inputClassName="font-mulish-bold text-mobile-heading-2"
+          value={amountText}
+          error={amountError}
+          onChangeText={handleAmountChange}
         />
-
-        <View className="w-full items-center gap-1">
-          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            Available to withdraw
-          </Text>
-          <Text className="font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-primary">
-            {formatRupees(maxAmount)}
-          </Text>
-          {selected.name ? (
-            <Text
-              className="mt-1 font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
-              numberOfLines={1}
+        <View className="flex-row flex-wrap gap-2">
+          {presetAmountsFor(maxWithdrawalAmount).map((presetAmount) => (
+            <Button
+              key={presetAmount}
+              size="sm"
+              variant={
+                withdrawalAmount === presetAmount ? 'default' : 'outline'
+              }
+              onPress={() => handlePresetAmountPress(presetAmount)}
             >
-              {selected.name}
-            </Text>
-          ) : null}
-        </View>
-
-        <View className="w-full items-center gap-2">
-          <Animated.View
-            className="w-full flex-row items-center justify-center"
-            style={amountShakeStyle}
-          >
-            <AmountInput
-              accessibilityLabel="Withdrawal amount"
-              fontSize={MAX_FONT_SIZE}
-              maxDigits={MAX_AMOUNT_DIGITS}
-              minFontSize={MIN_FONT_SIZE}
-              placeholder="0"
-              underline={false}
-              value={amount}
-              onValueChange={handleAmountChange}
-            />
-          </Animated.View>
-
-          <InputErrorMessage className="text-center">
-            {amountError}
-          </InputErrorMessage>
-        </View>
-
-        {/* Only rendered when there is a genuine choice — with one redeemable
-            fund a selector would be a control that cannot change anything. */}
-        {funds.length > 1 ? (
-          <View className="w-full gap-2">
-            <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-              Withdraw from
-            </Text>
-            {funds.map((fund) => {
-              const isSelected = fund.fundId === selected.fundId;
-              return (
-                <Pressable
-                  key={fund.fundId}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
-                  className={cn(
-                    'w-full flex-row  items-center justify-between gap-3 rounded-xl border bg-bg-card p-4',
-                    isSelected
-                      ? 'border-brand-secondary'
-                      : 'border-transparent',
-                  )}
-                  onPress={() => {
-                    if (isSelected) return;
-                    haptics.selection();
-                    setDraft({ fundId: fund.fundId });
-                    // A different fund has a different ceiling, so an amount
-                    // typed against the old one must not carry over.
-                    setAmountText('');
-                  }}
-                >
-                  <Text
-                    className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary"
-                    numberOfLines={1}
-                  >
-                    {fund.name ?? fund.fundId}
-                  </Text>
-                  <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary">
-                    {formatRupees(fund.maxRedemptionAmount)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-
-        <PageFooter>
+              {formatTransactionAmount(presetAmount)}
+            </Button>
+          ))}
           <Button
-            size="lg"
-            status="default"
-            widthStyle="fill"
-            onPress={goToConfirm}
+            size="sm"
+            variant={
+              withdrawalAmount === maxWithdrawalAmount ? 'default' : 'outline'
+            }
+            onPress={handleWithdrawAllPress}
           >
-            Continue
+            All · {formatTransactionAmount(maxWithdrawalAmount)}
           </Button>
-        </PageFooter>
-      </Page>
-    </>
+        </View>
+      </SectionCard>
+      <SectionCard>
+        <WithdrawalSourceSummary
+          source={selectedSource}
+          withdrawalAmount={allocation ? withdrawalAmount : 0}
+          onChange={onBack}
+        />
+      </SectionCard>
+      <SectionCard
+        title="Withdraw from folios"
+        titleAccessory={
+          <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
+            {selectedFolios.length} of {sourceFolios.length} selected
+          </Text>
+        }
+        className="gap-4"
+      >
+        {sourceFolios.map((folio) => (
+          <FolioAllocationRow
+            key={folio.folioNumber}
+            folio={folio}
+            allocatedAmount={
+              allocation?.find(
+                (allocatedFolio) =>
+                  allocatedFolio.folioNumber === folio.folioNumber,
+              )?.amount
+            }
+            isSelected={selectedFolioNumbers.includes(folio.folioNumber)}
+            onToggle={handleFolioToggle}
+          />
+        ))}
+        {hasSelectedFolios ? null : (
+          <InputErrorMessage>Select at least one folio.</InputErrorMessage>
+        )}
+      </SectionCard>
+      {payoutPreview}
+      <PageFooter>
+        <Button
+          size="lg"
+          widthStyle="fill"
+          status={canContinue ? 'default' : 'disabled'}
+          onPress={handleContinuePress}
+        >
+          {continueLabel}
+        </Button>
+      </PageFooter>
+    </Page>
   );
 }
 

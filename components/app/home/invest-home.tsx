@@ -11,11 +11,17 @@ import { InvestmentsSection } from '@/components/app/home/investments-section';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { TransitDrawer } from '@/components/app/home/transit-drawer';
+import { WithdrawalDrawer } from '@/components/app/home/withdrawal-drawer';
+import { WithdrawalStrips } from '@/components/app/home/withdrawal-strips';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { useGrowPayments } from '@/hooks/home/useGrowPayments';
+import {
+  openWithdrawalDetails,
+  useHomeWithdrawals,
+} from '@/hooks/home/useHomeWithdrawals';
 import { errorCopy } from '@/lib/errors';
 import { homeRoute, sipDetailsRoute } from '@/lib/routes';
 import {
@@ -69,9 +75,13 @@ export function InvestHome() {
     dashboard.history,
   );
   const [transitOpen, setTransitOpen] = useState(false);
+  const withdrawals = dashboard.summary?.withdrawals ?? [];
+  const homeWithdrawals = useHomeWithdrawals(withdrawals);
   const nextDebit = nextDebitDate(dashboard.orders ?? []);
   const allSetNextDebit =
-    totalValue.invested.kind === 'amount' && totalValue.invested.value === 0
+    totalValue.invested.kind === 'amount' &&
+    totalValue.invested.value === 0 &&
+    withdrawals.length === 0
       ? nextDebit
       : null;
   const pendingAmount = dashboard.summary?.pendingInvestmentAmount ?? 0;
@@ -135,17 +145,30 @@ export function InvestHome() {
         <TotalValueCard
           model={totalValue}
           transit={
-            pendingAmount > 0 ? (
-              <GrowStrip
-                title={`${growMoney(pendingAmount)} of this is still getting invested`}
-                subtitle={
-                  pendingMatches
-                    ? `${pendingPaymentCount} ${pendingPaymentCount === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
-                    : 'View payment details'
+            <>
+              <WithdrawalStrips
+                pendingStripCopy={homeWithdrawals.pendingStripCopy}
+                isOpeningPendingWithdrawal={
+                  homeWithdrawals.isOpeningPendingWithdrawal
                 }
-                onPress={openTransit}
+                settledWithdrawals={homeWithdrawals.settledWithdrawals}
+                onPendingPress={() =>
+                  void homeWithdrawals.openPendingWithdrawals()
+                }
+                onSettledPress={openWithdrawalDetails}
               />
-            ) : null
+              {pendingAmount > 0 ? (
+                <GrowStrip
+                  title={`${growMoney(pendingAmount)} of this is still getting invested`}
+                  subtitle={
+                    pendingMatches
+                      ? `${pendingPaymentCount} ${pendingPaymentCount === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
+                      : 'View payment details'
+                  }
+                  onPress={openTransit}
+                />
+              ) : null}
+            </>
           }
         />
       )}
@@ -161,6 +184,12 @@ export function InvestHome() {
         retry={() => {
           void payments.retry();
         }}
+      />
+      <WithdrawalDrawer
+        open={homeWithdrawals.isDrawerOpen}
+        onClose={homeWithdrawals.closeDrawer}
+        withdrawals={homeWithdrawals.pendingWithdrawals}
+        orders={dashboard.orders ?? []}
       />
       <HomeActionButtons />
 

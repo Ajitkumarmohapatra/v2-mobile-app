@@ -1,340 +1,506 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import {
-  useFundsQuery,
-  useRedemptionInfoQuery,
-  useTriggerRedemptionMutation,
+  usePlaceWithdrawalMutation,
+  useWealthOrdersQuery,
+  useWithdrawableFoliosQuery,
+  useWithdrawalPreviewQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import type {
+  WithdrawalFolioAmount,
+  WithdrawalPreview,
+} from '@/api/types/wealth';
+import { FeedbackState, QueryRecoveryState } from '@/components/app/_shared';
+import { LabelValueRow } from '@/components/app/wealth/withdraw/label-value-row';
+import { SectionCard } from '@/components/app/wealth/withdraw/section-card';
 import {
-  FeedbackState,
-  IconButton,
-  QueryRecoveryState,
-} from '@/components/app/_shared';
+  actionButtonStatus,
+  WithdrawLoadingPage,
+  WithdrawPageHeader,
+} from '@/components/app/wealth/withdraw/withdraw-page-states';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
-import { errorCopy, getErrorStatus } from '@/lib/errors';
+import { Page, PageFooter } from '@/components/ui-v2/page';
+import { useNavigateOnce, useScreenBack, useSubmitGuard } from '@/hooks/shared';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
-import { isQueryUnavailable } from '@/lib/http';
+import { isQueryInitialLoading, isQueryUnavailable } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, href } from '@/lib/routes';
-import { formatRupees } from '@/lib/utils';
-import { fundDisplayName } from '@/lib/wealth/fund-display-name';
+import { formatWealthDate } from '@/lib/wealth/next-payment-date';
 import {
-  isRedemptionRequestCurrent,
+  formatPaidFrom,
+  formatTransactionAmount,
+} from '@/lib/wealth/transaction-display';
+import {
+  allocateWithdrawal,
+  buildWithdrawalSources,
+  isWithdrawalAmountRejected,
+  placeWithdrawalErrorCopy,
+  type WithdrawalSource,
+} from '@/lib/wealth/withdrawal';
+import {
+  canResumePlacedWithdrawal,
   useWealthRedemptionFlowStore,
 } from '@/store/wealth';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
-const TRIGGER_FAILED_COPY = "Couldn't start this withdrawal. Please try again.";
-/**
- * Core-server rejects a second redemption for a fund whose previous one is
- * already SUBMITTED (`purgeStaleRedemptionsOrReject`). Retrying cannot clear
- * that, so the copy says what is actually true and stops offering a retry.
- */
-const ALREADY_PROCESSING_COPY =
-  'A withdrawal from this fund is already being processed. You can start another once it completes.';
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+interface ConfirmationRow {
+  label: string;
+  value: string;
+}
+
+interface SelectionProblem {
+  title: string;
+  description: string;
+  actionLabel: string;
+}
+
+function formatPreviewDate(date: string): string {
+  return formatWealthDate(date) ?? date;
+}
+
+function selectionRows({
+  withdrawalAmount,
+  selectedSource,
+  allocation,
+  isResumingRequest,
+}: {
+  withdrawalAmount: number;
+  selectedSource: WithdrawalSource | null;
+  allocation: WithdrawalFolioAmount[] | null;
+  isResumingRequest: boolean;
+}): ConfirmationRow[] {
+  const rows: ConfirmationRow[] = [
+    {
+      label: 'Withdrawal amount',
+      value: formatTransactionAmount(withdrawalAmount),
+    },
+  ];
+  if (selectedSource) {
+    rows.push({ label: 'From', value: selectedSource.label });
+  }
+  for (const part of allocation ?? []) {
+    rows.push({
+      label: `Folio ${part.folioNumber}`,
+      value: formatTransactionAmount(part.amount),
+    });
+  }
+  if (selectedSource && allocation && !isResumingRequest) {
+    const remainingAmount =
+      Math.round((selectedSource.withdrawableAmount - withdrawalAmount) * 100) /
+      100;
+    rows.push({
+      label: 'Remaining after this',
+      value: formatTransactionAmount(remainingAmount),
+    });
+  }
+  return rows;
+}
+
+function payoutRows(preview: WithdrawalPreview): ConfirmationRow[] {
+  const soldAt = preview.tradesToday
+    ? "Today's price"
+    : `Price of ${formatPreviewDate(preview.tradeDate)}`;
+  const rows: ConfirmationRow[] = [
+    { label: 'Sold at', value: soldAt },
+    {
+      label: 'Usually paid out by',
+      value: formatPreviewDate(preview.usuallyPaidOutBy),
+    },
+    { label: 'Latest expected', value: formatPreviewDate(preview.latestBy) },
+  ];
+  const payoutBankLabel = formatPaidFrom(
+    preview.payoutBank?.bankName,
+    preview.payoutBank?.accountLast4,
+  );
+  if (payoutBankLabel) {
+    rows.push({ label: 'Credited to', value: payoutBankLabel });
+  }
+  return rows;
+}
+
+function getSelectionProblem({
+  selectedSource,
+  withdrawalAmount,
+  hasAllocation,
+}: {
+  selectedSource: WithdrawalSource | null;
+  withdrawalAmount: number;
+  hasAllocation: boolean;
+}): SelectionProblem | null {
+  if (!selectedSource) {
+    return {
+      title: 'Withdrawal unavailable',
+      description: 'This investment no longer has anything to withdraw.',
+      actionLabel: 'Choose another investment',
+    };
+  }
+  if (withdrawalAmount > selectedSource.withdrawableAmount) {
+    return {
+      title: 'Amount no longer available',
+      description: `You can now withdraw up to ${formatTransactionAmount(selectedSource.withdrawableAmount)} from this investment.`,
+      actionLabel: 'Change amount',
+    };
+  }
+  if (!hasAllocation) {
+    return {
+      title: 'Withdrawal selection changed',
+      description:
+        'Your selected folios cannot release this amount. Choose the folios again.',
+      actionLabel: 'Check amount and folios',
+    };
+  }
+  return null;
+}
+
+function matchesReviewedAllocation(
+  latestAllocation: WithdrawalFolioAmount[],
+  reviewedAllocation: WithdrawalFolioAmount[] | null,
+): boolean {
+  return latestAllocation.every((latestPart) =>
+    (reviewedAllocation ?? []).some(
+      (reviewedPart) =>
+        reviewedPart.folioNumber === latestPart.folioNumber &&
+        reviewedPart.amount === latestPart.amount,
+    ),
+  );
+}
+
+function ConfirmationRows({ rows }: { rows: ConfirmationRow[] }) {
   return (
-    <View className="w-full flex-row items-center justify-between gap-3">
-      <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-        {label}
-      </Text>
-      <Text
-        className="min-w-0 shrink font-mulish-bold text-mobile-body-text leading-[150%] text-text-primary"
-        numberOfLines={2}
-      >
-        {value}
-      </Text>
-    </View>
+    <SectionCard className="gap-4">
+      {rows.map((row, index) => (
+        <View key={row.label} className="w-full gap-4">
+          <LabelValueRow
+            label={row.label}
+            value={row.value}
+            labelClassName="flex-none leading-[150%]"
+            valueClassName="min-w-0 shrink leading-[150%]"
+            valueNumberOfLines={2}
+          />
+          {index < rows.length - 1 ? (
+            <View className="h-px w-full bg-border-subtle" />
+          ) : null}
+        </View>
+      ))}
+    </SectionCard>
   );
 }
 
 function WithdrawConfirmFlow() {
   const draft = useWealthRedemptionFlowStore((state) => state.draft);
-  const setDraft = useWealthRedemptionFlowStore(
-    (state) => state.setRedemptionDraft,
+  const recordPlacedWithdrawal = useWealthRedemptionFlowStore(
+    (state) => state.recordPlacedWithdrawal,
   );
-  const query = useRedemptionInfoQuery();
-  const fundsQuery = useFundsQuery();
-  const trigger = useTriggerRedemptionMutation();
-  const [error, setError] = useState<string>();
-  const [blocked, setBlocked] = useState(false);
-  const [validating, setValidating] = useState(false);
-  const { onBack } = useScreenBack(href(AppRoute.WealthWithdrawAmount));
-
-  const fundId = draft.fundId?.trim() ?? '';
-  const amount = draft.amount ?? 0;
-
-  const info = query.data?.find((item) => item.fundId === fundId);
-  const maxAmount = Math.max(0, Number(info?.maxRedemptionAmount) || 0);
-  const redemptionUnavailable = isQueryUnavailable(query);
-  const decisionLoading = query.data === undefined && query.isPending;
-  const decisionFailed = query.isError || redemptionUnavailable;
-  const hasMatchingDecision = Boolean(info && maxAmount > 0);
-  const requestBusy = validating || query.isFetching || trigger.isPending;
-  const canSubmit = Boolean(
-    fundId &&
-    amount > 0 &&
-    hasMatchingDecision &&
-    amount <= maxAmount &&
-    !decisionFailed &&
-    !requestBusy &&
-    !blocked,
+  const foliosQuery = useWithdrawableFoliosQuery();
+  const ordersQuery = useWealthOrdersQuery();
+  const placeWithdrawal = usePlaceWithdrawalMutation();
+  const [submissionError, setSubmissionError] = useState<string>();
+  const [isValidatingBalance, setIsValidatingBalance] = useState(false);
+  const { isNavigating, navigateOnce } = useNavigateOnce();
+  const isSubmitting = isValidatingBalance || placeWithdrawal.isPending;
+  const { onBack } = useScreenBack(
+    isSubmitting ? null : href(AppRoute.WealthWithdrawAmount),
   );
-  const fundName = useMemo(() => {
-    const fund = fundsQuery.data?.find((item) => item.fundId === fundId);
-    const existing = fund?.schemeName?.trim() || fund?.fundName?.trim() || '';
-    return fundDisplayName(fund, existing) || null;
-  }, [fundId, fundsQuery.data]);
 
-  /**
-   * Every row below is a real figure or it is absent.
-   *
-   * `GET /wealth/redemption/info` returns `{fundId, maxRedemptionAmount}` and
-   * nothing else — no charges, no credit amount, no settlement date, and there
-   * is no endpoint exposing the payout bank. Those rows are therefore not
-   * rendered at all rather than filled with plausible numbers.
-   */
-  const rows = useMemo(() => {
-    const list: { label: string; value: string }[] = [
-      { label: 'Withdrawal amount', value: formatRupees(amount) },
-    ];
-    if (fundName) list.push({ label: 'From', value: fundName });
-    if (maxAmount > 0) {
-      list.push({
-        label: 'Remaining after this',
-        value: formatRupees(Math.max(0, maxAmount - amount)),
-      });
-    }
-    return list;
-  }, [amount, fundName, maxAmount]);
+  const sourceKey = draft.sourceKey?.trim() ?? '';
+  const withdrawalAmount = draft.amount ?? 0;
+  const folioNumbers = draft.folioNumbers ?? [];
+  const isResumingRequest = canResumePlacedWithdrawal(
+    draft,
+    sourceKey,
+    withdrawalAmount,
+    folioNumbers,
+  );
 
-  const runSubmit = useCallback(async () => {
-    if (!canSubmit) return;
-    setError(undefined);
+  const sources = useMemo(
+    () =>
+      buildWithdrawalSources(foliosQuery.data ?? [], ordersQuery.data?.data),
+    [ordersQuery.data, foliosQuery.data],
+  );
+  const selectedSource =
+    sources.find((source) => source.key === sourceKey) ?? null;
+  const previewQuery = useWithdrawalPreviewQuery(
+    selectedSource?.investmentOrderId ?? null,
+    { enabled: selectedSource !== null },
+  );
 
-    // Resume, not a re-request: this exact fund and amount already has a live
-    // request, so its OTP is still the valid one. Re-triggering would send a
-    // second OTP and supersede the orders behind the first.
-    if (isRedemptionRequestCurrent(draft, fundId, amount)) {
-      haptics.confirm();
-      router.push(href(AppRoute.WealthWithdrawConsent));
-      return;
-    }
+  const freshAllocation = selectedSource
+    ? allocateWithdrawal(selectedSource, withdrawalAmount, folioNumbers)
+    : null;
+  const allocation = isResumingRequest ? draft.requestFolios : freshAllocation;
+  const hasBalanceError = foliosQuery.isError;
+  const isPreviewUnavailable = isQueryUnavailable(previewQuery);
+  const isPreviewLoading =
+    previewQuery.data === undefined &&
+    !isPreviewUnavailable &&
+    !isResumingRequest;
+  const isReadyToPlace =
+    allocation !== null && !hasBalanceError && previewQuery.data !== undefined;
+  const canSubmit =
+    sourceKey !== '' &&
+    withdrawalAmount > 0 &&
+    (isResumingRequest || isReadyToPlace) &&
+    !isSubmitting;
+  const rows = [
+    ...selectionRows({
+      withdrawalAmount,
+      selectedSource,
+      allocation,
+      isResumingRequest,
+    }),
+    ...(previewQuery.data ? payoutRows(previewQuery.data) : []),
+  ];
 
-    setValidating(true);
-    let freshMaxAmount = 0;
+  useEffect(() => {
+    if (!previewQuery.error) return;
+    logApiError(previewQuery.error, {
+      api: 'wealth/withdrawals/preview',
+      flow: FLOW,
+      screen: 'confirm',
+      action: 'load',
+    });
+  }, [previewQuery.error]);
+
+  const goToAmountScreen = () => {
+    router.replace(href(AppRoute.WealthWithdrawAmount));
+  };
+
+  const goToOtpScreen = () => {
+    navigateOnce(() => router.push(href(AppRoute.WealthWithdrawConsent)));
+  };
+
+  const showSubmissionError = (message: string) => {
+    setSubmissionError(message);
+    haptics.error();
+  };
+
+  const fetchLatestSource = async (): Promise<WithdrawalSource | null> => {
+    const refreshedFolios = await foliosQuery.refetch({ throwOnError: true });
+    const latestSources = buildWithdrawalSources(
+      refreshedFolios.data ?? [],
+      ordersQuery.data?.data,
+    );
+    return latestSources.find((source) => source.key === sourceKey) ?? null;
+  };
+
+  const validateAndPlaceWithdrawal = async () => {
+    let latestSource: WithdrawalSource | null;
     try {
-      const refreshed = await query.refetch({ throwOnError: true });
-      const freshInfo = refreshed.data?.find((item) => item.fundId === fundId);
-      freshMaxAmount = Math.max(0, Number(freshInfo?.maxRedemptionAmount) || 0);
-      if (!freshInfo || freshMaxAmount <= 0 || amount > freshMaxAmount) {
-        setError(
-          freshMaxAmount > 0
-            ? `You can now withdraw up to ${formatRupees(freshMaxAmount)} from this fund.`
-            : 'This fund is no longer available for withdrawal.',
-        );
-        haptics.error();
-        return;
-      }
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'wealth/redemption/info',
+      latestSource = await fetchLatestSource();
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/folios',
         flow: FLOW,
         screen: 'confirm',
-        action: 'revalidate_before_trigger',
+        action: 'revalidate_before_place',
       });
-      haptics.error();
+      showSubmissionError(
+        "Couldn't check the latest balance. Please try again.",
+      );
       return;
-    } finally {
-      setValidating(false);
     }
 
+    const latestWithdrawableAmount = latestSource?.withdrawableAmount ?? 0;
+    const latestAllocation = latestSource
+      ? allocateWithdrawal(latestSource, withdrawalAmount, folioNumbers)
+      : null;
+    if (
+      !latestSource ||
+      !latestAllocation ||
+      !matchesReviewedAllocation(latestAllocation, allocation)
+    ) {
+      showSubmissionError(
+        latestWithdrawableAmount > 0
+          ? 'Your selected folio balances changed. Go back to check the amount and folios.'
+          : 'This investment no longer has anything to withdraw.',
+      );
+      return;
+    }
+
+    const isMaximumAmount = withdrawalAmount === latestWithdrawableAmount;
     haptics.confirm();
     try {
-      const response = await trigger.mutateAsync({ fundId, amount });
-      if (!response.success || !response.requestId?.trim()) {
-        throw new Error(
-          response.reason ?? 'Redemption request was not accepted',
-        );
-      }
+      const placedWithdrawal = await placeWithdrawal.mutateAsync({
+        investmentOrderId: latestSource.investmentOrderId,
+        folios: latestAllocation,
+      });
       logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_CONTINUE, {
         screen_is_overview: false,
-        amount_is_maximum: amount === freshMaxAmount,
+        amount_is_maximum: isMaximumAmount,
       });
-      // Stamped with what it was issued for, so a later edit cannot reuse it.
-      setDraft({
-        requestId: response.requestId,
-        requestFundId: fundId,
-        requestAmount: amount,
+      recordPlacedWithdrawal({
+        withdrawalId: placedWithdrawal.withdrawalId,
+        requestId: placedWithdrawal.requestId,
+        sourceKey,
+        amount: withdrawalAmount,
+        folios: latestAllocation,
       });
-      router.push(href(AppRoute.WealthWithdrawConsent));
-    } catch (cause) {
-      logApiError(cause, {
-        api: 'wealth/redemptions/consent/trigger',
+      goToOtpScreen();
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/withdrawals',
         flow: FLOW,
         screen: 'confirm',
-        action: 'trigger_otp',
-        safePayload: { amount_is_maximum: amount === freshMaxAmount },
+        action: 'place',
+        safePayload: {
+          amount_is_maximum: isMaximumAmount,
+          folio_count: latestAllocation.length,
+        },
       });
-      if (getErrorStatus(cause) === 409) {
-        setBlocked(true);
-        setError(ALREADY_PROCESSING_COPY);
-        haptics.error();
-        return;
-      }
-      setError(
-        errorCopy(cause, {
-          api: 'wealth/redemptions/consent/trigger',
-          fallback: TRIGGER_FAILED_COPY,
-        }),
-      );
-      haptics.error();
+      if (isWithdrawalAmountRejected(error)) void foliosQuery.refetch();
+      showSubmissionError(placeWithdrawalErrorCopy(error));
     }
-  }, [amount, canSubmit, draft, fundId, query, setDraft, trigger]);
+  };
 
-  // Ref latch, not `isPending`: React Query flips that on a re-render, so a
-  // double tap could otherwise raise two redemption requests.
-  const submit = useSubmitGuard(runSubmit);
+  const submitWithdrawal = async () => {
+    if (!canSubmit || isNavigating()) return;
+    setSubmissionError(undefined);
 
-  // Entered without a fund or an amount — the amount step owns both.
-  if (!fundId || amount <= 0) {
+    if (isResumingRequest) {
+      haptics.confirm();
+      goToOtpScreen();
+      return;
+    }
+
+    setIsValidatingBalance(true);
+    try {
+      await validateAndPlaceWithdrawal();
+    } finally {
+      setIsValidatingBalance(false);
+    }
+  };
+
+  const handleSubmitPress = useSubmitGuard(submitWithdrawal);
+
+  const handleBalanceRetryPress = async () => {
+    await foliosQuery.refetch();
+  };
+
+  const handlePreviewRetryPress = async () => {
+    await previewQuery.refetch();
+  };
+
+  const header = (
+    <WithdrawPageHeader
+      faqPage={FAQPage.WITHDRAW_CONFIRM}
+      pageName="Confirm withdrawal"
+      onBack={onBack}
+    />
+  );
+
+  if (!sourceKey || withdrawalAmount <= 0) {
     return (
       <Page>
+        {header}
         <FeedbackState
           actionLabel="Enter an amount"
           description="Choose how much you want to withdraw first."
           title="Withdrawal not set up"
-          onAction={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
+          onAction={goToAmountScreen}
         />
       </Page>
     );
   }
 
-  if (decisionLoading) {
-    return (
-      <Page contentClassName="gap-6">
-        <CardSkeleton height={5} />
-        <CardSkeleton height={12} />
-      </Page>
-    );
+  if (!isResumingRequest && isQueryInitialLoading(foliosQuery)) {
+    return <WithdrawLoadingPage header={header} skeletonHeights={[5, 12]} />;
   }
 
-  if (decisionFailed || query.data === undefined) {
+  if (
+    !isResumingRequest &&
+    (hasBalanceError || foliosQuery.data === undefined)
+  ) {
     return (
       <Page contentClassName="justify-center">
+        {header}
         <QueryRecoveryState
-          error={query.error}
-          retrying={query.isRefetching}
+          error={foliosQuery.error}
+          retrying={foliosQuery.isRefetching}
           title="Couldn't verify this withdrawal"
-          onRetry={async () => {
-            await query.refetch();
-          }}
+          onRetry={handleBalanceRetryPress}
         />
       </Page>
     );
   }
 
-  if (!hasMatchingDecision) {
+  const selectionProblem = isResumingRequest
+    ? null
+    : getSelectionProblem({
+        selectedSource,
+        withdrawalAmount,
+        hasAllocation: allocation !== null,
+      });
+  if (selectionProblem) {
     return (
-      <Page contentClassName="justify-center">
+      <Page contentClassName={selectedSource ? undefined : 'justify-center'}>
+        {header}
         <FeedbackState
-          actionLabel="Choose another fund"
-          description="This fund is no longer available for withdrawal."
-          title="Withdrawal unavailable"
-          onAction={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
-        />
-      </Page>
-    );
-  }
-
-  // The redeemable amount moved under the user between the two screens.
-  if (query.data && maxAmount > 0 && amount > maxAmount) {
-    return (
-      <Page>
-        <FeedbackState
-          actionLabel="Change amount"
-          description={`You can now withdraw up to ${formatRupees(maxAmount)} from this fund.`}
-          title="Amount no longer available"
-          onAction={() => router.replace(href(AppRoute.WealthWithdrawAmount))}
+          actionLabel={selectionProblem.actionLabel}
+          description={selectionProblem.description}
+          title={selectionProblem.title}
+          onAction={goToAmountScreen}
         />
       </Page>
     );
   }
 
   return (
-    <>
-      <Page contentClassName="gap-6">
-        <PageHeader
-          faqPage={FAQPage.WITHDRAW_CONFIRM}
-          pageName="Confirm withdrawal"
-          leftContent={<IconButton variant="back" onPress={onBack} />}
-        />
+    <Page contentClassName="gap-6">
+      {header}
 
-        <View className="w-full items-center gap-2">
-          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            You are withdrawing
-          </Text>
-          <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
-            {formatRupees(amount)}
-          </Text>
-        </View>
-
-        <View className="w-full gap-4  rounded-xl bg-bg-card p-4">
-          {rows.map((row, index) => (
-            <View key={row.label} className="w-full gap-4">
-              <DetailRow label={row.label} value={row.value} />
-              {index < rows.length - 1 ? (
-                <View className="h-px w-full bg-border-subtle" />
-              ) : null}
-            </View>
-          ))}
-        </View>
-
-        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-          We will send an OTP to your registered mobile number to confirm this
-          withdrawal. Units are redeemed at the applicable NAV, so the final
-          credited amount is confirmed by your fund house.
+      <View className="w-full items-center gap-2">
+        <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+          You are withdrawing
         </Text>
+        <Text className="font-mulish-bold text-mobile-h1-nos-only leading-[120%] text-text-primary">
+          {formatTransactionAmount(withdrawalAmount)}
+        </Text>
+      </View>
 
-        {error ? (
-          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
-            {error}
-          </Text>
-        ) : null}
+      {isPreviewUnavailable ? (
+        <QueryRecoveryState
+          error={previewQuery.error}
+          retrying={previewQuery.isRefetching}
+          title="Could not load payout details"
+          onRetry={handlePreviewRetryPress}
+        />
+      ) : null}
+      {isPreviewLoading ? <CardSkeleton height={8} /> : null}
 
-        <PageFooter>
-          {blocked ? (
-            <Button
-              size="lg"
-              widthStyle="fill"
-              onPress={() => router.replace(href(AppRoute.Home))}
-            >
-              Go to home
-            </Button>
-          ) : (
-            <Button
-              size="lg"
-              status={
-                requestBusy ? 'loading' : canSubmit ? 'default' : 'disabled'
-              }
-              widthStyle="fill"
-              onPress={() => void submit()}
-            >
-              {`Withdraw ${formatRupees(amount)}`}
-            </Button>
-          )}
-        </PageFooter>
-      </Page>
-    </>
+      <ConfirmationRows rows={rows} />
+
+      <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+        We will send an OTP to your registered mobile number to confirm this
+        withdrawal. Units are redeemed at the applicable NAV, so the final
+        credited amount is confirmed by your fund house.
+      </Text>
+
+      {submissionError ? (
+        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-semantic-error">
+          {submissionError}
+        </Text>
+      ) : null}
+
+      <PageFooter>
+        <Button
+          size="lg"
+          status={actionButtonStatus(isSubmitting, canSubmit)}
+          widthStyle="fill"
+          onPress={() => void handleSubmitPress()}
+        >
+          {isResumingRequest
+            ? 'Continue to OTP'
+            : `Withdraw ${formatTransactionAmount(withdrawalAmount)}`}
+        </Button>
+      </PageFooter>
+    </Page>
   );
 }
 

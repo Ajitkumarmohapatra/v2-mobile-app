@@ -1,3 +1,4 @@
+import type { WithdrawalPhase } from './redemption.types';
 import type { PaginatedResponse } from './shared.types';
 
 /**
@@ -53,6 +54,11 @@ export enum TransactionTimelineKey {
   WITHDRAWAL_PLACED = 'withdrawal_placed',
   PROCESSING = 'processing',
   AMOUNT_CREDITED = 'amount_credited',
+  REQUESTED = 'requested',
+  WITH_FUND_HOUSE = 'with_fund_house',
+  PROCESSING_TO_BANK = 'processing_to_bank',
+  CREDITED = 'credited',
+  LATEST_EXPECTED = 'latest_expected',
 }
 
 export enum TransactionTimelineState {
@@ -71,6 +77,18 @@ export interface TransactionTimelineStep {
   /** ISO timestamp, or null while the step has not happened. */
   at: string | null;
   subtitle: string | null;
+  isCurrent?: boolean;
+}
+
+export interface WithdrawalDetailPart {
+  folioNumber: string | null;
+  amount: number | null;
+  phase: WithdrawalPhase | string;
+  redeemedUnits: number | null;
+  redeemedPrice: number | null;
+  redeemedAmount: number | null;
+  paidOutAt: string | null;
+  failureReason: string | null;
 }
 
 /**
@@ -178,4 +196,11 @@ export interface WealthTransactionDetail {
   tradedOn: string | null;
   expectedAllotmentAt: string | null;
   timeline: TransactionTimelineStep[];
+  withdrawalId?: string | null;
+  phase?: WithdrawalPhase | string | null;
+  isLate?: boolean;
+  tradeDate?: string | null;
+  usuallyPaidOutBy?: string | null;
+  latestBy?: string | null;
+  parts?: WithdrawalDetailPart[];
 }

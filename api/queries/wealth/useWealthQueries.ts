@@ -13,7 +13,6 @@ import {
   applyPaymentStatus,
   applyPortfolioAllocation,
   applyPortfolioSummary,
-  applyRedemptionInfo,
   applyWealthKycStatus,
   cancelInvestmentOrderReads,
   dropMandateLink,
@@ -60,9 +59,11 @@ import {
   type TriggerWealthPreVerificationPayload,
 } from '@/api/services/wealth/pre-verification.service';
 import {
-  getRedemptionInfoApi,
-  triggerRedemptionApi,
-  verifyRedemptionConsentOtpApi,
+  getWithdrawableFoliosApi,
+  getWithdrawalPreviewApi,
+  placeWithdrawalApi,
+  resendWithdrawalOtpApi,
+  verifyWithdrawalApi,
 } from '@/api/services/wealth/redemption.service';
 import {
   getTransactionDetailApi,
@@ -74,13 +75,13 @@ import type {
   InvestmentOrderListResponse,
   MandateStatusResponse,
   NomineeItem,
+  PlaceWithdrawalPayload,
   RateInvestmentOrderPayload,
-  TriggerRedemptionPayload,
   TriggerSipConsentOtpPayload,
   UploadSignatureBase64Payload,
   UpsertInvestmentOrderPayload,
-  VerifyRedemptionConsentOtpPayload,
   VerifySipConsentOtpPayload,
+  VerifyWithdrawalPayload,
   WealthKycStatusResponse,
   WealthPreVerificationResponse,
   WealthTransactionListParams,
@@ -98,6 +99,7 @@ import { isNomineeSaveOutcomeUnknown } from '@/lib/wealth/nominee';
 import { seedInvestmentOrderDetails } from '@/lib/wealth/sip-order-seed';
 import { isLiveSipStatus } from '@/lib/wealth/sip-order-status';
 import { reportRetainedSips } from '@/lib/wealth/sip-retention';
+import { isWithdrawalAlreadyPlaced } from '@/lib/wealth/withdrawal';
 import { hasFiredOnce, markFiredOnce } from '@/store/analytics';
 import { useUserStore } from '@/store/user';
 import {
@@ -647,12 +649,23 @@ export function useTransactionDetailQuery(
   });
 }
 
-export function useRedemptionInfoQuery(options?: { enabled?: boolean }) {
-  const queryClient = useQueryClient();
+export function useWithdrawableFoliosQuery() {
   return useQuery({
-    queryKey: WEALTH_QUERY_KEYS.redemptionInfo,
-    queryFn: async ({ signal }) =>
-      applyRedemptionInfo(queryClient, await getRedemptionInfoApi({ signal })),
+    queryKey: WEALTH_QUERY_KEYS.withdrawableFolios,
+    queryFn: ({ signal }) =>
+      getWithdrawableFoliosApi({ signal, priority: 'interactive' }),
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
+  });
+}
+
+export function useWithdrawalPreviewQuery(
+  investmentOrderId: string | null,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.withdrawalPreview(investmentOrderId),
+    queryFn: ({ signal }) =>
+      getWithdrawalPreviewApi(investmentOrderId, { signal }),
     enabled: options?.enabled ?? true,
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
@@ -968,27 +981,45 @@ export function useSaveNomineesMutation() {
   });
 }
 
-export function useTriggerRedemptionMutation() {
-  const queryClient = useQueryClient();
-
+export function usePlaceWithdrawalMutation() {
   return useMutation({
-    mutationFn: (payload: TriggerRedemptionPayload) =>
-      triggerRedemptionApi(payload),
-    onSuccess: () => {
-      invalidateRedemptionState(queryClient);
-    },
+    mutationFn: (payload: PlaceWithdrawalPayload) =>
+      placeWithdrawalApi(payload),
   });
 }
 
-export function useVerifyRedemptionConsentMutation() {
+function invalidateRedemptionStateIfAlreadyPlaced(
+  queryClient: QueryClient,
+  error: unknown,
+): void {
+  if (isWithdrawalAlreadyPlaced(error)) invalidateRedemptionState(queryClient);
+}
+
+export function useResendWithdrawalOtpMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: VerifyRedemptionConsentOtpPayload) =>
-      verifyRedemptionConsentOtpApi(payload),
-    onSuccess: () => {
+    mutationFn: (withdrawalId: string) => resendWithdrawalOtpApi(withdrawalId),
+    onError: (error) =>
+      invalidateRedemptionStateIfAlreadyPlaced(queryClient, error),
+  });
+}
+
+export function useVerifyWithdrawalMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: VerifyWithdrawalPayload) =>
+      verifyWithdrawalApi(payload),
+    onSuccess: (detail, { withdrawalId }) => {
+      queryClient.setQueryData(
+        WEALTH_QUERY_KEYS.transactionDetail(withdrawalId),
+        detail,
+      );
       invalidateRedemptionState(queryClient);
     },
+    onError: (error) =>
+      invalidateRedemptionStateIfAlreadyPlaced(queryClient, error),
   });
 }
 

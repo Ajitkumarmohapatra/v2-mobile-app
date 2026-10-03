@@ -124,30 +124,37 @@ export const ONE_TIME_FAQ_ITEMS: readonly FaqItem[] = [
   },
 ];
 
-/**
- * FAQ copy for the withdraw flow.
- *
- * Carries an `id` because the withdraw landing screen also renders these as an
- * inline accordion, which keys off it; the drawer only reads question/answer.
- */
 export const WITHDRAW_FAQ_ITEMS = [
   {
-    id: 'borrow',
-    question: 'How does borrowing against my funds work?',
+    id: 'balance',
+    question:
+      'Why does my available balance drop before the money reaches my bank?',
     answer:
-      'You can borrow against your invested funds without selling your SIP. Your investments continue to grow while you access instant cash.',
+      'Money committed to an accepted withdrawal may no longer be available to withdraw again while the fund house processes it. Open the withdrawal status to track the sale and payout separately.',
   },
   {
-    id: 'withdraw',
-    question: 'Will I lose growth if I withdraw my money?',
+    id: 'sip',
+    question: 'Does withdrawing stop my SIP?',
     answer:
-      'Withdrawals reduce your invested amount, but you keep all growth earned up to that point. Partial withdrawals are supported.',
+      'No. Withdrawing sells the selected units. Your SIP continues unless you cancel it separately. Taking money out reduces the amount invested toward your goal.',
   },
   {
-    id: 'both',
-    question: 'Can I do both - grow & borrow?',
+    id: 'cancelled',
+    question: 'Can I withdraw from a cancelled SIP?',
     answer:
-      'Yes. You can keep investing via SIP while borrowing against your portfolio when you need liquidity.',
+      'Yes. Cancelling stops future SIP payments. Money already invested remains available to withdraw once its units are redeemable.',
+  },
+  {
+    id: 'payout',
+    question: 'When will the money reach my bank?',
+    answer:
+      'Check the payout dates shown before you confirm. Requests after the market cut-off, on weekends or on market holidays go to the fund house on the next market working day. Fund-house payout and bank credit can happen at different times; track the withdrawal for the latest status.',
+  },
+  {
+    id: 'folios',
+    question: 'Can I choose which folios to withdraw from?',
+    answer:
+      'Yes. Pick one investment, enter your amount and select its folios. The screen shows how much will come from each selected folio. You can withdraw from another investment in a separate request.',
   },
 ] as const;
 

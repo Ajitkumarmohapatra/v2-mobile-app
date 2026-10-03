@@ -11,7 +11,6 @@ import type {
   PaymentStatusResponse,
   PortfolioAllocationResponse,
   PortfolioSummaryResponse,
-  RedemptionInfoResponse,
   WealthHoldingsResponse,
   WealthKycStatusResponse,
 } from '@/api/types/wealth';
@@ -38,7 +37,7 @@ function moneyKeys(): QueryKey[] {
   return [
     WEALTH_QUERY_KEYS.portfolioSummary,
     WEALTH_QUERY_KEYS.holdings,
-    WEALTH_QUERY_KEYS.redemptionInfo,
+    WEALTH_QUERY_KEYS.withdrawableFolios,
     WEALTH_QUERY_KEYS.transactions,
   ];
 }
@@ -188,7 +187,7 @@ export function invalidateInvestmentOrderState(
     WEALTH_QUERY_KEYS.orders,
     WEALTH_QUERY_KEYS.portfolioSummary,
     WEALTH_QUERY_KEYS.holdings,
-    WEALTH_QUERY_KEYS.redemptionInfo,
+    WEALTH_QUERY_KEYS.withdrawableFolios,
   ];
   const readableOrderKeys = ids.flatMap<QueryKey>((investmentOrderId) => [
     WEALTH_QUERY_KEYS.order(investmentOrderId),
@@ -443,13 +442,6 @@ export function applyPortfolioAllocation(
     WEALTH_QUERY_KEYS.portfolioAllocation,
     allocation,
   );
-}
-
-export function applyRedemptionInfo(
-  queryClient: QueryClient,
-  info: RedemptionInfoResponse,
-): RedemptionInfoResponse {
-  return publishRecord(queryClient, WEALTH_QUERY_KEYS.redemptionInfo, info);
 }
 
 export function invalidateRedemptionState(queryClient: QueryClient): void {
