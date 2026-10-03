@@ -31,15 +31,17 @@ import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
 import { useSipFundDetails } from '@/hooks/home/useSipFundDetails';
-import { useScreenBack, useSubmitGuard } from '@/hooks/shared';
+import { useScreenBackHandler, useSubmitGuard } from '@/hooks/shared';
 import { getErrorStatus } from '@/lib/errors';
 import { FAQPage } from '@/lib/faq';
 import { haptics } from '@/lib/feedback';
+import { returnToScreen } from '@/lib/navigation/back-routing';
 import { logApiError } from '@/lib/observability';
 import {
   AppRoute,
   fundDetailsRoute,
   historyRoute,
+  homeRoute,
   href,
   parseReturnToParam,
   sipCancellationRoute,
@@ -81,7 +83,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_details';
 
@@ -175,8 +177,15 @@ function InvestmentOrderDetails() {
     }
     if (exit === 'home') router.replace(href(AppRoute.Home));
   }, [orderId]);
-  const { onBack } = useScreenBack(
-    parseReturnToParam(returnTo) ?? href(AppRoute.Home),
+  const backRoute = parseReturnToParam(returnTo) ?? href(AppRoute.Home);
+  const handleBackPress = useCallback(
+    () => returnToScreen(backRoute),
+    [backRoute],
+  );
+  const shouldUseNativeDashboardBack =
+    Platform.OS === 'ios' && returnTo === String(homeRoute('invest'));
+  useScreenBackHandler(
+    shouldUseNativeDashboardBack ? undefined : handleBackPress,
   );
 
   const orderStatus = order?.status ?? null;
@@ -310,7 +319,7 @@ function InvestmentOrderDetails() {
           actionLabel="Go back"
           description={copy.invalidDescription}
           title={copy.invalidTitle}
-          onAction={onBack}
+          onAction={handleBackPress}
         />
       </Page>
     );
@@ -472,7 +481,7 @@ function InvestmentOrderDetails() {
         <PageHeader
           faqPage={isSip ? FAQPage.SIP_DETAILS : FAQPage.ORDER_DETAILS}
           pageName={copy.pageTitle}
-          leftContent={<IconButton variant="back" onPress={onBack} />}
+          leftContent={<IconButton variant="back" onPress={handleBackPress} />}
         />
 
         {setupStage ? null : (

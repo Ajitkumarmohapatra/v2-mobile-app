@@ -228,6 +228,7 @@
       "expo-video",
       "./plugins/withUpiQueries",
       "./plugins/withNonModularHeaders",
+      "./plugins/withGoogleUtilitiesNilKeyGuard",
       "./plugins/withGradleJvmArgs",
       "./plugins/withR8Optimization",
       "react-native-quick-crypto",

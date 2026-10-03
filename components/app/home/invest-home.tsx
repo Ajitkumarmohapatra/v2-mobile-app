@@ -17,7 +17,7 @@ import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { useGrowPayments } from '@/hooks/home/useGrowPayments';
 import { errorCopy } from '@/lib/errors';
-import { sipDetailsRoute } from '@/lib/routes';
+import { homeRoute, sipDetailsRoute } from '@/lib/routes';
 import {
   growDate,
   growMoney,
@@ -42,9 +42,7 @@ function openSip(item: HomeSipItem, isPending = false): void {
   logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_OPENED, {
     is_pending: isPending,
   });
-  // Only the order id travels. The screen resolves the fund itself, so a stale
-  // display name from the dashboard can never become its title.
-  router.push(sipDetailsRoute(item.id));
+  router.push(sipDetailsRoute(item.id, { returnTo: homeRoute('invest') }));
 }
 
 /**

@@ -14,6 +14,7 @@ import { summaryNeedsHistory } from '@/hooks/home/useGrowPayments';
 import { useRefetchOnRefocus, useSubmitGuard } from '@/hooks/shared';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
+import { homeRoute, sipDetailsRoute } from '@/lib/routes';
 import type { WealthDashboardSipItem } from '@/lib/wealth/dashboard-model';
 import { buildDashboardSipItems } from '@/lib/wealth/dashboard-model';
 import { ordersCarryFundAlias } from '@/lib/wealth/fund-display-name';
@@ -25,11 +26,11 @@ import {
   orderStoppedLine,
   orderValue,
 } from '@/lib/wealth/grow-dashboard-model';
-import { openSipDetails } from '@/lib/wealth/sip-navigation';
 import {
   isLiveSipStatus,
   isTerminalSipStatus,
 } from '@/lib/wealth/sip-order-status';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const FLOW = 'wealth_dashboard';
@@ -75,7 +76,7 @@ export function useWealthDashboard() {
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_DASHBOARD_SIP_RESUMED, {
       status: item.status,
     });
-    openSipDetails(item.id);
+    router.push(sipDetailsRoute(item.id, { returnTo: homeRoute('invest') }));
   }, []);
 
   useEffect(() => {
