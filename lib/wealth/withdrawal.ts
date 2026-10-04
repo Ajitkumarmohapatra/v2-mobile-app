@@ -45,7 +45,6 @@ export interface WithdrawalSource {
 export interface WithdrawalStripCopy {
   title: string;
   subtitle: string | null;
-  tone: 'info' | 'error';
 }
 
 function toPaise(amount: number): number {
@@ -60,6 +59,12 @@ export function sumRupees(amounts: readonly number[]): number {
   return totalPaise / 100;
 }
 
+export function normalizeWithdrawalPhase(
+  phase: string | null | undefined,
+): string {
+  return phase?.trim().toLowerCase() ?? '';
+}
+
 export function isPendingWithdrawalPhase(phase: string): boolean {
   return PENDING_WITHDRAWAL_PHASES.has(phase);
 }
@@ -70,6 +75,27 @@ export function isWithdrawalOverdue(
 ): boolean {
   const today = getTransactionDayKey(now);
   return Boolean(latestBy && today && today > latestBy);
+}
+
+export function isAwaitingWithdrawalTradeDate(
+  phase: string,
+  tradeDate: string | null | undefined,
+  now = new Date(),
+): boolean {
+  const today = getTransactionDayKey(now);
+  const tradeDay = getTransactionDayKey(tradeDate);
+  const isTradeDateAhead = Boolean(today && tradeDay && tradeDay > today);
+  return isPendingWithdrawalPhase(phase) && isTradeDateAhead;
+}
+
+export function withdrawalDisplayPhase(
+  phase: string,
+  tradeDate: string | null | undefined,
+  now = new Date(),
+): string {
+  return isAwaitingWithdrawalTradeDate(phase, tradeDate, now)
+    ? WithdrawalPhase.QUEUED
+    : phase;
 }
 
 export function investmentKindLabel(order: InvestmentOrderListItem): string {
@@ -215,13 +241,12 @@ export function withdrawalStripCopy(
 ): WithdrawalStripCopy {
   const amount = formatTransactionAmount(withdrawal.amount);
 
-  switch (withdrawal.phase) {
+  switch (withdrawalDisplayPhase(withdrawal.phase, withdrawal.tradeDate)) {
     case WithdrawalPhase.QUEUED: {
       const tradeDate = formatWealthDate(withdrawal.tradeDate);
       return {
         title: `${amount} withdrawal requested`,
         subtitle: tradeDate ? `Goes to the fund house on ${tradeDate}` : null,
-        tone: 'info',
       };
     }
     case WithdrawalPhase.PLACED:
@@ -230,7 +255,6 @@ export function withdrawalStripCopy(
         return {
           title: `${amount} withdrawal delayed`,
           subtitle: 'Taking longer than expected',
-          tone: 'error',
         };
       }
       const expectedBy = formatWealthDate(
@@ -239,38 +263,32 @@ export function withdrawalStripCopy(
       return {
         title: `${amount} withdrawal in progress`,
         subtitle: expectedBy ? `Expected by ${expectedBy}` : null,
-        tone: 'info',
       };
     }
     case WithdrawalPhase.PAID_OUT:
       return {
         title: 'Withdrawal paid out',
         subtitle: `${amount} requested · Paid out to your bank`,
-        tone: 'info',
       };
     case WithdrawalPhase.PARTLY_PAID_OUT:
       return {
         title: 'Withdrawal partly paid out',
         subtitle: `${amount} requested · Part of it was not paid out`,
-        tone: 'info',
       };
     case WithdrawalPhase.NOT_ACCEPTED:
       return {
         title: `${amount} withdrawal not accepted`,
         subtitle: 'Nothing was sold',
-        tone: 'error',
       };
     case WithdrawalPhase.REVERSED:
       return {
         title: `${amount} withdrawal reversed`,
         subtitle: null,
-        tone: 'error',
       };
     default:
       return {
         title: `${amount} withdrawal`,
         subtitle: 'View status',
-        tone: 'info',
       };
   }
 }
@@ -288,6 +306,5 @@ export function pendingWithdrawalsStripCopy(
   return {
     title: `${formatTransactionAmount(totalAmount)} withdrawal in progress`,
     subtitle: 'View withdrawal orders',
-    tone: 'info',
   };
 }

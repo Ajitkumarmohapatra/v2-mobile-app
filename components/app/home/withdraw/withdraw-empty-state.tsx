@@ -8,16 +8,9 @@ import { ReadyToWithdrawCard } from './ready-to-withdraw-card';
 interface TimelineStep {
   day: string;
   detail: string;
-  /** The instalment is withdrawable from this day on. */
   unlocked?: boolean;
 }
 
-/**
- * The daily-SIP settlement cycle, stated as the three days it actually takes.
- *
- * Copy only — the amount is the entry ticket for a daily SIP, not a value read
- * back from an order, because in this state the user has no order to read.
- */
 const TIMELINE_STEPS: TimelineStep[] = [
   { day: 'Day 1', detail: '₹50 invested' },
   { day: 'Day 2', detail: "units allotted at that day's NAV" },

@@ -76,7 +76,7 @@ export function PageHeader({
   return (
     <View
       className={cn(
-        'relative z-[2] w-full shrink-0 grow-0 bg-bg-page p-1',
+        'relative z-[2] w-full flex-1 shrink-0 grow-0 bg-bg-page p-1',
         className,
         bottomBorder && !logo ? 'border-b-[0.5px] border-border-strong' : '',
       )}

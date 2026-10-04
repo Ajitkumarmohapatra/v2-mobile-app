@@ -17,7 +17,11 @@ import {
   transactionStatusLabel,
   transactionTone,
 } from '@/lib/wealth/transaction-display';
-import { isPendingWithdrawalPhase } from '@/lib/wealth/withdrawal';
+import {
+  isPendingWithdrawalPhase,
+  normalizeWithdrawalPhase,
+  withdrawalDisplayPhase,
+} from '@/lib/wealth/withdrawal';
 
 interface WithdrawalPhasePresentation {
   title: string;
@@ -84,8 +88,15 @@ const OPEN_TRANSACTION_STATUSES: ReadonlySet<string> = new Set([
   TransactionDisplayStatus.PROCESSING,
 ]);
 
-function normalizePhase(phase: string | null | undefined): string {
-  return phase?.trim().toLowerCase() ?? '';
+function detailDisplayPhase(
+  detail: WealthTransactionDetail,
+  now = new Date(),
+): string {
+  return withdrawalDisplayPhase(
+    normalizeWithdrawalPhase(detail.phase),
+    detail.tradeDate,
+    now,
+  );
 }
 
 function findPhasePresentation(
@@ -113,8 +124,13 @@ export function folioPartKey(
   return `${part.folioNumber ?? 'folio'}-${index}`;
 }
 
-export function withdrawalPartPresentation(part: WithdrawalDetailPart) {
-  const phasePresentation = findPhasePresentation(normalizePhase(part.phase));
+export function withdrawalPartPresentation(
+  part: WithdrawalDetailPart,
+  tradeDate: string | null | undefined,
+) {
+  const phasePresentation = findPhasePresentation(
+    withdrawalDisplayPhase(normalizeWithdrawalPhase(part.phase), tradeDate),
+  );
   return {
     title: phasePresentation?.title ?? 'Status unavailable',
     tone: phasePresentation?.tone ?? null,
@@ -124,7 +140,7 @@ export function withdrawalPartPresentation(part: WithdrawalDetailPart) {
 export function withdrawalPresentation(
   detail: WealthTransactionDetail,
 ): WithdrawalPresentation {
-  const phase = normalizePhase(detail.phase);
+  const phase = detailDisplayPhase(detail);
   const phasePresentation = findPhasePresentation(phase);
   const statusLabel = transactionStatusLabel(detail.statusLabel, detail.status);
   const isOpen = phase
@@ -179,7 +195,7 @@ export function withdrawalPayoutPresentation(
   const subtitle = usualPayoutDate
     ? `The fund house usually pays out by ${usualPayoutDate}`
     : null;
-  const phase = normalizePhase(detail.phase);
+  const phase = detailDisplayPhase(detail, now);
 
   if (phase === WithdrawalPhase.QUEUED) {
     return {

@@ -1,6 +1,21 @@
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
+import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
+
+export type GrowStripTone = 'info' | 'error' | 'neutral';
+
+const STRIP_TONE_CLASS: Record<GrowStripTone, string> = {
+  info: 'bg-semantic-info-bg',
+  error: 'bg-semantic-error-bg',
+  neutral: 'bg-bg-elevated',
+};
+
+const CHEVRON_TONE_CLASS: Record<GrowStripTone, string> = {
+  info: 'text-semantic-info',
+  error: 'text-semantic-error',
+  neutral: 'text-text-secondary',
+};
 
 export function GrowStrip({
   title,
@@ -8,23 +23,25 @@ export function GrowStrip({
   tone = 'info',
   onPress,
   showIndicator = false,
+  className,
 }: {
   title: string;
   subtitle?: string | null;
-  tone?: 'info' | 'error';
+  tone?: GrowStripTone;
   onPress?: () => void;
   showIndicator?: boolean;
+  className?: string;
 }) {
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      className={
-        tone === 'error'
-          ? 'w-full flex-row items-center gap-3 rounded-xl bg-semantic-error-bg p-3'
-          : 'w-full flex-row items-center gap-3 rounded-xl bg-semantic-info-bg p-3'
-      }
+      className={cn(
+        'w-full flex-row items-center gap-3 rounded-xl p-3',
+        STRIP_TONE_CLASS[tone],
+        className,
+      )}
     >
       {showIndicator ? (
         <View className="w-1 self-stretch rounded-pill bg-semantic-info" />
@@ -43,9 +60,7 @@ export function GrowStrip({
         <NativeWindLucideIcon
           icon={ChevronRight}
           size={18}
-          className={
-            tone === 'error' ? 'text-semantic-error' : 'text-semantic-info'
-          }
+          className={CHEVRON_TONE_CLASS[tone]}
         />
       ) : null}
     </Pressable>

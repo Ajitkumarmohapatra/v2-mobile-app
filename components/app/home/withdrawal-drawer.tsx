@@ -21,6 +21,7 @@ import {
   toneTextClass,
 } from '@/lib/wealth/transaction-display';
 import {
+  isPendingWithdrawalPhase,
   sumRupees,
   withdrawalSourceLabel,
   withdrawalStripCopy,
@@ -45,8 +46,14 @@ function earliestExpectedPayoutDate(
     .sort()[0];
 }
 
-function FolioPartStatus({ part }: { part: WithdrawalDetailPart }) {
-  const presentation = withdrawalPartPresentation(part);
+function FolioPartStatus({
+  part,
+  tradeDate,
+}: {
+  part: WithdrawalDetailPart;
+  tradeDate: string;
+}) {
+  const presentation = withdrawalPartPresentation(part, tradeDate);
   const partAmount =
     part.amount == null ? null : (
       <Numerals className="font-mulish-bold">
@@ -95,6 +102,7 @@ function WithdrawalRequestCard({
     orders.find((order) => order.id === withdrawal.investmentOrderId),
   );
   const amountLabel = formatTransactionAmount(withdrawal.amount);
+  const statusLabel = withdrawalStripCopy(withdrawal).subtitle;
   const parts = detailQuery.data?.parts ?? [];
   const hasNoPartDetails =
     !detailQuery.isPending && !detailQuery.isError && parts.length === 0;
@@ -114,9 +122,11 @@ function WithdrawalRequestCard({
           <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
             <Numerals>{sourceLabel}</Numerals>
           </Text>
-          <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
-            {withdrawalStripCopy(withdrawal).subtitle}
-          </Text>
+          {statusLabel ? (
+            <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
+              {statusLabel}
+            </Text>
+          ) : null}
         </View>
         <NativeWindLucideIcon
           icon={ChevronRight}
@@ -126,7 +136,11 @@ function WithdrawalRequestCard({
       </Pressable>
       {detailQuery.isPending ? <CardSkeleton height={4} /> : null}
       {parts.map((part, index) => (
-        <FolioPartStatus key={folioPartKey(part, index)} part={part} />
+        <FolioPartStatus
+          key={folioPartKey(part, index)}
+          part={part}
+          tradeDate={withdrawal.tradeDate}
+        />
       ))}
       {detailQuery.isError ? (
         <RetryNotice
@@ -156,10 +170,20 @@ export function WithdrawalDrawer({
   orders: readonly InvestmentOrderListItem[];
 }) {
   const withdrawalIdToOpenRef = useRef<string | null>(null);
+  const pendingWithdrawals = withdrawals.filter((withdrawal) =>
+    isPendingWithdrawalPhase(withdrawal.phase),
+  );
+  const areAllWithdrawalsPending =
+    pendingWithdrawals.length === withdrawals.length;
+  const drawerTitle = areAllWithdrawalsPending
+    ? 'Withdrawals in progress'
+    : 'Your withdrawals';
   const totalAmountLabel = formatTransactionAmount(
     sumRupees(withdrawals.map((withdrawal) => withdrawal.amount)),
   );
-  const expectedPayoutLabel = growDate(earliestExpectedPayoutDate(withdrawals));
+  const expectedPayoutLabel = growDate(
+    earliestExpectedPayoutDate(pendingWithdrawals),
+  );
   const summaryLabel = expectedPayoutLabel
     ? `${totalAmountLabel} requested · first payout expected by ${expectedPayoutLabel}`
     : `${totalAmountLabel} requested`;
@@ -193,7 +217,7 @@ export function WithdrawalDrawer({
             accessibilityRole="header"
             className="font-mulish-bold text-mobile-heading-2 text-text-primary"
           >
-            Withdrawals in progress
+            {drawerTitle}
           </Text>
           <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
             <Numerals>{summaryLabel}</Numerals>

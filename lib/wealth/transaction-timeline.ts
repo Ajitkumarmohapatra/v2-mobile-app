@@ -5,6 +5,7 @@ import {
   type TransactionTimelineStep,
   type WealthTransactionDetail,
 } from '@/api/types/wealth';
+import { growDate } from '@/lib/wealth/grow-dashboard-model';
 import {
   formatDetailDate,
   formatNav,
@@ -12,9 +13,14 @@ import {
   formatUnits,
   formatWithdrawalDate,
   formatWithdrawalTimestamp,
+  getTransactionDayKey,
   isWithdrawal,
 } from '@/lib/wealth/transaction-display';
-import { isWithdrawalOverdue } from '@/lib/wealth/withdrawal';
+import {
+  isAwaitingWithdrawalTradeDate,
+  isWithdrawalOverdue,
+  normalizeWithdrawalPhase,
+} from '@/lib/wealth/withdrawal';
 
 export type TimelineMarkerKind =
   'done' | 'active' | 'failed' | 'pending' | 'skipped';
@@ -65,6 +71,51 @@ function markerKinds(
   return kinds.map((kind, index) => (index === activeIndex ? 'active' : kind));
 }
 
+function stepsAwaitingTradeDate(
+  timeline: TransactionTimelineStep[],
+): TransactionTimelineStep[] {
+  return timeline.map((step) => {
+    if (step.key === TransactionTimelineKey.WITH_FUND_HOUSE) {
+      return {
+        ...step,
+        state: TransactionTimelineState.PENDING,
+        at: null,
+        isCurrent: false,
+      };
+    }
+    return {
+      ...step,
+      isCurrent: step.key === TransactionTimelineKey.REQUESTED,
+    };
+  });
+}
+
+function stepsWithFundHouseOnTradeDate(
+  detail: WealthTransactionDetail,
+): TransactionTimelineStep[] {
+  const tradeDay = getTransactionDayKey(detail.tradeDate);
+  return detail.timeline.map((step) => {
+    const isDoneFundHouseStep =
+      step.key === TransactionTimelineKey.WITH_FUND_HOUSE &&
+      stepState(step) === TransactionTimelineState.DONE;
+    const stepDay = getTransactionDayKey(step.at);
+    const isStampedBeforeTradeDate =
+      isDoneFundHouseStep && Boolean(tradeDay && stepDay && stepDay < tradeDay);
+    if (!isStampedBeforeTradeDate) return step;
+    return { ...step, at: detail.tradeDate ?? step.at };
+  });
+}
+
+function withdrawalTimelineSteps(
+  detail: WealthTransactionDetail,
+): TransactionTimelineStep[] {
+  const phase = normalizeWithdrawalPhase(detail.phase);
+  if (isAwaitingWithdrawalTradeDate(phase, detail.tradeDate)) {
+    return stepsAwaitingTradeDate(detail.timeline);
+  }
+  return stepsWithFundHouseOnTradeDate(detail);
+}
+
 function latestExpectedFact(
   detail: WealthTransactionDetail,
   subtitle: string | null,
@@ -87,6 +138,12 @@ function withdrawalStepFacts(
   subtitle: string | null,
 ): (string | null)[] | null {
   const isUnsettled = kind === 'pending' || kind === 'active';
+  if (isUnsettled && step.key === TransactionTimelineKey.WITH_FUND_HOUSE) {
+    const tradeDateLabel = growDate(detail.tradeDate);
+    const fundHouseFact =
+      tradeDateLabel && `Goes to the fund house on ${tradeDateLabel}`;
+    return [subtitle ?? fundHouseFact];
+  }
   if (isUnsettled && step.key === TransactionTimelineKey.CREDITED) {
     return [formatWithdrawalDate(detail.usuallyPaidOutBy) ?? subtitle];
   }
@@ -138,12 +195,15 @@ export function buildTransactionTimeline(
   detail: WealthTransactionDetail,
 ): TransactionTimelineItem[] {
   const isWithdrawalTransaction = isWithdrawal(detail.type);
-  const kinds = markerKinds(detail.timeline, isWithdrawalTransaction);
+  const steps = isWithdrawalTransaction
+    ? withdrawalTimelineSteps(detail)
+    : detail.timeline;
+  const kinds = markerKinds(steps, isWithdrawalTransaction);
   const headline = detail.headline?.trim() ?? '';
   const formatTimestamp = isWithdrawalTransaction
     ? formatWithdrawalTimestamp
     : formatDetailDate;
-  return detail.timeline.map((step, index) => {
+  return steps.map((step, index) => {
     const kind = kinds[index];
     const state = stepState(step);
     const isDone = state === TransactionTimelineState.DONE;

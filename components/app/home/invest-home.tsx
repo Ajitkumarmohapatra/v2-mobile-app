@@ -3,7 +3,10 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared';
 import { AllSetCard } from '@/components/app/home/all-set-card';
 import { ConfirmBanner } from '@/components/app/home/confirm-banner';
-import { GrowStrip } from '@/components/app/home/grow-strip';
+import {
+  GrowStripCarousel,
+  type GrowStripSlide,
+} from '@/components/app/home/grow-strip-carousel';
 import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
@@ -12,16 +15,12 @@ import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { TransitDrawer } from '@/components/app/home/transit-drawer';
 import { WithdrawalDrawer } from '@/components/app/home/withdrawal-drawer';
-import { WithdrawalStrips } from '@/components/app/home/withdrawal-strips';
 import { Button } from '@/components/ui-v2/button';
 import { CardSkeleton } from '@/components/ui-v2/card';
 import { PageScroll } from '@/components/ui-v2/page';
 import { useTotalValueCard, useWealthDashboard } from '@/hooks/home';
 import { useGrowPayments } from '@/hooks/home/useGrowPayments';
-import {
-  openWithdrawalDetails,
-  useHomeWithdrawals,
-} from '@/hooks/home/useHomeWithdrawals';
+import { useHomeWithdrawals } from '@/hooks/home/useHomeWithdrawals';
 import { errorCopy } from '@/lib/errors';
 import { homeRoute, sipDetailsRoute } from '@/lib/routes';
 import {
@@ -63,6 +62,19 @@ function pressSip(item: HomeSipItem, isPending: boolean): void {
     return;
   }
   openSip(item, isPending);
+}
+
+function pendingPaymentsSubtitle(
+  paymentCount: number,
+  expectedLabel: string | null,
+  hasLatePayment: boolean,
+): string {
+  const countLabel = `${paymentCount} ${paymentCount === 1 ? 'payment' : 'payments'}`;
+  if (!expectedLabel) return countLabel;
+  const expectedPrefix = hasLatePayment
+    ? 'with you by'
+    : 'first one invested by';
+  return `${countLabel} · ${expectedPrefix} ${expectedLabel}`;
 }
 
 /** The Invest state of the home shell — `/?tab=invest`. */
@@ -110,6 +122,24 @@ export function InvestHome() {
     setTransitOpen(true);
   };
 
+  const transitSlides: GrowStripSlide[] = [...homeWithdrawals.slides];
+  if (pendingAmount > 0) {
+    transitSlides.push({
+      id: 'investing',
+      title: `${growMoney(pendingAmount)} of this is still getting invested`,
+      subtitle: pendingMatches
+        ? pendingPaymentsSubtitle(
+            pendingPaymentCount,
+            expectedLabel,
+            latePayment !== undefined,
+          )
+        : 'View payment details',
+      tone: 'info',
+      showIndicator: true,
+      onPress: openTransit,
+    });
+  }
+
   if (dashboard.loading) return <DashboardSkeleton />;
 
   // A dead dashboard takes over this section and nothing more: the shell's
@@ -144,32 +174,7 @@ export function InvestHome() {
       ) : (
         <TotalValueCard
           model={totalValue}
-          transit={
-            <>
-              <WithdrawalStrips
-                pendingStripCopy={homeWithdrawals.pendingStripCopy}
-                isOpeningPendingWithdrawal={
-                  homeWithdrawals.isOpeningPendingWithdrawal
-                }
-                settledWithdrawals={homeWithdrawals.settledWithdrawals}
-                onPendingPress={() =>
-                  void homeWithdrawals.openPendingWithdrawals()
-                }
-                onSettledPress={openWithdrawalDetails}
-              />
-              {pendingAmount > 0 ? (
-                <GrowStrip
-                  title={`${growMoney(pendingAmount)} of this is still getting invested`}
-                  subtitle={
-                    pendingMatches
-                      ? `${pendingPaymentCount} ${pendingPaymentCount === 1 ? 'payment' : 'payments'}${expectedLabel ? ` · ${latePayment ? 'with you by' : 'first one invested by'} ${expectedLabel}` : ''}`
-                      : 'View payment details'
-                  }
-                  onPress={openTransit}
-                />
-              ) : null}
-            </>
-          }
+          transit={<GrowStripCarousel slides={transitSlides} />}
         />
       )}
       <TransitDrawer
@@ -188,7 +193,7 @@ export function InvestHome() {
       <WithdrawalDrawer
         open={homeWithdrawals.isDrawerOpen}
         onClose={homeWithdrawals.closeDrawer}
-        withdrawals={homeWithdrawals.pendingWithdrawals}
+        withdrawals={homeWithdrawals.drawerWithdrawals}
         orders={dashboard.orders ?? []}
       />
       <HomeActionButtons />
