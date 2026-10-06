@@ -1,9 +1,13 @@
 import { isWeb } from '@/config/env';
-import { logWarn } from '@/lib/observability';
+import {
+  logCrashBreadcrumb,
+  logWarn,
+  recordCrashError,
+} from '@/lib/observability';
 import * as QuickActions from 'expo-quick-actions';
 import { useQuickActionCallback } from 'expo-quick-actions/hooks';
 import { useEffect } from 'react';
-import { Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 const CTO_EMAIL = 'varun.bhandia@blinkmoney.in';
 
@@ -30,13 +34,31 @@ function openActionUrl(action: QuickActions.Action): void {
   );
 }
 
-/** App-icon long-press shortcuts to reach the CTO. */
+function registerQuickActions(trigger: 'mount' | 'foreground'): void {
+  if (QuickActions.maxCount === undefined) {
+    logCrashBreadcrumb('Quick actions: native module not detected');
+  }
+  QuickActions.setItems(ACTIONS)
+    .then(() => logCrashBreadcrumb(`Quick actions registered (${trigger})`))
+    .catch((error) => {
+      logWarn('Quick actions setup failed', error);
+      recordCrashError(error, {
+        feature: 'quick_actions',
+        trigger,
+        platform: Platform.OS,
+      });
+    });
+}
+
 export function useQuickActions(): void {
   useEffect(() => {
     if (isWeb) return;
-    QuickActions.setItems(ACTIONS).catch((error) =>
-      logWarn('Quick actions setup failed', error),
-    );
+    registerQuickActions('mount');
+    if (Platform.OS !== 'android') return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') registerQuickActions('foreground');
+    });
+    return () => sub.remove();
   }, []);
 
   useQuickActionCallback(openActionUrl);
