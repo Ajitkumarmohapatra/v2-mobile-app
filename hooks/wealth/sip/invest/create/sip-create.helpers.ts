@@ -15,9 +15,9 @@ export type InvestmentMode = 'daily' | 'monthly' | 'lumpsum';
 const MAX_AMOUNT_OPTIONS = 3;
 
 const FALLBACK_AMOUNT_OPTIONS: Record<InvestmentMode, number[]> = {
-  daily: [51, 100, 501],
-  monthly: [1_000, 5_000, 10_000],
-  lumpsum: [5_000, 25_000, 50_000],
+  daily: [101, 251, 501],
+  monthly: [1_000, 2_500, 5_000],
+  lumpsum: [1_000, 2_500, 5_000],
 };
 
 const RECOMMENDED_OPTION_INDEX = 1;
