@@ -64,6 +64,7 @@ import { classifyMandateLookup } from '@/lib/wealth/mandate-status';
 import {
   formatNextPaymentDate,
   resolveNextPaymentDate,
+  resolveWealthCalendarDate,
 } from '@/lib/wealth/next-payment-date';
 import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
 import { monthlyFor } from '@/lib/wealth/projection';
@@ -404,11 +405,9 @@ function InvestmentOrderDetails() {
   const canEditAmount = capabilities.canEditAmount;
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
-
   const hasTransactions = isLive || isTerminalSipStatus(details.status);
   const cadence: 'daily' | 'monthly' =
     frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
-
   const goalDraft: GoalDraft | null = details.goal
     ? {
         goal: details.goal,
@@ -527,7 +526,7 @@ function InvestmentOrderDetails() {
             gainPercentage={gainPercentage}
             investedValue={investedValue}
             nextDebitDate={isSip ? resolveNextPaymentDate(details) : null}
-            startDate={details.startDate ?? null}
+            activatedAtDate={resolveWealthCalendarDate(details.activatedAt)}
             transit={
               pendingAmount > 0 ? (
                 <GrowStrip

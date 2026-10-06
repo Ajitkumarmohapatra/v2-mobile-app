@@ -3,20 +3,24 @@ import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
   useFundsQuery,
   useInvestmentOrderQuery,
+  useInvestmentOrderTransactionsQuery,
   useMandateStatusQuery,
 } from '@/api/queries/wealth/useWealthQueries';
+import { getSipOrderOutcome } from '@/api/services/wealth/sip-status-policy';
 import { isQueryUnavailable, refetchUnavailableQueries } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { getBankLogoSource, type BankLogo } from '@/lib/wealth/bank-branding';
+import { resolveFirstOrderMilestones } from '@/lib/wealth/first-order-milestones';
 import { findFundByIsin } from '@/lib/wealth/fund-display-name';
 import {
   annualReturnDisclosure,
   resolveFundAnnualReturn,
 } from '@/lib/wealth/fund-returns';
 import {
-  formatUnitAllocationDate,
   formatWealthDate,
   formatWealthDateTime,
+  formatWealthInstantDate,
+  formatWealthInstantDateTime,
   resolveNextPaymentDate,
 } from '@/lib/wealth/next-payment-date';
 import {
@@ -35,14 +39,17 @@ export interface SipOrderSummary {
   frequencyLabel: string;
   contributionLabel: string;
   fundName: string | null;
-  /** Display-only basket name; the logo still keys off `fundName`. */
   fundAlias: string | null;
   fundCategory: string | null;
   frequencyChipLabel: string | null;
   isSip: boolean;
   goalLabel: string | null;
   firstPaymentDate: string | null;
+  activatedAtLabel: string | null;
+  firstInvestmentDateLabel: string | null;
+  isFirstInvestmentDone: boolean;
   unitAllocationDate: string | null;
+  hasUnitsAllotted: boolean;
   bankLabel: string | null;
   bankLogo: BankLogo;
   mandateConfirmedLabel: string | null;
@@ -104,6 +111,18 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
     : null;
 
   const nextPaymentDate = resolveNextPaymentDate(order);
+  const shouldLoadFirstPurchase =
+    Boolean(investmentOrderId) &&
+    getSipOrderOutcome(order?.status) === 'succeeded';
+
+  const firstPurchaseQuery = useInvestmentOrderTransactionsQuery(
+    investmentOrderId,
+    { enabled: shouldLoadFirstPurchase, limit: 1 },
+  );
+  const firstOrderMilestones = resolveFirstOrderMilestones(
+    order,
+    firstPurchaseQuery.data?.data[0],
+  );
 
   const fundDetailsQuery = useFundInDepth(order?.isin);
 
@@ -147,9 +166,17 @@ export function useSipOrderSummary(investmentOrderId: string): SipOrderSummary {
         : null,
     goalLabel: order?.goal?.trim() || null,
     firstPaymentDate: formatWealthDate(nextPaymentDate),
-    unitAllocationDate: isSip
-      ? formatUnitAllocationDate(nextPaymentDate)
-      : formatWealthDate(order?.unitsAllocationDate),
+    activatedAtLabel:
+      formatWealthInstantDateTime(firstOrderMilestones.activatedAt) ??
+      formatWealthDate(firstOrderMilestones.activatedAt),
+    firstInvestmentDateLabel: formatWealthInstantDate(
+      firstOrderMilestones.firstInvestmentAt,
+    ),
+    isFirstInvestmentDone: firstOrderMilestones.isFirstInvestmentDone,
+    unitAllocationDate: formatWealthInstantDate(
+      firstOrderMilestones.unitAllocationAt,
+    ),
+    hasUnitsAllotted: firstOrderMilestones.hasUnitsAllotted,
     bankLabel: bankTail ? `•••• ${bankTail}` : null,
     bankLogo: bank ? getBankLogoSource(bank.ifscCode, bank.bankName) : null,
     mandateConfirmedLabel:

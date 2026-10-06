@@ -49,19 +49,17 @@ export interface InvestmentOrderDetailsResponse {
   amount: number;
   frequency: WealthFrequency | string | null;
   systematic: boolean;
+  activatedAt?: string | null;
   nextInstallmentDate: string | null;
   unitsAllocationDate: string | null;
   status: WealthOrderStatus | string;
   bankId: string | null;
   goal: string | null;
-  /** `YYYY-MM-DD`. Null on orders created before core-server stored targets. */
   goalTargetDate?: string | null;
-  /** Whole rupees. Null on orders created before core-server stored targets. */
   goalTargetAmount?: number | null;
   rating?: number | null;
   investedAmount: number | null;
   currentValue: number | null;
-  /** Ledger build (core-server `4a0e63a`); absent on older builds. */
   cancellation?: OrderCancellation | null;
   firstAllotmentAt?: string | null;
   pendingInvestmentAmount?: number;

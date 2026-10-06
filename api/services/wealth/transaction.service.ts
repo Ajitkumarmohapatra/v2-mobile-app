@@ -1,10 +1,12 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
 import type {
+  WealthOrderTransactionsResponse,
   WealthTransactionDetail,
   WealthTransactionListParams,
   WealthTransactionListResponse,
 } from '@/api/types/wealth';
 import {
+  normalizeWealthOrderTransactionsResponse,
   normalizeWealthTransactionDetail,
   normalizeWealthTransactionListResponse,
 } from './normalizers';
@@ -38,4 +40,20 @@ export function getTransactionDetailApi(
     wealthPath(`/transactions/${encodeURIComponent(transactionId)}`),
     config,
   ).then(normalizeWealthTransactionDetail);
+}
+
+export function getInvestmentOrderTransactionsApi(
+  investmentOrderId: string,
+  queryParams: { limit?: number } = {},
+  config?: CustomAxiosRequestConfig,
+): Promise<WealthOrderTransactionsResponse> {
+  const queryString =
+    queryParams.limit === undefined ? '' : `?limit=${queryParams.limit}`;
+
+  return wealthGet<unknown>(
+    wealthPath(
+      `/investment-order/${encodeURIComponent(investmentOrderId)}/transactions${queryString}`,
+    ),
+    config,
+  ).then(normalizeWealthOrderTransactionsResponse);
 }

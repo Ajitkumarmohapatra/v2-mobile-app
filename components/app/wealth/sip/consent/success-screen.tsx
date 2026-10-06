@@ -79,7 +79,6 @@ export function InvestmentSuccessScreen({
       faqPage={FAQPage.SIP_ORDER_SUCCESS}
       pageName="Investment status"
       leftContent={<IconButton variant="back" onPress={goHome} />}
-
       stepper={false}
     />
   );
@@ -219,10 +218,13 @@ export function InvestmentSuccessScreen({
       />
       <OrderTimelineCard
         milestones={buildInvestmentOrderTimeline({
-          firstPaymentDate: summary.firstPaymentDate,
-          mandateConfirmedLabel: summary.mandateConfirmedLabel,
+          firstInvestmentDateLabel: summary.firstInvestmentDateLabel,
+          isFirstInvestmentDone: summary.isFirstInvestmentDone,
           isSip,
+          mandateConfirmedLabel: summary.mandateConfirmedLabel,
+          activatedAtLabel: summary.activatedAtLabel,
           unitAllocationDate: summary.unitAllocationDate,
+          hasUnitsAllotted: summary.hasUnitsAllotted,
         })}
         reminder={
           isSip

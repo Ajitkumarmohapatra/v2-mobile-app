@@ -83,12 +83,6 @@ export interface InvestmentOrderListItem {
   isin: string | null;
   status: WealthOrderStatus | string;
   fundName: string;
-  /**
-   * The fund's display alias ("InstaGrowth Fund Basket"), once the list carries
-   * it. Until then the app reads `GET /wealth/funds` for the same string, so a
-   * backend that sends this field — null included — spares the home screen
-   * that read.
-   */
   fundAlias?: string | null;
   sipAmount: number;
   frequency: WealthFrequency | string | null;
@@ -100,6 +94,7 @@ export interface InvestmentOrderListItem {
   investedAmount: number | null;
   currentValue: number | null;
   startDate?: string | null;
+  activatedAt?: string | null;
   nextInstallmentDate?: string | null;
   pendingAmount?: number;
   allottedCount?: number;
@@ -107,11 +102,8 @@ export interface InvestmentOrderListItem {
   cancellation?: OrderCancellation | null;
   orderState?: GrowOrderState | null;
   earliestExpectedAllotmentAt?: string | null;
-  /** Ledger build: debited money for this order whose purchase failed and is coming back. */
   refundPendingAmount?: number;
-  /** Ledger build: the recorded first allotment, else the expected one, else null. */
   firstAllotmentAt?: string | null;
-  /** True when `investedAmount` / `currentValue` already include `pendingAmount`. */
   valueIncludesPending?: boolean;
 }
 

@@ -14,26 +14,18 @@ export interface SipSummaryCardProps {
   fundName: string;
   alias?: string;
   assetClasses?: string[];
-  /** The cadence chip, e.g. `DAILY` / `ONE-TIME`. */
   cadenceLabel: string;
   currentValue: number | null;
   investedValue: number | null;
   gainAmount: number | null;
   gainPercentage: number | null;
-  /** The "still getting invested" strip, when there is money in transit. */
   transit?: ReactNode;
   isSip: boolean;
-  /** Replaces the value figures while the order has none yet. */
   awaitingValueLabel: string;
-  /** `YYYY-MM-DD` the paid-but-unallotted money is expected to land. */
   pendingExpectedDate: string | null;
-  /** First column of the stats row: `Started` / `Invested on`. */
   startedStatLabel: string;
-  /** Last column: `Instalment` / `One-time amount`. */
   amountStatLabel: string;
-  /** `YYYY-MM-DD` the order's first debit ran on. */
-  startDate: string | null;
-  /** `YYYY-MM-DD` of the next scheduled debit. */
+  activatedAtDate: string | null;
   nextDebitDate: string | null;
   amount: number;
   onOpenFund?: () => void;
@@ -61,23 +53,22 @@ function paise(value: number | null): string {
   })}`;
 }
 
-function dayMonth(iso: string | null): string {
-  const date = iso ? parseIsoDate(iso.slice(0, 10)) : null;
-  if (!date) return '—';
+function formatDayMonth(calendarDate: string | null): string {
+  const date = calendarDate ? parseIsoDate(calendarDate.slice(0, 10)) : null;
+  if (!date) return 'NA';
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
-/** `Today` / `Tomorrow` against the device date, else `20 Sept`. */
-function debitDay(iso: string | null): string {
-  const date = iso ? parseIsoDate(iso.slice(0, 10)) : null;
-  if (!date) return '—';
+function formatNextDebitDay(calendarDate: string | null): string {
+  const date = calendarDate ? parseIsoDate(calendarDate.slice(0, 10)) : null;
+  if (!date) return 'NA';
   const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
-  const key = toIsoDate(date);
-  if (key === toIsoDate(today)) return 'Today';
-  if (key === toIsoDate(tomorrow)) return 'Tomorrow';
-  return dayMonth(key);
+  const debitDateKey = toIsoDate(date);
+  if (debitDateKey === toIsoDate(today)) return 'Today';
+  if (debitDateKey === toIsoDate(tomorrow)) return 'Tomorrow';
+  return formatDayMonth(debitDateKey);
 }
 
 function Stat({
@@ -124,7 +115,7 @@ export function SipSummaryCard({
   pendingExpectedDate,
   startedStatLabel,
   amountStatLabel,
-  startDate,
+  activatedAtDate,
   nextDebitDate,
   amount,
   onOpenFund,
@@ -197,7 +188,7 @@ export function SipSummaryCard({
           <AllSetBody title="Getting invested">
             Nothing to do. Your money reaches the fund by{' '}
             <Text className="font-mulish-bold">
-              {dayMonth(pendingExpectedDate)}
+              {formatDayMonth(pendingExpectedDate)}
             </Text>
             .
           </AllSetBody>
@@ -264,9 +255,16 @@ export function SipSummaryCard({
       <View className="h-px w-full bg-border-subtle" />
 
       <View className="w-full flex-row">
-        <Stat label={startedStatLabel} value={dayMonth(startDate)} />
+        <Stat
+          label={startedStatLabel}
+          value={formatDayMonth(activatedAtDate)}
+        />
         {isSip ? (
-          <Stat divider label="Next debit" value={debitDay(nextDebitDate)} />
+          <Stat
+            divider
+            label="Next debit"
+            value={formatNextDebitDay(nextDebitDate)}
+          />
         ) : null}
         <Stat divider label={amountStatLabel} value={formatSipAmount(amount)} />
       </View>

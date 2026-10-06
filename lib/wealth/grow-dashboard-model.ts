@@ -194,12 +194,10 @@ export function orderDateLine(order: InvestmentOrderListItem): string | null {
   );
 }
 export function orderDateNote(order: InvestmentOrderListItem): string | null {
-  if (order.systematic === false) {
-    const investedOn = growDate(order.startDate ?? order.createdAt);
-    return investedOn ? `Invested on ${investedOn}` : null;
-  }
-  const since = growDate(order.createdAt);
-  return since ? `Since ${since}` : null;
+  const activatedDateLabel = growDate(order.activatedAt) ?? 'NA';
+  return order.systematic === false
+    ? `Invested on ${activatedDateLabel}`
+    : `Since ${activatedDateLabel}`;
 }
 
 export function orderFirstPaymentDate(

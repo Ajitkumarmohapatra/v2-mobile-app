@@ -64,6 +64,7 @@ const recentWithdrawal = z.object({
 
 const orderFields = z.object({
   startDate: date.optional().catch(undefined),
+  activatedAt: date.optional().catch(undefined),
   nextInstallmentDate: date.optional().catch(undefined),
   pendingAmount: amount.optional().catch(undefined),
   allottedCount: amount.int().optional().catch(undefined),
@@ -71,7 +72,6 @@ const orderFields = z.object({
   cancellation: cancellation.nullable().optional().catch(undefined),
   orderState: orderState.optional().catch(undefined),
   earliestExpectedAllotmentAt: date.optional().catch(undefined),
-  // Ledger build (core-server 4a0e63a) spellings.
   pendingInvestmentAmount: amount.optional().catch(undefined),
   refundPendingAmount: amount.optional().catch(undefined),
   firstAllotmentAt: date.optional().catch(undefined),
@@ -186,6 +186,7 @@ export function normalizeDashboardSummary(
 const detailsLedgerFields = z.object({
   cancellation: cancellation.nullable().optional().catch(undefined),
   firstAllotmentAt: date.optional().catch(undefined),
+  activatedAt: date.optional().catch(undefined),
   pendingInvestmentAmount: amount.optional().catch(undefined),
   refundPendingAmount: amount.optional().catch(undefined),
   orderState: orderState.optional().catch(undefined),
@@ -196,7 +197,6 @@ const detailsLedgerFields = z.object({
     .catch(undefined),
 });
 
-/** The ledger build's additions to `GET /investment-order/:id`; `{}` on older builds. */
 export function normalizeOrderDetailsLedgerFields(
   raw: unknown,
 ): z.infer<typeof detailsLedgerFields> {

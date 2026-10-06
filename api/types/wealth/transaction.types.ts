@@ -148,6 +148,11 @@ export interface WealthTransactionListResponse extends PaginatedResponse<WealthT
   meta: WealthTransactionListMeta;
 }
 
+export interface WealthOrderTransactionsResponse {
+  data: WealthTransactionDetail[];
+  total: number;
+}
+
 /**
  * `GET /wealth/transactions/:transactionId`.
  *

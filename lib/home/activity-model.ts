@@ -95,7 +95,7 @@ export interface ActivityCard {
   datebox: ActivityDatebox;
   body: ActivityCardBody;
   foot: ActivityCardFoot;
-  placedAt: number;
+  activatedAtTimestamp: number;
   sortValue: number;
   sortAmount: number;
 }
@@ -181,10 +181,6 @@ export function humanizeStatus(token: string): string {
       index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word,
     )
     .join(' ');
-}
-
-function placedOn(order: InvestmentOrderListItem): string | null {
-  return order.startDate ?? order.createdAt ?? null;
 }
 
 function dateParts(
@@ -279,14 +275,11 @@ function investedIncludingPending(
   return invested + (order.valueIncludesPending ? 0 : pending);
 }
 
-function investmentDateLabel(
-  awaitingFirstPayment: boolean,
+function resolveInvestmentDateLabel(
   cadence: ActivityCadence | null,
   hasInvestment: boolean,
 ): string {
-  if (awaitingFirstPayment) return 'Starts';
   if (cadence !== 'one_time') return 'Started';
-  // A one-time order is only invested once money has moved.
   return hasInvestment ? 'Invested' : 'Placed';
 }
 
@@ -301,9 +294,6 @@ export function buildActivityCard(
   if (!normalizeToken(order.id)) return null;
   const status = cardStatusOf(order);
   if (!status) return null;
-  // What the backend says needs the user is handled above the list, by the
-  // resume cards; a dead order in that state has nothing to resume and is
-  // not listed at all.
   if (status === 'needs_you') return null;
   const statusLabel = humanizeStatus(status);
   const collecting = COLLECTING_STATES.has(status);
@@ -318,20 +308,19 @@ export function buildActivityCard(
   const awaitingFirstPayment =
     status === 'getting_invested' && moving === 0 && invested === null;
 
-  const placed = growDate(placedOn(order));
-  const started = investmentDateLabel(
-    awaitingFirstPayment,
+  const activatedDateLabel = growDate(order.activatedAt) ?? 'NA';
+  const investmentDateLabel = resolveInvestmentDateLabel(
     cadence,
     invested !== null || moving > 0,
   );
   const kindWord = cadence ? CADENCE_LABEL[cadence] : 'SIP';
-  const metaPrefix = `${placed ? `${started} ${placed} · ` : ''}${kindWord} · `;
+  const metaPrefix = `${investmentDateLabel} ${activatedDateLabel} · ${kindWord} · `;
 
   const body: ActivityCardBody = awaitingFirstPayment
     ? {
         kind: 'wait',
         firstPaymentText: growDate(
-          order.nextInstallmentDate ?? placedOn(order),
+          order.nextInstallmentDate ?? order.startDate,
         ),
       }
     : {
@@ -363,7 +352,7 @@ export function buildActivityCard(
     };
   }
 
-  const placedMs = new Date(placedOn(order) ?? 0).getTime();
+  const activatedAtTimestamp = new Date(order.activatedAt ?? 0).getTime();
 
   return {
     id: order.id,
@@ -379,7 +368,9 @@ export function buildActivityCard(
     datebox: dateboxOf(order, status, statusLabel),
     body,
     foot,
-    placedAt: Number.isNaN(placedMs) ? 0 : placedMs,
+    activatedAtTimestamp: Number.isNaN(activatedAtTimestamp)
+      ? 0
+      : activatedAtTimestamp,
     sortValue: current ?? 0,
     sortAmount: order.sipAmount,
   };
@@ -407,14 +398,6 @@ export function buildActivityCards(
   return cards;
 }
 
-/**
- * The card at the top: the portfolio's ledger, what leaves the bank on a
- * schedule, and how much of the value is still in transit.
- *
- * Totals come from the summary, never from adding the cards up: the summary
- * is what the dashboard shows, and two screens disagreeing by a rupee is a
- * support ticket.
- */
 export function buildActivityOverview(
   summary: PortfolioSummaryResponse | undefined,
   orders: readonly InvestmentOrderListItem[],
@@ -438,8 +421,6 @@ export function buildActivityOverview(
     if (cadence === 'daily') perDay += order.sipAmount;
     if (cadence === 'monthly') perMonthOwn += order.sipAmount;
   }
-  // The combined figure is the only one that should ever be added up. The two
-  // rates are shown as rates so they do not read as two separate pots.
   const perMonth = perMonthOwn + perDay * ASSUMED_DEBITS_PER_MONTH;
 
   const awaitingFirstPaymentIds = new Set(
@@ -449,7 +430,7 @@ export function buildActivityOverview(
   );
   const firstDue = orders
     .filter((order) => awaitingFirstPaymentIds.has(order.id))
-    .map((order) => order.nextInstallmentDate ?? placedOn(order))
+    .map((order) => order.nextInstallmentDate ?? order.startDate)
     .filter((date): date is string => !!date)
     .sort()[0];
 
@@ -525,10 +506,10 @@ export function sortCards(
   cards: readonly ActivityCard[],
   sort: ActivitySort,
 ): ActivityCard[] {
-  return [...cards].sort((a, b) => {
-    if (sort === 'value') return b.sortValue - a.sortValue;
-    if (sort === 'amount') return b.sortAmount - a.sortAmount;
-    return b.placedAt - a.placedAt;
+  return [...cards].sort((firstCard, secondCard) => {
+    if (sort === 'value') return secondCard.sortValue - firstCard.sortValue;
+    if (sort === 'amount') return secondCard.sortAmount - firstCard.sortAmount;
+    return secondCard.activatedAtTimestamp - firstCard.activatedAtTimestamp;
   });
 }
 

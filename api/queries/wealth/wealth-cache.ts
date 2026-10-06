@@ -65,6 +65,10 @@ function orderListRow(
     investedAmount: order.investedAmount,
     currentValue: order.currentValue,
     startDate: order.startDate,
+    activatedAt:
+      order.activatedAt !== undefined
+        ? order.activatedAt
+        : existing.activatedAt,
     nextInstallmentDate: order.nextInstallmentDate,
   };
 }

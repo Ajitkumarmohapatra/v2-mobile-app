@@ -130,6 +130,8 @@ export function hydrateOrder(
       null;
   if (order.startDate === undefined && details)
     hydrated.startDate = details.startDate;
+  if (order.activatedAt === undefined && details)
+    hydrated.activatedAt = details.activatedAt;
   if (order.nextInstallmentDate === undefined && details)
     hydrated.nextInstallmentDate = details.nextInstallmentDate;
   if (order.cancellation === undefined)

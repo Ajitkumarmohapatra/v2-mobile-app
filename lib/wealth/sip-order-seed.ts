@@ -34,6 +34,10 @@ export function seedInvestmentOrderDetails(input: {
       ? response.frequency || payload.frequency || previous?.frequency || null
       : null,
     systematic: isSip,
+    activatedAt:
+      previous?.activatedAt !== undefined
+        ? previous.activatedAt
+        : listRow?.activatedAt,
     nextInstallmentDate: previous?.nextInstallmentDate ?? null,
     unitsAllocationDate: previous?.unitsAllocationDate ?? null,
     status:

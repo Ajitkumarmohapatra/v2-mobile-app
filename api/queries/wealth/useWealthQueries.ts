@@ -66,6 +66,7 @@ import {
   verifyWithdrawalApi,
 } from '@/api/services/wealth/redemption.service';
 import {
+  getInvestmentOrderTransactionsApi,
   getTransactionDetailApi,
   getTransactionsApi,
 } from '@/api/services/wealth/transaction.service';
@@ -645,6 +646,34 @@ export function useTransactionDetailQuery(
     queryKey: WEALTH_QUERY_KEYS.transactionDetail(id),
     queryFn: ({ signal }) => getTransactionDetailApi(id, { signal }),
     enabled: (options?.enabled ?? true) && !!id,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
+  });
+}
+
+interface InvestmentOrderTransactionsQueryOptions {
+  enabled?: boolean;
+  limit?: number;
+}
+
+export function useInvestmentOrderTransactionsQuery(
+  investmentOrderId: string | null | undefined,
+  options?: InvestmentOrderTransactionsQueryOptions,
+) {
+  const normalizedInvestmentOrderId = investmentOrderId?.trim() ?? '';
+  const limit = options?.limit;
+
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.orderTransactions(
+      normalizedInvestmentOrderId,
+      limit,
+    ),
+    queryFn: ({ signal }) =>
+      getInvestmentOrderTransactionsApi(
+        normalizedInvestmentOrderId,
+        { limit },
+        { signal, priority: 'interactive' },
+      ),
+    enabled: (options?.enabled ?? true) && Boolean(normalizedInvestmentOrderId),
     staleTime: WEALTH_QUERY_STALE_TIME_MS,
   });
 }

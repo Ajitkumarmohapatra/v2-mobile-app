@@ -11,6 +11,7 @@ import type {
   UpsertInvestmentOrderResponse,
   WealthHolding,
   WealthHoldingsResponse,
+  WealthOrderTransactionsResponse,
   WealthTransactionDetail,
   WealthTransactionItem,
   WealthTransactionListResponse,
@@ -872,6 +873,37 @@ export function normalizeWealthTransactionListResponse(
         ? meta.months.flatMap(normalizeWealthTransactionMonth)
         : undefined,
     },
+  };
+}
+
+export function normalizeWealthOrderTransactionsResponse(
+  rawResponse: unknown,
+): WealthOrderTransactionsResponse {
+  const responseRecord = asRecord(
+    Array.isArray(rawResponse) ? { data: rawResponse } : rawResponse,
+  );
+  if (!Array.isArray(responseRecord.data)) {
+    throw new Error('Invalid order transactions response');
+  }
+
+  const normalizedTransactions: WealthTransactionDetail[] = [];
+  for (const rawTransaction of responseRecord.data) {
+    try {
+      normalizedTransactions.push(
+        normalizeWealthTransactionDetail(rawTransaction),
+      );
+    } catch (error) {
+      logWarn('Ignoring malformed investment-order transaction', error);
+    }
+  }
+
+  return {
+    data: normalizedTransactions,
+    total: pickNumber(
+      responseRecord,
+      ['total', 'totalCount', 'total_count'],
+      normalizedTransactions.length,
+    ),
   };
 }
 

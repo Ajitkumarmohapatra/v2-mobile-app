@@ -1,14 +1,6 @@
-/**
- * Cache keys for every `/api/v1/wealth` read.
- *
- * Their own module so the write seam (`wealth-cache.ts`) and the hooks that
- * read them (`useWealthQueries.ts`) can both depend on the keys without
- * depending on each other.
- */
 export const WEALTH_QUERY_KEYS = {
   root: ['wealth'] as const,
   funds: ['wealth', 'funds'] as const,
-  /** In-depth fact sheet for one fund. `isin` must already be canonical. */
   fundDetails: (isin: string) => ['wealth', 'funds', isin, 'details'] as const,
   orders: ['wealth', 'orders'] as const,
   order: (investmentOrderId: string) =>
@@ -31,9 +23,16 @@ export const WEALTH_QUERY_KEYS = {
   transactionMonths: ['wealth', 'transactions', 'month'] as const,
   transactionMonth: (month: string) =>
     ['wealth', 'transactions', 'month', month] as const,
-  /** One transaction's detail, keyed by the provider id the list row carries. */
   transactionDetail: (transactionId: string) =>
     ['wealth', 'transactions', transactionId] as const,
+  orderTransactions: (investmentOrderId: string, limit?: number) =>
+    [
+      'wealth',
+      'orders',
+      investmentOrderId,
+      'transactions',
+      limit ?? 'all',
+    ] as const,
   withdrawableFolios: ['wealth', 'withdrawable-folios'] as const,
   withdrawalPreview: (investmentOrderId: string | null) =>
     ['wealth', 'withdrawal-preview', investmentOrderId] as const,

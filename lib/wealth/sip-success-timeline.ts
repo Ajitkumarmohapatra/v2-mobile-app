@@ -3,7 +3,7 @@ export type InvestmentTimelineState = 'done' | 'upcoming';
 export const INVESTMENT_TIMELINE_NEXT_BADGE = 'NEXT';
 
 export interface InvestmentTimelineMilestone {
-  key: 'mandate' | 'debit' | 'units' | 'placed';
+  key: 'mandate' | 'placed' | 'debit' | 'units';
   title: string;
   description: string;
   state: InvestmentTimelineState;
@@ -11,10 +11,13 @@ export interface InvestmentTimelineMilestone {
 }
 
 export interface InvestmentTimelineInput {
-  firstPaymentDate?: string | null;
+  activatedAtLabel?: string | null;
+  firstInvestmentDateLabel?: string | null;
   unitAllocationDate?: string | null;
   mandateConfirmedLabel?: string | null;
   isSip?: boolean;
+  isFirstInvestmentDone?: boolean;
+  hasUnitsAllotted?: boolean;
 }
 
 export interface SipReminderCopyInput {
@@ -30,58 +33,77 @@ export function buildInvestmentLiveSubtitle(
   return goal ? `${contributionLabel} · ${goal}` : contributionLabel;
 }
 
+function resolveUnitAllocationDescription(
+  unitAllocationDate: string | null | undefined,
+  hasUnitsAllotted: boolean,
+): string {
+  if (!unitAllocationDate) return 'NA';
+  return hasUnitsAllotted
+    ? unitAllocationDate
+    : `Expected ${unitAllocationDate}`;
+}
+
 export function buildInvestmentOrderTimeline({
-  firstPaymentDate,
+  activatedAtLabel,
+  firstInvestmentDateLabel,
   unitAllocationDate,
   mandateConfirmedLabel,
   isSip = true,
+  isFirstInvestmentDone = false,
+  hasUnitsAllotted = false,
 }: InvestmentTimelineInput): InvestmentTimelineMilestone[] {
+  const unitsAllottedMilestone: InvestmentTimelineMilestone = {
+    key: 'units',
+    title: 'Units allotted',
+    description: resolveUnitAllocationDescription(
+      unitAllocationDate,
+      hasUnitsAllotted,
+    ),
+    state: hasUnitsAllotted ? 'done' : 'upcoming',
+  };
+
   if (!isSip) {
-    const lumpsumMilestones: InvestmentTimelineMilestone[] = [
+    if (!hasUnitsAllotted) {
+      unitsAllottedMilestone.badge = INVESTMENT_TIMELINE_NEXT_BADGE;
+    }
+
+    return [
       {
         key: 'placed',
         title: 'Order placed',
-        description: 'Payment received and sent to the fund house',
+        description: activatedAtLabel ?? 'NA',
         state: 'done',
       },
-      {
-        key: 'units',
-        title: 'Units allotted',
-        description: unitAllocationDate
-          ? `Expected by ${unitAllocationDate}`
-          : 'Once the fund house processes this order',
-        state: 'upcoming',
-      },
+      unitsAllottedMilestone,
     ];
-    lumpsumMilestones[1].badge = INVESTMENT_TIMELINE_NEXT_BADGE;
-    return lumpsumMilestones;
   }
 
   const milestones: InvestmentTimelineMilestone[] = [
     {
       key: 'mandate',
-      title: 'Autopay mandate confirmed',
-      description: mandateConfirmedLabel ?? 'Approved by your bank',
+      title: 'AutoPay confirmed',
+      description: mandateConfirmedLabel ?? 'NA',
+      state: 'done',
+    },
+    {
+      key: 'placed',
+      title: 'Order placed',
+      description: activatedAtLabel ?? 'NA',
       state: 'done',
     },
     {
       key: 'debit',
       title: 'First investment',
-      description: firstPaymentDate ?? 'On your first investment date',
-      state: 'upcoming',
+      description: firstInvestmentDateLabel ?? 'NA',
+      state: isFirstInvestmentDone ? 'done' : 'upcoming',
     },
-    {
-      key: 'units',
-      title: 'Units allotted',
-      description: unitAllocationDate
-        ? `Expected ${unitAllocationDate}`
-        : 'After your first payment is processed',
-      state: 'upcoming',
-    },
+    unitsAllottedMilestone,
   ];
 
-  const next = milestones.find((milestone) => milestone.state === 'upcoming');
-  if (next) next.badge = INVESTMENT_TIMELINE_NEXT_BADGE;
+  const nextMilestone = milestones.find(
+    (milestone) => milestone.state === 'upcoming',
+  );
+  if (nextMilestone) nextMilestone.badge = INVESTMENT_TIMELINE_NEXT_BADGE;
 
   return milestones;
 }
