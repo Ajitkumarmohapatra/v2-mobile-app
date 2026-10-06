@@ -1,25 +1,33 @@
+import type { TrackingPermissionStatus } from '@/api/types/user.types';
 import { getAppEnv } from '@/config/env';
 import { AppState, Platform } from 'react-native';
 
-/**
- * Sole owner of the App Tracking Transparency prompt.
- *
- * Apple requires ATT to be presented before any identifier that could track the
- * user is collected, and App Review must be able to reach the prompt on a fresh
- * install. This module owns that one request so every consumer — the Meta SDK,
- * device attribution — awaits a single resolved answer rather than each gating
- * the prompt behind its own preconditions.
- *
- * WHAT WENT WRONG WITHOUT IT
- *
- * v2 had no such owner: the only `requestTrackingPermissionsAsync()` call sat
- * inside `getConsentedAdvertisingId`, which runs only after a successful login.
- * That produced three separate problems — App Review could not reach the prompt
- * without credentials; there was no `waitUntilActive` guard, so a token
- * restored during a cold start could fire the request before the app was
- * active, which iOS answers with a silent `denied` that it then caches
- * permanently; and nothing cached the answer process-wide.
- */
+export interface TrackingConsentState {
+  status: TrackingPermissionStatus | 'unavailable' | 'not_applicable';
+  isTrackingAllowed: boolean;
+}
+
+type TrackingPermissionResponse = { status: string; granted: boolean };
+
+type TrackingTransparencyModule = {
+  getTrackingPermissionsAsync: () => Promise<TrackingPermissionResponse>;
+  requestTrackingPermissionsAsync: () => Promise<TrackingPermissionResponse>;
+};
+
+const UNAVAILABLE_CONSENT: TrackingConsentState = {
+  status: 'unavailable',
+  isTrackingAllowed: false,
+};
+
+const ANDROID_CONSENT: TrackingConsentState = {
+  status: 'not_applicable',
+  isTrackingAllowed: true,
+};
+
+const UNSUPPORTED_PLATFORM_CONSENT: TrackingConsentState = {
+  status: 'not_applicable',
+  isTrackingAllowed: false,
+};
 
 /**
  * iOS silently returns `denied` without ever drawing the dialog when the
@@ -38,49 +46,115 @@ function waitUntilActive(): Promise<void> {
   });
 }
 
-async function resolveTrackingConsent(): Promise<boolean> {
+function consentForStatus(
+  status: TrackingPermissionStatus,
+): TrackingConsentState {
+  return { status, isTrackingAllowed: status === 'authorized' };
+}
+
+function toConsentState(
+  permission: TrackingPermissionResponse,
+): TrackingConsentState {
+  switch (permission.status) {
+    case 'granted':
+      return consentForStatus('authorized');
+    case 'denied':
+      return consentForStatus('denied');
+    case 'undetermined':
+      return consentForStatus('not_determined');
+    default:
+      return consentForStatus(permission.granted ? 'authorized' : 'restricted');
+  }
+}
+
+async function loadTrackingTransparency(): Promise<TrackingTransparencyModule | null> {
+  try {
+    return await import('expo-tracking-transparency');
+  } catch {
+    return null;
+  }
+}
+
+function getConsentWithoutAttPrompt(): TrackingConsentState | null {
   // Dev and uat share the production Meta app and the production ad accounts,
   // so a test device answering this prompt would feed real campaign data.
-  if (getAppEnv() !== 'prod') return false;
+  if (getAppEnv() !== 'prod') return UNAVAILABLE_CONSENT;
 
   // Only iOS has an ATT gate. Android consent is expressed through the system
   // advertising ID itself, which `getAndroidAdvertisingId` already honours by
   // returning the zeroed ID when the user has limited ad tracking.
-  if (Platform.OS !== 'ios') return Platform.OS === 'android';
+  if (Platform.OS === 'android') return ANDROID_CONSENT;
+  if (Platform.OS !== 'ios') return UNSUPPORTED_PLATFORM_CONSENT;
 
-  // Loaded lazily so an OTA running on an older binary without this native
-  // module keeps launching instead of crashing at startup.
-  const TrackingTransparency = await import('expo-tracking-transparency');
+  return null;
+}
+
+async function requestConsentIfUndetermined(): Promise<TrackingConsentState> {
+  const consentWithoutPrompt = getConsentWithoutAttPrompt();
+  if (consentWithoutPrompt) return consentWithoutPrompt;
+
+  const trackingTransparency = await loadTrackingTransparency();
+  if (!trackingTransparency) return UNAVAILABLE_CONSENT;
 
   await waitUntilActive();
 
-  const current = await TrackingTransparency.getTrackingPermissionsAsync();
-  if (current.status !== 'undetermined') return current.granted;
-
-  const requested =
-    await TrackingTransparency.requestTrackingPermissionsAsync();
-
-  return requested.granted;
-}
-
-let consentPromise: Promise<boolean> | null = null;
-
-/**
- * Present the ATT prompt at most once per install and cache the outcome for the
- * lifetime of the process. Safe to call from several places on launch.
- *
- * Resolves to whether tracking identifiers may be used. Failures resolve to
- * `false` so a broken permission check can never widen data collection.
- */
-export function ensureTrackingConsent(): Promise<boolean> {
-  if (!consentPromise) {
-    consentPromise = resolveTrackingConsent().catch(() => false);
+  const currentPermission =
+    await trackingTransparency.getTrackingPermissionsAsync();
+  if (currentPermission.status !== 'undetermined') {
+    return toConsentState(currentPermission);
   }
 
-  return consentPromise;
+  const requestedPermission =
+    await trackingTransparency.requestTrackingPermissionsAsync();
+  return toConsentState(requestedPermission);
 }
 
-/** Test seam — drops the cached answer so a fresh prompt can be simulated. */
+async function readConsentWithoutPrompting(): Promise<TrackingConsentState> {
+  const consentWithoutPrompt = getConsentWithoutAttPrompt();
+  if (consentWithoutPrompt) return consentWithoutPrompt;
+
+  const trackingTransparency = await loadTrackingTransparency();
+  if (!trackingTransparency) return UNAVAILABLE_CONSENT;
+
+  const currentPermission =
+    await trackingTransparency.getTrackingPermissionsAsync();
+  return toConsentState(currentPermission);
+}
+
+let startupConsentRequest: Promise<void> | null = null;
+let latestConsent: TrackingConsentState = UNAVAILABLE_CONSENT;
+
+function requestConsentAtStartup(): Promise<void> {
+  if (!startupConsentRequest) {
+    startupConsentRequest = requestConsentIfUndetermined()
+      .catch(() => UNAVAILABLE_CONSENT)
+      .then((consent) => {
+        latestConsent = consent;
+      });
+  }
+
+  return startupConsentRequest;
+}
+
+export async function getTrackingConsent(): Promise<TrackingConsentState> {
+  await requestConsentAtStartup();
+  return latestConsent;
+}
+
+export async function ensureTrackingConsent(): Promise<boolean> {
+  const consent = await getTrackingConsent();
+  return consent.isTrackingAllowed;
+}
+
+export async function refreshTrackingConsent(): Promise<TrackingConsentState> {
+  await requestConsentAtStartup();
+  latestConsent = await readConsentWithoutPrompting().catch(
+    () => UNAVAILABLE_CONSENT,
+  );
+  return latestConsent;
+}
+
 export function resetTrackingConsentForTests(): void {
-  consentPromise = null;
+  startupConsentRequest = null;
+  latestConsent = UNAVAILABLE_CONSENT;
 }

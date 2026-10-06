@@ -10,8 +10,8 @@ import { sanitizeTextInputValue } from '@/components/ui-v2/input/text-input';
 import { useSubmitGuard } from '@/hooks/shared';
 import {
   buildInstallReferrerUtmRecord,
+  collectInstallAttributionForLead,
   enqueueInstallReferrerSync,
-  getInstallAttributionForLead,
 } from '@/lib/attribution';
 import {
   OTP_ERROR_COPY,
@@ -184,9 +184,7 @@ export function useMobileInput({
   // only the parsed copy loses every one of those.
   const captureLead = useCallback(
     async (mobileDigits: string, referralForLead?: string) => {
-      const attribution = await getInstallAttributionForLead().catch(
-        () => null,
-      );
+      const attribution = await collectInstallAttributionForLead();
 
       try {
         await createLead.mutateAsync(
@@ -209,8 +207,6 @@ export function useMobileInput({
         });
       }
 
-      if (!attribution) return;
-
       // Queued, not fired. `enqueueInstallReferrerSync` persists the payload to
       // encrypted storage first and only clears it once the backend has
       // acknowledged, so an offline signup, a 5xx, or the app being killed
@@ -218,8 +214,8 @@ export function useMobileInput({
       // or login drains it. It returns immediately; delivery never blocks OTP.
       enqueueInstallReferrerSync({
         mobile: mobileDigits,
-        installReferrer: attribution.installReferrer,
-        utm: buildInstallReferrerUtmRecord(attribution),
+        installReferrer: attribution?.installReferrer ?? null,
+        utm: attribution ? buildInstallReferrerUtmRecord(attribution) : {},
       });
     },
     [createLead],

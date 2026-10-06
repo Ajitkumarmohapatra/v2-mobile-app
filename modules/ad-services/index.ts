@@ -13,6 +13,10 @@ import { requireOptionalNativeModule } from 'expo';
 type AdServicesNativeModule = {
   getAttributionToken?: () => Promise<string | null>;
   getAdvertisingId?: () => Promise<string | null>;
+  updateConversionValue?: (
+    fineValue: number,
+    coarseValue: string,
+  ) => Promise<boolean>;
 };
 
 const AdServicesModule =
@@ -31,6 +35,14 @@ export async function getAdServicesAttributionToken(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export async function updateSkanConversionValue(
+  fineValue: number,
+  coarseValue: string,
+): Promise<boolean> {
+  if (!AdServicesModule?.updateConversionValue) return false;
+  return AdServicesModule.updateConversionValue(fineValue, coarseValue);
 }
 
 const ZEROED_ADVERTISING_ID = '00000000-0000-0000-0000-000000000000';

@@ -46,20 +46,14 @@ export enum PledgeStatusEnum {
 
 export type DeviceAttributionPlatform = 'ios' | 'android';
 
-/**
- * `POST /api/v1/users/device` — the identifiers that let the backend match an
- * authenticated user back to the ad click that produced the install.
- *
- * Every field but `platform` is optional because every one of them is a consent
- * decision the OS can refuse: `anonId` needs the Meta SDK to have initialised,
- * `advertisingId` needs ATT on iOS and limit-ad-tracking off on Android.
- */
+export type TrackingPermissionStatus =
+  'authorized' | 'denied' | 'restricted' | 'not_determined';
+
 export interface DeviceAttributionPayload {
   platform: DeviceAttributionPlatform;
-  /** Meta anonymous install ID, stored server-side as `metaAnonId`. */
-  anonId?: string;
-  /** IDFA / GAID, only when the user has consented. */
-  advertisingId?: string;
+  anonId: string | null;
+  advertisingId: string | null;
+  attStatus: TrackingPermissionStatus | null;
   appVersion?: string;
   /**
    * Device descriptors below feed Meta's `extinfo` array server-side. They
@@ -78,6 +72,11 @@ export interface DeviceAttributionPayload {
 
 export interface DeviceAttributionResponse {
   success: boolean;
+}
+
+export interface SkanConversionValueResponse {
+  fineValue: number;
+  coarseValue: 'low' | 'medium' | 'high';
 }
 
 export type IsoDateString = string;

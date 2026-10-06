@@ -6,10 +6,10 @@ import type {
 import { getAppEnv } from '@/config/env';
 import { CONFIG_KEYS, ConfigService } from '@/config/services/ConfigService';
 import { SecretsService } from '@/config/services/SecretsService';
-// Imported from the module, not the `@/lib/attribution` barrel: the barrel also
-// pulls in `device-attribution`, which imports this file, and the cycle would
-// leave `ensureTrackingConsent` undefined at call time.
-import { ensureTrackingConsent } from '@/lib/attribution/tracking-consent';
+import {
+  getTrackingConsent,
+  type TrackingConsentState,
+} from '@/lib/attribution/tracking-consent';
 import { Platform } from 'react-native';
 import { toMetaAnalyticsPayload } from './meta.mapper';
 
@@ -66,6 +66,7 @@ type FacebookSettings = {
   setAppID: (appId: string) => void;
   setAutoLogAppEventsEnabled: (enabled: boolean) => void;
   setAdvertiserIDCollectionEnabled: (enabled: boolean) => void;
+  setAdvertiserTrackingEnabled?: (enabled: boolean) => Promise<boolean>;
   setClientToken: (clientToken: string) => void;
 };
 
@@ -99,6 +100,7 @@ let initPromise: Promise<void> | null = null;
 let isReady = false;
 let isDisabled = false;
 let currentUserId: string | null = null;
+let isTrackingAllowed = false;
 const pendingEvents: PendingEvent[] = [];
 
 function warnUnavailable(message: string, error?: unknown): void {
@@ -203,11 +205,41 @@ function setMetaAnalyticsUserIdNow(
   userId: string | null,
 ): void {
   try {
-    if (userId) AppEventsLogger.setUserID(userId);
+    if (userId && isTrackingAllowed) AppEventsLogger.setUserID(userId);
     else AppEventsLogger.clearUserID?.();
   } catch (error) {
     warnUnavailable('Failed to set Meta user ID', error);
   }
+}
+
+function warnTrackingConsentFailure(error: unknown): void {
+  warnUnavailable('Failed to apply tracking consent to the Meta SDK', error);
+}
+
+function applyTrackingConsent(
+  Settings: FacebookSettings,
+  consent: TrackingConsentState,
+): void {
+  isTrackingAllowed = consent.isTrackingAllowed;
+  try {
+    Settings.setAdvertiserIDCollectionEnabled(isTrackingAllowed);
+    void Settings.setAdvertiserTrackingEnabled?.(isTrackingAllowed).catch(
+      warnTrackingConsentFailure,
+    );
+  } catch (error) {
+    warnTrackingConsentFailure(error);
+  }
+}
+
+export function applyMetaTrackingConsent(consent: TrackingConsentState): void {
+  if (!isReady) return;
+  const Settings = getFacebookSettings();
+  if (!Settings) return;
+  applyTrackingConsent(Settings, consent);
+
+  const AppEventsLogger = getFacebookAppEventsLogger();
+  if (!AppEventsLogger) return;
+  setMetaAnalyticsUserIdNow(AppEventsLogger, currentUserId);
 }
 
 export async function initMetaAnalytics(): Promise<void> {
@@ -250,7 +282,7 @@ export async function initMetaAnalytics(): Promise<void> {
     // Apple requires the ATT decision before any tracking data is collected, so
     // hold the SDK back until the prompt has been answered. Events logged in the
     // meantime queue above and flush below, so nothing is lost to the wait.
-    const trackingAllowed = await ensureTrackingConsent();
+    const consent = await getTrackingConsent();
 
     try {
       Settings.setAppID(appId);
@@ -261,7 +293,7 @@ export async function initMetaAnalytics(): Promise<void> {
       // ID once at start-up, so narrowing it to what the user allowed after
       // `initializeSDK()` would be too late.
       Settings.setAutoLogAppEventsEnabled(true);
-      Settings.setAdvertiserIDCollectionEnabled(trackingAllowed);
+      applyTrackingConsent(Settings, consent);
       Settings.initializeSDK();
 
       const AppEventsLogger = getFacebookAppEventsLogger();

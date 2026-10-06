@@ -38,6 +38,7 @@ export type InstallAttributionForLead = {
  * timeout of its own, and `getAppInstanceId` can stall while Firebase starts.
  */
 const ATTRIBUTION_FIELD_TIMEOUT_MS = 2500;
+const ATTRIBUTION_COLLECTION_TIMEOUT_MS = 10_000;
 
 async function withTimeout<T>(
   work: Promise<T>,
@@ -80,10 +81,6 @@ export async function getInstallAttributionForLead(): Promise<InstallAttribution
     withTimeout(getAnalyticsInstanceId(), null),
   ]);
 
-  if (adServicesToken) {
-    useInstallAttributionStore.getState().setAdServicesToken(adServicesToken);
-  }
-
   return {
     analyticsInstanceId,
     installReferrer: state.rawReferrer,
@@ -96,8 +93,16 @@ export async function getInstallAttributionForLead(): Promise<InstallAttribution
       state.installBeginTimestampServerSeconds,
     installVersion: state.installVersion,
     googlePlayInstant: state.googlePlayInstant,
-    adServicesToken: adServicesToken ?? state.adServicesToken ?? null,
+    adServicesToken,
   };
+}
+
+export function collectInstallAttributionForLead(): Promise<InstallAttributionForLead | null> {
+  return withTimeout(
+    getInstallAttributionForLead(),
+    null,
+    ATTRIBUTION_COLLECTION_TIMEOUT_MS,
+  );
 }
 
 /**

@@ -5,6 +5,7 @@ import type {
   CreateLeadApiRequest,
   LeadResponse,
 } from '@/api/types/lead.types';
+import { Platform } from 'react-native';
 import { normalizeSignupLeadMobile } from './signup-lead-payload';
 
 const LEADS_BASE = '/api/v1/leads';
@@ -36,6 +37,8 @@ export const captureInstallReferrerApi = (
   const safePayload: CaptureInstallReferrerRequest = {
     ...payload,
     mobile: normalizeSignupLeadMobile(payload.mobile),
+    platform:
+      Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web',
   };
 
   return apiRequest<

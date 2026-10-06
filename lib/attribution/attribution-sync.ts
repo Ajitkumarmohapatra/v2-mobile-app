@@ -3,6 +3,7 @@ import { captureInstallReferrerApi } from '@/api/services/lead';
 import { logError } from '@/lib/observability';
 import { getAdServicesAttributionToken } from '@/modules/ad-services';
 import { useInstallAttributionStore } from '@/store/onboarding';
+import { Platform } from 'react-native';
 import {
   createInstallReferrerSync,
   type InstallReferrerSyncPayload,
@@ -40,47 +41,43 @@ import {
  * without a store, an HTTP client or a native module.
  */
 
-/**
- * Fill in identifiers the signup-path time-box dropped.
- *
- * `getInstallAttributionForLead` gives the AdServices token and the Firebase
- * instance id 2.5s each, because nothing on the attribution path may hold up an
- * OTP. On a cold, slow device either can miss that window and the payload is
- * queued without it — `adServicesToken` is the only key that yields APPLE
- * attribution server-side, and `analyticsInstanceId` is what the Google
- * enricher joins on, so a payload missing one is classified but never enriched.
- *
- * Draining runs at launch and on auth changes, with no user waiting on it, so
- * the fetch is simply retried here. Existing values are never overwritten: the
- * token captured at signup is the one Apple will match, and the AdServices
- * token is short-lived — a fresh one is only useful when there was none.
- */
-async function enrichWithMissingIdentifiers(
+const isIos = Platform.OS === 'ios';
+const isNativeApp = Platform.OS === 'ios' || Platform.OS === 'android';
+
+function countMissingIdentifiers(payload: InstallReferrerSyncPayload): number {
+  if (!isNativeApp) return 0;
+
+  let missingIdentifierCount = 0;
+  if (isIos && !payload.utm.adServicesToken) missingIdentifierCount++;
+  if (!payload.utm.analyticsInstanceId) missingIdentifierCount++;
+  return missingIdentifierCount;
+}
+
+async function fetchFreshAdServicesToken(): Promise<string | null> {
+  if (!isIos) return null;
+  return getAdServicesAttributionToken().catch(() => null);
+}
+
+async function fetchAnalyticsInstanceIdIfMissing(
+  payload: InstallReferrerSyncPayload,
+): Promise<string | null> {
+  if (payload.utm.analyticsInstanceId) return null;
+  return getAnalyticsInstanceId().catch(() => null);
+}
+
+async function enrichWithCurrentIdentifiers(
   payload: InstallReferrerSyncPayload,
 ): Promise<InstallReferrerSyncPayload> {
-  const needsToken = !payload.utm.adServicesToken;
-  const needsInstanceId = !payload.utm.analyticsInstanceId;
-  if (!needsToken && !needsInstanceId) return payload;
-
   const [adServicesToken, analyticsInstanceId] = await Promise.all([
-    needsToken
-      ? getAdServicesAttributionToken().catch(() => null)
-      : Promise.resolve(null),
-    needsInstanceId
-      ? getAnalyticsInstanceId().catch(() => null)
-      : Promise.resolve(null),
+    fetchFreshAdServicesToken(),
+    fetchAnalyticsInstanceIdIfMissing(payload),
   ]);
 
-  if (!adServicesToken && !analyticsInstanceId) return payload;
-
-  return {
-    ...payload,
-    utm: {
-      ...payload.utm,
-      ...(adServicesToken ? { adServicesToken } : {}),
-      ...(analyticsInstanceId ? { analyticsInstanceId } : {}),
-    },
-  };
+  const utm = { ...payload.utm };
+  if (isIos) delete utm.adServicesToken;
+  if (adServicesToken) utm.adServicesToken = adServicesToken;
+  if (analyticsInstanceId) utm.analyticsInstanceId = analyticsInstanceId;
+  return { ...payload, utm };
 }
 
 const sync = createInstallReferrerSync({
@@ -92,17 +89,25 @@ const sync = createInstallReferrerSync({
         syncAttempts: s.syncAttempts,
         syncedAt: s.syncedAt,
         syncPermanentError: s.syncPermanentError,
+        recoveryPayload: s.recoveryPayload,
+        recoveryAttempts: s.recoveryAttempts,
       };
     },
     enqueue: (payload) =>
       useInstallAttributionStore.getState().enqueueSync(payload),
     recordAttempt: () =>
       useInstallAttributionStore.getState().recordSyncAttempt(),
-    markSynced: () => useInstallAttributionStore.getState().markSynced(),
+    markSynced: (recoveryPayload) =>
+      useInstallAttributionStore.getState().markSynced(recoveryPayload),
     markPermanentlyFailed: (reason) =>
       useInstallAttributionStore.getState().markSyncPermanentlyFailed(reason),
+    recordRecoveryAttempt: () =>
+      useInstallAttributionStore.getState().recordRecoveryAttempt(),
+    setRecoveryPayload: (payload) =>
+      useInstallAttributionStore.getState().setRecoveryPayload(payload),
   },
-  enrich: enrichWithMissingIdentifiers,
+  enrich: enrichWithCurrentIdentifiers,
+  countMissingIdentifiers,
   send: (payload) => captureInstallReferrerApi(payload),
   logFailure: (message, error) => logError(message, error),
 });

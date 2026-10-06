@@ -2,6 +2,8 @@ export * from './attribution-sync';
 export * from './attribution-sync-core';
 export * from './device-attribution';
 export * from './device-attribution-core';
+export * from './google-on-device-conversion';
 export * from './install-attribution';
+export * from './skan-conversion-value';
 export * from './tracking-consent';
 export * from './utm';

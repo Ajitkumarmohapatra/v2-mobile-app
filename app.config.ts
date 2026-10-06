@@ -189,21 +189,15 @@ function trackingTransparencyPlugin(): [string, Record<string, unknown>] {
   ];
 }
 
-/**
- * iOS privacy manifest.
- *
- * App Review rejects a build (ITMS-91064) whose `PrivacyInfo.xcprivacy` says
- * `NSPrivacyTracking: false` while the binary links an SDK that tracks and the
- * app presents an ATT prompt. Both are true here: the Meta SDK is linked and
- * `ensureTrackingConsent` asks for ATT, so the manifest has to declare the
- * tracking, name the domain the tracking traffic goes to, and list the
- * identifier that leaves the device.
- *
- * `ep1.facebook.com` is the only tracking domain — CleverTap, PostHog and
- * Firebase all receive first-party analytics, which is not "tracking" in
- * Apple's sense, and listing them here would have iOS block those requests
- * whenever ATT is denied.
- */
+const FIREBASE_ANALYTICS_PLUGIN = '@react-native-firebase/analytics';
+
+function firebaseAnalyticsPlugin(): [string, Record<string, unknown>] {
+  return [
+    FIREBASE_ANALYTICS_PLUGIN,
+    { ios: { googleAppMeasurementOnDeviceConversion: true } },
+  ];
+}
+
 const IOS_META_TRACKING_DOMAIN = 'ep1.facebook.com';
 
 const IOS_PRIVACY_MANIFESTS = {
@@ -328,6 +322,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     googleSignInPlugin(),
     facebookSdkPlugin(APP_ENV),
     trackingTransparencyPlugin(),
+    firebaseAnalyticsPlugin(),
   ].filter(
     (plugin): plugin is [string, Record<string, unknown>] => plugin !== null,
   );
@@ -359,6 +354,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         // only; dev and uat talk to localhost and staging certs that have no
         // CT logs, and iOS would refuse those connections outright.
         NSRequiresCertificateTransparency: APP_ENV === 'prod',
+        GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED: false,
+        FacebookSKAdNetworkReportEnabled: false,
         ...(APP_ENV === 'prod'
           ? {
               AppStoreID: IOS_APP_STORE_ID,

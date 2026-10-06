@@ -9,6 +9,7 @@ import type {
   DeviceAttributionPayload,
   DeviceAttributionResponse,
   InitiateBankFetchResponseDto,
+  SkanConversionValueResponse,
   UpdateBankAccountDto,
   UpdateUserDto,
   User,
@@ -30,6 +31,18 @@ export function registerDeviceApi(
     `${USERS_BASE}/device`,
     'POST',
     body,
+    { unauthorizedHandling: 'passthrough' },
+  );
+}
+
+export function getSkanConversionValueApi(
+  measurementStartedAt: string,
+): Promise<SkanConversionValueResponse> {
+  const query = new URLSearchParams({ measurementStartedAt });
+  return apiRequest<SkanConversionValueResponse>(
+    `${USERS_BASE}/device/conversion-value?${query.toString()}`,
+    'GET',
+    undefined,
     { unauthorizedHandling: 'passthrough' },
   );
 }

@@ -57,6 +57,7 @@ export interface CaptureInstallReferrerRequest {
    * are ignored by the classifier.
    */
   utm?: Record<string, string> | null;
+  platform?: 'ios' | 'android' | 'web';
 }
 
 /** Resolved asynchronously by the backend; opaque on the client. */

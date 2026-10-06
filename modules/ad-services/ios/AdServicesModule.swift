@@ -1,5 +1,7 @@
 import ExpoModulesCore
 
+import StoreKit
+
 #if canImport(AdServices)
   import AdServices
 #endif
@@ -24,6 +26,33 @@ public class AdServicesModule: Module {
         }
       #endif
       return nil
+    }
+
+    AsyncFunction("updateConversionValue") {
+      (fineValue: Int, coarseValue: String) async throws -> Bool in
+      if #available(iOS 16.1, *) {
+        try await SKAdNetwork.updatePostbackConversionValue(
+          fineValue,
+          coarseValue: Self.coarseConversionValue(from: coarseValue),
+          lockWindow: false)
+        return true
+      }
+      if #available(iOS 15.4, *) {
+        try await SKAdNetwork.updatePostbackConversionValue(fineValue)
+        return true
+      }
+      return false
+    }
+  }
+
+  @available(iOS 16.1, *)
+  private static func coarseConversionValue(from coarseValue: String)
+    -> SKAdNetwork.CoarseConversionValue
+  {
+    switch coarseValue {
+    case "high": return .high
+    case "medium": return .medium
+    default: return .low
     }
   }
 }

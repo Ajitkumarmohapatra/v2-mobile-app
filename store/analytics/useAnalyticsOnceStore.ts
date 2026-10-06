@@ -2,11 +2,6 @@ import zustandStorage from '@/store/persistence';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-// Tracks one-shot analytics events that must fire at most once per user, e.g.
-// upper-funnel acquisition signals to Meta. Keyed by `${userId}:${eventName}`
-// so a different user on the same device still gets their first emit, while
-// the same user re-logging in stays suppressed. Survives logout intentionally;
-// reinstall resets.
 interface AnalyticsOnceState {
   firedEvents: Record<string, true>;
   markFired: (key: string) => void;
@@ -43,4 +38,12 @@ export function hasFiredOnce(userId: string, eventName: string): boolean {
 
 export function markFiredOnce(userId: string, eventName: string): void {
   useAnalyticsOnceStore.getState().markFired(buildKey(userId, eventName));
+}
+
+export function hasFiredOncePersisted(key: string): boolean {
+  return Boolean(useAnalyticsOnceStore.getState().firedEvents[key]);
+}
+
+export function markFiredOncePersisted(key: string): void {
+  useAnalyticsOnceStore.getState().markFired(key);
 }

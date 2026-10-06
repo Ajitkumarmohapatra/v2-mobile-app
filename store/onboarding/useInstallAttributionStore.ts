@@ -40,12 +40,6 @@ interface InstallAttributionState {
   googlePlayInstant: boolean | null;
   capturedAt: string | null;
   errorMessage: string | null;
-  /**
-   * iOS Apple Search Ads token. Captured on a different path from the Android
-   * Play referrer — and cached only for reference, since it is refetched at
-   * send time — so the referrer read must never clear it.
-   */
-  adServicesToken: string | null;
 
   /**
    * Delivery state for `POST /leads/install-referrer`.
@@ -61,19 +55,22 @@ interface InstallAttributionState {
   syncedAt: string | null;
   /** Set when the backend rejected the payload as invalid — never retry it. */
   syncPermanentError: string | null;
+  recoveryPayload: InstallReferrerSyncPayload | null;
+  recoveryAttempts: number;
 
   setHasHydrated: (hydrated: boolean) => void;
   setInstallAttribution: (capture: InstallAttributionCapture) => void;
   recordInstallReferrerFailure: (errorMessage: string | null) => void;
-  setAdServicesToken: (token: string | null) => void;
   /** Fill UTM from a deep link, only when the install carried none. */
   backfillUtm: (utm: UTMParams) => void;
 
   /** Queue a payload for delivery. No-op once the backend has acknowledged. */
   enqueueSync: (payload: InstallReferrerSyncPayload) => void;
   recordSyncAttempt: () => void;
-  markSynced: () => void;
+  markSynced: (recoveryPayload: InstallReferrerSyncPayload | null) => void;
   markSyncPermanentlyFailed: (reason: string) => void;
+  recordRecoveryAttempt: () => void;
+  setRecoveryPayload: (payload: InstallReferrerSyncPayload | null) => void;
 
   clearInstallAttribution: () => void;
 }
@@ -92,11 +89,12 @@ const initialState = {
   googlePlayInstant: null,
   capturedAt: null,
   errorMessage: null,
-  adServicesToken: null,
   syncPayload: null,
   syncAttempts: 0,
   syncedAt: null,
   syncPermanentError: null,
+  recoveryPayload: null,
+  recoveryAttempts: 0,
 };
 
 export const useInstallAttributionStore = create<InstallAttributionState>()(
@@ -128,7 +126,6 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
           status: 'failed',
           errorMessage,
         }),
-      setAdServicesToken: (token) => set({ adServicesToken: token }),
       backfillUtm: (utm) => {
         if (get().utm) return;
         set({ utm });
@@ -144,14 +141,19 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         set({ syncPayload: payload, syncAttempts: 0 });
       },
       recordSyncAttempt: () => set({ syncAttempts: get().syncAttempts + 1 }),
-      markSynced: () =>
+      markSynced: (recoveryPayload) =>
         set({
           syncedAt: new Date().toISOString(),
           syncPayload: null,
           syncPermanentError: null,
+          recoveryPayload,
+          recoveryAttempts: 0,
         }),
       markSyncPermanentlyFailed: (reason) =>
         set({ syncPayload: null, syncPermanentError: reason }),
+      recordRecoveryAttempt: () =>
+        set({ recoveryAttempts: get().recoveryAttempts + 1 }),
+      setRecoveryPayload: (payload) => set({ recoveryPayload: payload }),
 
       clearInstallAttribution: () => set(initialState),
     }),
@@ -176,11 +178,12 @@ export const useInstallAttributionStore = create<InstallAttributionState>()(
         googlePlayInstant: state.googlePlayInstant,
         capturedAt: state.capturedAt,
         errorMessage: state.errorMessage,
-        adServicesToken: state.adServicesToken,
         syncPayload: state.syncPayload,
         syncAttempts: state.syncAttempts,
         syncedAt: state.syncedAt,
         syncPermanentError: state.syncPermanentError,
+        recoveryPayload: state.recoveryPayload,
+        recoveryAttempts: state.recoveryAttempts,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;

@@ -1,6 +1,7 @@
 import { logScreenView, setAnalyticsUserId } from '@/analytics/analytics';
 import { identifyCleverTapUser } from '@/analytics/clevertap';
 import { posthog } from '@/analytics/posthog';
+import { applyMetaTrackingConsent } from '@/analytics/tools/meta/meta.analytics';
 import '@/app/global.css';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { useNativeBackFloor } from '@/hooks/shared';
@@ -14,12 +15,15 @@ import { useQuickActions } from '@/hooks/useQuickActions';
 import { useReferralAttribution } from '@/hooks/useReferralAttribution';
 import {
   drainInstallReferrerSync,
+  initiateGoogleOnDeviceConversion,
+  refreshTrackingConsent,
   reportDeviceAttributionForSession,
+  syncSkanConversionValue,
 } from '@/lib/attribution';
 import { HapticsProvider } from '@/lib/haptics';
 import { queryClient } from '@/lib/http';
 import { markNotificationRouterReady } from '@/lib/notifications';
-import { setCrashUserId } from '@/lib/observability';
+import { logError, setCrashUserId } from '@/lib/observability';
 import { useActiveTheme, useThemeColors } from '@/lib/theme';
 import { useAuthStore } from '@/store/auth';
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
@@ -70,10 +74,61 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
 
-    void reportDeviceAttributionForSession(authToken);
+    void reportDeviceAttributionForSession(authToken).catch(
+      (error: unknown) => {
+        logError('device attribution reporting failed', error);
+      },
+    );
 
     void drainInstallReferrerSync();
+    void syncSkanConversionValue(authToken);
   }, [ready, authToken]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    if (!ready) return;
+
+    let isSubscribed = true;
+    let foregroundSync: Promise<void> | null = null;
+
+    const syncAttributionOnForeground = async () => {
+      const consent = await refreshTrackingConsent();
+      applyMetaTrackingConsent(consent);
+      if (!isSubscribed) return;
+
+      void drainInstallReferrerSync();
+      await reportDeviceAttributionForSession(authToken);
+      await syncSkanConversionValue(authToken);
+    };
+
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState !== 'active') return;
+      if (foregroundSync) return;
+
+      foregroundSync = syncAttributionOnForeground()
+        .catch((error: unknown) => {
+          logError('device attribution foreground sync failed', error);
+        })
+        .finally(() => {
+          foregroundSync = null;
+        });
+    };
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    );
+
+    return () => {
+      isSubscribed = false;
+      subscription.remove();
+    };
+  }, [ready, authToken]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!authToken) return;
+    void initiateGoogleOnDeviceConversion(userPhone);
+  }, [ready, authToken, userPhone]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
