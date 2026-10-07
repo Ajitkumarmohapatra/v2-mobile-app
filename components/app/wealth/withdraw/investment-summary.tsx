@@ -225,7 +225,6 @@ export function WithdrawalSourceSummary({
               ? `Expected to be invested by ${expectedAllotmentDate}`
               : 'Available to withdraw once units are allotted and redeemable'
           }
-          showIndicator
         />
       ) : null}
       {goalProgress ? (

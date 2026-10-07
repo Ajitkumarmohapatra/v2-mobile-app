@@ -29,7 +29,6 @@ function SlideStrip({ slide }: { slide: GrowStripSlide }) {
       title={slide.title}
       subtitle={slide.subtitle}
       tone={slide.tone}
-      showIndicator={slide.showIndicator}
       onPress={slide.onPress}
       className="grow rounded-none"
     />

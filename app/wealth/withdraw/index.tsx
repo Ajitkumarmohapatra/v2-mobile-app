@@ -6,11 +6,9 @@ import {
   useWealthOrdersQuery,
   useWithdrawableFoliosQuery,
 } from '@/api/queries/wealth/useWealthQueries';
-import { getSipLifecyclePhase } from '@/api/services/wealth/sip-status-policy';
 import type { FundDetailsResponse } from '@/api/types/wealth';
-import { QueryRecoveryState } from '@/components/app/_shared';
+import { FeedbackState, QueryRecoveryState } from '@/components/app/_shared';
 import { GrowStrip } from '@/components/app/home/grow-strip';
-import { WithdrawEmptyState } from '@/components/app/home/withdraw/withdraw-empty-state';
 import { WithdrawalSourceOption } from '@/components/app/wealth/withdraw/investment-summary';
 import { SectionCard } from '@/components/app/wealth/withdraw/section-card';
 import {
@@ -44,7 +42,7 @@ import {
 } from '@/lib/http';
 import { logApiError } from '@/lib/observability';
 import { AppRoute, historyRoute, href } from '@/lib/routes';
-import { openSupportWhatsApp } from '@/lib/support';
+import { cn } from '@/lib/utils';
 import {
   orderDisplayName,
   ordersCarryFundAlias,
@@ -53,34 +51,18 @@ import { pendingTransitCopy } from '@/lib/wealth/grow-dashboard-model';
 import { startNewSip } from '@/lib/wealth/sip-navigation';
 import { formatTransactionAmount } from '@/lib/wealth/transaction-display';
 import {
+  buildInvestingSources,
   buildWithdrawalSources,
   sumRupees,
   type WithdrawalSource,
 } from '@/lib/wealth/withdrawal';
 import { useWealthRedemptionFlowStore } from '@/store/wealth';
 import { router } from 'expo-router';
+import { TrendingUp } from 'lucide-react-native';
 import { useEffect, useMemo } from 'react';
 import { Text } from 'react-native';
 
 const FLOW = 'wealth_withdraw';
-
-type EmptyStateAction =
-  'view_pending_investment' | 'contact_support' | 'start_sip';
-
-const EMPTY_STATE_ACTION_LABEL: Record<EmptyStateAction, string> = {
-  view_pending_investment: 'View investment status',
-  contact_support: 'Contact Support',
-  start_sip: 'Start a ₹50 daily SIP',
-};
-
-function getEmptyStateAction(
-  pendingAmount: number,
-  activeSipCount: number,
-): EmptyStateAction {
-  if (pendingAmount > 0) return 'view_pending_investment';
-  if (activeSipCount > 0) return 'contact_support';
-  return 'start_sip';
-}
 
 function sourceDisplayName(
   source: WithdrawalSource,
@@ -113,16 +95,26 @@ function WithdrawFlow() {
   useRefetchOnRefocus(ordersQuery.refetch);
   useRefetchOnRefocus(summaryQuery.refetch);
 
-  const sources = useMemo(
+  const withdrawableSources = useMemo(
     () =>
       buildWithdrawalSources(foliosQuery.data ?? [], ordersQuery.data?.data),
     [ordersQuery.data, foliosQuery.data],
   );
+  const investingSources = useMemo(
+    () => buildInvestingSources(ordersQuery.data?.data),
+    [ordersQuery.data],
+  );
+  const hasWithdrawableSources = withdrawableSources.length > 0;
+  // Nothing withdrawable yet: show the investments still getting invested, so
+  // the user sees their money is on its way rather than "no investments".
+  const sources = hasWithdrawableSources
+    ? withdrawableSources
+    : investingSources;
   const selectedSource =
     sources.find((source) => source.key === draft.sourceKey) ??
     (sources.length === 1 ? sources[0] : null);
   const totalWithdrawableAmount = sumRupees(
-    sources.map((source) => source.withdrawableAmount),
+    withdrawableSources.map((source) => source.withdrawableAmount),
   );
   const isOrdersLoading = isQueryInitialLoading(ordersQuery);
   const isSummaryLoading = isQueryInitialLoading(summaryQuery);
@@ -132,12 +124,6 @@ function WithdrawFlow() {
     summaryQuery.data?.pendingPayments,
     summaryQuery.data?.earliestExpectedAllotmentAt,
   ).subtitle;
-  const activeSipCount = (ordersQuery.data?.data ?? []).filter(
-    (order) => getSipLifecyclePhase(order.status) === 'live',
-  ).length;
-  const hasInvestments =
-    (ordersQuery.data?.data.length ?? 0) > 0 || pendingAmount > 0;
-  const emptyStateAction = getEmptyStateAction(pendingAmount, activeSipCount);
   const unavailableQuery = [foliosQuery, ordersQuery, summaryQuery].find(
     (query) => isQueryUnavailable<unknown>(query),
   );
@@ -145,7 +131,8 @@ function WithdrawFlow() {
     foliosQuery.isRefetching ||
     ordersQuery.isRefetching ||
     summaryQuery.isRefetching;
-  const canContinue = selectedSource !== null && !isOrdersLoading;
+  const canContinue =
+    hasWithdrawableSources && selectedSource !== null && !isOrdersLoading;
 
   useEffect(() => {
     if (!foliosQuery.error) return;
@@ -194,24 +181,9 @@ function WithdrawFlow() {
     });
   };
 
-  const handleEmptyStateActionPress = () => {
-    switch (emptyStateAction) {
-      case 'view_pending_investment':
-        router.push(historyRoute());
-        return;
-      case 'contact_support':
-        logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_EMPTY_CONTACT_SUPPORT, {
-          active_sip_count: activeSipCount,
-        });
-        openSupportWhatsApp({ flow: FLOW, screen: 'overview_empty' });
-        return;
-      case 'start_sip':
-        logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_EMPTY_START_SIP, {
-          active_sip_count: activeSipCount,
-        });
-        startNewSip();
-        return;
-    }
+  const handleStartSipPress = () => {
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_WITHDRAW_EMPTY_START_SIP);
+    startNewSip();
   };
 
   const header = (
@@ -258,39 +230,6 @@ function WithdrawFlow() {
     );
   }
 
-  if (sources.length === 0) {
-    return (
-      <Page contentClassName="gap-6">
-        {header}
-        <WithdrawEmptyState hasInvestments={hasInvestments} />
-        {isSummaryLoading ? <CardSkeleton height={4} /> : null}
-        {isQueryUnavailable(summaryQuery) ? (
-          <QueryRecoveryState
-            error={summaryQuery.error}
-            retrying={isRetrying}
-            title="Could not check money getting invested"
-            onRetry={handleRetryPress}
-          />
-        ) : null}
-        {pendingAmount > 0 ? (
-          <Text className="font-mulish text-mobile-body-text text-text-secondary">
-            {formatTransactionAmount(pendingAmount)} is still getting invested.
-          </Text>
-        ) : null}
-        <PageFooter>
-          <Button
-            size="lg"
-            widthStyle="fill"
-            status={isSummaryLoading ? 'loading' : 'default'}
-            onPress={handleEmptyStateActionPress}
-          >
-            {EMPTY_STATE_ACTION_LABEL[emptyStateAction]}
-          </Button>
-        </PageFooter>
-      </Page>
-    );
-  }
-
   return (
     <Page contentClassName="gap-6">
       {header}
@@ -299,7 +238,14 @@ function WithdrawFlow() {
         <Text className="font-mulish-bold text-mobile-tertiary-text uppercase text-text-secondary">
           Available to withdraw
         </Text>
-        <Text className="font-mulish-bold text-mobile-h1-nos-only text-text-highlighted-text">
+        <Text
+          className={cn(
+            'font-mulish-bold text-mobile-h1-nos-only',
+            totalWithdrawableAmount > 0
+              ? 'text-text-highlighted-text'
+              : 'text-text-tertiary',
+          )}
+        >
           {formatTransactionAmount(totalWithdrawableAmount)}
         </Text>
         {isSummaryLoading ? <CardSkeleton height={3} /> : null}
@@ -319,64 +265,87 @@ function WithdrawFlow() {
           onRetry={handleRetryPress}
         />
       ) : null}
-      <SectionCard title="Pick one to withdraw from" surface="plain">
-        {isOrdersLoading ? (
-          <CardSkeleton height={14} />
-        ) : (
-          <RadioGroup
-            value={selectedSource?.key ?? ''}
-            variant="outline"
-            size="md"
-            gap="lg"
-            radioPosition="right-top"
-            itemClassName="rounded-3xl border-2 bg-bg-card p-4"
-            controlClassName="absolute right-4 top-4 shrink-0 border"
-            accessibilityLabel="Investment to withdraw from"
-            onValueChange={handleSourceChange}
-          >
-            {sources.map((source) => (
-              <RadioGroupItem
-                key={source.key}
-                value={source.key}
-                contentClassName="min-w-0 flex-1"
-                accessibilityLabel={source.label}
-              >
-                <WithdrawalSourceOption
-                  source={source}
-                  displayName={sourceDisplayName(source, fundsQuery.data)}
-                />
-              </RadioGroupItem>
-            ))}
-          </RadioGroup>
-        )}
-      </SectionCard>
-      <SectionCard
-        title="Questions about withdrawing"
-        surface="plain"
-        className="gap-4"
-      >
-        <Accordion collapsible variant="default">
-          {WITHDRAW_FAQ_ITEMS.map((faqItem) => (
-            <AccordionItem key={faqItem.id} value={faqItem.id}>
-              <AccordionTrigger>{faqItem.question}</AccordionTrigger>
-              <AccordionContent>
-                <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
-                  <Numerals>{faqItem.answer}</Numerals>
-                </Text>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </SectionCard>
-      <PageFooter>
-        <Button
-          size="lg"
-          widthStyle="fill"
-          status={canContinue ? 'default' : 'disabled'}
-          onPress={handleContinuePress}
+      {sources.length === 0 ? (
+        <FeedbackState
+          className="rounded-xl bg-bg-card"
+          icon={TrendingUp}
+          tone="info"
+          title="No investments yet"
+          description="Your investments show up here once they're invested"
+        />
+      ) : (
+        <SectionCard
+          title={
+            hasWithdrawableSources ? 'Pick one to withdraw from' : undefined
+          }
+          surface="plain"
         >
-          Choose how much to take out
-        </Button>
+          {isOrdersLoading ? (
+            <CardSkeleton height={14} />
+          ) : (
+            <RadioGroup
+              value={selectedSource?.key ?? ''}
+              variant="outline"
+              size="md"
+              gap="lg"
+              radioPosition="right-top"
+              itemClassName="rounded-3xl border-2 bg-bg-card p-4"
+              controlClassName="absolute right-4 top-4 shrink-0 border"
+              accessibilityLabel="Investment to withdraw from"
+              onValueChange={handleSourceChange}
+            >
+              {sources.map((source) => (
+                <RadioGroupItem
+                  key={source.key}
+                  value={source.key}
+                  contentClassName="min-w-0 flex-1"
+                  accessibilityLabel={source.label}
+                >
+                  <WithdrawalSourceOption
+                    source={source}
+                    displayName={sourceDisplayName(source, fundsQuery.data)}
+                  />
+                </RadioGroupItem>
+              ))}
+            </RadioGroup>
+          )}
+        </SectionCard>
+      )}
+      {hasWithdrawableSources ? (
+        <SectionCard
+          title="Questions about withdrawing"
+          surface="plain"
+          className="gap-4"
+        >
+          <Accordion collapsible variant="default">
+            {WITHDRAW_FAQ_ITEMS.map((faqItem) => (
+              <AccordionItem key={faqItem.id} value={faqItem.id}>
+                <AccordionTrigger>{faqItem.question}</AccordionTrigger>
+                <AccordionContent>
+                  <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
+                    <Numerals>{faqItem.answer}</Numerals>
+                  </Text>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </SectionCard>
+      ) : null}
+      <PageFooter>
+        {sources.length === 0 ? (
+          <Button size="lg" widthStyle="fill" onPress={handleStartSipPress}>
+            Start a SIP
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            widthStyle="fill"
+            status={canContinue ? 'default' : 'disabled'}
+            onPress={handleContinuePress}
+          >
+            Choose how much to take out
+          </Button>
+        )}
       </PageFooter>
     </Page>
   );

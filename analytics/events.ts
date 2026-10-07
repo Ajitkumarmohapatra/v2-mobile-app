@@ -101,8 +101,6 @@ export const ANALYTICS_EVENT_NAMES = {
   WEALTH_WITHDRAW_CONTINUE: 'wealth_withdraw_continue',
   WEALTH_WITHDRAW_BORROW_CONTINUE: 'wealth_withdraw_borrow_continue',
   WEALTH_WITHDRAW_EMPTY_START_SIP: 'wealth_withdraw_empty_start_sip',
-  WEALTH_WITHDRAW_EMPTY_CONTACT_SUPPORT:
-    'wealth_withdraw_empty_contact_support',
   WEALTH_WITHDRAW_OTP_SUBMIT: 'wealth_withdraw_otp_submit',
   WEALTH_WITHDRAW_OTP_RESEND: 'wealth_withdraw_otp_resend',
   BORROW_HELP_OPENED: 'borrow_help_opened',

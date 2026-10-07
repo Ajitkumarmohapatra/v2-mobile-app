@@ -123,7 +123,7 @@ export function TotalValueCard({
 }) {
   const returns = model.returns.kind === 'amount' ? model.returns.value : null;
   const returnsText =
-    returns === null ? '—' : `${returns < 0 ? '−' : '+'}${growMoney(returns)}`;
+    returns === null ? '—' : `${returns < 0 ? '-' : '+'}${growMoney(returns)}`;
   return (
     <Card bg="card" className="rounded-xl" contentClassName="gap-4 p-4">
       <View className="w-full gap-0">
@@ -152,7 +152,7 @@ export function TotalValueCard({
           <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
             Total returns
           </Text>
-          <View className="flex w-fit flex-row items-end justify-start gap-1">
+          <View className="flex w-fit flex-row items-center justify-start gap-1">
             <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
               {returnsText}
             </Text>

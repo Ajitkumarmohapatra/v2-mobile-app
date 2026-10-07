@@ -22,14 +22,12 @@ export function GrowStrip({
   subtitle,
   tone = 'info',
   onPress,
-  showIndicator = false,
   className,
 }: {
   title: string;
   subtitle?: string | null;
   tone?: GrowStripTone;
   onPress?: () => void;
-  showIndicator?: boolean;
   className?: string;
 }) {
   return (
@@ -38,16 +36,13 @@ export function GrowStrip({
       disabled={!onPress}
       onPress={onPress}
       className={cn(
-        'w-full flex-row items-center gap-3 rounded-xl p-3',
+        'w-full flex-row items-center gap-2 rounded-xl p-3',
         STRIP_TONE_CLASS[tone],
         className,
       )}
     >
-      {showIndicator ? (
-        <View className="w-1 self-stretch rounded-pill bg-semantic-info" />
-      ) : null}
       <View className="min-w-0 flex-1 gap-1">
-        <Text className="font-mulish-bold text-mobile-body-text leading-150 text-text-primary">
+        <Text className="font-mulish-bold text-mobile-secondary-text leading-[100%] text-text-primary">
           {title}
         </Text>
         {subtitle ? (

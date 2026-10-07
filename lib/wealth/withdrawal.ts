@@ -1,3 +1,4 @@
+import { getSipLifecyclePhase } from '@/api/services/wealth/sip-status-policy';
 import {
   WithdrawalPhase,
   type InvestmentOrderListItem,
@@ -154,6 +155,30 @@ export function buildWithdrawalSources(
   return sources
     .filter((source) => source.withdrawableAmount > 0)
     .sort((a, b) => b.withdrawableAmount - a.withdrawableAmount);
+}
+
+/**
+ * Investments with nothing withdrawable yet — live SIPs and orders whose money
+ * is still getting invested. Shown on the withdraw screen so a user with only
+ * unallotted money sees their investment instead of a "no investments" state.
+ */
+export function buildInvestingSources(
+  orders: readonly InvestmentOrderListItem[] | undefined,
+): WithdrawalSource[] {
+  return (orders ?? [])
+    .filter(
+      (order) =>
+        (order.pendingAmount ?? 0) > 0 ||
+        getSipLifecyclePhase(order.status) === 'live',
+    )
+    .map((order) => ({
+      key: order.id,
+      investmentOrderId: order.id,
+      label: withdrawalSourceLabel(order.id, order),
+      withdrawableAmount: 0,
+      folios: [],
+      order,
+    }));
 }
 
 export function allocateWithdrawal(
