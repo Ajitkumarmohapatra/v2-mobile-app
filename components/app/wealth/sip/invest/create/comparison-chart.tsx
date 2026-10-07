@@ -8,8 +8,8 @@ import {
   formatCompactSipAmount,
   formatSipAmount,
 } from '@/lib/wealth/sip-summary';
-import { Check, ChevronDown, ChevronUp, Sparkle } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Sparkle } from 'lucide-react-native';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
@@ -25,6 +25,10 @@ export interface ComparisonChartProps {
   inflationValue: number;
   title?: string;
   className?: string;
+  summary?: ReactNode;
+  projectionDetails?: ReactNode;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
   /** Horizon the bars project over. Drives the picker's current selection. */
   years?: number;
   /** Horizons offered by the picker. */
@@ -63,9 +67,9 @@ const LAYOUT = {
   /** Height reserved for the two-line x-axis labels. */
   labelBlock: 46,
   barMinWidth: 28,
-  barMaxWidth: 64,
+  barMaxWidth: 112,
   /** A bar's share of its column; the remainder becomes the gap to its neighbour. */
-  barWidthRatio: 0.56,
+  barWidthRatio: 0.84,
   /** Surface gap separating the principal from the growth stacked on it. */
   segmentGap: 2,
   /** Rounded data-end on the growth segment. The principal's base stays square. */
@@ -183,20 +187,7 @@ function ComparisonLegend() {
   );
 }
 
-/**
- * Horizon picker.
- *
- * The menu is absolutely positioned, so opening it never reflows the card or
- * the page — only the pill occupies layout. It opens *upward*: the pill is the
- * last thing in the card, so a downward menu would hang outside the card's
- * bounds, where a rounded, bordered ancestor is exactly the thing Android
- * clips against. Upward it stays inside the card and overlays the plot, which
- * is also where the eye already is.
- *
- * `bottom: '100%'` measures against this wrapper, whose height is the pill's
- * (the menu is out of flow), so the menu's base always lands on the pill's top
- * edge without anyone hard-coding the pill's height.
- */
+/** Inline horizon pills keep all existing chart options visible. */
 function HorizonPicker({
   onChange,
   options,
@@ -206,81 +197,44 @@ function HorizonPicker({
   options: number[];
   years: number;
 }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <View className="w-full items-center">
-      <Pressable
-        accessibilityLabel={`Projection horizon: ${formatYears(years)}`}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        className="flex-row items-center gap-1 rounded-pill border border-border-input bg-bg-card px-3 py-1"
-        onPress={() => setOpen((wasOpen) => !wasOpen)}
-      >
-        <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-          {'Over '}
-          <Numerals>{formatYears(years)}</Numerals>
-        </Text>
-        <NativeWindLucideIcon
-          className="text-text-secondary"
-          icon={open ? ChevronUp : ChevronDown}
-          size={14}
-        />
-      </Pressable>
-
-      {open ? (
-        <View
-          accessibilityRole="radiogroup"
-          // No `overflow-hidden`: it drops the Android elevation shadow, and
-          // the rows draw no background of their own to spill past the radius.
-          className="absolute w-40 rounded-input border border-border-input bg-bg-card shadow-card [elevation:8]"
-          style={{ bottom: '100%', marginBottom: 6, zIndex: 20 }}
+    <View
+      accessibilityRole="radiogroup"
+      className="w-full flex-row flex-wrap gap-2"
+    >
+      {options.map((option) => (
+        <Pressable
+          key={option}
+          accessibilityRole="radio"
+          accessibilityLabel={formatYears(option)}
+          accessibilityState={{ selected: option === years }}
+          className={cn(
+            'min-h-10 items-center justify-center rounded-pill border px-4 py-2',
+            option === years
+              ? 'border-brand-secondary bg-brand-secondary'
+              : 'border-border-input bg-bg-card',
+          )}
+          onPress={() => onChange(option)}
         >
-          {options.map((option, index) => {
-            const selected = option === years;
-
-            return (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                className={cn(
-                  'flex-row items-center justify-between px-3 py-2',
-                  // `border-border`, not `border-border-default`: the token is
-                  // the palette's DEFAULT key, so the latter generates nothing.
-                  index > 0 && 'border-t border-border',
-                )}
-                key={option}
-                onPress={() => {
-                  setOpen(false);
-                  if (option !== years) onChange(option);
-                }}
-              >
-                <Text
-                  className={cn(
-                    'text-mobile-secondary-text leading-[150%]',
-                    selected
-                      ? 'font-mulish-bold text-text-primary'
-                      : 'font-mulish text-text-secondary',
-                  )}
-                >
-                  <Numerals
-                    className={selected ? 'font-mulish-bold' : 'font-mulish'}
-                  >
-                    {formatYears(option)}
-                  </Numerals>
-                </Text>
-                {selected ? (
-                  <NativeWindLucideIcon
-                    className="text-brand-secondary"
-                    icon={Check}
-                    size={14}
-                  />
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+          <Text
+            className={cn(
+              'font-mulish-bold text-mobile-body-text',
+              option === years ? 'text-neutrals-white' : 'text-text-secondary',
+            )}
+          >
+            <Numerals
+              className={cn(
+                'font-mulish-bold',
+                option === years
+                  ? 'text-neutrals-white'
+                  : 'text-text-secondary',
+              )}
+            >
+              {`${option} yrs`}
+            </Numerals>
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -291,6 +245,10 @@ export function ComparisonChart({
   inflationValue,
   title = 'BlinkMoney vs other investments',
   className,
+  summary,
+  projectionDetails,
+  expanded = true,
+  onExpandedChange,
   years,
   yearOptions = DEFAULT_YEAR_OPTIONS,
   onYearsChange,
@@ -341,235 +299,262 @@ export function ComparisonChart({
   return (
     <View
       className={cn(
-        'w-full gap-3  rounded-xl border border-border-input bg-bg-card p-4',
+        'w-full gap-4 rounded-3xl border border-border-input bg-bg-card p-5',
         className,
       )}
     >
-      <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
-        {title}
-      </Text>
-
-      <ComparisonLegend />
-
-      <View
-        onLayout={(event: LayoutChangeEvent) =>
-          setContainerWidth(event.nativeEvent.layout.width)
-        }
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        disabled={!onExpandedChange}
+        onPress={() => onExpandedChange?.(!expanded)}
+        className="min-h-12 flex-row items-center gap-3"
       >
-        {plotWidth > 0 ? (
-          <>
-            <View className="flex-row" style={{ height: CHART_HEIGHT }}>
-              {/*
+        <View className="min-w-0 flex-1 gap-1">
+          {summary}
+          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+            {title}
+          </Text>
+        </View>
+        {onExpandedChange ? (
+          <NativeWindLucideIcon
+            className="text-text-heading"
+            icon={expanded ? ChevronUp : ChevronDown}
+            size={22}
+          />
+        ) : null}
+      </Pressable>
+
+      {expanded ? (
+        <>
+          <View className="border-b border-border-input pb-3">
+            <ComparisonLegend />
+          </View>
+
+          <View
+            onLayout={(event: LayoutChangeEvent) =>
+              setContainerWidth(event.nativeEvent.layout.width)
+            }
+          >
+            {plotWidth > 0 ? (
+              <>
+                <View className="flex-row" style={{ height: CHART_HEIGHT }}>
+                  {/*
                 No y-axis: the percentage scale is unlabelled by design, so the
                 plot takes the full card width. The gridlines still sit on the
                 scale's real tick values, which is what keeps their spacing even
                 and the bar heights comparable.
               */}
-              <View style={{ marginLeft: plotLeft, width: plotWidth }}>
-                {/* Horizontal reference lines only — one per tick, nothing between. */}
-                {scale.ticks.map((tick) => (
-                  <View
-                    key={tick}
-                    pointerEvents="none"
-                    style={{
-                      backgroundColor:
-                        tick === 0
-                          ? colors.border.input
-                          : colors.border.default,
-                      height: 1,
-                      left: 0,
-                      position: 'absolute',
-                      top: yFor(tick),
-                      width: plotWidth,
-                    }}
-                  />
-                ))}
-
-                <View className="flex-row" style={{ height: CHART_HEIGHT }}>
-                  {safeBars.map((bar, index) => {
-                    const growth = scale.growths[index] ?? 0;
-                    const growthHeight =
-                      growth > 0
-                        ? Math.max(
-                            LAYOUT.minGrowthHeight,
-                            LAYOUT.plotHeight * (growth / scale.domainMax),
-                          )
-                        : 0;
-                    const growthTop = BASELINE_Y - growthHeight;
-                    const principalHeight = Math.max(
-                      0,
-                      LAYOUT.plinthHeight *
-                        (scale.principalRatios[index] ?? 0) -
-                        LAYOUT.segmentGap,
-                    );
-                    const barLeft = (columnWidth - barWidth) / 2;
-
-                    return (
+                  <View style={{ marginLeft: plotLeft, width: plotWidth }}>
+                    {/* Horizontal reference lines only — one per tick, nothing between. */}
+                    {scale.ticks.map((tick) => (
                       <View
-                        accessible
-                        accessibilityLabel={`${bar.labelLines.join(' ')}: ${formatSipAmount(
-                          bar.value,
-                        )}, ${formatRatePercent(growth)} growth`}
-                        key={bar.labelLines.join('-')}
-                        style={{ height: CHART_HEIGHT, width: columnWidth }}
-                      >
-                        {/* Confined to its own column, so labels cannot collide. */}
-                        <View
-                          pointerEvents="none"
-                          style={{
-                            alignItems: 'center',
-                            left: 0,
-                            position: 'absolute',
-                            right: 0,
-                            top: clamp(
-                              growthTop - LAYOUT.valueGap - LAYOUT.valueHeight,
-                              0,
-                              CHART_HEIGHT,
-                            ),
-                          }}
-                        >
-                          <Text
-                            className={cn(
-                              'text-mobile-secondary-text leading-[150%] text-text-primary',
-                              bar.highlighted
-                                ? 'font-mulish-bold'
-                                : 'font-mulish',
-                            )}
-                            numberOfLines={1}
-                          >
-                            {formatCompactSipAmount(bar.value)}
-                          </Text>
-                        </View>
+                        key={tick}
+                        pointerEvents="none"
+                        style={{
+                          backgroundColor:
+                            tick === 0
+                              ? colors.border.input
+                              : colors.border.default,
+                          height: 1,
+                          left: 0,
+                          position: 'absolute',
+                          top: yFor(tick),
+                          width: plotWidth,
+                        }}
+                      />
+                    ))}
 
-                        {growthHeight > 0 ? (
+                    <View className="flex-row" style={{ height: CHART_HEIGHT }}>
+                      {safeBars.map((bar, index) => {
+                        const growth = scale.growths[index] ?? 0;
+                        const growthHeight =
+                          growth > 0
+                            ? Math.max(
+                                LAYOUT.minGrowthHeight,
+                                LAYOUT.plotHeight * (growth / scale.domainMax),
+                              )
+                            : 0;
+                        const growthTop = BASELINE_Y - growthHeight;
+                        const principalHeight = Math.max(
+                          0,
+                          LAYOUT.plinthHeight *
+                            (scale.principalRatios[index] ?? 0) -
+                            LAYOUT.segmentGap,
+                        );
+                        const barLeft = (columnWidth - barWidth) / 2;
+
+                        return (
                           <View
-                            style={{
-                              alignItems: 'center',
-                              backgroundColor: bar.highlighted
-                                ? colors.brand.secondary
-                                : colors.brand.decorative,
-                              borderTopLeftRadius: LAYOUT.barRadius,
-                              borderTopRightRadius: LAYOUT.barRadius,
-                              height: growthHeight,
-                              justifyContent: 'center',
-                              left: barLeft,
-                              position: 'absolute',
-                              top: growthTop,
-                              width: barWidth,
-                            }}
+                            accessible
+                            accessibilityLabel={`${bar.labelLines.join(' ')}: ${formatSipAmount(
+                              bar.value,
+                            )}, ${formatRatePercent(growth)} growth`}
+                            key={bar.labelLines.join('-')}
+                            style={{ height: CHART_HEIGHT, width: columnWidth }}
                           >
-                            {bar.highlighted &&
-                            growthHeight >= LAYOUT.starMinHeight ? (
-                              <NativeWindLucideIcon
-                                color={GOLD}
-                                fill={GOLD}
-                                icon={Sparkle}
-                                size={20}
-                                strokeWidth={0}
+                            {/* Confined to its own column, so labels cannot collide. */}
+                            <View
+                              pointerEvents="none"
+                              style={{
+                                alignItems: 'center',
+                                left: 0,
+                                position: 'absolute',
+                                right: 0,
+                                top: clamp(
+                                  growthTop -
+                                    LAYOUT.valueGap -
+                                    LAYOUT.valueHeight,
+                                  0,
+                                  CHART_HEIGHT,
+                                ),
+                              }}
+                            >
+                              <Text
+                                className={cn(
+                                  'text-mobile-secondary-text leading-[150%] text-text-primary',
+                                  bar.highlighted
+                                    ? 'font-mulish-bold'
+                                    : 'font-mulish',
+                                )}
+                                numberOfLines={1}
+                              >
+                                {formatCompactSipAmount(bar.value)}
+                              </Text>
+                            </View>
+
+                            {growthHeight > 0 ? (
+                              <View
+                                style={{
+                                  alignItems: 'center',
+                                  backgroundColor: bar.highlighted
+                                    ? colors.brand.secondary
+                                    : colors.brand.decorative,
+                                  borderTopLeftRadius: LAYOUT.barRadius,
+                                  borderTopRightRadius: LAYOUT.barRadius,
+                                  height: growthHeight,
+                                  justifyContent: 'center',
+                                  left: barLeft,
+                                  position: 'absolute',
+                                  top: growthTop,
+                                  width: barWidth,
+                                }}
+                              >
+                                {bar.highlighted &&
+                                growthHeight >= LAYOUT.starMinHeight ? (
+                                  <NativeWindLucideIcon
+                                    color={GOLD}
+                                    fill={GOLD}
+                                    icon={Sparkle}
+                                    size={20}
+                                    strokeWidth={0}
+                                  />
+                                ) : null}
+                              </View>
+                            ) : null}
+
+                            {principalHeight > 0 ? (
+                              <View
+                                style={{
+                                  backgroundColor: colors.bg.elevated,
+                                  height: principalHeight,
+                                  left: barLeft,
+                                  position: 'absolute',
+                                  top: BASELINE_Y + LAYOUT.segmentGap,
+                                  width: barWidth,
+                                }}
                               />
                             ) : null}
                           </View>
-                        ) : null}
+                        );
+                      })}
+                    </View>
 
-                        {principalHeight > 0 ? (
-                          <View
-                            style={{
-                              backgroundColor: colors.bg.elevated,
-                              height: principalHeight,
-                              left: barLeft,
-                              position: 'absolute',
-                              top: BASELINE_Y + LAYOUT.segmentGap,
-                              width: barWidth,
-                            }}
-                          />
-                        ) : null}
+                    {/*
+                  Drawn after the bars: a reference line the bars paint over
+                  cannot be read against the ones that clear it.
+                */}
+                    {referenceY === null ? null : (
+                      <Svg
+                        height={2}
+                        pointerEvents="none"
+                        style={{
+                          left: 0,
+                          position: 'absolute',
+                          top: referenceY - 1,
+                        }}
+                        width={plotWidth}
+                      >
+                        <Line
+                          stroke={colors.semantic.error}
+                          strokeDasharray="4 4"
+                          strokeWidth={1}
+                          x1={0}
+                          x2={plotWidth}
+                          y1={1}
+                          y2={1}
+                        />
+                      </Svg>
+                    )}
+                  </View>
+                </View>
+                <View
+                  className="flex-row"
+                  style={{
+                    borderTopColor: colors.border.default,
+                    borderTopWidth: 1,
+                    height: LAYOUT.labelBlock,
+                    marginLeft: plotLeft,
+                    paddingTop: LAYOUT.labelGap,
+                    width: plotWidth,
+                  }}
+                >
+                  {safeBars.map((bar) => {
+                    const labelClass = cn(
+                      'text-mobile-tertiary-text leading-[150%] text-center',
+                      bar.highlighted
+                        ? 'font-mulish-bold text-text-highlighted-text'
+                        : 'font-mulish text-text-primary',
+                    );
+                    const numeralClass = bar.highlighted
+                      ? 'font-mulish-bold text-text-highlighted-text'
+                      : 'font-mulish text-text-primary';
+
+                    return (
+                      <View
+                        key={bar.labelLines.join('-')}
+                        style={{ paddingHorizontal: 2, width: columnWidth }}
+                      >
+                        <Text className={labelClass} numberOfLines={1}>
+                          <Numerals className={numeralClass}>
+                            {bar.labelLines[0]}
+                          </Numerals>
+                        </Text>
+                        <Text className={labelClass} numberOfLines={2}>
+                          <Numerals className={numeralClass}>
+                            {bar.labelLines[1]}
+                          </Numerals>
+                        </Text>
                       </View>
                     );
                   })}
                 </View>
+              </>
+            ) : (
+              // Hold the space before the first measure, so nothing jumps into place.
+              <View style={{ height: CHART_HEIGHT + LAYOUT.labelBlock }} />
+            )}
+          </View>
 
-                {/*
-                  Drawn after the bars: a reference line the bars paint over
-                  cannot be read against the ones that clear it.
-                */}
-                {referenceY === null ? null : (
-                  <Svg
-                    height={2}
-                    pointerEvents="none"
-                    style={{
-                      left: 0,
-                      position: 'absolute',
-                      top: referenceY - 1,
-                    }}
-                    width={plotWidth}
-                  >
-                    <Line
-                      stroke={colors.semantic.error}
-                      strokeDasharray="4 4"
-                      strokeWidth={1}
-                      x1={0}
-                      x2={plotWidth}
-                      y1={1}
-                      y2={1}
-                    />
-                  </Svg>
-                )}
-              </View>
-            </View>
-            <View
-              className="flex-row"
-              style={{
-                borderTopColor: colors.border.default,
-                borderTopWidth: 1,
-                height: LAYOUT.labelBlock,
-                marginLeft: plotLeft,
-                paddingTop: LAYOUT.labelGap,
-                width: plotWidth,
-              }}
-            >
-              {safeBars.map((bar) => {
-                const labelClass = cn(
-                  'text-mobile-tertiary-text leading-[150%] text-center',
-                  bar.highlighted
-                    ? 'font-mulish-bold text-text-highlighted-text'
-                    : 'font-mulish text-text-primary',
-                );
-                const numeralClass = bar.highlighted
-                  ? 'font-mulish-bold text-text-highlighted-text'
-                  : 'font-mulish text-text-primary';
-
-                return (
-                  <View
-                    key={bar.labelLines.join('-')}
-                    style={{ paddingHorizontal: 2, width: columnWidth }}
-                  >
-                    <Text className={labelClass} numberOfLines={1}>
-                      <Numerals className={numeralClass}>
-                        {bar.labelLines[0]}
-                      </Numerals>
-                    </Text>
-                    <Text className={labelClass} numberOfLines={2}>
-                      <Numerals className={numeralClass}>
-                        {bar.labelLines[1]}
-                      </Numerals>
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </>
-        ) : (
-          // Hold the space before the first measure, so nothing jumps into place.
-          <View style={{ height: CHART_HEIGHT + LAYOUT.labelBlock }} />
-        )}
-      </View>
-
-      {onYearsChange && years !== undefined ? (
-        <HorizonPicker
-          onChange={onYearsChange}
-          options={yearOptions}
-          years={years}
-        />
+          {onYearsChange && years !== undefined ? (
+            <HorizonPicker
+              onChange={onYearsChange}
+              options={yearOptions}
+              years={years}
+            />
+          ) : null}
+          {projectionDetails}
+        </>
       ) : null}
     </View>
   );

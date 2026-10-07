@@ -5,22 +5,31 @@ import {
 } from '@/components/app/wealth/sip/invest/create/goals-picker';
 import { McqButton } from '@/components/app/wealth/sip/mcq-button';
 import { AmountInput } from '@/components/ui-v2/amount-input';
-import { Card, CardExtension } from '@/components/ui-v2/card';
+import { Card } from '@/components/ui-v2/card';
 import { InputErrorMessage } from '@/components/ui-v2/input/input-error-message';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
 import { haptics, useShakeOnSignal } from '@/lib/feedback';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { Minus, Plus } from 'lucide-react-native';
+import { useCallback, useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
 export interface AmountPreset {
   value: number;
   label: string;
   recommended?: boolean;
+  /** "N people investing" count shown when this card is the active one. */
+  socialCount?: number | null;
 }
 
 export interface ProjectionHorizon {
@@ -31,6 +40,7 @@ export interface ProjectionHorizon {
 export interface EnterAmountCardProps {
   amount: number;
   onAmountChange: (amount: number) => void;
+  onPresetSelect?: (preset: AmountPreset) => void;
   amountSuffix?: string;
   amountNote?: string | null;
   step?: number;
@@ -39,24 +49,52 @@ export interface EnterAmountCardProps {
   presets?: AmountPreset[];
   error?: string;
   shakeSignal?: number;
-  investmentAmountLabel: string;
-  projectionTotal: string;
-  projectionYears: number;
-  horizons: ProjectionHorizon[];
   goals?: GoalOption[];
   selectedGoalId?: string;
   onGoalSelect?: (id: string) => void;
   goalsTitle?: string;
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
   className?: string;
 }
 
 const MAX_AMOUNT_DIGITS = 9;
+const PULSE_DURATION_MS = 1400;
+
+/** "Live" green dot with a soft pulsing ring. */
+function PulseDot() {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withRepeat(
+      withTiming(1, {
+        duration: PULSE_DURATION_MS,
+        easing: Easing.out(Easing.ease),
+      }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(progress);
+  }, [progress]);
+
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.55 * (1 - progress.value),
+    transform: [{ scale: 1 + progress.value * 1.8 }],
+  }));
+
+  return (
+    <View className="size-2.5 items-center justify-center">
+      <Animated.View
+        className="absolute size-2.5 rounded-full bg-text-highlighted-text"
+        style={ringStyle}
+      />
+      <View className="size-2.5 rounded-full bg-text-highlighted-text" />
+    </View>
+  );
+}
 
 export function EnterAmountCard({
   amount,
   onAmountChange,
+  onPresetSelect,
   amountSuffix,
   amountNote,
   step = 10,
@@ -65,24 +103,14 @@ export function EnterAmountCard({
   presets = [],
   error,
   shakeSignal,
-  investmentAmountLabel,
-  projectionTotal,
-  projectionYears,
-  horizons,
   goals = [],
   selectedGoalId,
   onGoalSelect,
   goalsTitle = 'Saving for',
-  expanded: expandedProp,
-  onExpandedChange,
   className,
 }: EnterAmountCardProps) {
   const themeColors = useThemeColors();
   const shakeStyle = useShakeOnSignal(shakeSignal);
-
-  const [expandedInternal, setExpandedInternal] = useState(false);
-  const expanded = expandedProp ?? expandedInternal;
-  const setExpanded = onExpandedChange ?? setExpandedInternal;
 
   const stepBy = useCallback(
     (delta: number) => {
@@ -95,15 +123,23 @@ export function EnterAmountCard({
   );
 
   const selectPreset = useCallback(
-    (value: number) => {
-      if (value !== amount) haptics.selection();
-      onAmountChange(value);
+    (preset: AmountPreset) => {
+      if (preset.value !== amount) haptics.selection();
+      onPresetSelect?.(preset);
+      onAmountChange(preset.value);
     },
-    [amount, onAmountChange],
+    [amount, onAmountChange, onPresetSelect],
   );
 
   const atMin = amount <= Math.max(1, min);
   const atMax = amount >= max;
+
+  // Social proof follows the selected card; a custom amount falls back to the
+  // most-picked card so the row never disappears mid-typing.
+  const socialPreset =
+    presets.find((preset) => preset.value === amount) ??
+    presets.find((preset) => preset.recommended);
+  const socialCount = socialPreset?.socialCount ?? null;
   return (
     <View
       className={cn('w-full', className)}
@@ -117,7 +153,7 @@ export function EnterAmountCard({
     >
       <Card bg="card" contentClassName="px-4 py-4">
         <Animated.View className="w-full" style={shakeStyle}>
-          <View className="items-center gap-6 px-2">
+          <View className="items-center px-2">
             <View className="w-full items-center gap-2">
               <View className="w-full flex-row items-center justify-between">
                 <Pressable
@@ -169,9 +205,18 @@ export function EnterAmountCard({
                 </Pressable>
               </View>
               {amountNote ? (
-                <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-                  <Numerals className="font-mulish">{amountNote}</Numerals>
-                </Text>
+                <View className="mt-2 w-full items-center rounded-2xl bg-bg-icon-bg px-4 py-4">
+                  <Text
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    numberOfLines={1}
+                    className="text-center font-mulish-bold text-mobile-body-text leading-[150%] text-text-heading"
+                  >
+                    <Numerals className="font-mulish-bold">
+                      {amountNote}
+                    </Numerals>
+                  </Text>
+                </View>
               ) : null}
               {error ? (
                 <View className="w-full items-center justify-center">
@@ -183,7 +228,7 @@ export function EnterAmountCard({
             </View>
             <View
               className={cn(
-                'relative w-full flex-row gap-2 py-2',
+                'relative mt-6 w-full flex-row gap-2 py-2',
                 presets.length === 0 && 'hidden',
               )}
             >
@@ -202,13 +247,30 @@ export function EnterAmountCard({
                     selected={amount === preset.value}
                     size="compact"
                     variant="outline"
-                    onPress={() => selectPreset(preset.value)}
+                    onPress={() => selectPreset(preset)}
                   >
                     {preset.label}
                   </McqButton>
                 </View>
               ))}
             </View>
+            {socialPreset && socialCount ? (
+              <View className="mt-2 w-full flex-row items-center gap-3 border-t border-dashed border-border-subtle pt-3">
+                <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                  <PulseDot />
+                  <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary">
+                    <Text className="font-mulish-bold text-text-highlighted-text">
+                      {socialCount.toLocaleString('en-IN')}
+                    </Text>
+                    {' people are investing '}
+                    <Text className="font-mulish-bold text-text-highlighted-text">
+                      {socialPreset.value.toLocaleString('en-IN')}
+                    </Text>
+                    {amountSuffix ? amountSuffix.replace('/', ' / ') : ''}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
           </View>
         </Animated.View>
 
@@ -225,80 +287,6 @@ export function EnterAmountCard({
             />
           </View>
         ) : null}
-
-        <CardExtension bgColor={themeColors.bg.elevated}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            className="w-full items-start justify-center p-3"
-            onPress={() => setExpanded(!expanded)}
-          >
-            <View className="flex-row flex-wrap items-center justify-start">
-              <Text
-                className={cn(
-                  'font-mulish-bold',
-                  'text-mobile-body-text leading-[150%] text-text-highlighted-text',
-                )}
-              >
-                <Numerals className="gap-0 font-mulish-bold">
-                  {investmentAmountLabel}
-                </Numerals>
-              </Text>
-              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text">
-                {` could grow to `}
-              </Text>
-              <Text
-                className={cn(
-                  'font-mulish-bold',
-                  'text-mobile-body-text leading-[150%] text-text-highlighted-text',
-                )}
-              >
-                {projectionTotal}
-              </Text>
-              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-highlighted-text">
-                {` in `}
-              </Text>
-
-              <View className="flex-row items-center justify-center gap-1">
-                <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-link underline">
-                  <Numerals className="font-mulish-bold">
-                    {`${projectionYears} years`}
-                  </Numerals>
-                </Text>
-                <NativeWindLucideIcon
-                  className="text-text-link"
-                  icon={expanded ? ChevronUp : ChevronDown}
-                  size={16}
-                />
-              </View>
-            </View>
-
-            {expanded ? (
-              <View className="mt-4 flex-row items-center justify-between">
-                {horizons.map((horizon, index) => (
-                  <View
-                    key={horizon.label}
-                    className="min-w-0 flex-1 flex-row items-center"
-                  >
-                    {index > 0 ? (
-                      <View className="mx-1 h-10 w-px bg-text-secondary" />
-                    ) : null}
-                    <View className="min-w-0 flex-1 items-center gap-1">
-                      <View className="rounded-pill bg-brand-accent px-2">
-                        <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-on-accent">
-                          <Numerals>{horizon.label}</Numerals>
-                        </Text>
-                      </View>
-                      <Text className="font-mulish-semibold text-mobile-body-text leading-[150%] text-text-secondary">
-                        {horizon.value}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </Pressable>
-        </CardExtension>
       </Card>
     </View>
   );

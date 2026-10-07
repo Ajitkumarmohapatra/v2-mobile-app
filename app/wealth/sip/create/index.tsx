@@ -13,6 +13,7 @@ import {
 import { EnterAmountCard } from '@/components/app/wealth/sip/invest/create/enter-amount-card';
 import { FundBasketCard } from '@/components/app/wealth/sip/invest/create/fund-basket-card';
 import { FundOptionCard } from '@/components/app/wealth/sip/invest/create/fund-option-card';
+import { IncomeSuggestionCard } from '@/components/app/wealth/sip/invest/create/income-suggestion-card';
 import { InvestDayRow } from '@/components/app/wealth/sip/invest/create/invest-day-row';
 import { CreateInvestmentLoadingScreen } from '@/components/app/wealth/sip/invest/create/loading-screen';
 import { TopSelection } from '@/components/app/wealth/sip/invest/create/top-selection';
@@ -42,18 +43,17 @@ import {
 import { cn } from '@/lib/utils';
 import { GROWTH_BENCHMARKS, INFLATION_RATE } from '@/lib/wealth/benchmarks';
 import { fundDisplayName } from '@/lib/wealth/fund-display-name';
-import { SIP_GOALS } from '@/lib/wealth/sip-goals';
 import {
   formatCompactSipAmount,
   projectInvestment,
   projectInvestmentGrowth,
 } from '@/lib/wealth/sip-summary';
+import { useUserStore } from '@/store/user/useUsersStore';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, ChevronRight } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-const PROJECTION_YEARS = [1, 5, 10, 30] as const;
 const FEATURED_PROJECTION_YEARS = 5;
 const COMPARISON_YEARS = 15;
 const DETAILS_PUSH_COOLDOWN_MS = 700;
@@ -115,8 +115,9 @@ function CreateInvestmentForm() {
   const amountLabel = `₹${investment.amount.toLocaleString('en-IN')}${amountSuffix ?? ''}`;
   const amountNote =
     investment.investmentMode === 'daily'
-      ? `~ ₹${(investment.amount * DAYS_PER_MONTH).toLocaleString('en-IN')}/month`
+      ? `Investing about ₹${(investment.amount * DAYS_PER_MONTH).toLocaleString('en-IN')} per month`
       : null;
+  const userIncomeSlab = useUserStore((state) => state.user?.incomeSlab);
   const routeParams = useLocalSearchParams();
 
   const launchEntry = isLaunchEntryParam(
@@ -155,17 +156,6 @@ function CreateInvestmentForm() {
     ? `${investment.selectedFundDetails.summary.returns} p.a.*`
     : `~${investment.annualReturn.percent.toFixed(0)}% p.a.*`;
 
-  const projectionHorizons = PROJECTION_YEARS.map((years) => ({
-    label: `${years} Year`,
-    value: formatCompactSipAmount(
-      projectInvestmentGrowth(
-        investment.amount,
-        investment.investmentMode,
-        returnRate,
-        years,
-      ).futureValue,
-    ),
-  }));
   const projectionTotal = formatCompactSipAmount(
     projectInvestmentGrowth(
       investment.amount,
@@ -239,6 +229,15 @@ function CreateInvestmentForm() {
         ) : null}
 
         <View className="gap-2">
+          <Text
+            accessibilityRole="header"
+            className="mb-2 font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-heading"
+          >
+            Choose your{' '}
+            <Text className="text-text-highlighted-text">
+              investment amount
+            </Text>
+          </Text>
           <TopSelection
             options={INVESTMENT_MODE_OPTIONS}
             value={investment.investmentMode}
@@ -248,23 +247,78 @@ function CreateInvestmentForm() {
             amount={investment.amount}
             amountNote={amountNote}
             amountSuffix={amountSuffix}
-            investmentAmountLabel={amountLabel}
             error={investment.amountError}
             shakeSignal={investment.amountShakeSignal}
-            expanded={investment.amountExpanded}
-            goals={SIP_GOALS}
-            horizons={projectionHorizons}
             max={investment.amountMax}
             min={investment.amountMin}
             onAmountChange={investment.setAmount}
-            onExpandedChange={investment.setAmountExpanded}
-            onGoalSelect={investment.setGoal}
-            selectedGoalId={investment.goal}
+            onPresetSelect={(preset) => {
+              logEvent(
+                ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_PRESET_SELECTED,
+                {
+                  amount: preset.value,
+                  previous_amount: investment.amount,
+                  investment_mode: investment.investmentMode,
+                  is_popular: Boolean(preset.recommended),
+                },
+              );
+            }}
             presets={investment.amountPresets}
-            projectionTotal={projectionTotal}
-            projectionYears={FEATURED_PROJECTION_YEARS}
             step={investment.amountStep}
           />
+          <ComparisonChart
+            className="mt-2"
+            title="Compare with bank and FD"
+            bars={comparisonBars}
+            inflationValue={inflationValue}
+            years={comparisonYears}
+            onYearsChange={(years) => {
+              if (years === comparisonYears) return;
+              logEvent(
+                ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_YEAR_SELECTED,
+                {
+                  years,
+                  previous_years: comparisonYears,
+                  amount: investment.amount,
+                  investment_mode: investment.investmentMode,
+                },
+              );
+              setComparisonYears(years);
+            }}
+            expanded={investment.amountExpanded}
+            onExpandedChange={(expanded) => {
+              if (expanded && !investment.amountExpanded) {
+                logEvent(
+                  ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_COMPARISON_OPENED,
+                  {
+                    years: comparisonYears,
+                    amount: investment.amount,
+                    investment_mode: investment.investmentMode,
+                  },
+                );
+              }
+              investment.setAmountExpanded(expanded);
+            }}
+            summary={
+              <Text className="font-mulish-bold text-mobile-body-text leading-[150%] text-text-heading">
+                <Numerals className="font-mulish-bold">{amountLabel}</Numerals>
+                {' can become '}
+                <Text className="text-text-highlighted-text">
+                  {projectionTotal}
+                </Text>
+                {` in ${FEATURED_PROJECTION_YEARS} yrs`}
+              </Text>
+            }
+          />
+          {investment.investmentMode === 'daily' ? (
+            <IncomeSuggestionCard
+              currentAmount={investment.amount}
+              className="mt-2"
+              daysPerMonth={DAYS_PER_MONTH}
+              initialIncomeSlab={userIncomeSlab}
+              onUseSuggestion={investment.setAmount}
+            />
+          ) : null}
           {investment.investmentMode === 'monthly' &&
           investment.amountMin > 0 ? (
             <InvestDayRow
@@ -348,19 +402,26 @@ function CreateInvestmentForm() {
           )}
         </View>
 
-        <ComparisonChart
-          bars={comparisonBars}
-          inflationValue={inflationValue}
-          years={comparisonYears}
-          onYearsChange={setComparisonYears}
-        />
         <Text className="h-fit w-full text-left text-mobile-secondary-text leading-[150%] text-text-tertiary">
           *T&amp;C apply
         </Text>
-        <PageFooter>
+        <PageFooter className="border-t border-border-input bg-bg-card">
+          <View className="w-full flex-row flex-wrap items-center justify-between gap-2">
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-heading">
+              <Numerals>{amountLabel}</Numerals>
+            </Text>
+            {investment.investmentMode === 'daily' ? (
+              <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+                {'about '}
+                <Text className="font-mulish-semibold text-text-heading">
+                  <Numerals>{`₹${(investment.amount * DAYS_PER_MONTH).toLocaleString('en-IN')}`}</Numerals>
+                </Text>
+                {'/month'}
+              </Text>
+            ) : null}
+          </View>
           <Button
-            icon={ArrowRight}
-            className="m-0"
+            className="m-0 min-h-[64px] rounded-[20px]"
             size="lg"
             status={
               investment.submitting
@@ -372,8 +433,13 @@ function CreateInvestmentForm() {
             widthStyle="fill"
             onPress={investment.submit}
           >
-            {investment.ctaLabel}
+            {`Continue with ${amountLabel}`}
           </Button>
+          {!isOneTime ? (
+            <Text className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+              Pause or stop anytime
+            </Text>
+          ) : null}
           {investment.submitError ? (
             <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-semantic-error">
               <Numerals>{investment.submitError}</Numerals>

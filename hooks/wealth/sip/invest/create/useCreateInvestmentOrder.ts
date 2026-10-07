@@ -192,7 +192,10 @@ export function useCreateInvestmentOrder(
     () => getAmountLimits(selectedFund, investmentMode),
     [investmentMode, selectedFund],
   );
-  const amountPresets = useMemo(() => buildAmountPresets(limits), [limits]);
+  const amountPresets = useMemo(
+    () => buildAmountPresets(limits, investmentMode),
+    [investmentMode, limits],
+  );
   const defaultAmount = limits.recommendedAmount;
   const fundOptions = useMemo(
     () =>

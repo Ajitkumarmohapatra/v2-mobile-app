@@ -18,6 +18,12 @@ export const ANALYTICS_EVENT_NAMES = {
   SIGNUP_INVEST_AMOUNT_FUND_DETAILS_OPENED:
     'signup_invest_amount_fund_details_opened',
   SIGNUP_INVEST_AMOUNT_HELP_OPENED: 'signup_invest_amount_help_opened',
+  SIGNUP_INVEST_AMOUNT_INCOME_SELECTED: 'signup_invest_amount_income_selected',
+  SIGNUP_INVEST_AMOUNT_SUGGESTION_USED: 'signup_invest_amount_suggestion_used',
+  SIGNUP_INVEST_AMOUNT_COMPARISON_OPENED:
+    'signup_invest_amount_comparison_opened',
+  SIGNUP_INVEST_AMOUNT_YEAR_SELECTED: 'signup_invest_amount_year_selected',
+  SIGNUP_INVEST_AMOUNT_PRESET_SELECTED: 'signup_invest_amount_preset_selected',
   SIGNUP_INVEST_AMOUNT_RETRY: 'signup_invest_amount_retry',
   SIGNUP_INVEST_AMOUNT_CONTINUE: 'signup_invest_amount_continue',
   SIGNUP_BORROW_UNLOCK_RETRY: 'signup_borrow_unlock_retry',

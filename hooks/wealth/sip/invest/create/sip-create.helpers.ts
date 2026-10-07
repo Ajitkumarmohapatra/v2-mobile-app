@@ -3,6 +3,7 @@ import type {
   InvestmentOrderListItem,
   UpsertInvestmentOrderPayload,
 } from '@/api/types/wealth';
+import { getSocialProofCount } from '@/lib/wealth/amount-social-proof';
 import {
   formatStartDate,
   getFirstInstallmentDate,
@@ -21,6 +22,10 @@ const FALLBACK_AMOUNT_OPTIONS: Record<InvestmentMode, number[]> = {
 };
 
 const RECOMMENDED_OPTION_INDEX = 1;
+
+/** Daily cards are fixed by product: ₹101 · ₹151 (most picked) · ₹501. */
+const DAILY_AMOUNT_OPTIONS = [101, 151, 501];
+const DAILY_RECOMMENDED_AMOUNT = 151;
 
 /** The three rungs as the backend defines them, before this fund's own band. */
 function toLadder(raw: unknown): number[] {
@@ -131,14 +136,20 @@ export function getAmountLimits(
 
   const ceiling = max > 0 ? max : Number.POSITIVE_INFINITY;
 
-  const backendLadder = toLadder(range.amountOptions);
+  const backendLadder =
+    investmentMode === 'daily'
+      ? toLadder(DAILY_AMOUNT_OPTIONS)
+      : toLadder(range.amountOptions);
   const ladder = backendLadder.length
     ? backendLadder
     : toLadder(FALLBACK_AMOUNT_OPTIONS[investmentMode]);
   const amountOptions = ladder.filter(
     (value) => value >= min && value <= ceiling,
   );
-  const backendRecommended = Number(range.recommendedAmount);
+  const backendRecommended =
+    investmentMode === 'daily'
+      ? DAILY_RECOMMENDED_AMOUNT
+      : Number(range.recommendedAmount);
   const ladderRecommended =
     ladder[Math.min(RECOMMENDED_OPTION_INDEX, ladder.length - 1)];
   const recommendedAmount = amountOptions.includes(backendRecommended)
@@ -162,9 +173,20 @@ export interface AmountPresetOption {
   value: number;
   label: string;
   recommended: boolean;
+  /** "N people investing" social-proof count for this card. */
+  socialCount: number | null;
 }
 
-export function buildAmountPresets(limits: AmountLimits): AmountPresetOption[] {
+/** Card slot used for social-proof ranges: 0 left, 1 most picked, 2 right. */
+function socialProofSlot(value: number, recommended: number): number {
+  if (value === recommended) return 1;
+  return value < recommended ? 0 : 2;
+}
+
+export function buildAmountPresets(
+  limits: AmountLimits,
+  investmentMode: InvestmentMode,
+): AmountPresetOption[] {
   if (!limits.supported) return [];
 
   return limits.amountOptions.map((value) => ({
@@ -172,6 +194,11 @@ export function buildAmountPresets(limits: AmountLimits): AmountPresetOption[] {
     label: `₹${value.toLocaleString('en-IN')}`,
     recommended:
       limits.recommendedAmount > 0 && value === limits.recommendedAmount,
+    socialCount: getSocialProofCount(
+      investmentMode,
+      socialProofSlot(value, limits.recommendedAmount),
+      value,
+    ),
   }));
 }
 
