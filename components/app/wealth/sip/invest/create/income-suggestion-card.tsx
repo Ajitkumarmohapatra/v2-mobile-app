@@ -42,6 +42,8 @@ function isIncomeSlab(value: string | null | undefined): value is IncomeSlab {
 
 export interface IncomeSuggestionCardProps {
   currentAmount: number;
+  minAmount?: number;
+  maxAmount?: number;
   mode?: 'daily' | 'monthly' | 'lumpsum';
   /** User's stored `incomeSlab` from additional details, if any. */
   initialIncomeSlab?: string | null;
@@ -55,6 +57,8 @@ export interface IncomeSuggestionCardProps {
 /** "Not sure how much to invest?" — income slab → suggested daily amount. */
 export function IncomeSuggestionCard({
   currentAmount,
+  minAmount = 1,
+  maxAmount = Number.POSITIVE_INFINITY,
   mode = 'daily',
   initialIncomeSlab,
   onUseSuggestion,
@@ -67,7 +71,7 @@ export function IncomeSuggestionCard({
   const queryClient = useQueryClient();
   const updateUser = useUpdateUserMutation();
   const savingRef = useRef(false);
-  const [saving, setSaving] = useState(false);
+  const queuedSave = useRef<{ userId: string; slab: IncomeSlab } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [pendingIncomeSlab, setPendingIncomeSlab] = useState<IncomeSlab | null>(
@@ -79,8 +83,48 @@ export function IncomeSuggestionCard({
       ? initialIncomeSlab
       : IncomeSlab.UPTO_RS_5_LAKHS);
 
-  const selectIncomeSlab = async (nextSlab: IncomeSlab) => {
-    if (savingRef.current || !userId) return;
+  // Keep one request in flight and collapse additional taps to the latest choice.
+  // Local selection never waits for profile persistence or reconciliation.
+  const saveQueuedIncome = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      while (queuedSave.current) {
+        const job = queuedSave.current;
+        queuedSave.current = null;
+        if (useUserStore.getState().user?.id !== job.userId) continue;
+        try {
+          const updated = await updateUser.mutateAsync({
+            id: job.userId,
+            data: { incomeSlab: job.slab },
+          });
+          if (!updated && useUserStore.getState().user?.id === job.userId) {
+            await queryClient.fetchQuery({
+              ...userProfileQueryOptions(queryClient, job.userId),
+              retry: false,
+              staleTime: 0,
+            });
+          }
+        } catch {
+          // An older failed save must not overwrite feedback for a newer choice.
+          if (
+            !queuedSave.current &&
+            useUserStore.getState().user?.id === job.userId
+          ) {
+            setSaveError(
+              "Couldn't save your income. Tap your choice again to retry.",
+            );
+          }
+        }
+      }
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  const selectIncomeSlab = (nextSlab: IncomeSlab) => {
+    if (!userId) return;
+    if (nextSlab === incomeSlab && !saveError) return;
     logEvent(ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_INCOME_SELECTED, {
       option_index:
         INCOME_OPTION_ROWS.flat().findIndex(
@@ -90,44 +134,22 @@ export function IncomeSuggestionCard({
       is_already_saved: nextSlab === initialIncomeSlab,
       investment_mode: mode,
     });
-    if (nextSlab === initialIncomeSlab) {
-      setPendingIncomeSlab(null);
-      setSaveError(null);
-      return;
-    }
     haptics.selection();
     setPendingIncomeSlab(nextSlab);
     setSaveError(null);
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const updated = await updateUser.mutateAsync({
-        id: userId,
-        data: { incomeSlab: nextSlab },
-      });
-      if (!updated) {
-        await queryClient.fetchQuery({
-          ...userProfileQueryOptions(queryClient, userId),
-          retry: false,
-          staleTime: 0,
-        });
-      }
-    } catch {
-      if (useUserStore.getState().user?.id === userId) {
-        setSaveError(
-          "Couldn't save your income. Please select an option to try again.",
-        );
-      }
-    } finally {
-      setPendingIncomeSlab(null);
-      savingRef.current = false;
-      setSaving(false);
-    }
+    queuedSave.current = { userId, slab: nextSlab };
+    void saveQueuedIncome();
   };
 
   const suggestedDaily = INCOME_SLAB_SUGGESTED_DAILY_AMOUNT[incomeSlab];
   const suggestedMonthly = suggestedDaily * daysPerMonth;
-  const suggestedAmount = mode === 'daily' ? suggestedDaily : suggestedMonthly;
+  const suggestionAvailable =
+    Number.isFinite(minAmount) && minAmount > 0 && maxAmount >= minAmount;
+  const rawSuggestion = mode === 'daily' ? suggestedDaily : suggestedMonthly;
+  // Fund validation permits amounts within these bounds; the +/- step is not a required increment.
+  const suggestedAmount = suggestionAvailable
+    ? Math.min(maxAmount, Math.max(minAmount, rawSuggestion))
+    : 0;
   const unit = mode === 'monthly' ? 'month' : 'day';
   const selected = currentAmount === suggestedAmount;
 
@@ -178,7 +200,7 @@ export function IncomeSuggestionCard({
                       key={option.slab}
                       selected={incomeSlab === option.slab}
                       variant="outline"
-                      disabled={saving || !userId}
+                      disabled={!userId}
                       onPress={() => void selectIncomeSlab(option.slab)}
                     >
                       {option.label}
@@ -188,14 +210,6 @@ export function IncomeSuggestionCard({
               ))}
             </View>
 
-            {saving ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                className="font-mulish text-mobile-secondary-text text-text-secondary"
-              >
-                Saving income…
-              </Text>
-            ) : null}
             {saveError ? (
               <Text
                 accessibilityRole="alert"
@@ -208,16 +222,20 @@ export function IncomeSuggestionCard({
               <View className="min-w-0 flex-1 gap-2">
                 <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
                   <Numerals className="font-mulish-bold">
-                    {`We suggest ₹${suggestedAmount.toLocaleString('en-IN')}${mode === 'lumpsum' ? ' once' : `/${unit}`}`}
+                    {suggestionAvailable
+                      ? `We suggest ₹${suggestedAmount.toLocaleString('en-IN')}${mode === 'lumpsum' ? ' once' : `/${unit}`}`
+                      : 'Select an available fund to get a suggestion.'}
                   </Numerals>
                 </Text>
                 <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
                   <Numerals className="font-mulish">
-                    {mode === 'lumpsum'
-                      ? 'A starting amount for a single investment.'
-                      : mode === 'monthly'
-                        ? 'Invest this amount once every month.'
-                        : `≈ ₹${suggestedMonthly.toLocaleString('en-IN')}/month. Easy to keep up.`}
+                    {!suggestionAvailable
+                      ? 'Amount limits are unavailable for this option.'
+                      : mode === 'lumpsum'
+                        ? 'A starting amount for a single investment.'
+                        : mode === 'monthly'
+                          ? 'Invest this amount once every month.'
+                          : `≈ ₹${(suggestedAmount * daysPerMonth).toLocaleString('en-IN')}/month. Easy to keep up.`}
                   </Numerals>
                 </Text>
               </View>
@@ -225,9 +243,11 @@ export function IncomeSuggestionCard({
                 accessibilityLabel={`${selected ? 'Selected' : 'Use'} ₹${suggestedAmount}${mode === 'lumpsum' ? ' once' : ` per ${unit}`}`}
                 className="shrink-0"
                 size="sm"
-                status={saving ? 'disabled' : 'default'}
+                status={
+                  !suggestionAvailable || selected ? 'disabled' : 'default'
+                }
                 onPress={() => {
-                  if (selected) return;
+                  if (!suggestionAvailable || selected) return;
                   haptics.selection();
                   logEvent(
                     ANALYTICS_EVENT_NAMES.SIGNUP_INVEST_AMOUNT_SUGGESTION_USED,

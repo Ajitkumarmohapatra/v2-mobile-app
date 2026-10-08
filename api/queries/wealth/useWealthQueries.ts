@@ -30,6 +30,7 @@ import {
 } from '@/api/services/wealth/fund.service';
 import {
   cancelSipApi,
+  discardInvestmentOrderApi,
   getAllSipsApi,
   getMandateStatusApi,
   getMandateUrlApi,
@@ -1068,6 +1069,42 @@ export function useTriggerWealthPreVerificationMutation() {
         success: false,
         has_payload: Boolean(payload?.panNumber),
       });
+    },
+  });
+}
+
+export function useDiscardInvestmentOrderMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (investmentOrderId: string) =>
+      discardInvestmentOrderApi(investmentOrderId),
+    retry: false,
+    onMutate: () =>
+      queryClient.cancelQueries({ queryKey: WEALTH_QUERY_KEYS.orders }),
+    onSuccess: (_data, investmentOrderId) => {
+      queryClient.setQueryData<InvestmentOrderListResponse>(
+        WEALTH_QUERY_KEYS.orders,
+        (previous) => {
+          if (!previous) return previous;
+          const data = previous.data.filter(
+            (row) => row.id !== investmentOrderId,
+          );
+          return {
+            ...previous,
+            data,
+            total: Math.max(
+              0,
+              previous.total - (previous.data.length - data.length),
+            ),
+          };
+        },
+      );
+      // A discarded detail now returns 404. Refresh lists, not the open detail.
+      void queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+        refetchType: 'none',
+      });
+      invalidateInvestmentOrderState(queryClient);
     },
   });
 }

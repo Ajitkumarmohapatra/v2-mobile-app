@@ -8,7 +8,22 @@ export const SIP_DETAILS_SETUP_STEPS = 5;
 
 /** Presentation adds the saved amount before the resolver's bank step. */
 export function sipDetailsSetupStep(stage: SipStageModel): number {
-  return Math.min(SIP_DETAILS_SETUP_STEPS, stage.step + 1);
+  switch (stage.stage) {
+    case 'bank':
+      return 2;
+    case 'mandate':
+      return 3;
+    case 'consent':
+      return 4;
+    case 'activating':
+      // KYC review is still part of confirmation, not completed confirmation.
+      return stage.label === 'Waiting for KYC approval' ? 4 : 5;
+    case 'payment':
+    case 'live':
+      return 5;
+    default:
+      return 1;
+  }
 }
 
 export function SipSetupTimeline({ stage }: { stage: SipStageModel }) {

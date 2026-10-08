@@ -1,8 +1,4 @@
-import {
-  SIP_DETAILS_SETUP_STEPS,
-  sipDetailsSetupStep,
-  SipSetupTimeline,
-} from '@/components/app/wealth/sip/details/sip-setup-timeline';
+import { SipSetupTimeline } from '@/components/app/wealth/sip/details/sip-setup-timeline';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { Button } from '@/components/ui-v2/button';
@@ -178,13 +174,13 @@ export function SipOrderCard({
       {setupStage ? (
         <View className="w-full gap-3 px-4">
           <View className="flex-row flex-wrap items-center justify-between gap-2">
-            <View className="rounded-pill border border-semantic-warning bg-semantic-warn-bg px-3 py-1">
-              <Text className="font-mulish-bold text-mobile-tertiary-text uppercase text-semantic-warning">
-                {stopped
-                  ? 'Setup stopped'
-                  : `Pending${showSetupProgress ? ` · Step ${sipDetailsSetupStep(setupStage)} of ${SIP_DETAILS_SETUP_STEPS}` : ''}`}
-              </Text>
-            </View>
+            {stopped ? (
+              <View className="rounded-pill border border-semantic-warning bg-semantic-warn-bg px-3 py-1">
+                <Text className="font-mulish-bold text-mobile-tertiary-text uppercase text-semantic-warning">
+                  Setup stopped
+                </Text>
+              </View>
+            ) : null}
             {checkingMandate ? (
               <Text
                 accessibilityLiveRegion="polite"
@@ -322,7 +318,7 @@ export function SipOrderCard({
               ? copy.summaryStopped(formatSipAmount(amount), cadenceWord)
               : setupStage
                 ? (isSip &&
-                  investedValue === 0 &&
+                  (investedValue == null || investedValue === 0) &&
                   ['bank', 'mandate', 'consent'].includes(setupStage.stage)
                     ? 'No money debited yet · '
                     : '') +

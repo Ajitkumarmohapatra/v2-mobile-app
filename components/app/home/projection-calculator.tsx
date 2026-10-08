@@ -32,10 +32,11 @@ export function ProjectionCalculator({
       ? projection.plan
       : { cadence: 'daily', amount: 151, fixedMonthly: 0 };
   const [instalment, setInstalment] = useState(plan?.amount ?? 0);
-  const [seededFrom, setSeededFrom] = useState(plan?.amount ?? 0);
-  if ((plan?.amount ?? 0) !== seededFrom) {
-    setSeededFrom(plan?.amount ?? 0);
-    setInstalment(plan?.amount ?? 0);
+  const sourceKey = `${plan.cadence}:${plan.amount}`;
+  const [seededFrom, setSeededFrom] = useState(sourceKey);
+  if (sourceKey !== seededFrom) {
+    setSeededFrom(sourceKey);
+    setInstalment(plan.amount);
   }
   const estimate = estimateFor({ ...projection, plan }, years, instalment);
   const range = plan ? PROJECTION_SLIDER_RANGE[plan.cadence] : null;
@@ -60,10 +61,10 @@ export function ProjectionCalculator({
             return (
               <View
                 key={control}
-                className="min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-bg-page px-2 py-3"
+                className="min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-bg-page px-2 py-3"
               >
-                <Text className="font-mulish-bold text-mobile-heading-2 text-text-primary">
-                  <Numerals className="font-mulish-bold">{`₹ ${instalment.toLocaleString('en-IN')}`}</Numerals>
+                <Text className="font-mulish-bold text-[16px] leading-[22px] text-text-primary">
+                  <Numerals className="font-mulish-bold text-[16px] leading-[22px]">{`₹ ${instalment.toLocaleString('en-IN')}`}</Numerals>
                 </Text>
                 <Text className="font-mulish text-mobile-secondary-text text-text-secondary">{`/${unit}`}</Text>
               </View>

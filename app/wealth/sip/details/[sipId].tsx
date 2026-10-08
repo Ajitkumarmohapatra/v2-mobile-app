@@ -3,6 +3,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
   useAdditionalDetailsEvaluationQuery,
+  useDiscardInvestmentOrderMutation,
   useMandateStatusQuery,
   useUpsertInvestmentOrderMutation,
   useWealthKycEvaluationQuery,
@@ -16,6 +17,7 @@ import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { GrowStrip } from '@/components/app/home/grow-strip';
 import { TransitDrawer } from '@/components/app/home/transit-drawer';
+import { CancelSetupDrawer } from '@/components/app/wealth/sip/details/cancel-setup-drawer';
 import {
   EditGoalDrawer,
   type GoalDraft,
@@ -82,6 +84,7 @@ import {
   useInvestmentOrderFlowStore,
   useWealthRedemptionFlowStore,
 } from '@/store/wealth';
+import { useWealthSipContextStore } from '@/store/wealth/wealth.sip-context.store';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ChevronRight,
@@ -171,7 +174,10 @@ function InvestmentOrderDetails() {
   const isLumpsum = !isSip;
   const copy = getOrderDetailsCopy(isSip);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [setupCancelNotice, setSetupCancelNotice] = useState(false);
+  const [setupCancelError, setSetupCancelError] = useState<string | null>(null);
+  const discardOrder = useDiscardInvestmentOrderMutation();
+  const discardGuard = useRef(false);
+  const [setupCancelOpen, setSetupCancelOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [transitOpen, setTransitOpen] = useState(false);
   const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
@@ -421,11 +427,32 @@ function InvestmentOrderDetails() {
   const pendingPayments = details.pendingInvestments?.map(toPendingPayment);
   const transitCopy = pendingTransitCopy(pendingAmount, pendingPayments);
 
-  const cancelPendingSetup = (): void => {
-    // TODO: Connect the pending-order cancellation endpoint when available.
-    // Keep this placeholder separate from the live SIP cancellation flow.
-    haptics.selection();
-    setSetupCancelNotice(true);
+  const cancelPendingSetup = async (): Promise<void> => {
+    if (discardGuard.current || !isPendingSip || !orderId) return;
+    discardGuard.current = true;
+    setSetupCancelError(null);
+    try {
+      await discardOrder.mutateAsync(orderId);
+      const flow = useInvestmentOrderFlowStore.getState();
+      if (flow.draft?.investmentOrderId === orderId)
+        flow.clearInvestmentOrderFlow();
+      const context = useWealthSipContextStore.getState();
+      if (context.context.investmentOrderId === orderId)
+        context.clearSipOrder();
+      pendingExit.current = 'home';
+      setSetupCancelOpen(false);
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/investment-order/discard',
+        flow: FLOW,
+        screen: 'details',
+        action: 'discard_setup',
+        safePayload: { investment_order_id: orderId },
+      });
+      setSetupCancelError('Could not cancel setup. Please try again.');
+    } finally {
+      discardGuard.current = false;
+    }
   };
 
   const openFundDetails = (): void => {
@@ -687,22 +714,17 @@ function InvestmentOrderDetails() {
               widthStyle="fill"
               className="border-semantic-error"
               textClassName="font-mulish-bold text-semantic-error"
-              onPress={cancelPendingSetup}
+              onPress={() => {
+                haptics.selection();
+                setSetupCancelError(null);
+                setSetupCancelOpen(true);
+              }}
             >
               Cancel setup
             </Button>
             <Text className="text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
               Not ready yet? You can cancel any time before the first debit.
             </Text>
-            {setupCancelNotice ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
-              >
-                Setup cancellation is coming soon. Your SIP setup has not been
-                cancelled.
-              </Text>
-            ) : null}
           </View>
         ) : null}
 
@@ -764,6 +786,21 @@ function InvestmentOrderDetails() {
         />
       ) : null}
 
+      {isPendingSip ? (
+        <CancelSetupDrawer
+          open={setupCancelOpen}
+          onClose={() => {
+            if (!discardGuard.current) setSetupCancelOpen(false);
+          }}
+          onClosed={runPendingExit}
+          loading={discardOrder.isPending}
+          error={setupCancelError}
+          onConfirm={cancelPendingSetup}
+          amount={money(amount)}
+          frequency={frequency}
+          fundName={fundDisplayName(data.fund, fundName)}
+        />
+      ) : null}
       <CancelPlanDrawer
         amount={money(amount)}
         frequency={frequency}

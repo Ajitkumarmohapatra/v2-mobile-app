@@ -133,3 +133,17 @@ export function rateSipApi(
     payload,
   );
 }
+
+/** Soft-delete an unplaced order; this does not cancel its bank mandate. */
+export async function discardInvestmentOrderApi(
+  investmentOrderId: string,
+): Promise<{ success: boolean; message?: string }> {
+  const response = await wealthPost<{ success: boolean; message?: string }>(
+    investmentOrderPath(
+      '/' + encodeURIComponent(investmentOrderId) + '/discard',
+    ),
+  );
+  if (response.success !== true)
+    throw new Error('Investment order could not be discarded');
+  return response;
+}

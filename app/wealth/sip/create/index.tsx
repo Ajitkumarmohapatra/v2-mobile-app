@@ -312,6 +312,8 @@ function CreateInvestmentForm() {
           />
           <IncomeSuggestionCard
             mode={investment.investmentMode}
+            minAmount={investment.amountMin}
+            maxAmount={investment.amountMax}
             currentAmount={investment.amount}
             className="mt-2"
             daysPerMonth={DAYS_PER_MONTH}
