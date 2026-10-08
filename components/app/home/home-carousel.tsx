@@ -20,13 +20,17 @@ export function HomeCarousel({
   slides,
   gap = 8,
   stretch = false,
+  peek = 0,
 }: {
   slides: CarouselSlide[];
   gap?: number;
   stretch?: boolean;
+  /** Space reserved to reveal the next card in a multi-slide carousel. */
+  peek?: number;
 }) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(0);
+  const slideWidth = Math.max(0, width - (slides.length > 1 ? peek : 0));
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.width;
@@ -36,15 +40,20 @@ export function HomeCarousel({
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (!width) return;
-      setActive(Math.round(event.nativeEvent.contentOffset.x / (width + gap)));
+      setActive(
+        Math.round(event.nativeEvent.contentOffset.x / (slideWidth + gap)),
+      );
     },
-    [width, gap],
+    [width, slideWidth, gap],
   );
 
   return (
     <View className="w-full gap-3" onLayout={onLayout}>
       <ScrollView
-        contentContainerStyle={stretch ? { alignItems: 'stretch' } : undefined}
+        contentContainerStyle={{
+          alignItems: stretch ? 'stretch' : undefined,
+          paddingRight: slides.length > 1 ? peek : 0,
+        }}
         decelerationRate="fast"
         disableIntervalMomentum
         horizontal
@@ -52,14 +61,14 @@ export function HomeCarousel({
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         snapToAlignment="start"
-        snapToInterval={width + gap}
+        snapToInterval={slideWidth + gap}
       >
         {width > 0
           ? slides.map((slide, index) => (
               <View
                 key={slide.id}
                 style={{
-                  width,
+                  width: slideWidth,
                   marginRight: index < slides.length - 1 ? gap : 0,
                 }}
               >

@@ -42,10 +42,11 @@ function isIncomeSlab(value: string | null | undefined): value is IncomeSlab {
 
 export interface IncomeSuggestionCardProps {
   currentAmount: number;
+  mode?: 'daily' | 'monthly' | 'lumpsum';
   /** User's stored `incomeSlab` from additional details, if any. */
   initialIncomeSlab?: string | null;
-  /** Called with the suggested ₹/day when the user taps "Use this". */
-  onUseSuggestion: (dailyAmount: number) => void;
+  /** Called with the suggested amount for the selected investment mode when the user taps "Use this". */
+  onUseSuggestion: (amount: number) => void;
   daysPerMonth?: number;
   defaultExpanded?: boolean;
   className?: string;
@@ -54,6 +55,7 @@ export interface IncomeSuggestionCardProps {
 /** "Not sure how much to invest?" — income slab → suggested daily amount. */
 export function IncomeSuggestionCard({
   currentAmount,
+  mode = 'daily',
   initialIncomeSlab,
   onUseSuggestion,
   daysPerMonth = DEFAULT_DAYS_PER_MONTH,
@@ -86,7 +88,7 @@ export function IncomeSuggestionCard({
         ) + 1,
       suggested_daily_amount: INCOME_SLAB_SUGGESTED_DAILY_AMOUNT[nextSlab],
       is_already_saved: nextSlab === initialIncomeSlab,
-      investment_mode: 'daily',
+      investment_mode: mode,
     });
     if (nextSlab === initialIncomeSlab) {
       setPendingIncomeSlab(null);
@@ -125,7 +127,9 @@ export function IncomeSuggestionCard({
 
   const suggestedDaily = INCOME_SLAB_SUGGESTED_DAILY_AMOUNT[incomeSlab];
   const suggestedMonthly = suggestedDaily * daysPerMonth;
-  const selected = currentAmount === suggestedDaily;
+  const suggestedAmount = mode === 'daily' ? suggestedDaily : suggestedMonthly;
+  const unit = mode === 'monthly' ? 'month' : 'day';
+  const selected = currentAmount === suggestedAmount;
 
   return (
     <View
@@ -204,17 +208,21 @@ export function IncomeSuggestionCard({
               <View className="min-w-0 flex-1 gap-2">
                 <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-heading">
                   <Numerals className="font-mulish-bold">
-                    {`We suggest ₹${suggestedDaily.toLocaleString('en-IN')}/day`}
+                    {`We suggest ₹${suggestedAmount.toLocaleString('en-IN')}${mode === 'lumpsum' ? ' once' : `/${unit}`}`}
                   </Numerals>
                 </Text>
                 <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-primary">
                   <Numerals className="font-mulish">
-                    {`≈ ₹${suggestedMonthly.toLocaleString('en-IN')}/month. Easy to keep up.`}
+                    {mode === 'lumpsum'
+                      ? 'A starting amount for a single investment.'
+                      : mode === 'monthly'
+                        ? 'Invest this amount once every month.'
+                        : `≈ ₹${suggestedMonthly.toLocaleString('en-IN')}/month. Easy to keep up.`}
                   </Numerals>
                 </Text>
               </View>
               <Button
-                accessibilityLabel={`${selected ? 'Selected' : 'Use'} ₹${suggestedDaily} per day`}
+                accessibilityLabel={`${selected ? 'Selected' : 'Use'} ₹${suggestedAmount}${mode === 'lumpsum' ? ' once' : ` per ${unit}`}`}
                 className="shrink-0"
                 size="sm"
                 status={saving ? 'disabled' : 'default'}
@@ -228,12 +236,12 @@ export function IncomeSuggestionCard({
                         INCOME_OPTION_ROWS.flat().findIndex(
                           (option) => option.slab === incomeSlab,
                         ) + 1,
-                      amount: suggestedDaily,
+                      amount: suggestedAmount,
                       previous_amount: currentAmount,
-                      investment_mode: 'daily',
+                      investment_mode: mode,
                     },
                   );
-                  onUseSuggestion(suggestedDaily);
+                  onUseSuggestion(suggestedAmount);
                 }}
               >
                 {selected ? 'Selected' : 'Use this'}

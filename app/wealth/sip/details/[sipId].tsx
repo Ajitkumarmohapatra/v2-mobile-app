@@ -171,6 +171,7 @@ function InvestmentOrderDetails() {
   const isLumpsum = !isSip;
   const copy = getOrderDetailsCopy(isSip);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [setupCancelNotice, setSetupCancelNotice] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [transitOpen, setTransitOpen] = useState(false);
   const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
@@ -406,6 +407,7 @@ function InvestmentOrderDetails() {
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
   const hasTransactions = isLive || isTerminalSipStatus(details.status);
+  const isPendingSip = isSip && !!setupStage && setupStage.state !== 'failed';
   const cadence: 'daily' | 'monthly' =
     frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
   const goalDraft: GoalDraft | null = details.goal
@@ -418,6 +420,13 @@ function InvestmentOrderDetails() {
   const pendingAmount = details.pendingInvestmentAmount ?? 0;
   const pendingPayments = details.pendingInvestments?.map(toPendingPayment);
   const transitCopy = pendingTransitCopy(pendingAmount, pendingPayments);
+
+  const cancelPendingSetup = (): void => {
+    // TODO: Connect the pending-order cancellation endpoint when available.
+    // Keep this placeholder separate from the live SIP cancellation flow.
+    haptics.selection();
+    setSetupCancelNotice(true);
+  };
 
   const openFundDetails = (): void => {
     if (!data.isin) return;
@@ -582,7 +591,7 @@ function InvestmentOrderDetails() {
             </Button>
           </View>
         ) : null}
-        {goalDraft ? (
+        {goalDraft && !isPendingSip ? (
           <GoalProgressCard
             currentValue={currentValue}
             goal={goalDraft.goal}
@@ -598,27 +607,37 @@ function InvestmentOrderDetails() {
             }}
           />
         ) : null}
-        <ReturnsComparisonCard
-          heading="How it compares"
-          disclosure={
-            annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
-          }
-          rows={[
-            {
-              key: 'fund',
-              label: 'This fund',
-              rate: annualReturn.rate,
-              highlighted: true,
-            },
-            {
-              key: FD_BENCHMARK.key,
-              label: FD_BENCHMARK.label,
-              rate: FD_BENCHMARK.rate,
-            },
-          ]}
-        />
+        {!isPendingSip ? (
+          <ReturnsComparisonCard
+            heading="How it compares"
+            disclosure={
+              annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
+            }
+            rows={[
+              {
+                key: 'fund',
+                label: 'This fund',
+                rate: annualReturn.rate,
+                highlighted: true,
+              },
+              {
+                key: FD_BENCHMARK.key,
+                label: FD_BENCHMARK.label,
+                rate: FD_BENCHMARK.rate,
+              },
+            ]}
+          />
+        ) : null}
 
-        <WhatsInsideCard allocation={data.fund.allocation} />
+        <WhatsInsideCard
+          allocation={data.fund.allocation}
+          instalment={isPendingSip ? amount : undefined}
+          title={
+            isPendingSip
+              ? `Where your ₹${amount}/${frequency.toLowerCase() === 'daily' ? 'day' : 'month'} goes`
+              : undefined
+          }
+        />
 
         {hasTransactions ? (
           <View className="w-full gap-2">
@@ -656,6 +675,33 @@ function InvestmentOrderDetails() {
                   }}
                 />
               </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {isPendingSip ? (
+          <View className="w-full gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="lg"
+              widthStyle="fill"
+              className="border-semantic-error"
+              textClassName="font-mulish-bold text-semantic-error"
+              onPress={cancelPendingSetup}
+            >
+              Cancel setup
+            </Button>
+            <Text className="text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+              Not ready yet? You can cancel any time before the first debit.
+            </Text>
+            {setupCancelNotice ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                className="text-center font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary"
+              >
+                Setup cancellation is coming soon. Your SIP setup has not been
+                cancelled.
+              </Text>
             ) : null}
           </View>
         ) : null}
@@ -704,7 +750,7 @@ function InvestmentOrderDetails() {
         onClose={() => setTransitOpen(false)}
       />
 
-      {goalDraft ? (
+      {goalDraft && !isPendingSip ? (
         <EditGoalDrawer
           cadence={cadence}
           currentValue={currentValue}

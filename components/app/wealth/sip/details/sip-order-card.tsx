@@ -1,3 +1,8 @@
+import {
+  SIP_DETAILS_SETUP_STEPS,
+  sipDetailsSetupStep,
+  SipSetupTimeline,
+} from '@/components/app/wealth/sip/details/sip-setup-timeline';
 import { FundLogo } from '@/components/app/wealth/sip/fund-logo';
 import { Chip } from '@/components/app/wealth/sip/invest/create/chip';
 import { Button } from '@/components/ui-v2/button';
@@ -7,7 +12,7 @@ import { Numerals } from '@/components/ui-v2/numerals';
 import { useThemeColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { getOrderDetailsCopy } from '@/lib/wealth/order-details-copy';
-import { SIP_SETUP_STEPS, type SipStageModel } from '@/lib/wealth/sip-stage';
+import { type SipStageModel } from '@/lib/wealth/sip-stage';
 import { formatSipAmount } from '@/lib/wealth/sip-summary';
 import { ExternalLink, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -80,10 +85,18 @@ export function SipOrderCard({
   onOpenFund,
 }: SipOrderCardProps) {
   const copy = getOrderDetailsCopy(isSip);
-  const cadenceWord = frequency.toLowerCase() === 'daily' ? 'day' : 'month';
+  const cadenceWord =
+    (
+      {
+        daily: 'day',
+        weekly: 'week',
+        monthly: 'month',
+        quarterly: 'quarter',
+        yearly: 'year',
+      } as Record<string, string>
+    )[frequency.toLowerCase()] ?? frequency.toLowerCase();
   const gainUp = (gainAmount ?? 0) >= 0;
-  const showSetupProgress =
-    isSip && setupStage?.state !== 'failed' && setupStage?.stage !== 'payment';
+  const showSetupProgress = isSip && setupStage?.state !== 'failed';
   const stopped = setupStage?.state === 'failed';
   const showMoney = !setupStage || stopped;
   const themeColors = useThemeColors();
@@ -91,8 +104,11 @@ export function SipOrderCard({
   return (
     <Card
       bg="card"
-      borderClassName="border-2"
-      className="rounded-2xl"
+      border
+      className={cn(
+        'rounded-2xl',
+        setupStage && !stopped ? 'border-semantic-warning' : 'border-border',
+      )}
       contentClassName="gap-4 py-4"
     >
       <View className="w-full flex-row items-start gap-2 px-4">
@@ -135,38 +151,72 @@ export function SipOrderCard({
             </Text>
           ) : null}
         </View>
-        <Chip
-          accessibilityRole="text"
-          className="shrink-0 border border-border-strong bg-brand-accent/10 px-2 py-1"
-          textClassName="text-center font-mulish-bold text-mobile-eyebrow-text uppercase leading-[120%] text-text-link"
-        >
-          {copy.cadenceChipLabel ?? frequency}
-        </Chip>
+        {setupStage ? (
+          <View
+            accessibilityRole="text"
+            className="shrink-0 items-center gap-0.5 rounded-xl border border-text-highlighted-text bg-bg-card px-3 py-2"
+          >
+            <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
+              <Numerals className="font-mulish-bold">
+                {formatSipAmount(amount)}
+              </Numerals>
+            </Text>
+            <Text className="font-mulish-bold text-mobile-eyebrow-text uppercase text-text-link">
+              {copy.cadenceChipLabel ?? frequency}
+            </Text>
+          </View>
+        ) : (
+          <Chip
+            accessibilityRole="text"
+            className="shrink-0 border border-border-strong bg-brand-accent/10 px-2 py-1"
+            textClassName="text-center font-mulish-bold text-mobile-eyebrow-text uppercase leading-[120%] text-text-link"
+          >
+            {copy.cadenceChipLabel ?? frequency}
+          </Chip>
+        )}
       </View>
       {setupStage ? (
         <View className="w-full gap-3 px-4">
-          {showSetupProgress ? (
-            <View className="flex-row items-center justify-between">
-              <Text className="font-mulish-bold text-mobile-tertiary-text uppercase leading-[150%] text-text-secondary">
-                Step <Text className="font-mulish-bold">{setupStage.step}</Text>{' '}
-                of <Text className="font-mulish-bold">{SIP_SETUP_STEPS}</Text>
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <View className="rounded-pill border border-semantic-warning bg-semantic-warn-bg px-3 py-1">
+              <Text className="font-mulish-bold text-mobile-tertiary-text uppercase text-semantic-warning">
+                {stopped
+                  ? 'Setup stopped'
+                  : `Pending${showSetupProgress ? ` · Step ${sipDetailsSetupStep(setupStage)} of ${SIP_DETAILS_SETUP_STEPS}` : ''}`}
               </Text>
-              {checkingMandate ? (
-                <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
-                  Checking mandate…
-                </Text>
-              ) : null}
             </View>
-          ) : null}
-          <Text className="font-mulish-bold text-mobile-heading-3 leading-[150%] text-text-primary">
-            {setupStage.label}
-          </Text>
-          <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
-            <Numerals>{setupStage.subtext}</Numerals>
-          </Text>
+            {checkingMandate ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                className="font-mulish text-mobile-tertiary-text text-text-secondary"
+              >
+                Checking bank status…
+              </Text>
+            ) : null}
+          </View>
+          {showSetupProgress ? (
+            <SipSetupTimeline stage={setupStage} />
+          ) : (
+            <View className="gap-2">
+              <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
+                {setupStage.label}
+              </Text>
+              <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
+                <Numerals>{setupStage.subtext}</Numerals>
+              </Text>
+            </View>
+          )}
           {setupStage.ctaLabel && setupStage.route && onContinueSetup ? (
-            <Button size="lg" widthStyle="fill" onPress={onContinueSetup}>
-              {setupStage.ctaLabel}
+            <Button
+              size="lg"
+              widthStyle="fill"
+              status={checkingMandate ? 'loading' : 'default'}
+              onPress={onContinueSetup}
+            >
+              {setupStage.stage === 'mandate' &&
+              setupStage.state === 'in_progress'
+                ? 'Check mandate status'
+                : setupStage.ctaLabel}
             </Button>
           ) : null}
         </View>
@@ -259,13 +309,24 @@ export function SipOrderCard({
           </View>
         </View>
       ) : null}
-      <CardExtension bgColor={themeColors.bg.elevated}>
+      <CardExtension
+        bgColor={
+          setupStage && !stopped
+            ? themeColors.semantic.warnBg
+            : themeColors.bg.elevated
+        }
+      >
         <Text className="w-full py-2 text-center font-mulish text-mobile-body-text leading-[150%] text-text-primary">
           <Numerals>
             {stopped
               ? copy.summaryStopped(formatSipAmount(amount), cadenceWord)
               : setupStage
-                ? copy.summarySetup(formatSipAmount(amount), cadenceWord)
+                ? (isSip &&
+                  investedValue === 0 &&
+                  ['bank', 'mandate', 'consent'].includes(setupStage.stage)
+                    ? 'No money debited yet · '
+                    : '') +
+                  copy.summarySetup(formatSipAmount(amount), cadenceWord)
                 : copy.summaryLive(formatSipAmount(amount), cadenceWord)}
           </Numerals>
         </Text>
