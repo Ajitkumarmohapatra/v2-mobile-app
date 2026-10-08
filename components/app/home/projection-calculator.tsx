@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { ComparisonChart } from '@/components/app/wealth/sip/invest/create/comparison-chart';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
@@ -83,17 +85,27 @@ export function ProjectionCalculator({
               accessibilityState={{ disabled }}
               disabled={disabled}
               className={`size-12 items-center justify-center rounded-xl border border-border-input ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
-              onPress={() =>
-                setInstalment((amount) =>
-                  Math.min(
-                    maximum,
-                    Math.max(
-                      minimum,
-                      amount + (decrease ? -range[2] : range[2]),
-                    ),
+              onPress={() => {
+                const next = Math.min(
+                  maximum,
+                  Math.max(
+                    minimum,
+                    instalment + (decrease ? -range[2] : range[2]),
                   ),
-                )
-              }
+                );
+                if (next !== instalment)
+                  logEvent(
+                    ANALYTICS_EVENT_NAMES.HOME_GROWTH_COMPARISON_AMOUNT_CHANGED,
+                    {
+                      amount: next,
+                      previous_amount: instalment,
+                      direction: control,
+                      frequency: plan.cadence,
+                      years,
+                    },
+                  );
+                setInstalment(next);
+              }}
             >
               <NativeWindLucideIcon
                 icon={decrease ? Minus : Plus}
@@ -125,7 +137,15 @@ export function ProjectionCalculator({
         </Text>
       }
       expanded={expanded}
-      onExpandedChange={setExpanded}
+      onExpandedChange={(next) => {
+        if (next)
+          logEvent(ANALYTICS_EVENT_NAMES.HOME_GROWTH_COMPARISON_OPENED, {
+            years,
+            amount: instalment,
+            frequency: plan.cadence,
+          });
+        setExpanded(next);
+      }}
       controls={controls}
       showFundLegend={false}
       bars={[
@@ -149,7 +169,16 @@ export function ProjectionCalculator({
       inflationValue={valueAt(INFLATION_RATE)}
       years={years}
       yearOptions={[1, 5, 15, 30]}
-      onYearsChange={setYears}
+      onYearsChange={(next) => {
+        if (next !== years)
+          logEvent(ANALYTICS_EVENT_NAMES.HOME_GROWTH_COMPARISON_YEAR_SELECTED, {
+            years: next,
+            previous_years: years,
+            amount: instalment,
+            frequency: plan.cadence,
+          });
+        setYears(next);
+      }}
       projectionDetails={
         <View className="gap-1">
           <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">

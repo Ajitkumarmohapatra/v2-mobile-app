@@ -1,3 +1,5 @@
+import { logEvent } from '@/analytics/analytics';
+import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import type { InvestmentOrderListItem } from '@/api/types/wealth';
 import { ConfirmBanner } from '@/components/app/home/confirm-banner';
 import {
@@ -91,11 +93,17 @@ export function OrderStatusCarousel({
             accessibilityRole="button"
             accessibilityLabel={`${title}. ${amount}. ${label}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 pr-8 active:opacity-70"
-            onPress={() =>
+            onPress={() => {
+              logEvent(ANALYTICS_EVENT_NAMES.HOME_PENDING_ORDER_OPENED, {
+                order_status: status,
+                systematic: order.systematic,
+                frequency,
+                source: 'dashboard',
+              });
               router.push(
                 sipDetailsRoute(order.id, { returnTo: homeRoute('invest') }),
-              )
-            }
+              );
+            }}
           >
             <View
               className="size-10 shrink-0 items-center justify-center rounded-lg"
@@ -125,9 +133,15 @@ export function OrderStatusCarousel({
             hitSlop={8}
             className="absolute right-3 top-3 size-8 items-center justify-center rounded-full"
             style={{ backgroundColor: palette.closeBackground }}
-            onPress={() =>
-              setDismissed((current) => new Set([...current, dismissalKey]))
-            }
+            onPress={() => {
+              logEvent(ANALYTICS_EVENT_NAMES.HOME_PENDING_ORDER_DISMISSED, {
+                order_status: status,
+                systematic: order.systematic,
+                frequency,
+                source: 'dashboard',
+              });
+              setDismissed((current) => new Set([...current, dismissalKey]));
+            }}
           >
             <NativeWindLucideIcon icon={X} size={18} color={palette.icon} />
           </Pressable>

@@ -316,13 +316,16 @@ function InvestmentOrderDetails() {
     if (!setupStage?.route) return;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
       stage: setupStage.stage,
+      order_status: order?.status,
+      source: 'sip_details',
+      next_route: setupStage.route,
     });
     if (setupStage.route === AppRoute.SipCreate) {
       startNewSip();
       return;
     }
     continueSip(order?.investmentOrderId || orderId, setupStage.route);
-  }, [order?.investmentOrderId, orderId, setupStage]);
+  }, [order?.investmentOrderId, order?.status, orderId, setupStage]);
 
   const resumeAction = setupStage?.route
     ? { label: setupStage.ctaLabel ?? 'Continue setup', onPress: continueSetup }
@@ -430,9 +433,17 @@ function InvestmentOrderDetails() {
   const cancelPendingSetup = async (): Promise<void> => {
     if (discardGuard.current || !isPendingSip || !orderId) return;
     discardGuard.current = true;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_SUBMITTED, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
     setSetupCancelError(null);
     try {
       await discardOrder.mutateAsync(orderId);
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_SUCCEEDED, {
+        order_status: order?.status,
+        stage: setupStage?.stage,
+      });
       const flow = useInvestmentOrderFlowStore.getState();
       if (flow.draft?.investmentOrderId === orderId)
         flow.clearInvestmentOrderFlow();
@@ -448,6 +459,11 @@ function InvestmentOrderDetails() {
         screen: 'details',
         action: 'discard_setup',
         safePayload: { investment_order_id: orderId },
+      });
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_FAILED, {
+        order_status: order?.status,
+        stage: setupStage?.stage,
+        error_status: getErrorStatus(error) ?? 0,
       });
       setSetupCancelError('Could not cancel setup. Please try again.');
     } finally {
@@ -716,6 +732,10 @@ function InvestmentOrderDetails() {
               textClassName="font-mulish-bold text-semantic-error"
               onPress={() => {
                 haptics.selection();
+                logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_OPENED, {
+                  order_status: order?.status,
+                  stage: setupStage?.stage,
+                });
                 setSetupCancelError(null);
                 setSetupCancelOpen(true);
               }}
@@ -790,7 +810,13 @@ function InvestmentOrderDetails() {
         <CancelSetupDrawer
           open={setupCancelOpen}
           onClose={() => {
-            if (!discardGuard.current) setSetupCancelOpen(false);
+            if (!discardGuard.current) {
+              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_KEPT, {
+                order_status: order?.status,
+                stage: setupStage?.stage,
+              });
+              setSetupCancelOpen(false);
+            }
           }}
           onClosed={runPendingExit}
           loading={discardOrder.isPending}
