@@ -10,6 +10,7 @@ import type {
   DeviceAttributionResponse,
   InitiateBankFetchResponseDto,
   SkanConversionValueResponse,
+  SupportDevicePayload,
   UpdateBankAccountDto,
   UpdateUserDto,
   User,
@@ -29,6 +30,22 @@ export function registerDeviceApi(
 ): Promise<DeviceAttributionResponse> {
   return apiRequest<DeviceAttributionResponse, DeviceAttributionPayload>(
     `${USERS_BASE}/device`,
+    'POST',
+    body,
+    { unauthorizedHandling: 'passthrough' },
+  );
+}
+
+/**
+ * Report this installation's device details for the support profile.
+ * Fire-and-forget like `registerDeviceApi`: a 401 here is dropped, never a
+ * reason to push the app through global logout.
+ */
+export function reportSupportDeviceApi(
+  body: SupportDevicePayload,
+): Promise<unknown> {
+  return apiRequest<unknown, SupportDevicePayload>(
+    `${USERS_BASE}/devices`,
     'POST',
     body,
     { unauthorizedHandling: 'passthrough' },
