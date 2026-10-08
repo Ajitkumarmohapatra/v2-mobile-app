@@ -29,7 +29,6 @@ export interface ComparisonChartProps {
   projectionDetails?: ReactNode;
   controls?: ReactNode;
   showFundLegend?: boolean;
-  /** Render directly inside an existing card without another card surface. */
   embedded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;

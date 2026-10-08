@@ -33,6 +33,35 @@ function HoldingTile({
   );
 }
 
+function allocateInstalment(
+  slices: AllocationSlice[],
+  instalment: number,
+): number[] {
+  const roundedInstalment = Math.max(0, Math.round(instalment));
+  const totalPercentage = slices.reduce(
+    (total, slice) => total + slice.percent,
+    0,
+  );
+  const exactAmounts = slices.map(
+    (slice) => (roundedInstalment * slice.percent) / totalPercentage,
+  );
+  const roundedAmounts = exactAmounts.map(Math.floor);
+  const remainingRupees =
+    roundedInstalment -
+    roundedAmounts.reduce((total, amount) => total + amount, 0);
+  const largestRemainders = exactAmounts
+    .map((amount, index) => ({
+      index,
+      fraction: amount - roundedAmounts[index],
+    }))
+    .sort((first, second) => second.fraction - first.fraction);
+
+  for (let index = 0; index < remainingRupees; index++) {
+    roundedAmounts[largestRemainders[index].index]++;
+  }
+  return roundedAmounts;
+}
+
 export function WhatsInsideCard({
   allocation,
   instalment,
@@ -46,21 +75,8 @@ export function WhatsInsideCard({
     (a, b) => b.percent - a.percent,
   );
   if (!slices.length) return null;
-  // Largest-remainder rounding keeps displayed rupees equal to the SIP amount.
-  const totalAmount =
-    instalment === undefined ? undefined : Math.max(0, Math.round(instalment));
-  const weight = slices.reduce((sum, slice) => sum + slice.percent, 0);
-  const exact = slices.map(
-    (slice) => ((totalAmount ?? 0) * slice.percent) / weight,
-  );
-  const amounts = exact.map(Math.floor);
-  const ranked = exact
-    .map((value, index) => ({ index, fraction: value - amounts[index] }))
-    .sort((a, b) => b.fraction - a.fraction);
-  const remainder =
-    (totalAmount ?? 0) - amounts.reduce((sum, value) => sum + value, 0);
-  for (let index = 0; index < remainder; index++)
-    amounts[ranked[index].index]++;
+  const allocatedAmounts =
+    instalment === undefined ? null : allocateInstalment(slices, instalment);
 
   return (
     <View className="w-full gap-2">
@@ -73,7 +89,7 @@ export function WhatsInsideCard({
             <HoldingTile
               key={slice.key}
               slice={slice}
-              amount={totalAmount === undefined ? undefined : amounts[index]}
+              amount={allocatedAmounts?.[index]}
             />
           ))}
         </View>

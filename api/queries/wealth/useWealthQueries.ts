@@ -1081,25 +1081,24 @@ export function useDiscardInvestmentOrderMutation() {
     retry: false,
     onMutate: () =>
       queryClient.cancelQueries({ queryKey: WEALTH_QUERY_KEYS.orders }),
-    onSuccess: (_data, investmentOrderId) => {
+    onSuccess: (_discardResponse, investmentOrderId) => {
       queryClient.setQueryData<InvestmentOrderListResponse>(
         WEALTH_QUERY_KEYS.orders,
         (previous) => {
           if (!previous) return previous;
-          const data = previous.data.filter(
-            (row) => row.id !== investmentOrderId,
+          const remainingOrders = previous.data.filter(
+            (order) => order.id !== investmentOrderId,
           );
           return {
             ...previous,
-            data,
+            data: remainingOrders,
             total: Math.max(
               0,
-              previous.total - (previous.data.length - data.length),
+              previous.total - (previous.data.length - remainingOrders.length),
             ),
           };
         },
       );
-      // A discarded detail now returns 404. Refresh lists, not the open detail.
       void queryClient.invalidateQueries({
         queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
         refetchType: 'none',

@@ -26,9 +26,6 @@ export function CancelSetupDrawer({
   error?: string | null;
   onClosed?: () => void;
 }) {
-  const notes = [
-    'This removes the pending setup. Any existing bank mandate stays unchanged.',
-  ];
   return (
     <Drawer
       open={open}
@@ -48,20 +45,19 @@ export function CancelSetupDrawer({
         <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
           <Numerals>{`We’ll stop setting up your ${amount} ${frequency.toLowerCase()} SIP in ${fundName}.`}</Numerals>
         </Text>
-        {notes.map((note) => (
-          <View key={note} className="w-full flex-row items-start gap-3">
-            <View className="mt-1 rounded-full bg-semantic-succ-bg p-0.5">
-              <NativeWindLucideIcon
-                icon={Check}
-                size={12}
-                className="text-semantic-success"
-              />
-            </View>
-            <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary">
-              {note}
-            </Text>
+        <View className="w-full flex-row items-start gap-3">
+          <View className="mt-1 rounded-full bg-semantic-succ-bg p-0.5">
+            <NativeWindLucideIcon
+              icon={Check}
+              size={12}
+              className="text-semantic-success"
+            />
           </View>
-        ))}
+          <Text className="min-w-0 flex-1 font-mulish text-mobile-body-text leading-[150%] text-text-primary">
+            This removes the pending setup. Any existing bank mandate stays
+            unchanged.
+          </Text>
+        </View>
       </View>
       <View className="w-full gap-2">
         {error ? (

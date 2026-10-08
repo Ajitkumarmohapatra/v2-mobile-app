@@ -27,6 +27,14 @@ const PENDING_LABEL: Record<string, string> = {
   payment_pending: 'Complete your payment',
 };
 
+const FREQUENCY_UNIT: Record<string, string> = {
+  daily: 'day',
+  weekly: 'week',
+  monthly: 'month',
+  quarterly: 'quarter',
+  yearly: 'year',
+};
+
 export function OrderStatusCarousel({
   orders,
 }: {
@@ -51,34 +59,33 @@ export function OrderStatusCarousel({
           text: '#75480E',
           closeBackground: '#F8E7C8',
         };
-  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  const [dismissedOrderStatuses, setDismissedOrderStatuses] = useState<
+    ReadonlySet<string>
+  >(new Set());
   const slides: CarouselSlide[] = [];
-  const seen = new Set<string>();
+  const seenOrderIds = new Set<string>();
   for (const order of orders) {
-    if (!order.id?.trim() || seen.has(order.id)) continue;
-    seen.add(order.id);
-    const status = order.status.trim().toLowerCase();
-    const dismissalKey = `${order.id}:${status}`;
-    if (!isPendingSipStatus(status) || dismissed.has(dismissalKey)) continue;
+    if (!order.id?.trim() || seenOrderIds.has(order.id)) continue;
+    seenOrderIds.add(order.id);
+    const orderStatus = order.status.trim().toLowerCase();
+    const dismissalKey = `${order.id}:${orderStatus}`;
+    if (
+      !isPendingSipStatus(orderStatus) ||
+      dismissedOrderStatuses.has(dismissalKey)
+    ) {
+      continue;
+    }
     const frequency = order.frequency?.trim().toLowerCase() || 'daily';
     const cadence = frequency.charAt(0).toUpperCase() + frequency.slice(1);
     const title = order.systematic
       ? `${cadence} SIP not started yet`
       : 'One-time order not completed yet';
-    const unit = (
-      {
-        daily: 'day',
-        weekly: 'week',
-        monthly: 'month',
-        quarterly: 'quarter',
-        yearly: 'year',
-      } as Record<string, string>
-    )[frequency];
+    const unit = FREQUENCY_UNIT[frequency];
     const amount = `${growMoney(order.sipAmount)}${order.systematic ? (unit ? `/${unit}` : ` ${frequency}`) : ' one-time'}`;
-    const label =
-      status === 'consent_verified' && !order.systematic
+    const statusLabel =
+      orderStatus === 'consent_verified' && !order.systematic
         ? 'Complete your payment'
-        : PENDING_LABEL[status];
+        : PENDING_LABEL[orderStatus];
     slides.push({
       id: order.id,
       content: (
@@ -91,11 +98,11 @@ export function OrderStatusCarousel({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${title}. ${amount}. ${label}`}
+            accessibilityLabel={`${title}. ${amount}. ${statusLabel}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 pr-8 active:opacity-70"
             onPress={() => {
               logEvent(ANALYTICS_EVENT_NAMES.HOME_PENDING_ORDER_OPENED, {
-                order_status: status,
+                order_status: orderStatus,
                 systematic: order.systematic,
                 frequency,
                 source: 'dashboard',
@@ -123,7 +130,7 @@ export function OrderStatusCarousel({
                 className="font-mulish text-mobile-secondary-text leading-[150%]"
                 style={{ color: palette.text }}
               >
-                <Numerals>{`${amount} · ${label}`}</Numerals>
+                <Numerals>{`${amount} · ${statusLabel}`}</Numerals>
               </Text>
             </View>
           </Pressable>
@@ -135,12 +142,14 @@ export function OrderStatusCarousel({
             style={{ backgroundColor: palette.closeBackground }}
             onPress={() => {
               logEvent(ANALYTICS_EVENT_NAMES.HOME_PENDING_ORDER_DISMISSED, {
-                order_status: status,
+                order_status: orderStatus,
                 systematic: order.systematic,
                 frequency,
                 source: 'dashboard',
               });
-              setDismissed((current) => new Set([...current, dismissalKey]));
+              setDismissedOrderStatuses(
+                (current) => new Set([...current, dismissalKey]),
+              );
             }}
           >
             <NativeWindLucideIcon icon={X} size={18} color={palette.icon} />
@@ -155,7 +164,7 @@ export function OrderStatusCarousel({
       content: <ConfirmBanner orders={orders} />,
     });
   if (!slides.length) return null;
-  if (slides.length === 1) return <>{slides[0].content}</>;
+  if (slides.length === 1) return slides[0].content;
   return (
     <HomeCarousel
       key={slides.map((slide) => slide.id).join('|')}

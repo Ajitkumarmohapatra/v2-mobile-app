@@ -32,6 +32,14 @@ export interface SipOrderCardProps {
   onOpenFund?: () => void;
 }
 
+const FREQUENCY_UNIT: Record<string, string> = {
+  daily: 'day',
+  weekly: 'week',
+  monthly: 'month',
+  quarterly: 'quarter',
+  yearly: 'year',
+};
+
 function StatColumn({
   label,
   value,
@@ -81,16 +89,9 @@ export function SipOrderCard({
   onOpenFund,
 }: SipOrderCardProps) {
   const copy = getOrderDetailsCopy(isSip);
+  const normalizedFrequency = frequency.toLowerCase();
   const cadenceWord =
-    (
-      {
-        daily: 'day',
-        weekly: 'week',
-        monthly: 'month',
-        quarterly: 'quarter',
-        yearly: 'year',
-      } as Record<string, string>
-    )[frequency.toLowerCase()] ?? frequency.toLowerCase();
+    FREQUENCY_UNIT[normalizedFrequency] ?? normalizedFrequency;
   const gainUp = (gainAmount ?? 0) >= 0;
   const showSetupProgress = isSip && setupStage?.state !== 'failed';
   const stopped = setupStage?.state === 'failed';

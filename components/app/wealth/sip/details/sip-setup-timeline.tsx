@@ -4,9 +4,14 @@ import type { SipStageModel } from '@/lib/wealth/sip-stage';
 import { Check } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
-export const SIP_DETAILS_SETUP_STEPS = 5;
+const SETUP_STEPS = [
+  { pending: 'Select SIP amount', completed: 'Amount selected' },
+  { pending: 'Link your bank', completed: 'Bank linked' },
+  { pending: 'Approve AutoPay', completed: 'AutoPay approved' },
+  { pending: 'Confirm your SIP', completed: 'SIP confirmed' },
+  { pending: 'SIP activation pending', completed: 'SIP active' },
+];
 
-/** Presentation adds the saved amount before the resolver's bank step. */
 export function sipDetailsSetupStep(stage: SipStageModel): number {
   switch (stage.stage) {
     case 'bank':
@@ -16,7 +21,6 @@ export function sipDetailsSetupStep(stage: SipStageModel): number {
     case 'consent':
       return 4;
     case 'activating':
-      // KYC review is still part of confirmation, not completed confirmation.
       return stage.label === 'Waiting for KYC approval' ? 4 : 5;
     case 'payment':
     case 'live':
@@ -28,16 +32,9 @@ export function sipDetailsSetupStep(stage: SipStageModel): number {
 
 export function SipSetupTimeline({ stage }: { stage: SipStageModel }) {
   const currentStep = sipDetailsSetupStep(stage);
-  const steps = [
-    { pending: 'Select SIP amount', completed: 'Amount selected' },
-    { pending: 'Link your bank', completed: 'Bank linked' },
-    { pending: 'Approve AutoPay', completed: 'AutoPay approved' },
-    { pending: 'Confirm your SIP', completed: 'SIP confirmed' },
-    { pending: 'SIP activation pending', completed: 'SIP active' },
-  ];
   return (
     <View className="w-full">
-      {steps.map((step, index) => {
+      {SETUP_STEPS.map((step, index) => {
         const number = index + 1;
         const completed = number < currentStep || stage.stage === 'live';
         const current = !completed && number === currentStep;
@@ -72,7 +69,7 @@ export function SipSetupTimeline({ stage }: { stage: SipStageModel }) {
                   </Text>
                 )}
               </View>
-              {index < steps.length - 1 ? (
+              {index < SETUP_STEPS.length - 1 ? (
                 <View className="h-5 w-px bg-border" />
               ) : null}
             </View>

@@ -25,7 +25,6 @@ export function HomeCarousel({
   slides: CarouselSlide[];
   gap?: number;
   stretch?: boolean;
-  /** Space reserved to reveal the next card in a multi-slide carousel. */
   peek?: number;
 }) {
   const [width, setWidth] = useState(0);

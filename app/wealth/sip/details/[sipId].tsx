@@ -176,8 +176,8 @@ function InvestmentOrderDetails() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [setupCancelError, setSetupCancelError] = useState<string | null>(null);
   const discardOrder = useDiscardInvestmentOrderMutation();
-  const discardGuard = useRef(false);
-  const [setupCancelOpen, setSetupCancelOpen] = useState(false);
+  const isDiscardingOrder = useRef(false);
+  const [isSetupCancelOpen, setIsSetupCancelOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [transitOpen, setTransitOpen] = useState(false);
   const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
@@ -431,8 +431,8 @@ function InvestmentOrderDetails() {
   const transitCopy = pendingTransitCopy(pendingAmount, pendingPayments);
 
   const cancelPendingSetup = async (): Promise<void> => {
-    if (discardGuard.current || !isPendingSip || !orderId) return;
-    discardGuard.current = true;
+    if (isDiscardingOrder.current || !isPendingSip || !orderId) return;
+    isDiscardingOrder.current = true;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_SUBMITTED, {
       order_status: order?.status,
       stage: setupStage?.stage,
@@ -444,14 +444,16 @@ function InvestmentOrderDetails() {
         order_status: order?.status,
         stage: setupStage?.stage,
       });
-      const flow = useInvestmentOrderFlowStore.getState();
-      if (flow.draft?.investmentOrderId === orderId)
-        flow.clearInvestmentOrderFlow();
-      const context = useWealthSipContextStore.getState();
-      if (context.context.investmentOrderId === orderId)
-        context.clearSipOrder();
+      const investmentFlow = useInvestmentOrderFlowStore.getState();
+      if (investmentFlow.draft?.investmentOrderId === orderId) {
+        investmentFlow.clearInvestmentOrderFlow();
+      }
+      const sipContext = useWealthSipContextStore.getState();
+      if (sipContext.context.investmentOrderId === orderId) {
+        sipContext.clearSipOrder();
+      }
       pendingExit.current = 'home';
-      setSetupCancelOpen(false);
+      setIsSetupCancelOpen(false);
     } catch (error) {
       logApiError(error, {
         api: 'wealth/investment-order/discard',
@@ -467,8 +469,27 @@ function InvestmentOrderDetails() {
       });
       setSetupCancelError('Could not cancel setup. Please try again.');
     } finally {
-      discardGuard.current = false;
+      isDiscardingOrder.current = false;
     }
+  };
+
+  const openSetupCancellation = (): void => {
+    haptics.selection();
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_OPENED, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
+    setSetupCancelError(null);
+    setIsSetupCancelOpen(true);
+  };
+
+  const closeSetupCancellation = (): void => {
+    if (isDiscardingOrder.current) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_KEPT, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
+    setIsSetupCancelOpen(false);
   };
 
   const openFundDetails = (): void => {
@@ -730,15 +751,7 @@ function InvestmentOrderDetails() {
               widthStyle="fill"
               className="border-semantic-error"
               textClassName="font-mulish-bold text-semantic-error"
-              onPress={() => {
-                haptics.selection();
-                logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_OPENED, {
-                  order_status: order?.status,
-                  stage: setupStage?.stage,
-                });
-                setSetupCancelError(null);
-                setSetupCancelOpen(true);
-              }}
+              onPress={openSetupCancellation}
             >
               Cancel setup
             </Button>
@@ -808,16 +821,8 @@ function InvestmentOrderDetails() {
 
       {isPendingSip ? (
         <CancelSetupDrawer
-          open={setupCancelOpen}
-          onClose={() => {
-            if (!discardGuard.current) {
-              logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_KEPT, {
-                order_status: order?.status,
-                stage: setupStage?.stage,
-              });
-              setSetupCancelOpen(false);
-            }
-          }}
+          open={isSetupCancelOpen}
+          onClose={closeSetupCancellation}
           onClosed={runPendingExit}
           loading={discardOrder.isPending}
           error={setupCancelError}

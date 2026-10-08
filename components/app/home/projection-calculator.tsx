@@ -19,6 +19,12 @@ import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+const DEFAULT_PROJECTION_PLAN: ProjectionPlan = {
+  cadence: 'daily',
+  amount: 151,
+  fixedMonthly: 0,
+};
+
 export function ProjectionCalculator({
   projection,
 }: {
@@ -26,25 +32,25 @@ export function ProjectionCalculator({
 }) {
   const [years, setYears] = useState(5);
   const [expanded, setExpanded] = useState(false);
-  // ₹151/day is the most-picked daily preset in the SIP creation flow.
   const plan: ProjectionPlan =
     projection.plan &&
     Number.isFinite(projection.plan.amount) &&
     projection.plan.amount > 0
       ? projection.plan
-      : { cadence: 'daily', amount: 151, fixedMonthly: 0 };
-  const [instalment, setInstalment] = useState(plan?.amount ?? 0);
-  const sourceKey = `${plan.cadence}:${plan.amount}`;
-  const [seededFrom, setSeededFrom] = useState(sourceKey);
-  if (sourceKey !== seededFrom) {
-    setSeededFrom(sourceKey);
+      : DEFAULT_PROJECTION_PLAN;
+  const [instalment, setInstalment] = useState(plan.amount);
+  const planKey = `${plan.cadence}:${plan.amount}`;
+  const [seededPlanKey, setSeededPlanKey] = useState(planKey);
+  if (planKey !== seededPlanKey) {
+    setSeededPlanKey(planKey);
     setInstalment(plan.amount);
   }
   const estimate = estimateFor({ ...projection, plan }, years, instalment);
-  const range = plan ? PROJECTION_SLIDER_RANGE[plan.cadence] : null;
-  const unit = plan?.cadence === 'daily' ? 'day' : 'month';
-  // Compare identical holdings and contributions at each illustrative rate.
-  const valueAt = (rate: number) => {
+  const range = PROJECTION_SLIDER_RANGE[plan.cadence];
+  const unit = plan.cadence === 'daily' ? 'day' : 'month';
+  const minimumInstalment = Math.min(range[0], plan.amount);
+  const maximumInstalment = Math.max(range[1], plan.amount);
+  const projectValueAtRate = (rate: number) => {
     const monthlyRate = rate / 12;
     return (
       projection.currentValue * (1 + rate) ** years +
@@ -55,68 +61,58 @@ export function ProjectionCalculator({
             (1 + monthlyRate))
     );
   };
-  const controls =
-    plan && range ? (
-      <View className="w-full flex-row items-center gap-3">
-        {(['decrease', 'amount', 'increase'] as const).map((control) => {
-          if (control === 'amount')
-            return (
-              <View
-                key={control}
-                className="min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-bg-page px-2 py-3"
-              >
-                <Text className="font-mulish-bold text-[16px] leading-[22px] text-text-primary">
-                  <Numerals className="font-mulish-bold text-[16px] leading-[22px]">{`₹ ${instalment.toLocaleString('en-IN')}`}</Numerals>
-                </Text>
-                <Text className="font-mulish text-mobile-secondary-text text-text-secondary">{`/${unit}`}</Text>
-              </View>
-            );
-          const decrease = control === 'decrease';
-          const minimum = Math.min(range[0], plan.amount);
-          const maximum = Math.max(range[1], plan.amount);
-          const disabled = decrease
-            ? instalment <= minimum
-            : instalment >= maximum;
-          return (
-            <Pressable
-              key={control}
-              accessibilityRole="button"
-              accessibilityLabel={`${decrease ? 'Decrease' : 'Increase'} ${unit === 'day' ? 'daily' : 'monthly'} amount`}
-              accessibilityState={{ disabled }}
-              disabled={disabled}
-              className={`size-12 items-center justify-center rounded-xl border border-border-input ${disabled ? 'opacity-40' : 'active:opacity-70'}`}
-              onPress={() => {
-                const next = Math.min(
-                  maximum,
-                  Math.max(
-                    minimum,
-                    instalment + (decrease ? -range[2] : range[2]),
-                  ),
-                );
-                if (next !== instalment)
-                  logEvent(
-                    ANALYTICS_EVENT_NAMES.HOME_GROWTH_COMPARISON_AMOUNT_CHANGED,
-                    {
-                      amount: next,
-                      previous_amount: instalment,
-                      direction: control,
-                      frequency: plan.cadence,
-                      years,
-                    },
-                  );
-                setInstalment(next);
-              }}
-            >
-              <NativeWindLucideIcon
-                icon={decrease ? Minus : Plus}
-                size={22}
-                className="text-text-highlighted-text"
-              />
-            </Pressable>
-          );
-        })}
+  const changeInstalment = (direction: 'decrease' | 'increase') => {
+    const step = direction === 'decrease' ? -range[2] : range[2];
+    const nextInstalment = Math.min(
+      maximumInstalment,
+      Math.max(minimumInstalment, instalment + step),
+    );
+    if (nextInstalment === instalment) return;
+    logEvent(ANALYTICS_EVENT_NAMES.HOME_GROWTH_COMPARISON_AMOUNT_CHANGED, {
+      amount: nextInstalment,
+      previous_amount: instalment,
+      direction,
+      frequency: plan.cadence,
+      years,
+    });
+    setInstalment(nextInstalment);
+  };
+
+  const renderAmountButton = (direction: 'decrease' | 'increase') => {
+    const isDecrease = direction === 'decrease';
+    const isDisabled = isDecrease
+      ? instalment <= minimumInstalment
+      : instalment >= maximumInstalment;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${isDecrease ? 'Decrease' : 'Increase'} ${plan.cadence} amount`}
+        accessibilityState={{ disabled: isDisabled }}
+        disabled={isDisabled}
+        className={`size-12 items-center justify-center rounded-xl border border-border-input ${isDisabled ? 'opacity-40' : 'active:opacity-70'}`}
+        onPress={() => changeInstalment(direction)}
+      >
+        <NativeWindLucideIcon
+          icon={isDecrease ? Minus : Plus}
+          size={22}
+          className="text-text-highlighted-text"
+        />
+      </Pressable>
+    );
+  };
+
+  const controls = (
+    <View className="w-full flex-row items-center gap-3">
+      {renderAmountButton('decrease')}
+      <View className="min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl bg-bg-page px-2 py-3">
+        <Text className="font-mulish-bold text-[16px] leading-[22px] text-text-primary">
+          <Numerals className="font-mulish-bold text-[16px] leading-[22px]">{`₹ ${instalment.toLocaleString('en-IN')}`}</Numerals>
+        </Text>
+        <Text className="font-mulish text-mobile-secondary-text text-text-secondary">{`/${unit}`}</Text>
       </View>
-    ) : null;
+      {renderAmountButton('increase')}
+    </View>
+  );
   return (
     <ComparisonChart
       embedded
@@ -124,9 +120,7 @@ export function ProjectionCalculator({
       summary={
         <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
           <Numerals className="font-mulish-bold">
-            {plan
-              ? `₹${instalment.toLocaleString('en-IN')}/${unit} can become `
-              : 'Your portfolio can become '}
+            {`₹${instalment.toLocaleString('en-IN')}/${unit} can become `}
           </Numerals>
           <Text className="font-mulish-bold text-text-highlighted-text">
             <Numerals className="font-mulish-bold text-text-highlighted-text">
@@ -150,12 +144,12 @@ export function ProjectionCalculator({
       showFundLegend={false}
       bars={[
         {
-          value: valueAt(SAVINGS_BENCHMARK.rate),
+          value: projectValueAtRate(SAVINGS_BENCHMARK.rate),
           investedAmount: estimate.put,
           labelLines: SAVINGS_BENCHMARK.labelLines,
         },
         {
-          value: valueAt(FD_BENCHMARK.rate),
+          value: projectValueAtRate(FD_BENCHMARK.rate),
           investedAmount: estimate.put,
           labelLines: FD_BENCHMARK.labelLines,
         },
@@ -166,7 +160,7 @@ export function ProjectionCalculator({
           highlighted: true,
         },
       ]}
-      inflationValue={valueAt(INFLATION_RATE)}
+      inflationValue={projectValueAtRate(INFLATION_RATE)}
       years={years}
       yearOptions={[1, 5, 15, 30]}
       onYearsChange={(next) => {
@@ -187,7 +181,7 @@ export function ProjectionCalculator({
           <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
             Savings 2% · FD 7% · Inflation 6% assumed.
           </Text>
-          {plan && plan.fixedMonthly > 0 ? (
+          {plan.fixedMonthly > 0 ? (
             <Text className="font-mulish text-mobile-tertiary-text text-text-secondary">
               <Numerals className="font-mulish-bold">{`Includes ₹${plan.fixedMonthly.toLocaleString('en-IN')}/month from your other SIPs.`}</Numerals>
             </Text>
