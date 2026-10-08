@@ -30,6 +30,7 @@ import {
 } from '@/api/services/wealth/fund.service';
 import {
   cancelSipApi,
+  discardInvestmentOrderApi,
   getAllSipsApi,
   getMandateStatusApi,
   getMandateUrlApi,
@@ -1068,6 +1069,41 @@ export function useTriggerWealthPreVerificationMutation() {
         success: false,
         has_payload: Boolean(payload?.panNumber),
       });
+    },
+  });
+}
+
+export function useDiscardInvestmentOrderMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (investmentOrderId: string) =>
+      discardInvestmentOrderApi(investmentOrderId),
+    retry: false,
+    onMutate: () =>
+      queryClient.cancelQueries({ queryKey: WEALTH_QUERY_KEYS.orders }),
+    onSuccess: (_discardResponse, investmentOrderId) => {
+      queryClient.setQueryData<InvestmentOrderListResponse>(
+        WEALTH_QUERY_KEYS.orders,
+        (previous) => {
+          if (!previous) return previous;
+          const remainingOrders = previous.data.filter(
+            (order) => order.id !== investmentOrderId,
+          );
+          return {
+            ...previous,
+            data: remainingOrders,
+            total: Math.max(
+              0,
+              previous.total - (previous.data.length - remainingOrders.length),
+            ),
+          };
+        },
+      );
+      void queryClient.invalidateQueries({
+        queryKey: WEALTH_QUERY_KEYS.order(investmentOrderId),
+        refetchType: 'none',
+      });
+      invalidateInvestmentOrderState(queryClient);
     },
   });
 }

@@ -81,9 +81,9 @@ export function InvestDayRow({
             <Numerals>{formatWealthDate(firstInstallmentDate) ?? ''}</Numerals>
           </Text>
         </View>
-        <Button variant="link" size="xs" onPress={() => setOpen(true)}>
+        <Text className="ml-3 shrink-0 font-mulish-bold text-mobile-body-text text-text-highlighted-text underline">
           Change
-        </Button>
+        </Text>
       </Pressable>
 
       <DrawerSheet

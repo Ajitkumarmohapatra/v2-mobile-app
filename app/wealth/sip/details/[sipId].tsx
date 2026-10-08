@@ -3,6 +3,7 @@ import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { useFundInDepth } from '@/api/queries/wealth/useFundInDepth';
 import {
   useAdditionalDetailsEvaluationQuery,
+  useDiscardInvestmentOrderMutation,
   useMandateStatusQuery,
   useUpsertInvestmentOrderMutation,
   useWealthKycEvaluationQuery,
@@ -16,6 +17,7 @@ import { FeedbackState, IconButton } from '@/components/app/_shared';
 import { CancelPlanDrawer } from '@/components/app/home/fund/cancel-plan-drawer';
 import { GrowStrip } from '@/components/app/home/grow-strip';
 import { TransitDrawer } from '@/components/app/home/transit-drawer';
+import { CancelSetupDrawer } from '@/components/app/wealth/sip/details/cancel-setup-drawer';
 import {
   EditGoalDrawer,
   type GoalDraft,
@@ -82,6 +84,7 @@ import {
   useInvestmentOrderFlowStore,
   useWealthRedemptionFlowStore,
 } from '@/store/wealth';
+import { useWealthSipContextStore } from '@/store/wealth/wealth.sip-context.store';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ChevronRight,
@@ -171,6 +174,10 @@ function InvestmentOrderDetails() {
   const isLumpsum = !isSip;
   const copy = getOrderDetailsCopy(isSip);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [setupCancelError, setSetupCancelError] = useState<string | null>(null);
+  const discardOrder = useDiscardInvestmentOrderMutation();
+  const isDiscardingOrder = useRef(false);
+  const [isSetupCancelOpen, setIsSetupCancelOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [transitOpen, setTransitOpen] = useState(false);
   const [goalSaveError, setGoalSaveError] = useState<string | null>(null);
@@ -309,13 +316,16 @@ function InvestmentOrderDetails() {
     if (!setupStage?.route) return;
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_DETAILS_CONTINUE, {
       stage: setupStage.stage,
+      order_status: order?.status,
+      source: 'sip_details',
+      next_route: setupStage.route,
     });
     if (setupStage.route === AppRoute.SipCreate) {
       startNewSip();
       return;
     }
     continueSip(order?.investmentOrderId || orderId, setupStage.route);
-  }, [order?.investmentOrderId, orderId, setupStage]);
+  }, [order?.investmentOrderId, order?.status, orderId, setupStage]);
 
   const resumeAction = setupStage?.route
     ? { label: setupStage.ctaLabel ?? 'Continue setup', onPress: continueSetup }
@@ -406,6 +416,7 @@ function InvestmentOrderDetails() {
   const canCancelSip = capabilities.canCancelSip;
   const isLive = getSipLifecyclePhase(details.status) === 'live';
   const hasTransactions = isLive || isTerminalSipStatus(details.status);
+  const isPendingSip = isSip && !!setupStage && setupStage.state !== 'failed';
   const cadence: 'daily' | 'monthly' =
     frequency.toLowerCase() === 'daily' ? 'daily' : 'monthly';
   const goalDraft: GoalDraft | null = details.goal
@@ -418,6 +429,68 @@ function InvestmentOrderDetails() {
   const pendingAmount = details.pendingInvestmentAmount ?? 0;
   const pendingPayments = details.pendingInvestments?.map(toPendingPayment);
   const transitCopy = pendingTransitCopy(pendingAmount, pendingPayments);
+
+  const cancelPendingSetup = async (): Promise<void> => {
+    if (isDiscardingOrder.current || !isPendingSip || !orderId) return;
+    isDiscardingOrder.current = true;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_SUBMITTED, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
+    setSetupCancelError(null);
+    try {
+      await discardOrder.mutateAsync(orderId);
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_SUCCEEDED, {
+        order_status: order?.status,
+        stage: setupStage?.stage,
+      });
+      const investmentFlow = useInvestmentOrderFlowStore.getState();
+      if (investmentFlow.draft?.investmentOrderId === orderId) {
+        investmentFlow.clearInvestmentOrderFlow();
+      }
+      const sipContext = useWealthSipContextStore.getState();
+      if (sipContext.context.investmentOrderId === orderId) {
+        sipContext.clearSipOrder();
+      }
+      pendingExit.current = 'home';
+      setIsSetupCancelOpen(false);
+    } catch (error) {
+      logApiError(error, {
+        api: 'wealth/investment-order/discard',
+        flow: FLOW,
+        screen: 'details',
+        action: 'discard_setup',
+        safePayload: { investment_order_id: orderId },
+      });
+      logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_FAILED, {
+        order_status: order?.status,
+        stage: setupStage?.stage,
+        error_status: getErrorStatus(error) ?? 0,
+      });
+      setSetupCancelError('Could not cancel setup. Please try again.');
+    } finally {
+      isDiscardingOrder.current = false;
+    }
+  };
+
+  const openSetupCancellation = (): void => {
+    haptics.selection();
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_OPENED, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
+    setSetupCancelError(null);
+    setIsSetupCancelOpen(true);
+  };
+
+  const closeSetupCancellation = (): void => {
+    if (isDiscardingOrder.current) return;
+    logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_SETUP_CANCEL_KEPT, {
+      order_status: order?.status,
+      stage: setupStage?.stage,
+    });
+    setIsSetupCancelOpen(false);
+  };
 
   const openFundDetails = (): void => {
     if (!data.isin) return;
@@ -582,7 +655,7 @@ function InvestmentOrderDetails() {
             </Button>
           </View>
         ) : null}
-        {goalDraft ? (
+        {goalDraft && !isPendingSip ? (
           <GoalProgressCard
             currentValue={currentValue}
             goal={goalDraft.goal}
@@ -598,27 +671,37 @@ function InvestmentOrderDetails() {
             }}
           />
         ) : null}
-        <ReturnsComparisonCard
-          heading="How it compares"
-          disclosure={
-            annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
-          }
-          rows={[
-            {
-              key: 'fund',
-              label: 'This fund',
-              rate: annualReturn.rate,
-              highlighted: true,
-            },
-            {
-              key: FD_BENCHMARK.key,
-              label: FD_BENCHMARK.label,
-              rate: FD_BENCHMARK.rate,
-            },
-          ]}
-        />
+        {!isPendingSip ? (
+          <ReturnsComparisonCard
+            heading="How it compares"
+            disclosure={
+              annualReturn.source === 'fund' ? undefined : GENERIC_RATE_NOTE
+            }
+            rows={[
+              {
+                key: 'fund',
+                label: 'This fund',
+                rate: annualReturn.rate,
+                highlighted: true,
+              },
+              {
+                key: FD_BENCHMARK.key,
+                label: FD_BENCHMARK.label,
+                rate: FD_BENCHMARK.rate,
+              },
+            ]}
+          />
+        ) : null}
 
-        <WhatsInsideCard allocation={data.fund.allocation} />
+        <WhatsInsideCard
+          allocation={data.fund.allocation}
+          instalment={isPendingSip ? amount : undefined}
+          title={
+            isPendingSip
+              ? `Where your ₹${amount}/${frequency.toLowerCase() === 'daily' ? 'day' : 'month'} goes`
+              : undefined
+          }
+        />
 
         {hasTransactions ? (
           <View className="w-full gap-2">
@@ -657,6 +740,24 @@ function InvestmentOrderDetails() {
                 />
               </View>
             ) : null}
+          </View>
+        ) : null}
+
+        {isPendingSip ? (
+          <View className="w-full gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="lg"
+              widthStyle="fill"
+              className="border-semantic-error"
+              textClassName="font-mulish-bold text-semantic-error"
+              onPress={openSetupCancellation}
+            >
+              Cancel setup
+            </Button>
+            <Text className="text-center font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
+              Not ready yet? You can cancel any time before the first debit.
+            </Text>
           </View>
         ) : null}
 
@@ -704,7 +805,7 @@ function InvestmentOrderDetails() {
         onClose={() => setTransitOpen(false)}
       />
 
-      {goalDraft ? (
+      {goalDraft && !isPendingSip ? (
         <EditGoalDrawer
           cadence={cadence}
           currentValue={currentValue}
@@ -718,6 +819,19 @@ function InvestmentOrderDetails() {
         />
       ) : null}
 
+      {isPendingSip ? (
+        <CancelSetupDrawer
+          open={isSetupCancelOpen}
+          onClose={closeSetupCancellation}
+          onClosed={runPendingExit}
+          loading={discardOrder.isPending}
+          error={setupCancelError}
+          onConfirm={cancelPendingSetup}
+          amount={money(amount)}
+          frequency={frequency}
+          fundName={fundDisplayName(data.fund, fundName)}
+        />
+      ) : null}
       <CancelPlanDrawer
         amount={money(amount)}
         frequency={frequency}

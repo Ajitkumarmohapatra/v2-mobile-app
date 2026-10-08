@@ -233,7 +233,7 @@ function CreateInvestmentForm() {
             accessibilityRole="header"
             className="mb-2 font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-heading"
           >
-            Choose your{' '}
+            Choose{' '}
             <Text className="text-text-highlighted-text">
               investment amount
             </Text>
@@ -310,15 +310,17 @@ function CreateInvestmentForm() {
               </Text>
             }
           />
-          {investment.investmentMode === 'daily' ? (
-            <IncomeSuggestionCard
-              currentAmount={investment.amount}
-              className="mt-2"
-              daysPerMonth={DAYS_PER_MONTH}
-              initialIncomeSlab={userIncomeSlab}
-              onUseSuggestion={investment.setAmount}
-            />
-          ) : null}
+          <IncomeSuggestionCard
+            mode={investment.investmentMode}
+            minAmount={investment.amountMin}
+            maxAmount={investment.amountMax}
+            currentAmount={investment.amount}
+            className="mt-2"
+            daysPerMonth={DAYS_PER_MONTH}
+            initialIncomeSlab={userIncomeSlab}
+            onUseSuggestion={investment.setAmount}
+          />
+
           {investment.investmentMode === 'monthly' &&
           investment.amountMin > 0 ? (
             <InvestDayRow

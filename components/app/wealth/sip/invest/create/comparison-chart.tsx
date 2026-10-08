@@ -27,6 +27,9 @@ export interface ComparisonChartProps {
   className?: string;
   summary?: ReactNode;
   projectionDetails?: ReactNode;
+  controls?: ReactNode;
+  showFundLegend?: boolean;
+  embedded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   /** Horizon the bars project over. Drives the picker's current selection. */
@@ -126,7 +129,7 @@ function LegendItem({
   );
 }
 
-function ComparisonLegend() {
+function ComparisonLegend({ showFund = true }: { showFund?: boolean }) {
   const colors = useThemeColors();
 
   return (
@@ -156,15 +159,17 @@ function ComparisonLegend() {
           }}
         />
       </LegendItem>
-      <LegendItem label="This fund">
-        <NativeWindLucideIcon
-          color={GOLD}
-          fill={GOLD}
-          icon={Sparkle}
-          size={12}
-          strokeWidth={0}
-        />
-      </LegendItem>
+      {showFund ? (
+        <LegendItem label="This fund">
+          <NativeWindLucideIcon
+            color={GOLD}
+            fill={GOLD}
+            icon={Sparkle}
+            size={12}
+            strokeWidth={0}
+          />
+        </LegendItem>
+      ) : null}
       <LegendItem label="Inflation">
         <View className="flex-row items-center" style={{ gap: 3 }}>
           <View
@@ -247,6 +252,9 @@ export function ComparisonChart({
   className,
   summary,
   projectionDetails,
+  controls,
+  showFundLegend = true,
+  embedded = false,
   expanded = true,
   onExpandedChange,
   years,
@@ -299,7 +307,8 @@ export function ComparisonChart({
   return (
     <View
       className={cn(
-        'w-full gap-4 rounded-3xl border border-border-input bg-bg-card p-5',
+        'w-full gap-4',
+        !embedded && 'rounded-3xl border border-border-input bg-bg-card p-5',
         className,
       )}
     >
@@ -308,13 +317,19 @@ export function ComparisonChart({
         accessibilityState={{ expanded }}
         disabled={!onExpandedChange}
         onPress={() => onExpandedChange?.(!expanded)}
-        className="min-h-12 flex-row items-center gap-3"
+        hitSlop={embedded ? { top: 10, bottom: 10 } : undefined}
+        className={cn(
+          'flex-row items-center gap-3',
+          embedded ? 'min-h-6' : 'min-h-12',
+        )}
       >
         <View className="min-w-0 flex-1 gap-1">
           {summary}
-          <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
-            {title}
-          </Text>
+          {title ? (
+            <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
+              {title}
+            </Text>
+          ) : null}
         </View>
         {onExpandedChange ? (
           <NativeWindLucideIcon
@@ -327,8 +342,9 @@ export function ComparisonChart({
 
       {expanded ? (
         <>
+          {controls}
           <View className="border-b border-border-input pb-3">
-            <ComparisonLegend />
+            <ComparisonLegend showFund={showFundLegend} />
           </View>
 
           <View

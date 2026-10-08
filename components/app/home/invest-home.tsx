@@ -2,7 +2,6 @@ import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
 import { FeedbackState } from '@/components/app/_shared';
 import { AllSetCard } from '@/components/app/home/all-set-card';
-import { ConfirmBanner } from '@/components/app/home/confirm-banner';
 import {
   GrowStripCarousel,
   type GrowStripSlide,
@@ -11,6 +10,7 @@ import { HomeActionButtons } from '@/components/app/home/home-action-buttons';
 import { HOME_BODY } from '@/components/app/home/home-body';
 import { HomeFaq } from '@/components/app/home/home-faq';
 import { InvestmentsSection } from '@/components/app/home/investments-section';
+import { OrderStatusCarousel } from '@/components/app/home/order-status-carousel';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
 import { TotalValueCard } from '@/components/app/home/total-value-card';
 import { TransitDrawer } from '@/components/app/home/transit-drawer';
@@ -168,15 +168,17 @@ export function InvestHome() {
 
   return (
     <PageScroll {...HOME_BODY} contentClassName="gap-6 py-6">
-      <ConfirmBanner orders={dashboard.orders ?? []} />
-      {allSetNextDebit ? (
-        <AllSetCard nextDebit={allSetNextDebit} />
-      ) : (
-        <TotalValueCard
-          model={totalValue}
-          transit={<GrowStripCarousel slides={transitSlides} />}
-        />
-      )}
+      <View className="w-full gap-4">
+        <OrderStatusCarousel orders={dashboard.orders ?? []} />
+        {allSetNextDebit ? (
+          <AllSetCard nextDebit={allSetNextDebit} />
+        ) : (
+          <TotalValueCard
+            model={totalValue}
+            transit={<GrowStripCarousel slides={transitSlides} />}
+          />
+        )}
+      </View>
       <TransitDrawer
         open={transitOpen}
         onClose={() => setTransitOpen(false)}

@@ -151,9 +151,15 @@ export function EnterAmountCard({
         elevation: 4,
       }}
     >
-      <Card bg="card" contentClassName="px-4 py-4">
-        <Animated.View className="w-full" style={shakeStyle}>
-          <View className="items-center px-2">
+      <Card bg="card" contentClassName="items-stretch px-4 py-4">
+        <Animated.View
+          className="w-full"
+          style={[{ width: '100%', alignSelf: 'stretch' }, shakeStyle]}
+        >
+          <View
+            className="w-full items-center px-2"
+            style={{ width: '100%', alignSelf: 'stretch' }}
+          >
             <View className="w-full items-center gap-2">
               <View className="w-full flex-row items-center justify-between">
                 <Pressable

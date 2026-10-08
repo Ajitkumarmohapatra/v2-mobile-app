@@ -6,7 +6,6 @@ import {
   SipRowDivider,
 } from '@/components/app/home/sip-active-row';
 import { type HomeSipItem } from '@/components/app/home/sip-basket-card';
-import { SipSetupCard } from '@/components/app/home/sip-setup-card';
 import { Button } from '@/components/ui-v2/button';
 import { Card } from '@/components/ui-v2/card';
 import { AppRoute, href } from '@/lib/routes';
@@ -87,20 +86,6 @@ export function InvestmentsSection({
             Your investments
           </Text>
         </View>
-        {pending.length ? (
-          <View className="w-full gap-1">
-            {pending.map((item, index) => (
-              <Fragment key={item.id}>
-                {index ? <SipRowDivider /> : null}
-                <SipSetupCard
-                  item={item}
-                  variant="row"
-                  onPress={() => onPressSip(item, true)}
-                />
-              </Fragment>
-            ))}
-          </View>
-        ) : null}
       </View>
 
       {active.length ? (
