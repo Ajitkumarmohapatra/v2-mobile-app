@@ -24,7 +24,12 @@ export const FALLBACK_SIP_CANCELLATION_REASONS: SipCancellationReasonsResponse =
         label: 'App issue or trust issue',
         requiresCustomReason: false,
       },
-      { code: 'custom_reason', label: 'Other', requiresCustomReason: true },
+      {
+        code: 'custom_reason',
+        label: 'Other',
+        allowsCustomReason: true,
+        requiresCustomReason: false,
+      },
     ],
     customReasonMaxLength: 255,
   };

@@ -73,6 +73,8 @@ export interface RateInvestmentOrderPayload {
 export interface SipCancellationReasonOption {
   code: string;
   label: string;
+  /** The reason offers an explanation field; filling it may be optional. */
+  allowsCustomReason?: boolean;
   requiresCustomReason: boolean;
 }
 

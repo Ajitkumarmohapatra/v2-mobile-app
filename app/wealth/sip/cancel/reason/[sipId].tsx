@@ -93,7 +93,10 @@ function CancelReasonFlow() {
     [reasonsQuery.data],
   );
   const selectedReason = reasons.find((reason) => reason.code === code);
-  const isCustom = selectedReason?.requiresCustomReason === true;
+  const requiresCustomReason = selectedReason?.requiresCustomReason === true;
+  // Core-server marks `Other` as allowing an explanation without requiring it.
+  const isCustom =
+    requiresCustomReason || selectedReason?.allowsCustomReason === true;
   const canSubmit = !!selectedReason && !reasonsQuery.isPending;
 
   // Back means keeping the SIP, so it returns to the screen that offered the
@@ -121,7 +124,9 @@ function CancelReasonFlow() {
     if (!orderId || !code || !canSubmit) return;
 
     const reason = normalizeCustomReason(customReason, customReasonMaxLength);
-    if (isCustom) {
+    // An optional explanation may be left blank, but text that is there must
+    // still pass the backend's check.
+    if (isCustom && (requiresCustomReason || reason)) {
       const message = customReasonError(customReason, customReasonMaxLength);
       if (message) {
         setCustomError(message);
@@ -129,16 +134,17 @@ function CancelReasonFlow() {
         return;
       }
     }
+    const hasCustomReason = isCustom && !!reason;
 
     const payload: CancelInvestmentOrderPayload = {
       cancellationCode: code,
-      ...(isCustom ? { customReason: reason } : {}),
+      ...(hasCustomReason ? { customReason: reason } : {}),
     };
 
     setSubmitError(undefined);
     logEvent(ANALYTICS_EVENT_NAMES.WEALTH_SIP_CANCEL_SUBMITTED, {
       reason_code: code,
-      has_custom_reason: isCustom,
+      has_custom_reason: hasCustomReason,
     });
 
     try {
@@ -159,7 +165,7 @@ function CancelReasonFlow() {
         screen: 'reason',
         action: 'cancel',
         // Never the free text itself — it is whatever the user typed.
-        safePayload: { reason_code: code, has_custom_reason: isCustom },
+        safePayload: { reason_code: code, has_custom_reason: hasCustomReason },
       });
       setSubmitError(cancelErrorCopy(error));
       haptics.error();
@@ -172,6 +178,7 @@ function CancelReasonFlow() {
     customReasonMaxLength,
     isCustom,
     orderId,
+    requiresCustomReason,
   ]);
   const submit = useSubmitGuard(runSubmit);
 
@@ -240,7 +247,11 @@ function CancelReasonFlow() {
               autoFocus
               error={customError}
               maxLength={customReasonMaxLength}
-              placeholder="Tell us what made you stop"
+              placeholder={
+                requiresCustomReason
+                  ? 'Tell us what made you stop'
+                  : 'Tell us what made you stop (optional)'
+              }
               validation="external"
               value={customReason}
               onChangeText={onChangeCustomReason}
