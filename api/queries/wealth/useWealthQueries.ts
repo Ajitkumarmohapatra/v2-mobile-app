@@ -36,6 +36,7 @@ import {
   getMandateUrlApi,
   getPaymentStatusApi,
   getPaymentUrlApi,
+  getSipCancellationReasonsApi,
   getSipDetailsApi,
   rateSipApi,
   triggerSipConsentOtpApi,
@@ -875,6 +876,18 @@ export function useVerifySipConsentOtpMutation() {
         stage: 'verify',
       });
     },
+  });
+}
+
+export function useSipCancellationReasonsQuery(options?: {
+  enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: WEALTH_QUERY_KEYS.sipCancellationReasons,
+    queryFn: ({ signal }) => getSipCancellationReasonsApi({ signal }),
+    enabled: options?.enabled ?? true,
+    staleTime: WEALTH_QUERY_STALE_TIME_MS,
+    retry: shouldRetryBlockingRead,
   });
 }
 

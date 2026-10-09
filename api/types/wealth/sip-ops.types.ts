@@ -4,11 +4,7 @@ import type {
   PendingInvestment,
   RefundPendingPayment,
 } from './portfolio.types';
-import type {
-  WealthCancellationCode,
-  WealthFrequency,
-  WealthOrderStatus,
-} from './shared.types';
+import type { WealthFrequency, WealthOrderStatus } from './shared.types';
 
 export interface UpsertInvestmentOrderPayload {
   investmentOrderId?: string | null;
@@ -74,15 +70,27 @@ export interface RateInvestmentOrderPayload {
   comment?: string;
 }
 
+export interface SipCancellationReasonOption {
+  code: string;
+  label: string;
+  requiresCustomReason: boolean;
+}
+
+export interface SipCancellationReasonsResponse {
+  reasons: SipCancellationReasonOption[];
+  customReasonMaxLength: number;
+}
+
 export interface CancelInvestmentOrderPayload {
-  cancellationCode?: WealthCancellationCode;
+  /** Code returned by the cancellation-reasons endpoint. */
+  cancellationCode?: string;
   /**
    * Free text the user typed for `custom_reason`.
    *
    * Core-server forwards it to the provider only when the code resolves to
    * `custom_reason`, and sending it without a code makes `custom_reason` the
    * code. It sanitises and truncates server-side; sending `custom_reason` with
-   * nothing here falls back to `invest_later`.
+   * no valid text here is rejected.
    */
   customReason?: string;
 }
