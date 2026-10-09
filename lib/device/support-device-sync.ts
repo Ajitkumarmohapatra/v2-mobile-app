@@ -23,7 +23,7 @@ const VOLATILE_KEYS = new Set(['networkType', 'carrier']);
 
 export interface SupportDeviceSyncDeps<P extends object> {
   buildPayload: () => Promise<P | null>;
-  send: (payload: P) => Promise<unknown>;
+  send: (payload: P, authToken: string) => Promise<unknown>;
   getActiveAuthToken: () => string | null;
   logFailure: (error: unknown) => void;
   now?: () => number;
@@ -78,7 +78,7 @@ export function createSupportDeviceSync<P extends object>(
     for (let attemptIndex = 0; ; attemptIndex += 1) {
       if (!isActive(token)) return;
       try {
-        await deps.send(payload);
+        await deps.send(payload, token);
         lastDelivered = { token, fingerprint, at: now() };
         return;
       } catch (error) {

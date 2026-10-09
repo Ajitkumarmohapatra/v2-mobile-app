@@ -27,12 +27,17 @@ const USERS_BASE = '/api/v1/users';
  */
 export function registerDeviceApi(
   body: DeviceAttributionPayload,
+  authToken: string,
 ): Promise<DeviceAttributionResponse> {
   return apiRequest<DeviceAttributionResponse, DeviceAttributionPayload>(
     `${USERS_BASE}/device`,
     'POST',
     body,
-    { unauthorizedHandling: 'passthrough' },
+    {
+      unauthorizedHandling: 'passthrough',
+      expectedAuthToken: authToken,
+      priority: 'background',
+    },
   );
 }
 
@@ -43,12 +48,17 @@ export function registerDeviceApi(
  */
 export function reportSupportDeviceApi(
   body: SupportDevicePayload,
+  authToken: string,
 ): Promise<unknown> {
   return apiRequest<unknown, SupportDevicePayload>(
     `${USERS_BASE}/devices`,
     'POST',
     body,
-    { unauthorizedHandling: 'passthrough' },
+    {
+      unauthorizedHandling: 'passthrough',
+      expectedAuthToken: authToken,
+      priority: 'background',
+    },
   );
 }
 

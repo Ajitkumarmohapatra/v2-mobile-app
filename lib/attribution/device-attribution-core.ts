@@ -33,6 +33,7 @@ export interface DeviceAttributionDependencies {
   getActiveAuthToken: () => string | null;
   registerDevice: (
     payload: DeviceAttributionPayload,
+    authToken: string,
   ) => Promise<DeviceAttributionResponse>;
   logFailure: (error: unknown) => void;
   now?: () => number;
@@ -199,9 +200,10 @@ export function createDeviceAttributionReporter(
   async function registerPayload(
     payload: DeviceAttributionPayload,
     reportKey: string,
+    authToken: string,
   ): Promise<void> {
     try {
-      const response = await dependencies.registerDevice(payload);
+      const response = await dependencies.registerDevice(payload, authToken);
       if (!response.success) {
         throw new Error('Device attribution registration was unsuccessful');
       }
@@ -223,7 +225,7 @@ export function createDeviceAttributionReporter(
     const reportKey = JSON.stringify([authToken, payload]);
     if (wasDeliveredRecently(reportKey)) return;
 
-    await registerPayload(payload, reportKey);
+    await registerPayload(payload, reportKey, authToken);
   }
 
   async function runPendingReports(): Promise<void> {
