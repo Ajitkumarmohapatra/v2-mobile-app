@@ -1,10 +1,10 @@
 import { logEvent } from '@/analytics/analytics';
 import { ANALYTICS_EVENT_NAMES } from '@/analytics/events';
-import { useCancelSipMutation } from '@/api/queries/wealth/useWealthQueries';
 import {
-  WealthCancellationCode,
-  type CancelInvestmentOrderPayload,
-} from '@/api/types/wealth';
+  useCancelSipMutation,
+  useSipCancellationReasonsQuery,
+} from '@/api/queries/wealth/useWealthQueries';
+import type { CancelInvestmentOrderPayload } from '@/api/types/wealth';
 import { IconButton } from '@/components/app/_shared';
 import { FeedbackState } from '@/components/app/_shared/feedback-state';
 import { SipCancelledScreen } from '@/components/app/wealth/sip/cancel/sip-cancelled-screen';
@@ -26,14 +26,13 @@ import { logApiError } from '@/lib/observability';
 import { AppRoute, href, sipCancellationRoute } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import {
-  CUSTOM_REASON_MAX_LENGTH,
   customReasonError,
   normalizeCustomReason,
-  SIP_CANCELLATION_REASONS,
+  resolveSipCancellationReasons,
 } from '@/lib/wealth/sip-cancellation-reasons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 const FLOW = 'wealth_sip_cancel';
 const CANCEL_API = 'wealth/investment-order/cancel';
@@ -75,7 +74,7 @@ function cancelErrorCopy(error: unknown): string {
 function CancelReasonFlow() {
   const { sipId } = useLocalSearchParams<{ sipId?: string }>();
 
-  const [code, setCode] = useState<WealthCancellationCode>();
+  const [code, setCode] = useState<string>();
   const [customReason, setCustomReason] = useState('');
   const [customError, setCustomError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -86,7 +85,16 @@ function CancelReasonFlow() {
 
   const cancelSip = useCancelSipMutation();
   const orderId = typeof sipId === 'string' ? sipId.trim() : '';
-  const isCustom = code === WealthCancellationCode.CUSTOM_REASON;
+  const reasonsQuery = useSipCancellationReasonsQuery({
+    enabled: !!orderId && !cancelled,
+  });
+  const { reasons, customReasonMaxLength } = useMemo(
+    () => resolveSipCancellationReasons(reasonsQuery.data),
+    [reasonsQuery.data],
+  );
+  const selectedReason = reasons.find((reason) => reason.code === code);
+  const isCustom = selectedReason?.requiresCustomReason === true;
+  const canSubmit = !!selectedReason && !reasonsQuery.isPending;
 
   // Back means keeping the SIP, so it returns to the screen that offered the
   // choice. Once cancelled there is nothing to go back to — the plan it
@@ -96,7 +104,7 @@ function CancelReasonFlow() {
   );
 
   const onSelect = useCallback((next: string) => {
-    setCode(next as WealthCancellationCode);
+    setCode(next);
     setSubmitError(undefined);
     // The message belongs to a field the user may have just navigated away
     // from; keeping it would leave an error under an input that is now hidden.
@@ -110,11 +118,11 @@ function CancelReasonFlow() {
   }, []);
 
   const runSubmit = useCallback(async () => {
-    if (!orderId || !code) return;
+    if (!orderId || !code || !canSubmit) return;
 
-    const reason = normalizeCustomReason(customReason);
+    const reason = normalizeCustomReason(customReason, customReasonMaxLength);
     if (isCustom) {
-      const message = customReasonError(customReason);
+      const message = customReasonError(customReason, customReasonMaxLength);
       if (message) {
         setCustomError(message);
         haptics.error();
@@ -156,7 +164,15 @@ function CancelReasonFlow() {
       setSubmitError(cancelErrorCopy(error));
       haptics.error();
     }
-  }, [cancelSip, code, customReason, isCustom, orderId]);
+  }, [
+    cancelSip,
+    canSubmit,
+    code,
+    customReason,
+    customReasonMaxLength,
+    isCustom,
+    orderId,
+  ]);
   const submit = useSubmitGuard(runSubmit);
 
   if (cancelled) {
@@ -197,20 +213,24 @@ function CancelReasonFlow() {
         </View>
 
         <View className="w-full gap-2">
-          <RadioGroup
-            accessibilityLabel="Reason for stopping"
-            gap="sm"
-            size="md"
-            value={code}
-            variant="card"
-            onValueChange={onSelect}
-          >
-            {SIP_CANCELLATION_REASONS.map((reason) => (
-              <RadioGroupItem key={reason.code} value={reason.code}>
-                {reason.label}
-              </RadioGroupItem>
-            ))}
-          </RadioGroup>
+          {!reasonsQuery.data && reasonsQuery.isPending ? (
+            <ActivityIndicator accessibilityLabel="Loading reasons" />
+          ) : (
+            <RadioGroup
+              accessibilityLabel="Reason for stopping"
+              gap="sm"
+              size="md"
+              value={code}
+              variant="card"
+              onValueChange={onSelect}
+            >
+              {reasons.map((reason) => (
+                <RadioGroupItem key={reason.code} value={reason.code}>
+                  {reason.label}
+                </RadioGroupItem>
+              ))}
+            </RadioGroup>
+          )}
 
           {/* Sits under `Other`, which is the last option, rather than inside
               it: an input nested in the item's Pressable would hand every tap
@@ -219,7 +239,7 @@ function CancelReasonFlow() {
             <TextInput
               autoFocus
               error={customError}
-              maxLength={CUSTOM_REASON_MAX_LENGTH}
+              maxLength={customReasonMaxLength}
               placeholder="Tell us what made you stop"
               validation="external"
               value={customReason}
@@ -244,15 +264,17 @@ function CancelReasonFlow() {
         <Button
           className={cn(
             'border',
-            code
+            canSubmit
               ? 'border-semantic-error bg-semantic-error-bg'
               : 'border-border-input bg-bg-elevated',
           )}
           size="lg"
           status={
-            cancelSip.isPending ? 'loading' : code ? 'default' : 'disabled'
+            cancelSip.isPending ? 'loading' : canSubmit ? 'default' : 'disabled'
           }
-          textClassName={code ? 'text-semantic-error' : 'text-text-tertiary'}
+          textClassName={
+            canSubmit ? 'text-semantic-error' : 'text-text-tertiary'
+          }
           variant="custom"
           widthStyle="fill"
           onPress={() => {

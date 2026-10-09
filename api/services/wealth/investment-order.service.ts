@@ -9,6 +9,7 @@ import type {
   PaymentStatusResponse,
   PaymentUrlResponse,
   RateInvestmentOrderPayload,
+  SipCancellationReasonsResponse,
   TriggerSipConsentOtpPayload,
   TriggerSipConsentOtpResponse,
   UpsertInvestmentOrderPayload,
@@ -111,6 +112,15 @@ export function getPaymentUrlApi(
   return wealthGet<PaymentUrlResponse>(
     investmentOrderPath(`/${investmentOrderId}/payment-url`),
     { ...config, rateLimitReplay: 'never' },
+  );
+}
+
+export function getSipCancellationReasonsApi(
+  config?: CustomAxiosRequestConfig,
+): Promise<SipCancellationReasonsResponse> {
+  return wealthGet<SipCancellationReasonsResponse>(
+    investmentOrderPath('/cancellation-reasons'),
+    config,
   );
 }
 

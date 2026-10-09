@@ -2,6 +2,7 @@ export const WEALTH_QUERY_KEYS = {
   root: ['wealth'] as const,
   funds: ['wealth', 'funds'] as const,
   fundDetails: (isin: string) => ['wealth', 'funds', isin, 'details'] as const,
+  sipCancellationReasons: ['wealth', 'sip-cancellation-reasons'] as const,
   orders: ['wealth', 'orders'] as const,
   order: (investmentOrderId: string) =>
     ['wealth', 'orders', investmentOrderId] as const,
