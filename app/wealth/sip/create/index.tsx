@@ -21,7 +21,12 @@ import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Numerals } from '@/components/ui-v2/numerals';
-import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import {
+  Page,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+} from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   INVESTMENT_MODE_OPTIONS,
@@ -229,15 +234,13 @@ function CreateInvestmentForm() {
         ) : null}
 
         <View className="gap-2">
-          <Text
-            accessibilityRole="header"
-            className="mb-2 font-mulish-bold text-mobile-heading-2 leading-[130%] text-text-heading"
-          >
-            Choose{' '}
-            <Text className="text-text-highlighted-text">
-              investment amount
-            </Text>
-          </Text>
+          <View accessibilityRole="header">
+            <PageHeading
+              leadingText="Choose"
+              highlightedText="investment amount"
+              className="mb-2 text-mobile-heading-2 leading-[130%]"
+            />
+          </View>
           <TopSelection
             options={INVESTMENT_MODE_OPTIONS}
             value={investment.investmentMode}

@@ -61,10 +61,17 @@ export interface DeviceAttributionPayload {
    * by millions of devices, which is what makes them safe to send onward.
    */
   buildVersion?: string;
+  osName?: string;
   osVersion?: string;
   deviceModel?: string;
+  brand?: string;
+  manufacturer?: string;
+  deviceType?: string;
+  isPhysicalDevice?: boolean;
   locale?: string;
   timezone?: string;
+  networkType?: string;
+  carrier?: string;
   screenWidth?: number;
   screenHeight?: number;
   screenDensity?: number;
@@ -72,6 +79,49 @@ export interface DeviceAttributionPayload {
 
 export interface DeviceAttributionResponse {
   success: boolean;
+}
+
+export type SupportDevicePlatform = 'ios' | 'android' | 'web';
+
+/**
+ * `POST /api/v1/users/devices` — the support device record CX sees on a
+ * customer's profile. Separate from `DeviceAttributionPayload` on purpose: it
+ * carries no advertising or Meta identifiers, does not depend on tracking
+ * consent, and is sent in every environment, not just prod.
+ *
+ * The backend takes the user from the auth token and sets first/last seen.
+ * An omitted field never overwrites a stored value.
+ */
+export interface SupportDevicePayload {
+  /** Random UUID v4 kept in app storage. Not a hardware ID. */
+  installId: string;
+  platform: SupportDevicePlatform;
+  deviceBrand?: string;
+  deviceManufacturer?: string;
+  deviceModel?: string;
+  deviceType?: string;
+  isPhysicalDevice?: boolean;
+  osName?: string;
+  osVersion?: string;
+  browserName?: string;
+  browserVersion?: string;
+  userAgent?: string;
+  appVersion?: string;
+  buildNumber?: string;
+  runtimeVersion?: string;
+  updateId?: string;
+  updateChannel?: string;
+  /** Logical screen size in points (iOS) / dp (Android) / CSS px (web). */
+  screenWidth?: number;
+  screenHeight?: number;
+  /** Device pixel ratio, e.g. 2.75. */
+  screenScale?: number;
+  networkType?: string;
+  carrier?: string;
+  /** BCP 47, e.g. en-IN. */
+  locale?: string;
+  /** IANA, e.g. Asia/Kolkata. */
+  timezone?: string;
 }
 
 export interface SkanConversionValueResponse {

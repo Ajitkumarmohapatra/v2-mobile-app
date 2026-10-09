@@ -13,6 +13,7 @@ import { useAppUpdateGate } from '@/hooks/useAppUpdateGate';
 import { usePrivacyShield } from '@/hooks/usePrivacyShield';
 import { useQuickActions } from '@/hooks/useQuickActions';
 import { useReferralAttribution } from '@/hooks/useReferralAttribution';
+import { useSupportDeviceSync } from '@/hooks/useSupportDeviceSync';
 import {
   drainInstallReferrerSync,
   initiateGoogleOnDeviceConversion,
@@ -42,6 +43,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const { ready } = useAppBootstrap();
+  useSupportDeviceSync(ready);
   useReferralAttribution();
   usePrivacyShield();
   useAppUpdateGate();

@@ -10,10 +10,17 @@ export interface DeviceAttributionContext {
   platform: DeviceAttributionPlatform;
   appVersion?: string;
   buildVersion?: string;
+  osName?: string;
   osVersion?: string;
   deviceModel?: string;
+  brand?: string;
+  manufacturer?: string;
+  deviceType?: string;
+  isPhysicalDevice?: boolean;
   locale?: string;
   timezone?: string;
+  networkType?: string;
+  carrier?: string;
   screenWidth?: number;
   screenHeight?: number;
   screenDensity?: number;
@@ -26,6 +33,7 @@ export interface DeviceAttributionDependencies {
   getActiveAuthToken: () => string | null;
   registerDevice: (
     payload: DeviceAttributionPayload,
+    authToken: string,
   ) => Promise<DeviceAttributionResponse>;
   logFailure: (error: unknown) => void;
   now?: () => number;
@@ -86,18 +94,33 @@ function getDescriptors(
 ): Partial<DeviceAttributionPayload> {
   const appVersion = trimmedOrUndefined(context.appVersion);
   const buildVersion = trimmedOrUndefined(context.buildVersion);
+  const osName = trimmedOrUndefined(context.osName);
   const osVersion = trimmedOrUndefined(context.osVersion);
   const deviceModel = trimmedOrUndefined(context.deviceModel);
+  const brand = trimmedOrUndefined(context.brand);
+  const manufacturer = trimmedOrUndefined(context.manufacturer);
+  const deviceType = trimmedOrUndefined(context.deviceType);
   const locale = trimmedOrUndefined(context.locale);
   const timezone = trimmedOrUndefined(context.timezone);
+  const networkType = trimmedOrUndefined(context.networkType);
+  const carrier = trimmedOrUndefined(context.carrier);
 
   return {
     ...(appVersion ? { appVersion } : {}),
     ...(buildVersion ? { buildVersion } : {}),
+    ...(osName ? { osName } : {}),
     ...(osVersion ? { osVersion } : {}),
     ...(deviceModel ? { deviceModel } : {}),
+    ...(brand ? { brand } : {}),
+    ...(manufacturer ? { manufacturer } : {}),
+    ...(deviceType ? { deviceType } : {}),
+    ...(typeof context.isPhysicalDevice === 'boolean'
+      ? { isPhysicalDevice: context.isPhysicalDevice }
+      : {}),
     ...(locale ? { locale } : {}),
     ...(timezone ? { timezone } : {}),
+    ...(networkType ? { networkType } : {}),
+    ...(carrier ? { carrier } : {}),
     ...(context.screenWidth ? { screenWidth: context.screenWidth } : {}),
     ...(context.screenHeight ? { screenHeight: context.screenHeight } : {}),
     ...(context.screenDensity ? { screenDensity: context.screenDensity } : {}),
@@ -177,9 +200,10 @@ export function createDeviceAttributionReporter(
   async function registerPayload(
     payload: DeviceAttributionPayload,
     reportKey: string,
+    authToken: string,
   ): Promise<void> {
     try {
-      const response = await dependencies.registerDevice(payload);
+      const response = await dependencies.registerDevice(payload, authToken);
       if (!response.success) {
         throw new Error('Device attribution registration was unsuccessful');
       }
@@ -201,7 +225,7 @@ export function createDeviceAttributionReporter(
     const reportKey = JSON.stringify([authToken, payload]);
     if (wasDeliveredRecently(reportKey)) return;
 
-    await registerPayload(payload, reportKey);
+    await registerPayload(payload, reportKey, authToken);
   }
 
   async function runPendingReports(): Promise<void> {

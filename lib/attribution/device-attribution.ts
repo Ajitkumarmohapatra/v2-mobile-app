@@ -1,10 +1,16 @@
 import { getMetaAnonymousId } from '@/analytics/tools/meta/meta.analytics';
 import { registerDeviceApi } from '@/api/services/users.service';
-import { getAppEnv, getAppVersion } from '@/config/env';
-import { getDeviceContext } from '@/lib/device/device-info';
+import { getAppEnv } from '@/config/env';
+import {
+  getDeviceContext,
+  getInstalledAppVersion,
+  loadNativeAppInfo,
+} from '@/lib/device/device-info';
 import { logError } from '@/lib/observability';
 import { getAndroidAdvertisingId } from '@/modules/ad-services';
 import { useAuthStore } from '@/store/auth';
+import NetInfo from '@react-native-community/netinfo';
+import * as Device from 'expo-device';
 import { Dimensions, PixelRatio, Platform } from 'react-native';
 import {
   createDeviceAttributionReporter,
@@ -58,7 +64,8 @@ function meaningful(value: string | undefined): string | undefined {
 }
 
 /**
- * Handset descriptors for Meta's server-side `extinfo` array.
+ * Handset and network descriptors accepted by the device registration API.
+ * The backend also uses the model, OS and screen fields for Meta's `extinfo`.
  *
  * Every read is guarded on its own. This runs inside the same call that
  * registers the Meta anonymous ID — the one identifier attribution genuinely
@@ -69,16 +76,44 @@ function meaningful(value: string | undefined): string | undefined {
  * shared by millions of handsets, which is what makes them safe to forward to
  * an ads destination while still letting Meta match a device.
  */
-function getDeviceDescriptors(): DeviceDescriptors {
+async function getDeviceDescriptors(): Promise<DeviceDescriptors> {
   const descriptors: DeviceDescriptors = {};
 
   try {
     const device = getDeviceContext();
     descriptors.buildVersion = meaningful(device.build_version);
+    descriptors.osName = meaningful(device.os_name);
     descriptors.osVersion = meaningful(device.os_version);
     descriptors.deviceModel = meaningful(device.device_model);
+    descriptors.brand = meaningful(device.device_brand);
+    descriptors.manufacturer = meaningful(device.manufacturer);
+    descriptors.isPhysicalDevice = device.is_physical_device;
   } catch (error) {
     logError('device attribution context unavailable', error);
+  }
+
+  try {
+    const deviceTypeNames: Partial<Record<Device.DeviceType, string>> = {
+      [Device.DeviceType.PHONE]: 'phone',
+      [Device.DeviceType.TABLET]: 'tablet',
+      [Device.DeviceType.DESKTOP]: 'desktop',
+      [Device.DeviceType.TV]: 'tv',
+    };
+    if (Device.deviceType != null) {
+      descriptors.deviceType = deviceTypeNames[Device.deviceType];
+    }
+  } catch (error) {
+    logError('device attribution device type unavailable', error);
+  }
+
+  try {
+    const network = await NetInfo.fetch();
+    descriptors.networkType = meaningful(network.type);
+    if (network.type === 'cellular') {
+      descriptors.carrier = meaningful(network.details?.carrier ?? undefined);
+    }
+  } catch (error) {
+    logError('device attribution network unavailable', error);
   }
 
   try {
@@ -109,9 +144,13 @@ export async function reportDeviceAttributionForSession(
   const platform = Platform.OS;
   if (platform !== 'ios' && platform !== 'android') return;
 
+  // Wait for the installed binary metadata instead of racing the support
+  // device sync and reporting the build number from app config.
+  await loadNativeAppInfo();
+
   await deviceAttributionReporter.report(authToken, {
     platform,
-    appVersion: getAppVersion(),
-    ...getDeviceDescriptors(),
+    appVersion: getInstalledAppVersion(),
+    ...(await getDeviceDescriptors()),
   });
 }

@@ -31,6 +31,7 @@ const INSTALL_SCOPED_KEYS = new Set([
   'install-attribution-storage-key',
   'avatar-storage-key',
   'welcome-story-storage-key',
+  'support-install-id-storage-key',
 ]);
 
 /** Wipe every persisted store except the install-scoped keys above. */

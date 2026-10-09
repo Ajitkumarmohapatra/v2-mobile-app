@@ -56,6 +56,8 @@ export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   requiresAuth?: boolean;
   encryptPayload?: boolean;
   unauthorizedHandling?: 'default' | 'passthrough';
+  /** Drop session-bound background work if its original account changed. */
+  expectedAuthToken?: string;
   rateLimitReplay?: RateLimitReplayPolicy;
   schedulerRouteKey?: string;
   priority?: ScheduledRequestPriority;
@@ -63,6 +65,7 @@ export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 }
 
 interface CustomInternalConfig extends InternalAxiosRequestConfig {
+  expectedAuthToken?: string;
   requiresAuth?: boolean;
   encryptPayload?: boolean;
   unauthorizedHandling?: 'default' | 'passthrough';
@@ -131,6 +134,13 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
   const override = ConfigService.getString(CONFIG_KEYS.apiUrlOverride, '');
   if (override) config.baseURL = override;
 
+  if (
+    config.expectedAuthToken !== undefined &&
+    useAuthStore.getState().token !== config.expectedAuthToken
+  ) {
+    throw new AuthError();
+  }
+
   const plaintextBody = config.data;
 
   await maybeEncryptRequestBody(config);
@@ -138,6 +148,13 @@ apiClient.interceptors.request.use(async (config: CustomInternalConfig) => {
 
   if (config.requiresAuth !== false) {
     const token = useAuthStore.getState().token;
+    // Encryption and scheduler admission can outlive the originating session.
+    if (
+      config.expectedAuthToken !== undefined &&
+      token !== config.expectedAuthToken
+    ) {
+      throw new AuthError();
+    }
     if (token) config.headers.set('Authorization', `Bearer ${token}`);
   }
 
