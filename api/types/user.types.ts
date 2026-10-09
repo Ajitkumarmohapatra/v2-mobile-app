@@ -61,10 +61,17 @@ export interface DeviceAttributionPayload {
    * by millions of devices, which is what makes them safe to send onward.
    */
   buildVersion?: string;
+  osName?: string;
   osVersion?: string;
   deviceModel?: string;
+  brand?: string;
+  manufacturer?: string;
+  deviceType?: string;
+  isPhysicalDevice?: boolean;
   locale?: string;
   timezone?: string;
+  networkType?: string;
+  carrier?: string;
   screenWidth?: number;
   screenHeight?: number;
   screenDensity?: number;
