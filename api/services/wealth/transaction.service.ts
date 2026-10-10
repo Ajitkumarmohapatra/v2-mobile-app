@@ -1,4 +1,5 @@
 import type { CustomAxiosRequestConfig } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import type {
   WealthOrderTransactionsResponse,
   WealthTransactionDetail,
@@ -42,6 +43,11 @@ export function getTransactionDetailApi(
   ).then(normalizeWealthTransactionDetail);
 }
 
+// core-server has no per-order transactions route yet, so every call 404s.
+// Treat it as "no purchases yet" rather than an error the query retries and
+// Crashlytics records on every confirmation-page visit.
+const ORDER_TRANSACTIONS_UNAVAILABLE = 404;
+
 export function getInvestmentOrderTransactionsApi(
   investmentOrderId: string,
   queryParams: { limit?: number } = {},
@@ -54,6 +60,16 @@ export function getInvestmentOrderTransactionsApi(
     wealthPath(
       `/investment-order/${encodeURIComponent(investmentOrderId)}/transactions${queryString}`,
     ),
-    config,
-  ).then(normalizeWealthOrderTransactionsResponse);
+    { expectedStatuses: [ORDER_TRANSACTIONS_UNAVAILABLE], ...config },
+  )
+    .then(normalizeWealthOrderTransactionsResponse)
+    .catch((error: unknown) => {
+      if (
+        error instanceof ApiError &&
+        error.status === ORDER_TRANSACTIONS_UNAVAILABLE
+      ) {
+        return { data: [], total: 0 };
+      }
+      throw error;
+    });
 }

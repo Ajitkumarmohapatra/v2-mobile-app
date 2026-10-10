@@ -89,9 +89,10 @@ export function getMandateStatusApi(
   investmentOrderId: string,
   config?: CustomAxiosRequestConfig,
 ): Promise<MandateStatusResponse> {
+  // 404 = "mandate not found" for this order: a state, not a fault.
   return wealthGet<MandateStatusResponse>(
     investmentOrderPath(`/${investmentOrderId}/mandate/status`),
-    config,
+    { expectedStatuses: [404], ...config },
   );
 }
 

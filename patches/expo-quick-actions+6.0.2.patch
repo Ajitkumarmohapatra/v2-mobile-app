@@ -1,0 +1,50 @@
+diff --git a/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt b/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
+index 66dc4a0..478e74e 100644
+--- a/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
++++ b/node_modules/expo-quick-actions/android/src/main/java/expo/modules.quickactions/ExpoQuickActionsModule.kt
+@@ -183,8 +183,10 @@ class ExpoQuickActionsModule : Module() {
+     override fun definition() = ModuleDefinition {
+         Name("ExpoQuickActions")
+ 
+-        AsyncFunction("setItems") { items: List<ActionObject> ->
+-          setItems(items)
++        // Plain maps, not List<ActionObject>: the Record converter's reflection
++        // fallback throws a bare NullPointerException on R8-minified release builds.
++        AsyncFunction("setItems") { items: List<Map<String, Any?>> ->
++          setItems(items.map(::actionFromMap))
+         }
+ 
+         Constants {
+@@ -218,6 +220,20 @@ class ExpoQuickActionsModule : Module() {
+         Events("onQuickAction")
+     }
+ 
++    private fun actionFromMap(map: Map<String, Any?>): ActionObject {
++        val params = (map["params"] as? Map<*, *>)
++            ?.entries
++            ?.mapNotNull { (key, value) -> if (key is String && value != null) key to value else null }
++            ?.toMap()
++        return ActionObject(
++            id = map["id"] as? String ?: "",
++            title = map["title"] as? String ?: "",
++            subtitle = map["subtitle"] as? String,
++            icon = map["icon"] as? String,
++            params = params
++        )
++    }
++
+     private fun setItems(items: List<ActionObject>) {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+             setShortcuts(items)
+@@ -229,7 +245,10 @@ class ExpoQuickActionsModule : Module() {
+         val shortcutManager = context.getSystemService(Context.SHORTCUT_SERVICE) as ShortcutManager
+ 
+         val shortcuts = items.mapNotNull {
+-            val intent = Intent(context, currentActivity!!::class.java)
++            val component = currentActivity?.componentName
++                ?: context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
++                ?: return@mapNotNull null
++            val intent = Intent().setComponent(component)
+             intent.action = UNIQ_ACTION_ID
+             intent.putExtra("shortcut_data", it.toBundle());
+             val builder = ShortcutInfo.Builder(context, it.id)
