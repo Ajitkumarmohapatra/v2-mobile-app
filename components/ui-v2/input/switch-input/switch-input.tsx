@@ -186,7 +186,7 @@ export function SwitchInput({
     >
       <Animated.View
         className={cn(
-          'h-6 w-6 rounded-full bg-bg-input-field shadow-card',
+          'h-6 w-6 rounded-full bg-bg-input-field',
           disabled && 'bg-bg-elevated',
           thumbClassName,
         )}

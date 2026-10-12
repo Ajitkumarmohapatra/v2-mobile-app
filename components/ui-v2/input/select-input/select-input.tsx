@@ -311,7 +311,7 @@ export function SelectInput({
       {presentation === 'inline' && open ? (
         <View
           className={cn(
-            'max-h-[14rem] w-full overflow-hidden rounded-large-card border border-border-subtle bg-bg-input-field shadow-card',
+            'max-h-[14rem] w-full overflow-hidden rounded-large-card border border-border-subtle bg-bg-input-field',
             dropdownClassName,
           )}
         >

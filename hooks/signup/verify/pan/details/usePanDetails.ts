@@ -643,17 +643,41 @@ export function usePanDetails(): UsePanDetails {
     if (!submitting) openIdentityForm('verify');
   };
 
-  const showRecoveryError = (error: unknown): boolean => {
+  const showRecoveryError = (
+    error: unknown,
+    stage: 'lookup' | 'verify',
+  ): boolean => {
     const recovery = getPanRecoveryError(error);
     if (!recovery) return false;
     setIdentityConfirmationVisible(false);
+    if (recovery.action === 'fix-fields' && stage === 'verify') {
+      // Same landing as a sentence-labelled field failure: the values the user
+      // sent stay in place, and each input that did not match is marked and
+      // shaken. The PAN-only screen has no such inputs, so it opens the form
+      // that shows the looked-up name and date of birth.
+      if (formMode === 'pan-only') {
+        setFormMode('verify');
+        setMode('recheck');
+      }
+      const { name, dob } = recovery.fieldErrors ?? {};
+      if (name) {
+        setServerNameError(name);
+        setNameShakeSignal((signal) => signal + 1);
+      }
+      if (dob) {
+        setServerDobError(dob);
+        setDobShakeSignal((signal) => signal + 1);
+      }
+      haptics.error();
+      return true;
+    }
     if (recovery.action === 'stop') {
       setLoadError(recovery.message);
       setStep('failed');
       return true;
     }
     openIdentityForm(
-      recovery.action === 'manual' ? 'verify' : 'pan-only',
+      recovery.action === 'enter-pan' ? 'pan-only' : 'verify',
       recovery.message,
     );
     return true;
@@ -707,7 +731,7 @@ export function usePanDetails(): UsePanDetails {
         screen: 'pan_details',
         action: 'lookup_pan',
       });
-      if (showRecoveryError(error)) return;
+      if (showRecoveryError(error, 'lookup')) return;
       if (
         shouldShowPanVerificationDowntime({
           remoteEnabled: isRemotePanDowntimeEnabled(),
@@ -969,7 +993,7 @@ export function usePanDetails(): UsePanDetails {
         },
       });
 
-      if (stage === 'verify_pan' && showRecoveryError(error)) return;
+      if (stage === 'verify_pan' && showRecoveryError(error, 'verify')) return;
 
       if (
         stage === 'verify_pan' &&

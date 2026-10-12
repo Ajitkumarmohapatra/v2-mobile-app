@@ -1,4 +1,5 @@
 import { ApiError } from '@/api/errors';
+import { getPanMismatchCopy } from './pan-details.helpers';
 
 /**
  * One entry per failure reason `/users/pan/details` and `/users/pan/verify`
@@ -27,13 +28,52 @@ const PAN_RECOVERY_MESSAGES = {
 
 type PanRecoveryReason = keyof typeof PAN_RECOVERY_MESSAGES;
 
+type PanMismatchReason = Extract<
+  PanRecoveryReason,
+  'name_mismatch' | 'dob_mismatch' | 'name_and_dob_mismatch'
+>;
+
+/**
+ * A mismatch is something the user typed, so while the server still allows
+ * another try it belongs under the input that is wrong — not on a dead-end
+ * screen. Only an exhausted budget hands the user to support.
+ */
+const PAN_MISMATCH_FIELDS: Record<
+  PanMismatchReason,
+  { name?: string; dob?: string }
+> = {
+  name_mismatch: { name: getPanMismatchCopy('name_mismatch') },
+  dob_mismatch: { dob: getPanMismatchCopy('dob_mismatch') },
+  name_and_dob_mismatch: {
+    name: getPanMismatchCopy('name_mismatch'),
+    dob: getPanMismatchCopy('dob_mismatch'),
+  },
+};
+
+/**
+ * Callout for a mismatch raised before the name and date-of-birth inputs are
+ * on screen — the lookup checked the name already on file, not one the user
+ * typed, so there is no input to mark yet.
+ */
+const PAN_MISMATCH_LOOKUP_MESSAGE =
+  'Enter your name and date of birth exactly as printed on your PAN card.';
+
+function isMismatchReason(
+  reason: PanRecoveryReason,
+): reason is PanMismatchReason {
+  return Object.hasOwn(PAN_MISMATCH_FIELDS, reason);
+}
+
 export interface PanRecoveryError {
   /**
    * Where the user goes next: back to the PAN-only field, on to typing their
-   * name and date of birth too, or nowhere — support takes it from here.
+   * name and date of birth too, to the inputs that did not match, or nowhere —
+   * support takes it from here.
    */
-  action: 'enter-pan' | 'manual' | 'stop';
+  action: 'enter-pan' | 'manual' | 'fix-fields' | 'stop';
   message: string;
+  /** On `fix-fields`: the line shown under each input that did not match. */
+  fieldErrors?: { name?: string; dob?: string };
 }
 
 function isRecoveryReason(
@@ -55,6 +95,15 @@ export function getPanRecoveryError(error: unknown): PanRecoveryError | null {
   const reason = error.errorCode;
   const message = PAN_RECOVERY_MESSAGES[reason];
   if (reason === 'identity_required') return { action: 'manual', message };
+  if (isMismatchReason(reason)) {
+    return hasAttemptLeft(error)
+      ? {
+          action: 'fix-fields',
+          message: PAN_MISMATCH_LOOKUP_MESSAGE,
+          fieldErrors: PAN_MISMATCH_FIELDS[reason],
+        }
+      : { action: 'stop', message };
+  }
   if (reason !== 'pan_invalid') return { action: 'stop', message };
   return hasAttemptLeft(error)
     ? { action: 'enter-pan', message }

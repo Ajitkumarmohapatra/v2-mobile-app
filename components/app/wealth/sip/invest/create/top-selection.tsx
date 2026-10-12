@@ -23,7 +23,7 @@ export function TopSelection<T extends string>({
   return (
     <View
       className={cn(
-        'h-full max-h-12 w-full flex-1 flex-row items-center justify-between overflow-hidden rounded-[48px] border border-border-input bg-bg-card p-1 shadow-sm',
+        'h-full max-h-12 w-full flex-1 flex-row items-center justify-between overflow-hidden rounded-[48px] border border-border-input bg-bg-card p-1',
         className,
       )}
     >

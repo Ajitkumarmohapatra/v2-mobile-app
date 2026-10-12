@@ -278,6 +278,17 @@ const ERROR_COPY: Record<PanVerificationErrorKind, PanErrorCopy> = {
 };
 
 /**
+ * The under-field line for a mismatch the backend reported by code rather than
+ * by sentence, so `pan-recovery` marks the input with the same words the
+ * sentence parser would have used.
+ */
+export function getPanMismatchCopy(
+  kind: 'name_mismatch' | 'dob_mismatch',
+): string {
+  return ERROR_COPY[kind].message ?? '';
+}
+
+/**
  * Which field the backend is complaining about.
  *
  * PAN wins over name because `PAN does not match the identity records for the

@@ -753,81 +753,83 @@ export function DateInput({
 
   return (
     <View className={cn(rootVariants({ disabled }), className)} testID={testID}>
-      <Animated.View className="flex w-full flex-row gap-1" style={shakeStyle}>
-        <TextInput
-          ref={dayRef}
-          accessibilityLabel="Day"
-          accessibilityState={{ disabled }}
-          className={cn(
-            inputBoxVariants({ invalid, disabled }),
-            'basis-[22%]',
-            inputTextClass,
-            inputClassName,
-          )}
-          editable={!disabled}
-          keyboardType="number-pad"
-          maxLength={2}
-          placeholder={mergedPlaceholder.day}
-          placeholderTextColor={colors.text.placeholder}
-          value={parts.day}
-          onChangeText={(text) => updatePart('day', text)}
-        />
-        <TextInput
-          ref={monthRef}
-          accessibilityLabel="Month"
-          accessibilityState={{ disabled }}
-          className={cn(
-            inputBoxVariants({ invalid, disabled }),
-            'basis-[22%]',
-            inputTextClass,
-            inputClassName,
-          )}
-          editable={!disabled}
-          keyboardType="number-pad"
-          maxLength={2}
-          placeholder={mergedPlaceholder.month}
-          placeholderTextColor={colors.text.placeholder}
-          value={parts.month}
-          onChangeText={(text) => updatePart('month', text)}
-          onKeyPress={(event) => handleBackspace('month', event)}
-        />
-        <TextInput
-          ref={yearRef}
-          accessibilityLabel="Year"
-          accessibilityState={{ disabled }}
-          className={cn(
-            inputBoxVariants({ invalid, disabled }),
-            'basis-[44%]',
-            inputTextClass,
-            inputClassName,
-          )}
-          editable={!disabled}
-          keyboardType="number-pad"
-          maxLength={4}
-          placeholder={mergedPlaceholder.year}
-          placeholderTextColor={colors.text.placeholder}
-          value={parts.year}
-          onChangeText={(text) => updatePart('year', text)}
-          onKeyPress={(event) => handleBackspace('year', event)}
-        />
-        <Pressable
-          accessibilityLabel="Open calendar"
-          accessibilityRole="button"
-          accessibilityState={{ disabled, expanded: open }}
-          className={cn(
-            iconButtonVariants({ invalid, open, disabled }),
-            'basis-[12%]',
-            iconClassName,
-          )}
-          disabled={disabled}
-          onPress={toggleCalendar}
-        >
-          <NativeWindLucideIcon
-            className="text-text-secondary"
-            icon={Calendar}
-            size={18}
+      <Animated.View className="w-full" style={shakeStyle}>
+        <View className="w-full flex-row gap-1">
+          <TextInput
+            ref={dayRef}
+            accessibilityLabel="Day"
+            accessibilityState={{ disabled }}
+            className={cn(
+              inputBoxVariants({ invalid, disabled }),
+              'basis-[22%]',
+              inputTextClass,
+              inputClassName,
+            )}
+            editable={!disabled}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder={mergedPlaceholder.day}
+            placeholderTextColor={colors.text.placeholder}
+            value={parts.day}
+            onChangeText={(text) => updatePart('day', text)}
           />
-        </Pressable>
+          <TextInput
+            ref={monthRef}
+            accessibilityLabel="Month"
+            accessibilityState={{ disabled }}
+            className={cn(
+              inputBoxVariants({ invalid, disabled }),
+              'basis-[22%]',
+              inputTextClass,
+              inputClassName,
+            )}
+            editable={!disabled}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder={mergedPlaceholder.month}
+            placeholderTextColor={colors.text.placeholder}
+            value={parts.month}
+            onChangeText={(text) => updatePart('month', text)}
+            onKeyPress={(event) => handleBackspace('month', event)}
+          />
+          <TextInput
+            ref={yearRef}
+            accessibilityLabel="Year"
+            accessibilityState={{ disabled }}
+            className={cn(
+              inputBoxVariants({ invalid, disabled }),
+              'basis-[44%]',
+              inputTextClass,
+              inputClassName,
+            )}
+            editable={!disabled}
+            keyboardType="number-pad"
+            maxLength={4}
+            placeholder={mergedPlaceholder.year}
+            placeholderTextColor={colors.text.placeholder}
+            value={parts.year}
+            onChangeText={(text) => updatePart('year', text)}
+            onKeyPress={(event) => handleBackspace('year', event)}
+          />
+          <Pressable
+            accessibilityLabel="Open calendar"
+            accessibilityRole="button"
+            accessibilityState={{ disabled, expanded: open }}
+            className={cn(
+              iconButtonVariants({ invalid, open, disabled }),
+              'basis-[12%]',
+              iconClassName,
+            )}
+            disabled={disabled}
+            onPress={toggleCalendar}
+          >
+            <NativeWindLucideIcon
+              className="text-text-secondary"
+              icon={Calendar}
+              size={18}
+            />
+          </Pressable>
+        </View>
       </Animated.View>
 
       {presentation === 'sheet' ? (
