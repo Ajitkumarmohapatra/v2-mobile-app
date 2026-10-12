@@ -13,7 +13,6 @@ import {
   formatTransactionAmount,
   formatUnits,
   formatWithdrawalDate,
-  getTransactionDayKey,
   transactionStatusLabel,
   transactionTone,
 } from '@/lib/wealth/transaction-display';
@@ -46,39 +45,45 @@ export interface WithdrawalPayoutPresentation {
 const WITHDRAWAL_PHASE_PRESENTATION: Partial<
   Record<string, WithdrawalPhasePresentation>
 > = {
+  // Only OTP-verified requests reach these screens, so queued is confirmed too.
   [WithdrawalPhase.QUEUED]: {
-    title: 'Withdrawal requested',
-    badge: 'Awaiting fund house',
+    title: 'Withdrawal confirmed',
+    badge: 'Confirmed',
     tone: TransactionTone.INFO,
   },
   [WithdrawalPhase.PLACED]: {
-    title: 'Withdrawal placed',
-    badge: 'Sent to the fund house',
+    title: 'Withdrawal confirmed',
+    badge: 'Confirmed',
     tone: TransactionTone.INFO,
   },
   [WithdrawalPhase.PROCESSING]: {
-    title: 'Withdrawal in progress',
+    title: 'Withdrawal processing',
     badge: 'Processing',
     tone: TransactionTone.INFO,
   },
   [WithdrawalPhase.PAID_OUT]: {
-    title: 'Paid out to your bank',
-    badge: 'Paid out',
+    title: 'Withdrawal processed',
+    badge: 'Processed',
     tone: TransactionTone.SUCCESS,
   },
   [WithdrawalPhase.PARTLY_PAID_OUT]: {
-    title: 'Partly paid out',
-    badge: 'Some folios were not paid out',
+    title: 'Withdrawal partially processed',
+    badge: 'Partially processed',
     tone: TransactionTone.WARNING,
   },
   [WithdrawalPhase.NOT_ACCEPTED]: {
-    title: "Fund house didn't accept it",
-    badge: 'Nothing was sold',
+    title: 'Withdrawal unsuccessful',
+    badge: 'Unsuccessful',
     tone: TransactionTone.ERROR,
+  },
+  [WithdrawalPhase.CANCELLED]: {
+    title: 'Withdrawal cancelled',
+    badge: 'Cancelled',
+    tone: TransactionTone.INFO,
   },
   [WithdrawalPhase.REVERSED]: {
     title: 'Withdrawal reversed',
-    badge: 'Needs your attention',
+    badge: 'Reversed',
     tone: TransactionTone.ERROR,
   },
 } satisfies Record<WithdrawalPhase, WithdrawalPhasePresentation>;
@@ -110,7 +115,10 @@ function findPhasePresentation(
 function unitsSoldLabel(units: number | null, phase: string | null): string {
   const formattedUnits = formatUnits(units);
   if (formattedUnits) return formattedUnits;
-  return phase === WithdrawalPhase.NOT_ACCEPTED ? 'None' : 'Not available yet';
+  return phase === WithdrawalPhase.NOT_ACCEPTED ||
+    phase === WithdrawalPhase.CANCELLED
+    ? 'None'
+    : 'Not available yet';
 }
 
 function formatOptionalAmount(amount: number | null): string | null {
@@ -146,75 +154,32 @@ export function withdrawalPresentation(
   const isOpen = phase
     ? isPendingWithdrawalPhase(phase)
     : OPEN_TRANSACTION_STATUSES.has(detail.status);
-  const isDelayed = isOpen && detail.isLate === true;
   const isAccepted =
     !detail.isLate &&
     (isPendingWithdrawalPhase(phase) || phase === WithdrawalPhase.PAID_OUT);
   const statusTone = phase ? null : transactionTone(detail.tone, detail.status);
-  const title = phasePresentation?.title ?? detail.headline ?? statusLabel;
+  const title =
+    detail.headline?.trim() || phasePresentation?.title || statusLabel;
 
-  if (isDelayed) {
-    return {
-      title,
-      badge: 'Taking longer than usual',
-      tone: TransactionTone.WARNING,
-      isOpen,
-      isAccepted,
-    };
-  }
   return {
     title,
-    badge: phasePresentation?.badge ?? statusLabel,
+    badge:
+      detail.statusLabel?.trim() || phasePresentation?.badge || statusLabel,
+    // Status-derived tone would turn a partial payout green; phase keeps it amber.
     tone: phasePresentation?.tone ?? statusTone,
     isOpen,
     isAccepted,
   };
 }
 
-function tradeDateLabel(detail: WealthTransactionDetail, now: Date): string {
-  const tradeDay = getTransactionDayKey(detail.tradeDate);
-  if (tradeDay && tradeDay === getTransactionDayKey(now)) return 'Today';
-  return formatWithdrawalDate(detail.tradeDate) ?? 'Updating';
-}
-
 export function withdrawalPayoutPresentation(
   detail: WealthTransactionDetail,
-  now = new Date(),
 ): WithdrawalPayoutPresentation | null {
   if (!withdrawalPresentation(detail).isOpen) return null;
-
-  if (detail.isLate) {
-    return {
-      label: 'Payout expected by',
-      value: formatWithdrawalDate(detail.latestBy) ?? 'Updating',
-      subtitle: 'Taking longer than usual. Talk to us if you need help.',
-    };
-  }
-
-  const usualPayoutDate = formatWithdrawalDate(detail.usuallyPaidOutBy);
-  const subtitle = usualPayoutDate
-    ? `The fund house usually pays out by ${usualPayoutDate}`
-    : null;
-  const phase = detailDisplayPhase(detail, now);
-
-  if (phase === WithdrawalPhase.QUEUED) {
-    return {
-      label: 'Goes to the fund house on',
-      value: tradeDateLabel(detail, now),
-      subtitle,
-    };
-  }
-  if (phase === WithdrawalPhase.PLACED) {
-    return {
-      label: 'Sent to the fund house',
-      value: tradeDateLabel(detail, now),
-      subtitle,
-    };
-  }
   return {
-    label: 'Fund house usually pays out by',
-    value: usualPayoutDate ?? 'Updating',
-    subtitle,
+    label: detail.isLate ? 'Originally expected by' : 'Expected by',
+    value: formatWithdrawalDate(detail.usuallyPaidOutBy) ?? 'Updating',
+    subtitle: detail.subText?.trim() || null,
   };
 }
 

@@ -39,9 +39,7 @@ function earliestExpectedPayoutDate(
   withdrawals: readonly RecentWithdrawal[],
 ): string | undefined {
   return withdrawals
-    .map((withdrawal) =>
-      withdrawal.isLate ? withdrawal.latestBy : withdrawal.usuallyPaidOutBy,
-    )
+    .map((withdrawal) => withdrawal.usuallyPaidOutBy)
     .filter(Boolean)
     .sort()[0];
 }

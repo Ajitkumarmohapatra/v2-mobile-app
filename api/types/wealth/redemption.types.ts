@@ -46,6 +46,7 @@ export enum WithdrawalPhase {
   PAID_OUT = 'paid_out',
   PARTLY_PAID_OUT = 'partly_paid_out',
   NOT_ACCEPTED = 'not_accepted',
+  CANCELLED = 'cancelled',
   REVERSED = 'reversed',
 }
 

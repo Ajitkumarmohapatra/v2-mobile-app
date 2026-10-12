@@ -147,6 +147,7 @@ function PayoutSummary({ payout }: { payout: WithdrawalPayoutPresentation }) {
   );
 }
 
+// The hero already carries the headline; the card adds only the supporting text.
 function SettledSummary({
   headline,
   subText,
@@ -155,16 +156,11 @@ function SettledSummary({
   subText: string | null;
 }) {
   return (
-    <>
-      <Text className="font-mulish-bold text-mobile-heading-3 text-text-primary">
-        <Numerals className="font-mulish-bold">{headline}</Numerals>
-      </Text>
-      {subText ? (
-        <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
-          <Numerals>{subText}</Numerals>
-        </Text>
-      ) : null}
-    </>
+    <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
+      <Numerals className="font-mulish-bold">
+        {subText?.trim() || headline}
+      </Numerals>
+    </Text>
   );
 }
 
@@ -253,6 +249,9 @@ export function WithdrawalTransactionDetails({
   const parts = detail.parts ?? [];
   const isNotAccepted = detail.phase === WithdrawalPhase.NOT_ACCEPTED;
   const isReversed = detail.phase === WithdrawalPhase.REVERSED;
+  const isPaidOut =
+    detail.phase === WithdrawalPhase.PAID_OUT ||
+    detail.phase === WithdrawalPhase.PARTLY_PAID_OUT;
   const shouldShowBalanceHold = presentation.isOpen && detail.moneyDebited;
 
   return (
@@ -278,15 +277,9 @@ export function WithdrawalTransactionDetails({
           </Button>
         ) : null}
         {isReversed ? (
-          <>
-            <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
-              Contact support to check this reversal before starting another
-              withdrawal.
-            </Text>
-            <Button variant="outline" onPress={onSupport} widthStyle="fill">
-              Contact support
-            </Button>
-          </>
+          <Button variant="outline" onPress={onSupport} widthStyle="fill">
+            Contact support
+          </Button>
         ) : null}
       </SectionCard>
 
@@ -340,9 +333,11 @@ export function WithdrawalTransactionDetails({
         <FolioBreakdown parts={parts} onCopied={onCopied} />
       ) : null}
 
-      <Text className="text-center font-mulish text-mobile-secondary-text text-text-secondary">
-        Paid by the fund house straight to your bank.
-      </Text>
+      {presentation.isOpen || isPaidOut ? (
+        <Text className="text-center font-mulish text-mobile-secondary-text text-text-secondary">
+          Paid by the fund house straight to your bank.
+        </Text>
+      ) : null}
     </>
   );
 }

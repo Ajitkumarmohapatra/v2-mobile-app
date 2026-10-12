@@ -110,17 +110,16 @@ function payoutRows(preview: WithdrawalPreview): ConfirmationRow[] {
   const rows: ConfirmationRow[] = [
     { label: 'Sold at', value: soldAt },
     {
-      label: 'Usually paid out by',
+      label: 'Expected by',
       value: formatPreviewDate(preview.usuallyPaidOutBy),
     },
-    { label: 'Latest expected', value: formatPreviewDate(preview.latestBy) },
   ];
   const payoutBankLabel = formatPaidFrom(
     preview.payoutBank?.bankName,
     preview.payoutBank?.accountLast4,
   );
   if (payoutBankLabel) {
-    rows.push({ label: 'Credited to', value: payoutBankLabel });
+    rows.push({ label: 'Paid to', value: payoutBankLabel });
   }
   return rows;
 }
@@ -479,7 +478,8 @@ function WithdrawConfirmFlow() {
       <Text className="font-mulish text-mobile-tertiary-text leading-[150%] text-text-secondary">
         We will send an OTP to your registered mobile number to confirm this
         withdrawal. Units are redeemed at the applicable NAV, so the final
-        credited amount is confirmed by your fund house.
+        amount is confirmed by the fund house. Your bank may take 1–2 days after
+        that to show the money.
       </Text>
 
       {submissionError ? (

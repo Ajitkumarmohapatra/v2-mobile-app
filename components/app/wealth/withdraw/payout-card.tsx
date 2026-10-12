@@ -26,14 +26,14 @@ export function WithdrawalPayoutCard({
   const bankLabel = payoutBankLabel(preview);
   const bankLogo = getBankLogoSource(null, preview.payoutBank?.bankName);
   const tradeDateCopy = preview.tradesToday
-    ? 'Sent to the fund house as soon as you confirm'
-    : `Goes to the fund house on ${formatPayoutDate(preview.tradeDate)}`;
+    ? 'Processing starts: Today'
+    : `Processing starts: ${formatPayoutDate(preview.tradeDate)}`;
 
   return (
     <SectionCard cornerRadius="large-card" className="gap-4">
       <View className="gap-1">
         <Text className="font-mulish-bold text-mobile-body-text text-text-secondary">
-          Fund house usually pays out by
+          Expected by
         </Text>
         <Text className="font-mulish-bold text-mobile-heading-1 text-text-primary">
           {formatPayoutDate(preview.usuallyPaidOutBy)}
@@ -47,7 +47,7 @@ export function WithdrawalPayoutCard({
         <BankLogoBadge logo={bankLogo} size={24} />
         <View className="w-full min-w-0 flex-1 gap-1">
           <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
-            Credited to
+            Paid to
           </Text>
           <Text className="font-mulish-bold text-mobile-body-text text-text-primary">
             {bankLabel || 'Your registered payout bank'}

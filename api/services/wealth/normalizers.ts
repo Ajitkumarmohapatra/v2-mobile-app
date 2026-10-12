@@ -844,6 +844,7 @@ function normalizeTransactionTimeline(raw: unknown): TransactionTimelineStep[] {
       state: pickString(step, ['state'], ''),
       at: pickNullableStringFromKeys(step, ['at']),
       subtitle: pickNullableStringFromKeys(step, ['subtitle']),
+      dateLabel: pickNullableStringFromKeys(step, ['dateLabel']),
       isCurrent:
         typeof step.isCurrent === 'boolean' ? step.isCurrent : undefined,
     });

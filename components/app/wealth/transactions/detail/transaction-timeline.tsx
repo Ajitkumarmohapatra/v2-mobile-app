@@ -131,6 +131,7 @@ function TimelineRow({
     item.label,
     isCurrentStep ? 'Current step' : null,
     item.detail,
+    item.dateLabel,
   ]
     .filter(Boolean)
     .join('. ');
@@ -179,6 +180,11 @@ function TimelineRow({
         {item.detail ? (
           <Text className="font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary">
             <Numerals>{item.detail}</Numerals>
+          </Text>
+        ) : null}
+        {item.dateLabel ? (
+          <Text className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-primary">
+            <Numerals className="font-mulish-bold">{item.dateLabel}</Numerals>
           </Text>
         ) : null}
       </View>

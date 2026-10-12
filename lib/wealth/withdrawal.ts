@@ -70,14 +70,6 @@ export function isPendingWithdrawalPhase(phase: string): boolean {
   return PENDING_WITHDRAWAL_PHASES.has(phase);
 }
 
-export function isWithdrawalOverdue(
-  latestBy: string | null | undefined,
-  now = new Date(),
-): boolean {
-  const today = getTransactionDayKey(now);
-  return Boolean(latestBy && today && today > latestBy);
-}
-
 export function isAwaitingWithdrawalTradeDate(
   phase: string,
   tradeDate: string | null | undefined,
@@ -270,45 +262,49 @@ export function withdrawalStripCopy(
     case WithdrawalPhase.QUEUED: {
       const tradeDate = formatWealthDate(withdrawal.tradeDate);
       return {
-        title: `${amount} withdrawal requested`,
-        subtitle: tradeDate ? `Goes to the fund house on ${tradeDate}` : null,
+        title: `${amount} withdrawal confirmed`,
+        subtitle: tradeDate ? `Processing starts: ${tradeDate}` : null,
       };
     }
     case WithdrawalPhase.PLACED:
     case WithdrawalPhase.PROCESSING: {
-      if (isWithdrawalOverdue(withdrawal.latestBy)) {
+      const expectedBy = formatWealthDate(withdrawal.usuallyPaidOutBy);
+      if (withdrawal.isLate) {
         return {
-          title: `${amount} withdrawal delayed`,
-          subtitle: 'Taking longer than expected',
+          title: `${amount} withdrawal taking longer`,
+          subtitle: expectedBy ? `Originally expected by ${expectedBy}` : null,
         };
       }
-      const expectedBy = formatWealthDate(
-        withdrawal.isLate ? withdrawal.latestBy : withdrawal.usuallyPaidOutBy,
-      );
       return {
-        title: `${amount} withdrawal in progress`,
+        title: `${amount} withdrawal processing`,
         subtitle: expectedBy ? `Expected by ${expectedBy}` : null,
       };
     }
     case WithdrawalPhase.PAID_OUT:
       return {
-        title: 'Withdrawal paid out',
-        subtitle: `${amount} requested · Paid out to your bank`,
+        title: `${amount} withdrawal processed`,
+        subtitle: formatWealthDate(withdrawal.endedAt),
       };
     case WithdrawalPhase.PARTLY_PAID_OUT:
+      // The processed amount isn't in this payload; only the detail has parts.
       return {
-        title: 'Withdrawal partly paid out',
-        subtitle: `${amount} requested · Part of it was not paid out`,
+        title: `${amount} withdrawal partially processed`,
+        subtitle: 'Part of your withdrawal processed',
       };
     case WithdrawalPhase.NOT_ACCEPTED:
       return {
-        title: `${amount} withdrawal not accepted`,
-        subtitle: 'Nothing was sold',
+        title: `${amount} withdrawal unsuccessful`,
+        subtitle: 'Contact us for help',
+      };
+    case WithdrawalPhase.CANCELLED:
+      return {
+        title: `${amount} withdrawal cancelled`,
+        subtitle: null,
       };
     case WithdrawalPhase.REVERSED:
       return {
         title: `${amount} withdrawal reversed`,
-        subtitle: null,
+        subtitle: 'Contact us',
       };
     default:
       return {

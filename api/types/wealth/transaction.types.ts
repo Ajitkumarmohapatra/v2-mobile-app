@@ -77,6 +77,8 @@ export interface TransactionTimelineStep {
   /** ISO timestamp, or null while the step has not happened. */
   at: string | null;
   subtitle: string | null;
+  /** Expected-date copy for withdrawals; `at` stays the actual event time. */
+  dateLabel?: string | null;
   isCurrent?: boolean;
 }
 
