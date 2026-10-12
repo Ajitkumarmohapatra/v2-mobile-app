@@ -62,6 +62,12 @@ export interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   schedulerRouteKey?: string;
   priority?: ScheduledRequestPriority;
   expectedStatuses?: readonly number[];
+  /**
+   * Statuses the backend uses for a business answer (wrong OTP, PAN mismatch,
+   * order gone). Still counted as a failed call in analytics, but not recorded
+   * to Crashlytics, where they would read as app errors.
+   */
+  unreportedStatuses?: readonly number[];
 }
 
 interface CustomInternalConfig extends InternalAxiosRequestConfig {
@@ -72,6 +78,7 @@ interface CustomInternalConfig extends InternalAxiosRequestConfig {
   rateLimitReplay?: RateLimitReplayPolicy;
   schedulerRouteKey?: string;
   expectedStatuses?: readonly number[];
+  unreportedStatuses?: readonly number[];
   metadata?: { startTime: number };
 }
 
@@ -295,14 +302,19 @@ apiClient.interceptors.response.use(
     const isExpectedResponse =
       status !== undefined && config?.expectedStatuses?.includes(status);
 
+    const isUnreportedResponse =
+      status !== undefined && config?.unreportedStatuses?.includes(status);
+
     if (!isExpectedResponse) {
-      recordCrashError(error, {
-        source: 'api_client',
-        method: error.config?.method?.toUpperCase(),
-        url: error.config?.url,
-        status,
-        code: error.code,
-      });
+      if (!isUnreportedResponse) {
+        recordCrashError(error, {
+          source: 'api_client',
+          method: error.config?.method?.toUpperCase(),
+          url: error.config?.url,
+          status,
+          code: error.code,
+        });
+      }
 
       logEvent(ANALYTICS_EVENT_NAMES.EXTERNAL_API_CALL_FAILED, {
         method: error.config?.method?.toUpperCase(),

@@ -118,6 +118,7 @@ export function fetchPanDetailsApi(
     `${USERS_BASE}/pan/details`,
     'POST',
     { panNumber },
+    { unreportedStatuses: [400] },
   );
 }
 
@@ -137,6 +138,8 @@ export function verifyPanApi(
     `${USERS_BASE}/pan/verify`,
     'POST',
     payload,
+    // 400 = the backend rejected the PAN (mismatch, in use, invalid DOB).
+    { unreportedStatuses: [400] },
   );
 }
 

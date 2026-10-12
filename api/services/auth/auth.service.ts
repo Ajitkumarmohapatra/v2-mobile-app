@@ -21,6 +21,8 @@ export const verifyOtpApi = (payload: OtpVerifyPayload) => {
     '/api/v1/auth/otp/verify',
     'POST',
     payload,
+    // 400 = INVALID_OTP / OTP_EXPIRED / OTP_ALREADY_USED / max attempts.
+    { unreportedStatuses: [400] },
   );
 };
 

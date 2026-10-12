@@ -38,7 +38,8 @@ export async function getSipDetailsApi(
 ): Promise<InvestmentOrderDetailsResponse> {
   const response = await wealthGet<unknown>(
     investmentOrderPath(`/${investmentOrderId}`),
-    config,
+    // 404 = the order is gone; routing and payment flows treat it as a state.
+    { unreportedStatuses: [404], ...config },
   );
   return normalizeInvestmentOrderDetailsResponse(response);
 }
@@ -71,6 +72,7 @@ export function verifySipConsentOtpApi(
   return wealthPost<VerifySipConsentOtpResponse, VerifySipConsentOtpPayload>(
     investmentOrderPath(`/${investmentOrderId}/consent/verify`),
     payload,
+    { unreportedStatuses: [400] },
   );
 }
 
@@ -102,7 +104,7 @@ export function getPaymentStatusApi(
 ): Promise<PaymentStatusResponse> {
   return wealthGet<PaymentStatusResponse>(
     investmentOrderPath(`/${investmentOrderId}/payment-status`),
-    config,
+    { unreportedStatuses: [404], ...config },
   );
 }
 
