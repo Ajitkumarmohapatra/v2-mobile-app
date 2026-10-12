@@ -1,18 +1,8 @@
 import { useAdditionalDetailsEvaluationQuery } from '@/api/queries/wealth/useWealthQueries';
-import { IconButton } from '@/components/app/_shared';
-import { BankNote } from '@/components/app/wealth/sip/bank-account/bank-progress';
 import { autopayContribution } from '@/components/app/wealth/sip/bank-account/mandate/autopay-summary';
 import { MandateStateScreen } from '@/components/app/wealth/sip/bank-account/mandate/mandate-state-screen';
 import { SipOrderMissingState } from '@/components/app/wealth/sip/sip-order-missing-state';
-import { Button } from '@/components/ui-v2/button';
 import { ErrorBoundary } from '@/components/ui-v2/error-boundary';
-import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
-import {
-  Page,
-  PageFooter,
-  PageHeader,
-  PageHeading,
-} from '@/components/ui-v2/page';
 import { useScreenBackHandler } from '@/hooks/shared';
 import {
   useMandateBank,
@@ -22,93 +12,14 @@ import { useSipInvestmentOrderRoute } from '@/hooks/wealth/sip/useSipInvestmentO
 import { FAQPage } from '@/lib/faq';
 import { logApiError } from '@/lib/observability';
 import { AppRoute } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 import { MANDATE_COPY } from '@/lib/wealth/mandate-copy';
 import { sipLockedBackHref } from '@/lib/wealth/sip-back-routing';
 import { returnToScreen } from '@/lib/wealth/sip-navigation';
 import { resolveVerificationRoute } from '@/lib/wealth/sip-stage';
 import { router, useIsFocused } from 'expo-router';
-import {
-  ArrowRight,
-  Check,
-  FileText,
-  ShieldCheck,
-  type LucideIcon,
-} from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
 
 const FLOW = 'wealth_mandate';
-
-function SuccessBadge({
-  className,
-  iconSize,
-  icon = Check,
-}: {
-  className: string;
-  iconSize: number;
-  icon?: LucideIcon;
-}) {
-  return (
-    <View
-      className={cn(
-        'items-center justify-center rounded-full bg-semantic-success',
-        className,
-      )}
-    >
-      <NativeWindLucideIcon
-        icon={icon}
-        size={iconSize}
-        strokeWidth={3}
-        className="text-neutrals-white"
-      />
-    </View>
-  );
-}
-
-function SetupStepCard({
-  icon,
-  label,
-  trailing,
-  done = false,
-}: {
-  icon: LucideIcon;
-  label: string;
-  trailing: string;
-  done?: boolean;
-}) {
-  return (
-    <View className="flex-row items-center gap-3 rounded-large-card bg-bg-card p-4">
-      <View className="size-12 items-center justify-center rounded-xl bg-bg-icon-bg">
-        {done ? (
-          <SuccessBadge className="size-7" iconSize={16} icon={icon} />
-        ) : (
-          <NativeWindLucideIcon
-            icon={icon}
-            size={22}
-            strokeWidth={2}
-            className="text-text-primary"
-          />
-        )}
-      </View>
-      <Text className="flex-1 font-mulish-bold text-mobile-body-text text-text-primary">
-        {label}
-      </Text>
-      {done ? (
-        <View className="flex-row items-center gap-1.5 rounded-pill bg-semantic-succ-bg py-1 pl-1.5 pr-3">
-          <SuccessBadge className="size-5" iconSize={12} />
-          <Text className="font-mulish-bold text-mobile-secondary-text text-semantic-success">
-            {trailing}
-          </Text>
-        </View>
-      ) : (
-        <Text className="font-mulish text-mobile-secondary-text text-text-secondary">
-          {trailing}
-        </Text>
-      )}
-    </View>
-  );
-}
 
 // Continue resolves the details gate; the following readiness step owns KYC.
 function MandateSuccess() {
@@ -118,7 +29,6 @@ function MandateSuccess() {
   // Display only — names the account the approved mandate is now tied to.
   const bank = useMandateBank(sipOrder.investmentOrderId);
   const navigated = useRef(false);
-  const [showSetupSummary, setShowSetupSummary] = useState(false);
   // Only the focused screen hands off; anything else would replace whatever
   // route happens to be above this one.
   const focused = useIsFocused();
@@ -154,13 +64,7 @@ function MandateSuccess() {
   }, [sipOrder.investmentOrderId]);
 
   useScreenBackHandler(
-    sipOrder.missingOrderId
-      ? undefined
-      : showSetupSummary
-        ? () => setShowSetupSummary(false)
-        : nextStepFailed
-          ? leave
-          : null,
+    sipOrder.missingOrderId ? undefined : nextStepFailed ? leave : null,
   );
 
   useEffect(() => {
@@ -225,99 +129,6 @@ function MandateSuccess() {
 
   if (sipOrder.missingOrderId) return <SipOrderMissingState />;
 
-  if (showSetupSummary && approved) {
-    const needsDetails = detailsQuery.data?.complete === false;
-    return (
-      <Page contentClassName="gap-6">
-        <PageHeader
-          faqPage={FAQPage.MANDATE_SUCCESS}
-          pageName="Investment setup"
-          leftContent={
-            <IconButton
-              variant="back"
-              onPress={() => setShowSetupSummary(false)}
-            />
-          }
-        />
-        <View className="flex-row items-center gap-2 rounded-small-card border border-semantic-success bg-semantic-succ-bg p-3">
-          <SuccessBadge className="size-6" iconSize={14} />
-          <Text className="font-mulish-bold text-mobile-secondary-text text-semantic-success">
-            UPI AutoPay is active
-          </Text>
-        </View>
-        <View className="gap-1">
-          <PageHeading
-            leadingText="Continue to start your"
-            highlightedText="SIP"
-          />
-          <Text className="font-mulish text-mobile-body-text text-text-secondary">
-            Your SIP is not active yet.
-          </Text>
-        </View>
-        <View className="gap-3">
-          <SetupStepCard
-            icon={Check}
-            label="UPI AutoPay"
-            done
-            trailing="Done"
-          />
-          <SetupStepCard
-            icon={FileText}
-            label={
-              needsDetails
-                ? 'Fill additional details'
-                : 'Complete remaining checks'
-            }
-            trailing="Next"
-          />
-          <SetupStepCard
-            icon={ShieldCheck}
-            label="Confirm investment with OTP"
-            trailing="Last step"
-          />
-        </View>
-        <BankNote>
-          Your SIP starts only after these steps are completed.
-        </BankNote>
-        {nextStepFailed ? (
-          <Text className="font-mulish text-mobile-secondary-text text-semantic-error">
-            We couldn&apos;t confirm the next step. Check again to continue.
-          </Text>
-        ) : null}
-        <PageFooter>
-          <Button
-            size="lg"
-            widthStyle="fill"
-            status={
-              nextStepFailed
-                ? 'disabled'
-                : retrying || !nextRoute
-                  ? 'loading'
-                  : 'default'
-            }
-            onPress={() => {
-              if (!nextRoute || navigated.current) return;
-              navigated.current = true;
-              router.replace(orderRoute(nextRoute));
-            }}
-            icon={ArrowRight}
-          >
-            Continue to SIP setup
-          </Button>
-          {nextStepFailed ? (
-            <Button
-              variant="link"
-              widthStyle="fill"
-              onPress={() => void retry()}
-            >
-              Check again
-            </Button>
-          ) : null}
-        </PageFooter>
-      </Page>
-    );
-  }
-
   /*
     Until the approval is read back this screen has nothing to confirm, so it
     waits under its skeleton — inside the same page it will settle into, never a
@@ -348,7 +159,8 @@ function MandateSuccess() {
                 onPress: () => {
                   if (!approved || !nextRoute || !focused || navigated.current)
                     return;
-                  setShowSetupSummary(true);
+                  navigated.current = true;
+                  router.replace(orderRoute(nextRoute));
                 },
               },
             ]
