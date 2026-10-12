@@ -7,7 +7,7 @@ import {
   SocialProofStrip,
 } from '@/components/app/signup/verify/mobile';
 import { Button } from '@/components/ui-v2/button';
-import { CheckboxInput } from '@/components/ui-v2/input/checkbox-input';
+import { CheckboxGroup } from '@/components/ui-v2/input/checkbox-input';
 import {
   TextInput,
   type TextInputHandle,
@@ -15,6 +15,7 @@ import {
 import { useKeyboardTransition } from '@/components/ui-v2/keyboard';
 import { NativeWindLucideIcon } from '@/components/ui-v2/nativewind-lucide-icon';
 import { Page, PageFooter, PageHeader } from '@/components/ui-v2/page';
+import { MOBILE_CONSENT_OPTION } from '@/hooks/signup/verify/mobile';
 import { openSystemBrowser } from '@/lib/navigation/system-browser';
 import { ArrowRight, CircleCheck } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,7 +49,8 @@ export interface DetectedReferral {
 
 export interface MobileInputScreenProps {
   mobile: string;
-  consent: boolean;
+  consents: string[];
+  allConsentsAccepted: boolean;
   error?: string;
   mobileShakeSignal?: number;
   detectedReferral?: DetectedReferral | null;
@@ -73,7 +75,7 @@ export interface MobileInputScreenProps {
   mobileFocusSignal?: number;
   loading?: boolean;
   onMobileChange: (mobile: string) => void;
-  onConsentChange: (checked: boolean) => void;
+  onConsentsChange: (consents: string[]) => void;
   onReferralToggle?: () => void;
   onReferralCodeChange?: (code: string) => void;
   onReferralRetry?: () => void;
@@ -82,7 +84,8 @@ export interface MobileInputScreenProps {
 
 export function MobileInputScreen({
   mobile,
-  consent,
+  consents,
+  allConsentsAccepted,
   error,
   mobileShakeSignal,
   detectedReferral,
@@ -96,7 +99,7 @@ export function MobileInputScreen({
   mobileFocusSignal = 0,
   loading = false,
   onMobileChange,
-  onConsentChange,
+  onConsentsChange,
   onReferralToggle,
   onReferralCodeChange,
   onReferralRetry,
@@ -110,15 +113,13 @@ export function MobileInputScreen({
   // so there it greys out rather than inviting a press that does nothing.
   const buttonStatus = loading
     ? 'loading'
-    : consent && digitCount > 0
+    : allConsentsAccepted && digitCount > 0
       ? 'default'
       : 'disabled';
   const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const mobileRef = useRef<TextInputHandle>(null);
-  // The consent copy is the tallest block in the footer. With the keyboard up
-  // the footer has a fraction of the room, so the paragraph collapses to a
-  // single truncated line and comes back in full the moment the keyboard goes.
   const keyboard = useKeyboardTransition();
+  const consentTextClassName = `font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary ${keyboard.visible ? 'flex-1' : ''}`;
 
   useEffect(() => {
     if (!mobileFocusSignal) return;
@@ -251,40 +252,72 @@ export function MobileInputScreen({
 
       <PageFooter className="gap-4 pt-2">
         <TrustFooter />
-        <CheckboxInput
-          checked={consent}
+        <CheckboxGroup
+          className="gap-0"
+          itemClassName="m-0"
+          value={consents}
           disabled={loading}
-          label={
-            <Text
-              className={`font-mulish text-mobile-secondary-text leading-[150%] text-text-secondary ${
-                keyboard.visible ? 'flex-1' : ''
-              }`}
-              numberOfLines={keyboard.visible ? 1 : undefined}
-            >
-              I agree to the{' '}
-              <Text
-                accessibilityRole="link"
-                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline`}
-                suppressHighlighting={false}
-                onPress={openLegalDoc(TERMS_DOC)}
-              >
-                Terms &amp; Conditions
-              </Text>{' '}
-              and{' '}
-              <Text
-                accessibilityRole="link"
-                className={`font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline`}
-                suppressHighlighting={false}
-                onPress={openLegalDoc(PRIVACY_DOC)}
-              >
-                Privacy Policy
-              </Text>
-              , and consent to receive relevant marketing and informational
-              communications via WhatsApp, RCS, SMS, &amp; email.
-            </Text>
-          }
-          size="md"
-          onCheckedChange={onConsentChange}
+          options={[
+            {
+              value: MOBILE_CONSENT_OPTION.TERMS_AND_COMMUNICATIONS,
+              label: (
+                <Text
+                  className={consentTextClassName}
+                  numberOfLines={keyboard.visible ? 1 : undefined}
+                >
+                  I agree to BlinkMoney&apos;s{' '}
+                  <Text
+                    accessibilityRole="link"
+                    className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline"
+                    suppressHighlighting={false}
+                    onPress={openLegalDoc(TERMS_DOC)}
+                  >
+                    Terms &amp; Conditions
+                  </Text>{' '}
+                  and{' '}
+                  <Text
+                    accessibilityRole="link"
+                    className="font-mulish-bold text-mobile-secondary-text leading-[150%] text-text-link underline"
+                    suppressHighlighting={false}
+                    onPress={openLegalDoc(PRIVACY_DOC)}
+                  >
+                    Privacy Policy.
+                  </Text>
+                  I authorise BlinkMoney and its partner Cybrilla to retrieve my
+                  bank account details using my registered mobile number and I
+                  consent to receive product updates, offers and service-related
+                  communications via WhatsApp, RCS, SMS and email.
+                </Text>
+              ),
+            },
+            // {
+            //   value: MOBILE_CONSENT_OPTION.BANK_ACCOUNT_DETAILS,
+            //   label: (
+            //     <Text
+            //       className={consentTextClassName}
+            //       numberOfLines={keyboard.visible ? 1 : undefined}
+            //     >
+            //       I allow BlinkMoney to fetch my bank account details using my
+            //       phone number via Cybrilla and its partners.
+            //     </Text>
+            //   ),
+            // },
+            // {
+            //   value: MOBILE_CONSENT_OPTION.DEMOGRAPHIC_DETAILS,
+            //   label: (
+            //     <Text
+            //       className={consentTextClassName}
+            //       numberOfLines={keyboard.visible ? 1 : undefined}
+            //     >
+            //       I allow BlinkMoney to fetch my demographic details using my
+            //       phone number and name from the credit bureau via Cybrilla and
+            //       its partners.
+            //     </Text>
+            //   ),
+            // },
+          ]}
+          size="sm"
+          onValueChange={onConsentsChange}
         />
         <Button
           icon={ArrowRight}

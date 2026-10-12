@@ -16,6 +16,7 @@ export interface MobileOtpScreenProps {
   errorNonce?: number;
   secondsRemaining: number;
   canSubmit: boolean;
+  consentRetry?: boolean;
   loading?: boolean;
   /** Attempts exhausted — input and verify are disabled until a resend. */
   locked?: boolean;
@@ -43,6 +44,7 @@ export function MobileOtpScreen({
   errorNonce = 0,
   secondsRemaining,
   canSubmit,
+  consentRetry = false,
   loading = false,
   locked = false,
   onOtpChange,
@@ -64,17 +66,22 @@ export function MobileOtpScreen({
             OTP sent to{' '}
             <Text className="font-mulish text-mobile-body-text leading-[150%] text-text-secondary">
               {mobileDisplay}
-            </Text>{' '}
-            -{' '}
-            <Text className={linkClass} onPress={onChangeNumber}>
-              change number
             </Text>
+            {consentRetry ? null : (
+              <>
+                {' '}
+                -{' '}
+                <Text className={linkClass} onPress={onChangeNumber}>
+                  change number
+                </Text>
+              </>
+            )}
           </ScreenBodyText>
         </View>
 
         <OTPInput
           autoFocus
-          disabled={loading || locked}
+          disabled={loading || locked || consentRetry}
           error={error}
           onChange={onOtpChange}
           onComplete={onOtpComplete}
@@ -83,7 +90,7 @@ export function MobileOtpScreen({
           value={otp}
         />
 
-        {canResend ? (
+        {consentRetry ? null : canResend ? (
           <Text className={resendClass}>
             Didn&apos;t get it?{' '}
             <Text className={linkClass} onPress={onResend}>
@@ -102,7 +109,7 @@ export function MobileOtpScreen({
           widthStyle="fill"
           onPress={onVerify}
         >
-          Verify OTP
+          {consentRetry ? 'Retry consent' : 'Verify OTP'}
         </Button>
       </PageFooter>
     </Page>

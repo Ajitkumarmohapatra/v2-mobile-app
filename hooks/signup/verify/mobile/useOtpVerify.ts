@@ -1,7 +1,12 @@
 import { useRequestOtp } from '@/api/queries/auth/useRequestOtp';
 import { useVerifyOtp } from '@/api/queries/auth/useVerifyOtp';
+import { useBulkUpdateConsentsMutation } from '@/api/queries/consents/useConsentsQueries';
 import type { LoginUserDto } from '@/api/types/auth.types';
 import { ChannelEnum } from '@/api/types/auth.types';
+import {
+  ConsentType,
+  type BulkUpdateConsentDto,
+} from '@/api/types/consents.types';
 import { sanitizeOtpInputValue } from '@/components/ui-v2/input/otp-input';
 import {
   useOtpAttemptLimit,
@@ -67,6 +72,21 @@ const MOCK_ERROR_EXPIRED = OTP_ERROR_COPY.OTP_EXPIRED;
 const MOCK_ERROR_INCORRECT = OTP_ERROR_COPY.INVALID_OTP;
 const SESSION_EXPIRED_COPY = OTP_ERROR_COPY.OTP_NOT_FOUND;
 const LOCKED_COPY = OTP_ERROR_COPY.OTP_MAX_ATTEMPTS_EXCEEDED;
+const MOBILE_SIGNUP_CONSENTS: BulkUpdateConsentDto['consents'] = {
+  [ConsentType.CREDIT_BUREAU]: true,
+  [ConsentType.PERSONAL_DATA_USAGE]: true,
+  [ConsentType.EMAIL_MARKETING]: true,
+  [ConsentType.SMS_MARKETING]: true,
+  [ConsentType.WHATSAPP_MARKETING]: true,
+  [ConsentType.USAGE_ANALYTICS]: true,
+  [ConsentType.COOKIE_TRACKING]: true,
+  [ConsentType.PROMOTIONAL_COMMUNICATION]: true,
+  [ConsentType.TERMS_AND_CONDITIONS]: true,
+  [ConsentType.PRIVACY_POLICY]: true,
+  [ConsentType.GRIEVANCE_SHARING]: true,
+  [ConsentType.PRODUCT_TERMS]: true,
+  [ConsentType.PARTNER_DATA_SHARING]: true,
+};
 
 export interface UseOtpVerifyParams {
   /** 10-digit mobile, used only for masked display fallback. */
@@ -83,6 +103,7 @@ export interface UseOtpVerifyParams {
 
 export interface UseOtpVerify {
   otp: string;
+  consentRetry: boolean;
   error: string | undefined;
   errorNonce: number;
   secondsRemaining: number;
@@ -108,12 +129,14 @@ export function useOtpVerify({
 }: UseOtpVerifyParams): UseOtpVerify {
   const verifyOtp = useVerifyOtp();
   const requestOtp = useRequestOtp();
+  const updateConsents = useBulkUpdateConsentsMutation();
   const otpRequest = useAuthStore((s) => s.otpRequest);
   // Keyed to the number, so the block survives change-number → same-number,
   // a remount and an app restart.
   const attempts = useOtpAttemptLimit(otpLockoutKey('mobile', mobileDigits));
 
   const [otp, setOtp] = useState('');
+  const [consentRetry, setConsentRetry] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [errorNonce, setErrorNonce] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(() =>
@@ -123,6 +146,7 @@ export function useOtpVerify({
 
   const rejectedCodes = useRef<Set<string>>(new Set());
   const verified = useRef(false);
+  const verifiedUser = useRef<LoginUserDto | null>(null);
   const verifyRef = useRef<(code?: string) => Promise<void>>(async () => {});
   const pendingAutoOtp = useRef<string | null>(null);
 
@@ -145,7 +169,7 @@ export function useOtpVerify({
 
   const verifying = verifyOtp.isPending;
   const resending = requestOtp.isPending;
-  const loading = verifying || resending;
+  const loading = verifying || resending || updateConsents.isPending;
   const locked = attempts.isLocked;
 
   const setVerificationError = useCallback((message: string) => {
@@ -187,15 +211,17 @@ export function useOtpVerify({
 
   const reset = useCallback(() => {
     setOtp('');
+    setConsentRetry(false);
     setError(undefined);
     setSecondsRemaining(RESEND_SECONDS);
     rejectedCodes.current.clear();
+    verifiedUser.current = null;
     attempts.reset();
   }, [attempts]);
 
   const changeOtp = useCallback(
     (value: string) => {
-      if (locked) return;
+      if (locked || verifiedUser.current) return;
       setOtp(value);
       setError(undefined);
     },
@@ -210,8 +236,36 @@ export function useOtpVerify({
     );
   }, []);
 
+  const saveConsents = useCallback(
+    async (user: LoginUserDto) => {
+      try {
+        const result = await updateConsents.mutateAsync({
+          userId: user.id,
+          consents: MOBILE_SIGNUP_CONSENTS,
+        });
+        if (!result.success) throw new Error('Consent update was unsuccessful');
+      } catch (err) {
+        logApiError(err, {
+          api: 'consents',
+          flow: FLOW,
+          screen: 'otp',
+          action: 'bulk_update',
+        });
+        setActionError('Could not save your consent. Tap Retry consent.');
+        return;
+      }
+      haptics.success();
+      onVerified(user);
+    },
+    [onVerified, setActionError, updateConsents],
+  );
+
   const runVerify = useCallback(
     async (code?: string) => {
+      if (verifiedUser.current) {
+        await saveConsents(verifiedUser.current);
+        return;
+      }
       if (verified.current || locked) return;
 
       const otpDigits = sanitizeOtpInputValue(code ?? otp, OTP_LENGTH);
@@ -260,11 +314,11 @@ export function useOtpVerify({
           referralCode: otpRequest.referralCode ?? undefined,
         });
         verified.current = true;
+        verifiedUser.current = response.user;
+        setConsentRetry(true);
         consumeAutoReferral();
         // This number proved itself — drop any persisted block for it.
         attempts.clearLock();
-        haptics.success();
-        onVerified(response.user);
       } catch (err) {
         logApiError(err, {
           api: 'auth/otp/verify',
@@ -292,7 +346,9 @@ export function useOtpVerify({
             ? LOCKED_COPY
             : otpErrorCopy(err, undefined, 'auth/otp/verify'),
         );
+        return;
       }
+      await saveConsents(verifiedUser.current);
     },
     [
       applyRetryAfter,
@@ -305,12 +361,14 @@ export function useOtpVerify({
       otpRequest.identifier,
       otpRequest.referralCode,
       otpRequest.requestId,
+      saveConsents,
       setVerificationError,
       verifyOtp,
     ],
   );
 
   const runResend = useCallback(async () => {
+    if (verifiedUser.current) return;
     if (secondsRemaining > 0) return;
     // A blocked number must not be able to pull a fresh code — that was the
     // other way the old block could be shrugged off, and it costs an SMS.
@@ -417,10 +475,12 @@ export function useOtpVerify({
 
   return {
     otp,
+    consentRetry,
     error,
     errorNonce,
     secondsRemaining,
-    canSubmit: otp.length === OTP_LENGTH && !loading && !locked,
+    canSubmit:
+      (consentRetry || otp.length === OTP_LENGTH) && !loading && !locked,
     loading,
     locked,
     lockedSecondsRemaining: attempts.lockedSecondsRemaining,

@@ -29,7 +29,5 @@ export function suggestedDailyAmountForIncome(
   incomeSlab: string | null | undefined,
 ): IncomeSuggestedDailyAmount | null {
   if (!incomeSlab) return null;
-  return (
-    INCOME_SLAB_SUGGESTED_DAILY_AMOUNT[incomeSlab as IncomeSlab] ?? null
-  );
+  return INCOME_SLAB_SUGGESTED_DAILY_AMOUNT[incomeSlab as IncomeSlab] ?? null;
 }

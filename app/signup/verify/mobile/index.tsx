@@ -169,6 +169,7 @@ function SignupVerifyMobileFlow() {
     return (
       <MobileOtpScreen
         canSubmit={otp.canSubmit}
+        consentRetry={otp.consentRetry}
         error={otp.error}
         errorNonce={otp.errorNonce}
         loading={otp.loading}
@@ -189,7 +190,8 @@ function SignupVerifyMobileFlow() {
   return (
     <MobileInputScreen
       autoReferrerName={input.autoReferrerName}
-      consent={input.consent}
+      consents={input.consents}
+      allConsentsAccepted={input.allConsentsAccepted}
       detectedReferral={input.detectedReferral}
       error={input.error}
       loading={input.loading}
@@ -202,7 +204,7 @@ function SignupVerifyMobileFlow() {
       referralResolving={input.referralResolving}
       referralUnavailable={input.referralUnavailable}
       mobileFocusSignal={mobileFocusSignal}
-      onConsentChange={input.setConsent}
+      onConsentsChange={input.setConsents}
       onMobileChange={setMobileNumber}
       onReferralCodeChange={input.setReferralCode}
       onReferralRetry={input.retryReferral}

@@ -6,7 +6,10 @@ import {
   useUpdateUserMutation,
   useVerifyPanMutation,
 } from '@/api/queries/user/useUsersQueries';
-import { fetchPanDetailsApi } from '@/api/services/users.service';
+import {
+  fetchPanDetailsApi,
+  fetchSuggestedPanApi,
+} from '@/api/services/users.service';
 import type { User } from '@/api/types/user.types';
 import type { PanDetailsHeadingVariant } from '@/components/app/signup/pan/pan-details-heading';
 import type { PanFetchPhase } from '@/components/app/signup/verify/pan/details/fetching-screen';
@@ -255,6 +258,7 @@ export function usePanDetails(): UsePanDetails {
   const [identityConfirmationVisible, setIdentityConfirmationVisible] =
     useState(false);
   const [pan, setPan] = useState(panDraft?.pan?.trim().toUpperCase() ?? '');
+  const [usingSuggestedPan, setUsingSuggestedPan] = useState(false);
   const [fullName, setFullName] = useState(panDraft?.fullName || '');
   const [dobIso, setDobIso] = useState<string | null>(panDraft?.dob ?? null);
   const [panTouched, setPanTouched] = useState(false);
@@ -516,11 +520,28 @@ export function usePanDetails(): UsePanDetails {
         latestProfile.isPanVerified &&
         (!hasProfileFirstName(latestProfile) ||
           !normalizeIsoDate(latestProfile.dateOfBirth));
+      const canConfirmSuggestion =
+        !missingIdentity &&
+        Boolean(
+          formatProfileName(latestProfile) &&
+          normalizeIsoDate(latestProfile.dateOfBirth),
+        );
+      const suggestedPan = canConfirmSuggestion
+        ? await fetchSuggestedPanApi()
+            .then((response) => response.maskedPan)
+            .catch(() => null)
+        : null;
+      if (!requestIsCurrent()) return;
       openForm(
         latestProfile,
         undefined,
         missingIdentity ? 'complete-name' : 'pan-only',
       );
+      if (suggestedPan) {
+        setPan(suggestedPan);
+        setUsingSuggestedPan(true);
+        setIdentityConfirmationVisible(true);
+      }
     },
   );
 
@@ -603,6 +624,7 @@ export function usePanDetails(): UsePanDetails {
     // A valid PAN prefix is not incomplete until the user leaves the field.
     // Position errors still surface immediately through `isPartialPan`.
     setPanTouched(false);
+    setUsingSuggestedPan(false);
     // The `pan` variant has already uppercased, stripped and capped the value
     // on its way here; this is the last gate before it reaches state.
     setPan(sanitizePan(value));
@@ -640,7 +662,14 @@ export function usePanDetails(): UsePanDetails {
   };
 
   const rejectIdentity = () => {
-    if (!submitting) openIdentityForm('verify');
+    if (submitting) return;
+    if (!usingSuggestedPan) {
+      openIdentityForm('verify');
+      return;
+    }
+    setPan('');
+    setUsingSuggestedPan(false);
+    openIdentityForm('pan-only');
   };
 
   const showRecoveryError = (
@@ -784,7 +813,7 @@ export function usePanDetails(): UsePanDetails {
     userHydrated &&
     !gate.loading &&
     !gate.error &&
-    (!panRequired || validatePan(pan)) &&
+    (!panRequired || usingSuggestedPan || validatePan(pan)) &&
     (lookupRequired ||
       (fullName.trim().length >= 2 &&
         dobIso !== null &&
@@ -816,7 +845,7 @@ export function usePanDetails(): UsePanDetails {
     setDobTouched(true);
     setSubmitError(undefined);
     const localPanError =
-      panRequired && !validatePan(pan)
+      panRequired && !usingSuggestedPan && !validatePan(pan)
         ? pan.length === 0
           ? 'Enter your PAN'
           : 'Enter all 10 characters of your PAN'
@@ -949,9 +978,11 @@ export function usePanDetails(): UsePanDetails {
       }
 
       stage = 'verify_pan';
-      const verification = await verifyPan.mutateAsync({
-        panNumber: pan.toUpperCase(),
-      });
+      const verification = await verifyPan.mutateAsync(
+        usingSuggestedPan
+          ? { useSuggestedPan: true }
+          : { panNumber: pan.toUpperCase() },
+      );
       if (!panAttemptIsCurrent(flowGuard, userId)) return;
       if (!verification.success) {
         throw new Error(

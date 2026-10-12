@@ -122,6 +122,14 @@ export function fetchPanDetailsApi(
   );
 }
 
+export interface SuggestedPanResponse {
+  maskedPan: string | null;
+}
+
+export function fetchSuggestedPanApi(): Promise<SuggestedPanResponse> {
+  return apiRequest<SuggestedPanResponse>(`${USERS_BASE}/pan/suggested`, 'GET');
+}
+
 export interface VerifyPanResponse {
   success: boolean;
   error?: string;
@@ -129,6 +137,7 @@ export interface VerifyPanResponse {
 
 export interface VerifyPanPayload {
   panNumber?: string;
+  useSuggestedPan?: boolean;
 }
 
 export function verifyPanApi(

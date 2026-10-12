@@ -40,6 +40,12 @@ import { useReferralResolve } from './useReferralResolve';
 const FLOW = 'signup_mobile_verify';
 const MOCK_REQUEST_ID = 'mock-request-id';
 
+export const MOBILE_CONSENT_OPTION = {
+  TERMS_AND_COMMUNICATIONS: 'terms_and_communications',
+  BANK_ACCOUNT_DETAILS: 'bank_account_details',
+  DEMOGRAPHIC_DETAILS: 'demographic_details',
+} as const;
+
 /** Referrer card shown when a referral code resolves to a real referrer. */
 export interface DetectedReferral {
   code: string;
@@ -53,7 +59,8 @@ export interface UseMobileInputParams {
 
 export interface UseMobileInput {
   mobile: string;
-  consent: boolean;
+  consents: string[];
+  allConsentsAccepted: boolean;
   referralOpen: boolean;
   referralCode: string;
   detectedReferral: DetectedReferral | null;
@@ -75,7 +82,7 @@ export interface UseMobileInput {
   canSubmit: boolean;
   loading: boolean;
   setMobile: (value: string) => void;
-  setConsent: (checked: boolean) => void;
+  setConsents: (consents: string[]) => void;
   setReferralCode: (code: string) => void;
   toggleReferral: () => void;
   retryReferral: () => void;
@@ -96,7 +103,7 @@ export function useMobileInput({
   const setOtpRequest = useAuthStore((s) => s.setOtpRequest);
 
   const [mobileInput, setMobileInput] = useState('');
-  const [consent, setConsent] = useState(false);
+  const [consents, setConsents] = useState<string[]>([]);
   const [referralOpen, setReferralOpen] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const [submitError, setSubmitError] = useState<string | undefined>();
@@ -167,7 +174,10 @@ export function useMobileInput({
     preparingSms ||
     createLead.isPending ||
     requestOtp.isPending;
-  const canSubmit = isValid && consent && !loading;
+  const allConsentsAccepted = Object.values(MOBILE_CONSENT_OPTION).every(
+    (option) => consents.includes(option),
+  );
+  const canSubmit = isValid && allConsentsAccepted && !loading;
 
   const setMobile = useCallback((value: string) => {
     setMobileInput(sanitizeTextInputValue('phone', value));
@@ -404,7 +414,8 @@ export function useMobileInput({
 
   return {
     mobile: mobileInput,
-    consent,
+    consents,
+    allConsentsAccepted,
     referralOpen: referralOpen && !autoReferralActive,
     referralCode,
     detectedReferral,
@@ -418,7 +429,7 @@ export function useMobileInput({
     canSubmit,
     loading,
     setMobile,
-    setConsent,
+    setConsents,
     setReferralCode: changeReferralCode,
     toggleReferral: () => setReferralOpen((open) => !open),
     retryReferral,

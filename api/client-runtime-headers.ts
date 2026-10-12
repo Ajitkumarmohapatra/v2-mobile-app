@@ -1,5 +1,6 @@
 import { getAppEnv } from '@/config/env';
 import { getLocationHeaders } from '@/lib/device/location-context';
+import { getDeviceIpAddress } from '@/lib/device/network';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -11,7 +12,9 @@ function norm(value: string | number | null | undefined): string {
 }
 
 export function getApiClientHeaders(): Record<string, string> {
+  const deviceIp = getDeviceIpAddress();
   return {
+    ...(deviceIp ? { 'device-ip': deviceIp } : {}),
     platform: norm(Platform.OS),
     version: norm(Constants.expoConfig?.version),
     'build-number': norm(Constants.nativeBuildVersion),
