@@ -1,5 +1,10 @@
 [
   {
+    "source": "/.well-known/apple-app-site-association",
+    "target": "/.well-known/apple-app-site-association.json",
+    "status": "200"
+  },
+  {
     "source": "/.well-known/<*>",
     "target": "/.well-known/<*>",
     "status": "200"

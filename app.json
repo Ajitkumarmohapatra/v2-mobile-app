@@ -83,6 +83,16 @@
               "scheme": "https",
               "host": "www.app.blinkmoney.in",
               "pathPrefix": "/app-login"
+            },
+            {
+              "scheme": "https",
+              "host": "app.blinkmoney.in",
+              "pathPrefix": "/open"
+            },
+            {
+              "scheme": "https",
+              "host": "www.app.blinkmoney.in",
+              "pathPrefix": "/open"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

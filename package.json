@@ -12,7 +12,7 @@
     "ios:clean": "cd ios && xcodebuild clean -workspace BlinkMoney.xcworkspace -scheme BlinkMoney -quiet && cd .. && rimraf ios/build",
     "ios:rebuild": "npm run ios:clean && expo run:ios",
     "web": "expo start --web",
-    "web:export": "expo export --platform web",
+    "web:export": "expo export --platform web && node scripts/web-association-files.cjs",
     "config:dev": "node scripts/eas-profile-command.cjs config dev",
     "config:uat": "node scripts/eas-profile-command.cjs config uat",
     "config:prod": "node scripts/eas-profile-command.cjs config prod",
