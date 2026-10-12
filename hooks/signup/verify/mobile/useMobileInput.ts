@@ -42,8 +42,8 @@ const MOCK_REQUEST_ID = 'mock-request-id';
 
 export const MOBILE_CONSENT_OPTION = {
   TERMS_AND_COMMUNICATIONS: 'terms_and_communications',
-  BANK_ACCOUNT_DETAILS: 'bank_account_details',
-  DEMOGRAPHIC_DETAILS: 'demographic_details',
+  // BANK_ACCOUNT_DETAILS: 'bank_account_details',
+  // DEMOGRAPHIC_DETAILS: 'demographic_details',
 } as const;
 
 /** Referrer card shown when a referral code resolves to a real referrer. */
